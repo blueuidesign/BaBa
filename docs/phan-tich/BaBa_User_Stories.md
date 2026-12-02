@@ -1,6 +1,6 @@
 # Mô tả chức năng · Kho BaBa bản 1 · User story
 
-Phiên bản 1.2 · 19/11/2026 · Thêm B-3 (giảm giá), B-4 (đổi ngày bán), B-5 (Buffet, 21/11). Các phần khác còn theo bản 1.1 (09/11/2026), một số đã cũ: xem `Ghi_chu_trien_khai.md` mục 4 và Thiết kế DB mục 9
+Phiên bản 1.2 · 19/11/2026 · Thêm B-3 (giảm giá), B-4 (đổi ngày bán), B-5 (Buffet, 21/11), B-6 (lọc hóa đơn theo ngày, 02/12). Các phần khác còn theo bản 1.1 (09/11/2026), một số đã cũ: xem `Ghi_chu_trien_khai.md` mục 4 và Thiết kế DB mục 9
 
 **Cách đọc.** Mỗi story có: mã, tên, mô tả ngắn (ai, muốn gì, để làm gì), tiêu chí nghiệm thu (Acceptance criteria, viết dạng *Khi… thì…*), và các trường hợp ngoại lệ (Exception) kèm cách app xử lý. Mã màn hình (A04, B01…) trỏ về bản thiết kế.
 
@@ -164,6 +164,15 @@ Phiên bản 1.2 · 19/11/2026 · Thêm B-3 (giảm giá), B-4 (đổi ngày bá
 **Ngoại lệ**
 - Chưa chọn nguyên liệu nào, hoặc combo chưa đúng số hạt: nút lưu bị khóa; máy chủ cũng từ chối và lấy giá theo combo, không theo giá app gửi.
 - Nguyên liệu thiếu giá chuẩn: vẫn bán được, giá vốn dòng đó để trống.
+
+### B-6 Lọc hóa đơn theo ngày
+**Mô tả.** Là chủ cơ sở, khi xem toàn bộ hóa đơn tôi muốn chỉ xem một khoảng ngày, để tìm đơn cũ nhanh mà không phải kéo cả danh sách (Tùng 02/12).
+
+**Tiêu chí nghiệm thu**
+- Màn Hóa đơn, mục **Tất cả**: hai ô **Từ ngày – Đến ngày** (giống Báo cáo, Chi phí). Mặc định từ ngày có đơn đầu tiên đến hôm nay.
+- Chọn ngày xong thì danh sách, tổng đơn, tổng tiền và "Chưa nhận" đều tính trong khoảng đó; lọc "Chưa nhận" và Chọn, Đổi ngày vẫn dùng được.
+- Nút **Đặt lại: xem toàn bộ** trở về toàn bộ. Khoảng ngày giữ nguyên khi mở chi tiết đơn rồi quay lại.
+- Không chọn được ngày sau hôm nay. Khoảng không có đơn: báo "Không có đơn nào trong khoảng này", vẫn đổi được ngày.
 
 ---
 
