@@ -7,7 +7,7 @@ import { pctOf } from '../lib/discount';
 import MoveDateSheet from '../components/MoveDateSheet';
 import { BuffetTag, buffetSummary } from '../components/BuffetSheet';
 import { ddmm, timeHM, vnd, vnToday, weekdayLabel } from '../lib/format';
-import { Empty, Header, Icon, Loading, Nav, confirmDialog, useToast } from '../components/ui';
+import { DateRange, Empty, Header, Icon, Loading, Nav, confirmDialog, useToast } from '../components/ui';
 
 const PAGE = 40;
 type Range = 'today' | 'yesterday' | 'month' | 'all' | 'day';
@@ -35,8 +35,13 @@ export default function Invoices() {
   const sOff = Math.min(0, Number(sp.get('off')) || (sk ? 0 : dOff));
   const sBase = rangeOf(sRange, sOff, today);
   const range: Range = !canManage ? 'day' : pinned ? 'day' : d === yesterday || q === 'hom-qua' ? 'yesterday' : q === 'thang' ? 'month' : q === 'tat-ca' ? 'all' : 'today';
-  const from = !canManage ? sBase[0] : range === 'today' ? today : range === 'yesterday' ? yesterday : range === 'day' ? pinned! : range === 'month' ? today.slice(0, 8) + '01' : null;
-  const to = !canManage ? (addDays(sBase[1], -1) < today ? addDays(sBase[1], -1) : today) : range === 'yesterday' ? yesterday : range === 'day' ? pinned! : today;
+  // Tất cả: lọc Từ ngày – Đến ngày (?tu=&den=), giống Báo cáo và Chi phí (Tùng 02/12)
+  const isDay = (x: string | null) => !!x && /^\d{4}-\d{2}-\d{2}$/.test(x);
+  const cTu = sp.get('tu'), cDen = sp.get('den');
+  const cust = range === 'all' && isDay(cTu) && isDay(cDen) && cTu! <= cDen! ? { f: cTu!, t: cDen! > today ? today : cDen! } : null;
+  const [firstDay, setFirstDay] = useState<string | null>(null);
+  const from = cust ? cust.f : !canManage ? sBase[0] : range === 'today' ? today : range === 'yesterday' ? yesterday : range === 'day' ? pinned! : range === 'month' ? today.slice(0, 8) + '01' : null;
+  const to = cust ? cust.t : !canManage ? (addDays(sBase[1], -1) < today ? addDays(sBase[1], -1) : today) : range === 'yesterday' ? yesterday : range === 'day' ? pinned! : today;
 
   const [rows, setRows] = useState<any[] | null>(null);
   const [more, setMore] = useState(false);
@@ -97,6 +102,13 @@ export default function Invoices() {
     load(0);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [outlet?.id, range, pinned, dataVersion, from, to, only]);
+
+  // Ngày đầu tiên có đơn: mốc mặc định cho ô Từ ngày
+  useEffect(() => {
+    if (!outlet || range !== 'all') return;
+    supabase.from('orders').select('business_date').eq('outlet_id', outlet.id).eq('status', 'active')
+      .order('business_date').limit(1).then(({ data }) => setFirstDay((data as any[])?.[0]?.business_date || null));
+  }, [outlet?.id, range]);
 
   if (!outlet) return null;
   const name = (pid: string) => catalog?.allProducts.find((x) => x.id === pid)?.name || 'Món đã bỏ';
@@ -179,6 +191,13 @@ export default function Invoices() {
           {([['today', 'Hôm nay'], ['yesterday', 'Hôm qua'], ['month', 'Tháng này'], ['all', 'Tất cả']] as [Range, string][])
             .map(([k, l]) => <button key={k} type="button" className={`chip ${range === k ? 'on' : ''}`} aria-pressed={range === k} onClick={() => pick(k)}>{l}</button>)}
         </div>}
+        {canManage && range === 'all' && (
+          <>
+            <DateRange from={cust ? cust.f : firstDay || today} to={cust ? cust.t : today} max={today}
+              onChange={(f, t) => setSp({ loc: 'tat-ca', tu: f, den: t }, { replace: true })} />
+            {cust && <button className="btn quiet sm" style={{ alignSelf: 'flex-start', marginTop: -6 }} onClick={() => setSp({ loc: 'tat-ca' }, { replace: true })}>Đặt lại: xem toàn bộ</button>}
+          </>
+        )}
         {!rows ? (
           <Loading />
         ) : rows.length === 0 && !only ? (
