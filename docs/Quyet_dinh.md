@@ -27,7 +27,7 @@ File này gom các quyết định **đang còn hiệu lực**, xếp theo chủ
 | Đa cơ sở, đổi cơ sở một chạm. Ba tầng quyền: admin (mọi cơ sở), chủ cơ sở, nhân viên | 09/11 | — |
 | Chỉ admin tạo cơ sở mới | 12/11 | — |
 | **Admin chọn món bán ở từng cơ sở** từ danh sách đầy đủ, có chép thực đơn từ cơ sở khác (`/quan-tri/thuc-don`) | 06/12 | Thực đơn mặc định theo mô hình, sửa trong DB |
-| Tân Phú: mô hình Takeaway vỉa hè. Thực đơn riêng (0072): Mầm Đỏ, Mầm Đen, Mầm Vàng, Mầm Sáng Trí Tuệ, Buffet + 4 món mới chỉ bật ở Tân Phú (Mè đen điều đậu đen 20k, Điều óc chó gạo lứt 25k, Matcha óc chó 30k, Cacao đậu phộng 30k). Món đổi công thức thì tạo món mới, món cũ ở Phan Văn Hớn giữ nguyên | 03/12, 06/12 | Xe lưu động; bán giống Phan Văn Hớn |
+| Tân Phú: mô hình Takeaway vỉa hè. Thực đơn riêng (0072, 0073): Mầm Đỏ, Mầm Đen, Mầm Vàng, Mầm Sáng Hồng Hào (bật lại 06/12), Mầm Sáng Trí Tuệ, Buffet + 4 món mới chỉ bật ở Tân Phú (Mè đen điều đậu đen 20k, Điều óc chó gạo lứt 25k, Matcha óc chó 30k, Cacao đậu phộng 30k). Món đổi công thức thì tạo món mới, món cũ ở Phan Văn Hớn giữ nguyên | 03/12, 06/12 | Xe lưu động; bán giống Phan Văn Hớn |
 | Nhân viên: Báo cáo, Hóa đơn, Chi phí chỉ xem Ngày và Tuần (lùi được kỳ trước); xem và thêm chi phí, không sửa, hủy; không xem Lịch sử bản ghi, không thấy Quản trị hệ thống. Lựa chọn không dùng được thì ẩn, không làm mờ | 17/11 | — |
 | Nhân viên sửa, hủy **mọi đơn** có ngày bán trong 7 ngày gần nhất, có lịch sử. Đổi ngày bán chỉ chủ cơ sở, admin | 21/11 | Chỉ chủ cơ sở sửa đơn (15/11) |
 
@@ -82,5 +82,6 @@ File này gom các quyết định **đang còn hiệu lực**, xếp theo chủ
 
 | Việc | Chờ ai |
 | --- | --- |
-| Số gam và tên chính thức của 4 món mới ở Tân Phú (đang giá vốn 0 đ, chưa trừ nguyên liệu) | Hà |
+| Tên chính thức của 4 món mới ở Tân Phú (đang đặt theo nguyên liệu) | Hà |
+| Tân Phú nấu từng ly hay nấu cả mẻ đầu ca (quyết định cách đối chiếu nguyên liệu cuối ca, chuyển kho từ bếp chính) | Hà |
 | Công thức món "Đậu đỏ, óc chó, điều" | Hà |
