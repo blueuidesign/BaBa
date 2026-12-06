@@ -3,6 +3,7 @@ import { useApp } from './lib/app';
 import { DialogHost, Loading, OfflineGate } from './components/ui';
 import Login from './pages/Login';
 import Outlets from './pages/Outlets';
+import AdminMenu from './pages/AdminMenu';
 import ExpenseDetail from './pages/ExpenseDetail';
 import Home from './pages/Home';
 import Order from './pages/Order';
@@ -87,6 +88,7 @@ export default function App() {
       <Route path="/nhan-vien" element={<Members />} />
       <Route path="/quan-tri" element={<AdminOverview />} />
       <Route path="/quan-tri/mon" element={<AdminProducts />} />
+      <Route path="/quan-tri/thuc-don" element={<AdminMenu />} />
       <Route path="*" element={<Navigate to={outlets.length ? '/' : '/co-so'} replace />} />
     </Routes>
     </>
