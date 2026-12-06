@@ -8,6 +8,20 @@
 
 Không đổi DB. Code: `src/pages/ExpenseDetail.tsx`, `src/pages/Expenses.tsx`, route `/chi-phi/chi-tiet`.
 
+## Chi tiết giá vốn và túi đựng (08:34–09:00)
+
+| # | Nội dung |
+| --- | --- |
+| 4 | Trang **Chi tiết giá vốn** mở từ dòng "Giá vốn hàng đã bán" ở Báo cáo, cùng kỳ; 2 cách xem: theo món, theo nguyên liệu và vật tư. Nguyên liệu có 2 mức giá thì tách theo mức giá, kèm bình quân. Thiết kế GV01–GV04 |
+| 5 | Túi đựng tính theo **số túi thật mỗi đơn**, từ **17/11** (không tính bù trước đó), không chia vào từng ly. Báo cáo chung gộp vào "Giá vốn hàng đã bán"; trang chi tiết tách 2 mục "Giá vốn món" và "Túi đựng". Áp dụng mọi kỳ báo cáo |
+| 6 | Hàng tặng giữ ở mục Hao hụt (cả túi của đơn tặng) |
+| 7 | Đơn giá túi 2 ly giữ 350 đ/cái (Hà 17/11: 70.000 đ/kg, ~200 túi/kg cho cả 2 loại) |
+| 8 | Tân Phú: mô hình Takeaway vỉa hè (sửa từ Xe lưu động) |
+
+Phát hiện khi làm: 0061 (17/11) đã cộng 350 đ túi vào bao bì **mỗi phần** chai, cốc có sẵn "Bịch 1 ly". Giá vốn 17/11–06/12 dư so với số túi thật. 0068 bỏ túi khỏi bao bì từ 17/11, tính lại giá vốn đã chụp của dòng đơn từ 17/11 (−350 đ mỗi phần, giá trị cũ lưu `audit_log`), rồi cộng tiền túi theo đơn.
+
+Hệ quả: migration `0068_gia_von_tui_theo_don_chi_tiet.sql`, kiểm thử `t_13_chi_tiet_gia_von.sql` (sửa `t_05`), màn `src/pages/CostDetail.tsx` (`/bao-cao/gia-von`), User Stories F-4, Thiết kế DB.
+
 ## Thực đơn từng cơ sở (08:59)
 
 | # | Nội dung |

@@ -379,6 +379,19 @@ Phiên bản 1.2 · 19/11/2026 · Thêm B-3 (giảm giá), B-4 (đổi ngày bá
 - Nhân viên: chỉ xem Hôm nay; các kỳ khác mờ, ghi "chỉ chủ cơ sở" (bản 1 giới hạn ở giao diện).
 - Xuất file khi dữ liệu lớn (> 20.000 dòng): tạo nền, báo khi xong trong F02.
 
+### F-4 Xem chi tiết giá vốn hàng đã bán
+**Mô tả.** Là chủ cơ sở, tôi muốn biết giá vốn hàng đã bán được tính thế nào, để tin con số lãi và biết tiền đi vào món nào, nguyên liệu nào (Tùng 06/12, thiết kế GV01–GV04).
+
+**Tiêu chí nghiệm thu**
+- Báo cáo (lãi gộp và lãi ròng, mọi kỳ: ngày, tuần, tháng, toàn bộ, khoảng ngày tự chọn): dòng "Giá vốn hàng đã bán" là một dòng, đã gồm tiền túi; bấm vào mở trang Chi tiết giá vốn cùng kỳ.
+- Trang chi tiết: tổng = **Giá vốn món** (chốt lúc bán) + **Túi đựng** (tính theo đơn); bằng đúng số ở Báo cáo.
+- Tab **Theo món**: món, chai/cốc, số phần × giá vốn một phần, thành tiền. Trong kỳ có nhiều mức giá vốn một phần (đổi đơn giá, ít đường) thì tách dòng con theo khoảng ngày. Bấm món xem bảng tính một phần. Buffet một dòng, tính theo gam khách chọn.
+- Tab **Theo nguyên liệu**: Nguyên liệu, Syrup, Bao bì chai/cốc; mỗi loại một dòng (lượng × đơn giá); nhiều mức giá thì dòng tổng ghi giá bình quân (tổng tiền ÷ tổng lượng) và dòng con theo từng mức giá, khoảng ngày.
+- Card **Túi đựng · tính theo đơn**: túi 1 ly, túi 2 ly, số túi × đơn giá; bình quân mỗi phần chỉ để tham khảo, không chia vào món.
+- Card **Đối chiếu**: giá vốn món + túi = giá vốn hàng đã bán; chênh lệch giữa số chốt lúc bán và số tính lại (công thức, đơn giá nhập sau ngày bán); phần chưa tính giá vốn; ghi chú chai tặng, hủy ở mục Hao hụt.
+
+**Quy tắc túi (Tùng 06/12).** Từ 17/11 tiền túi = số túi thật đã trừ kho mỗi đơn × đơn giá túi (350 đ, Hà 17/11: 70.000 đ/kg, ~200 túi/kg). Không chia vào từng ly để lãi theo món không phụ thuộc cỡ đơn. Đơn tặng: tiền túi vào mục Hao hụt. Trước 17/11 giữ nguyên số cũ.
+
 ### F-2 Nhận thông báo và email nhắc
 **Mô tả.** Là chủ cơ sở, tôi muốn được nhắc đặt hàng, hàng sắp hết hạn và quên chốt ngày, qua app và email, để không phải nhớ.
 

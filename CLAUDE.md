@@ -5,6 +5,7 @@ App bán hàng và quản lý kho cho sữa hạt **Sữa lành từ BaBa**: PWA
 ## Đọc trước khi làm
 
 0. `tasks/README.md` và biên bản mới nhất trong `docs/bien-ban/`: việc đang giao và quyết định mới nhất.
+0b. `docs/Quyet_dinh.md`: mọi quyết định còn hiệu lực theo chủ đề. Chốt quyết định mới thì cập nhật file này trong cùng PR.
 1. `docs/README.md`: danh mục tài liệu và thứ tự ưu tiên khi chúng mâu thuẫn.
 2. `docs/phan-tich/BaBa_User_Stories.md`: bản 1 phải làm gì. Mục "Ngoài phạm vi bản 1" là ranh giới.
 3. `docs/phan-tich/Ghi_chu_trien_khai.md`: code đang khác thiết kế ở đâu, màn hình nào ở file nào, việc còn thiếu.
