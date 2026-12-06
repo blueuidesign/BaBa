@@ -1,0 +1,87 @@
+# Quyết định đã chốt · Kho BaBa
+
+Phiên bản 1.0 · 06/12/2026 · Người quyết định: Tùng (nghiệp vụ hỏi Hà) · Người ghi: Claude
+
+File này gom các quyết định **đang còn hiệu lực**, xếp theo chủ đề, để không phải lục lại từng biên bản. Mỗi dòng ghi ngày chốt. Quyết định nào đã bị thay thì ghi ở cột "Thay cho".
+
+**Thứ tự ưu tiên khi tài liệu mâu thuẫn:** quyết định mới nhất trong chat → `docs/bien-ban/` → file này → User Stories → Thiết kế DB. Chốt quyết định mới thì sửa file này trong cùng PR.
+
+---
+
+## 1. Nguyên tắc chung
+
+| Quyết định | Ngày | Thay cho |
+| --- | --- | --- |
+| Sổ cái chỉ thêm: sai thì tạo bản ghi đảo hoặc điều chỉnh kèm lý do, không sửa đè, không xóa nghiệp vụ. Ngoại lệ có chủ ý: đánh dấu tặng, cách nhận tiền, tên khách sửa thẳng trên đơn (giữ số đơn), ghi `audit_log` | 09/11, 15/11 | — |
+| App chỉ dùng khi có mạng. Mất mạng thì hiện màn "Mất mạng" chặn app | 18/11 | Hàng đợi ngoại tuyến |
+| Chưa có bản thử trước khi phát hành. Khi nhiều người dùng thì phải test kỹ trước mỗi lần phát hành | 18/11 | — |
+| Thiết kế màn mới trước, Tùng duyệt rồi mới code (khi Tùng yêu cầu thiết kế trước) | 09/11 | — |
+| Claude được tự merge PR khi CI xanh. Chạy migration trên production phải hỏi Tùng trước | 17/11 | Tùng tự merge |
+| Không xóa cơ sở Tùng không chỉ định. Dữ liệu test được xóa hẳn | 16/11 | — |
+| Repo công khai: không đưa bí mật (khóa, mật khẩu, chuỗi kết nối) vào repo hay chat | 17/11 | — |
+
+## 2. Cơ sở, người dùng, phân quyền
+
+| Quyết định | Ngày | Thay cho |
+| --- | --- | --- |
+| Đa cơ sở, đổi cơ sở một chạm. Ba tầng quyền: admin (mọi cơ sở), chủ cơ sở, nhân viên | 09/11 | — |
+| Chỉ admin tạo cơ sở mới | 12/11 | — |
+| **Admin chọn món bán ở từng cơ sở** từ danh sách đầy đủ, có chép thực đơn từ cơ sở khác (`/quan-tri/thuc-don`) | 06/12 | Thực đơn mặc định theo mô hình, sửa trong DB |
+| Tân Phú: mô hình Takeaway vỉa hè, bán giống Phan Văn Hớn (menu chờ Hà chốt) | 03/12, 06/12 | Xe lưu động |
+| Nhân viên: Báo cáo, Hóa đơn, Chi phí chỉ xem Ngày và Tuần (lùi được kỳ trước); xem và thêm chi phí, không sửa, hủy; không xem Lịch sử bản ghi, không thấy Quản trị hệ thống. Lựa chọn không dùng được thì ẩn, không làm mờ | 17/11 | — |
+| Nhân viên sửa, hủy **mọi đơn** có ngày bán trong 7 ngày gần nhất, có lịch sử. Đổi ngày bán chỉ chủ cơ sở, admin | 21/11 | Chỉ chủ cơ sở sửa đơn (15/11) |
+
+## 3. Ghi đơn
+
+| Quyết định | Ngày | Thay cho |
+| --- | --- | --- |
+| Ghi từng đơn bằng lưới ô món, 2 bước: chọn món → rà soát (Nhận tiền, Khách hàng) → Lưu đơn, popup thành công tự đóng 5 giây | 15/11 | Lưu 1 bước, Hoàn tác |
+| Chai hay cốc giấy: nút cốc chung bên ngoài ô, ô bán cả hai thì chia đôi hình | 14/11 | — |
+| Ít đường = 20 ml syrup mỗi phần (mặc định 30 ml). Nút muỗng có dấu trừ, xám khi tắt | 17/11 | — |
+| Giảm giá: 10% · 5% · Theo tiền (mỗi phần hoặc tổng đơn); mặc định 10% tất cả phần. Lựa chọn phụ kiểu viền xanh | 20/11 | 5% mặc định; 5.000 đ mặc định (19/11) |
+| Chủ cơ sở đổi ngày bán: nhiều đơn một lúc, tối đa 7 ngày gần nhất, không cần lý do | 19/11 | — |
+| Hóa đơn: chip Hôm nay · Hôm qua · Tháng này · Tất cả; Tất cả có lọc Từ ngày – Đến ngày; đánh dấu nhận tiền, tặng chỉ cho đơn chưa đánh dấu, muốn đổi thì vào Sửa đơn | 15/11, 02/12 | — |
+| **Buffet**: cuối nhóm Mầm Xanh; combo 2 cao cấp + 1 phổ thông 30k, 3+1 35k, 2+2 35k (giá cố định, chỉ sửa gram), mục Khác tự chọn sửa được giá; 11 nguyên liệu (cao cấp: óc chó, hạnh nhân, điều); Thêm = 20 g rồi ±5 g; nhiều chai Buffet một đơn | 21/11 | Buffet tự chỉnh giá mọi chai |
+
+## 4. Kho, nguyên liệu, giá vốn
+
+| Quyết định | Ngày | Thay cho |
+| --- | --- | --- |
+| Nguyên liệu, syrup, bao bì **trừ lúc bán** theo công thức từng dòng đơn. Nấu chỉ là tiện ích "Tính nguyên liệu để nấu" | 17/11 | Trừ lúc ghi nấu |
+| Ghi cuối ngày không bắt buộc, không khóa ngày: Hủy (trừ kho) → Tồn (thống kê) → Kiểm tiền → Xác nhận | 17/11 | Đối chiếu đếm chai, khóa ngày |
+| Tồn kho được phép âm (do hệ thống tính). Số người dùng gõ phải dương | 11/11 | — |
+| Giá vốn theo **giá chuẩn có phiên bản** (ngày bắt đầu áp dụng). Đổi giá thêm phiên bản mới, giá cũ giữ cho quá khứ. Giá vốn chụp vào dòng đơn lúc bán | 13/11, 06/12 | — |
+| Bao bì mỗi chai: chai + nắp, nhãn, card, dây gai. Mỗi cốc: ly giấy (nắp đi kèm), ống hút, nhãn, lót ly | 17/11 | — |
+| **Túi đựng tính theo đơn từ 17/11**: n phần → n/2 túi 2 ly + 1 túi 1 ly nếu lẻ; tiền túi = số túi thật × 350 đ (70.000 đ/kg, ~200 túi/kg, cả hai loại). Không chia vào từng ly. Báo cáo chung gộp vào "Giá vốn hàng đã bán", trang Chi tiết giá vốn tách riêng | 17/11, 06/12 | 1 túi mỗi phần trong bao bì (0061) |
+| Giá vốn mới từ 06/12: đậu đen 70k/kg, gạo lứt 25k/kg, đậu phộng 60k/kg (chờ chạy 0067) | 06/12 | — |
+| Bắp tính theo gam hạt, 30 đ/g, 110 g mỗi trái | 16/11 | — |
+| Syrup: 800 g thốt nốt + 700 ml nước + 5 g hoa nhài → 1,25 lít; 667 đ mỗi 30 ml | 16/11 | — |
+
+## 5. Chi phí và báo cáo
+
+| Quyết định | Ngày | Thay cho |
+| --- | --- | --- |
+| 4 nhóm chi phí: Nguyên liệu · Vật tư tiêu hao · Đầu tư thiết bị · Vận hành. Đầu tư không trừ vào lãi kỳ, chỉ khấu hao | 12/11 | "Đầu tư ban đầu" |
+| Loại chi Vận hành: Mặt bằng, Lương, **Điện nước**, **Internet**, **AI**, Vệ sinh rác, Thử công thức, Khác (áp dụng từ tháng 11) | 06/12 | "Điện nước, internet" một loại |
+| Khoản vận hành ghi được cho nhiều tháng, báo cáo chia đều | 16/11 | — |
+| Báo cáo ngày tập trung lãi gộp; tháng, toàn bộ có lãi ròng = lãi gộp − hao hụt − vận hành − khấu hao (12 tháng, từ tháng 11) | 16/11 | — |
+| Hao hụt = chai tặng, dùng thử (kèm túi đơn tặng) + chai hủy | 16/11, 06/12 | — |
+| Tháng chưa hết vẫn tính đủ chi phí cả tháng | 16/11 | — |
+| Chi phí: nút **Chi tiết** ở biểu đồ tròn mở trang số đầy đủ theo nhóm, loại | 06/12 | — |
+| Báo cáo: bấm dòng "Giá vốn hàng đã bán" mở **Chi tiết giá vốn** (theo món, theo nguyên liệu; nhiều mức giá tách theo khoảng ngày, có bình quân) | 06/12 | — |
+
+## 6. Vận hành hệ thống
+
+| Quyết định | Ngày | Thay cho |
+| --- | --- | --- |
+| Sao lưu dữ liệu tự động mỗi ngày 02:00 (giờ VN) lên Google Drive, không cần máy Tùng bật | 17/11 | Apps Script |
+| Địa chỉ app chính thức: https://khobaba.vxlab.vn | 13/11 | — |
+
+## 7. Đang chờ chốt
+
+| Việc | Chờ ai |
+| --- | --- |
+| Menu Hà ghi: 5 câu trong ảnh so sánh (món mè đen–điều–đậu đen, món điều–óc chó–gạo lứt, Matcha có óc chó, Cacao có đậu phộng, Mầm Vàng 15k hay 17–18k) | Hà |
+| Công thức món "Đậu đỏ, óc chó, điều" | Hà |
+| Hủy nguyên liệu tươi, hủy hạt (kèm lý do) | Tùng duyệt đề xuất |
+| Migration 0067–0070 chạy trên production | Tùng |
