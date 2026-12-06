@@ -1,6 +1,6 @@
 # Thiết kế cơ sở dữ liệu · Kho BaBa bản 1
 
-Phiên bản 1.5 · 19/11/2026 · PostgreSQL 17 trên Supabase (project `BaBa`, vùng ap-southeast-1) · khớp migration `0001`–`0066`
+Phiên bản 1.5 · 19/11/2026 · PostgreSQL 17 trên Supabase (project `BaBa`, vùng ap-southeast-1) · khớp migration `0001`–`0068`
 
 > **Đọc trước:** các mục 1–8 là thiết kế gốc (bản 1.2, 09/11/2026) và được giữ nguyên để biết lý do ban đầu. Từ đó tới nay đã có 53 migration nữa.
 > Những chỗ thiết kế gốc **không còn đúng** được liệt kê ở mục 9.1; mọi bảng, cột, hàm thêm sau nằm ở mục 9.2–9.6.
@@ -726,6 +726,8 @@ Edge Function: `send-push` (thông báo đẩy), `tro-ly` (trợ lý hỏi đáp
 | 0064 | Nhân viên sửa, hủy đơn trong 7 ngày gần nhất |
 | 0065 | Món Buffet: `products.is_custom`, bảng `order_line_items`, `_custom_unit_cost`, `fn_buffet_ingredients` |
 | 0066 | Buffet theo combo: `ingredients.buffet_tier`, bảng `buffet_combos`, `order_lines.buffet_combo_id`, `fn_buffet_options` |
+| 0067 | Giá vốn chuẩn từ 06/12: đậu đen, gạo lứt, đậu phộng; thêm nguyên liệu Đậu phộng |
+| 0068 | Túi tính theo đơn từ 17/11: bao bì chai, cốc không còn túi; tính lại giá vốn đã chụp từ 17/11 (−350 đ/phần, ghi `audit_log` action `cost_fix`); `_order_bag_cost`; `fn_profit_report`, `fn_net_report` cộng tiền túi (`bag_cost`); `fn_cogs_detail` |
 
 Các migration 0019, 0020, 0026, 0029, 0030, 0036, 0042–0050 là **dữ liệu của riêng cơ sở Phan Văn Hớn**, trỏ thẳng tới mã cơ sở và mã tài khoản admin. Muốn dựng lại database từ đầu thì hai bản ghi đó phải có trước migration 0019 (xem `tests/db/after_0018.sql`).
 
@@ -734,7 +736,7 @@ Các migration 0019, 0020, 0026, 0029, 0030, 0036, 0042–0050 là **dữ liệu
 | Vấn đề | Số đo ngày 17/11 | Hướng xử lý |
 | --- | --- | --- |
 | Policy RLS gọi `can_access_outlet()` cho từng dòng, và hàm này không được Postgres gộp vào câu truy vấn | Với 153 đơn, 430 biến động kho: `v_daily_sales` một ngày 48 ms (không RLS 0,8 ms); `v_stock_status` 60 ms (9 ms); `v_activity` 152 ms (9 ms). Thời gian tăng theo số dòng | Đổi policy sang dạng `outlet_id in (select my_outlets())` hoặc tương đương để quyền được tính một lần mỗi truy vấn. Cần bộ kiểm thử `t_04_phan_quyen.sql` đạt trước và sau |
-| Giá vốn túi tính 1 túi cho mỗi phần chai | Đơn nhiều phần dùng ít túi hơn, giá vốn dư tối đa 175 đ mỗi phần | Tách tiền túi ra dòng riêng trên báo cáo, tính theo số túi thực trừ |
+| ~~Giá vốn túi tính 1 túi cho mỗi phần chai~~ | Đã xử lý ở 0068 (06/12) | Túi tính theo số túi thật mỗi đơn |
 | Hàm và code của luồng Nấu, Đối chiếu cũ còn sót | 5 hàm trong database và 3 file giao diện còn code gọi; bảng `cook_runs`, `day_closes` cùng bảng con chỉ còn dữ liệu trước 17/11. `cook_plans` vẫn dùng cho tiện ích Tính nguyên liệu | Dọn code giao diện trước; hàm và bảng giữ lại vì báo cáo còn đọc dữ liệu cũ |
 | 63 khóa ngoại chưa có index (advisor) | Chưa ảnh hưởng ở quy mô hiện tại | Thêm index cho các cột hay lọc khi bảng lớn |
 
