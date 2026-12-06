@@ -84,4 +84,3 @@ File này gom các quyết định **đang còn hiệu lực**, xếp theo chủ
 | --- | --- |
 | Số gam và tên chính thức của 4 món mới ở Tân Phú (đang giá vốn 0 đ, chưa trừ nguyên liệu) | Hà |
 | Công thức món "Đậu đỏ, óc chó, điều" | Hà |
-| Migration 0067–0071 chạy trên production | Tùng |
