@@ -11,3 +11,13 @@
 | 7 | 4 món mới chưa có công thức: bán được, giá vốn 0 đ cho tới khi Hà gửi số gam |
 
 Duyệt: Tùng 06/12 (qua ảnh `Thuc_don_Tan_Phu_cho_duyet.png`). Migration `0072_thuc_don_tan_phu.sql`.
+
+## Công thức (15:03)
+
+| # | Nội dung |
+| --- | --- |
+| 8 | Hà gửi công thức cho 5 ly; app lưu 1 ly (chia 5). Mè đen, điều, đậu đen: điều 15, đậu đen 15, mè đen 10 g, 30 ml · Điều, óc chó, gạo lứt: điều 13, óc chó 10, gạo lứt 15 g, 40 ml · Matcha óc chó: điều 15, óc chó 12, matcha 3 g, 40 ml · Cacao đậu phộng: đậu phộng 20, điều 12, cacao 5 g, 40 ml |
+| 9 | Bật lại **Mầm Sáng Hồng Hào** ở Tân Phú (sửa mục 5). Công thức hiện hành đã đúng số Hà gửi. Tân Phú bán 10 món |
+| 10 | Mầm Vàng giữ công thức cũ |
+
+Migration `0073_cong_thuc_tan_phu.sql`.
