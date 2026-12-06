@@ -62,6 +62,9 @@ export default function Stock() {
         sub={outlet.name}
         right={
           <>
+            <Link to="/kho/huy" className="icon-btn" aria-label="Hủy nguyên liệu">
+              <Icon name="trash" size={22} />
+            </Link>
             <Link to="/kho/kiem-ke" className="icon-btn" aria-label="Kiểm kê kho">
               <Icon name="scale" size={24} />
             </Link>

@@ -8,8 +8,9 @@ begin
   perform t.eq((d->>'ingredients')::int + (d->>'syrup')::int + (d->>'packaging')::int, (d->>'total')::int, 'giá vốn = nguyên liệu + syrup + bao bì');
   perform t.eq((d->>'total')::int, fn_unit_cost(md, 'chai', vn_today()), 'hai hàm giá vốn cho cùng một số');
   perform t.eq((d->>'ingredients')::int, 3720, 'Mầm Đỏ: 60 g đậu đỏ × 62 đ');
-  perform t.eq((d->>'packaging')::int, 3527, 'bao bì chai từ 17/11 gồm túi: 3.177 + 350');
-  perform t.eq((fn_unit_cost_detail(md, 'coc', vn_today())->>'packaging')::int, 2299, 'bao bì cốc');
+  perform t.eq((d->>'packaging')::int, 3177, 'bao bì chai từ 17/11 không gồm túi (0068: túi tính theo đơn)');
+  perform t.eq((fn_unit_cost_detail(md, 'coc', vn_today())->>'packaging')::int, 1949, 'bao bì cốc từ 17/11 không gồm bịch');
+  perform t.eq((fn_unit_cost_detail(md, 'coc', date '2026-11-16')->>'packaging')::int, 2299, 'bao bì cốc trước 17/11 giữ nguyên');
   perform t.ok(fn_unit_cost_sugar(tmc, 'chai', vn_today(), 'less') < fn_unit_cost(tmc, 'chai', vn_today()), 'ít đường thì giá vốn thấp hơn');
   perform t.eq((fn_unit_cost_detail(md, 'chai', date '2026-11-16')->>'packaging')::int, 3177, 'giá vốn có phiên bản: trước 17/11 chưa tính túi');
 
@@ -26,7 +27,8 @@ begin
   pr := fn_profit_report(a, vn_today(), vn_today() + 1);
   perform t.eq((pr->>'revenue')::int, 54000, 'báo cáo lãi: doanh thu sau giảm giá');
   perform t.eq((pr->>'parts')::int, 3, 'báo cáo lãi: số phần');
-  perform t.eq((pr->>'cogs')::int, 2 * fn_unit_cost(md, 'chai', vn_today()) + fn_unit_cost(tmc, 'coc', vn_today()), 'báo cáo lãi: giá vốn hàng bán');
+  perform t.eq((pr->>'cogs')::int, 2 * fn_unit_cost(md, 'chai', vn_today()) + fn_unit_cost(tmc, 'coc', vn_today()) + 700, 'báo cáo lãi: giá vốn hàng bán = món + túi (3 phần: 1 túi 2 ly + 1 túi 1 ly)');
+  perform t.eq((pr->>'bag_cost')::int, 700, 'báo cáo lãi: tiền túi theo đơn');
   perform t.eq((pr->>'waste_qty')::int, 1, 'báo cáo lãi: chai hủy lấy từ ghi cuối ngày');
   perform t.eq((select sum((x->>'revenue')::int)::int from jsonb_array_elements(pr->'by_product') x), 54000, 'báo cáo lãi: doanh thu theo món cộng lại bằng tổng');
 

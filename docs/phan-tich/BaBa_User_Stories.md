@@ -52,6 +52,18 @@ Phiên bản 1.2 · 19/11/2026 · Thêm B-3 (giảm giá), B-4 (đổi ngày bá
 - Tên trống hoặc trùng: báo dưới ô, không tạo.
 - Nhân viên (`staff`) không thấy phần tạo cơ sở.
 
+### A-3b Chọn món cho từng cơ sở (admin)
+**Mô tả.** Là admin, tôi muốn chọn món bán ở mỗi cơ sở từ danh sách đầy đủ mọi món, để cơ sở mới bán đúng thực đơn mà không phải sửa trong DB (Tùng 06/12, sau vụ Tân Phú chỉ có 4 món).
+
+**Tiêu chí nghiệm thu**
+- Tài khoản → Quản trị hệ thống → **Thực đơn từng cơ sở** (chỉ admin thấy).
+- Chọn cơ sở bằng chip; danh sách mọi món theo nhóm (Mầm Xanh, Sáng, Lành, Trẻ), mỗi món có công tắc bật, tắt; đầu trang ghi "Đang bán N/M món".
+- **Chép thực đơn từ** cơ sở khác (có hỏi lại trước khi chép).
+- Món đã ngừng bán hiện ở cuối, mờ, không bật được (bán lại ở Quản lý món trước). Món chưa có giá không bật được.
+- Mỗi lần bật, tắt ghi vào lịch sử. Giá và công thức dùng chung, không sửa ở màn này.
+
+**Ngoại lệ:** chủ cơ sở và nhân viên gọi hàm bị từ chối ở DB.
+
 ### A-4 Trang chủ của cơ sở
 **Mô tả.** Là người đứng bán, tôi muốn mở app là thấy ngay hôm nay bán được bao nhiêu, còn bao nhiêu chai và việc gì cần làm, để không phải đi tìm.
 
@@ -306,6 +318,20 @@ Phiên bản 1.2 · 19/11/2026 · Thêm B-3 (giảm giá), B-4 (đổi ngày bá
 - Hôm qua chưa chốt: tồn qua lấy theo số sổ, ghi "chưa đếm".
 - Bản 1 không theo dõi tuổi từng chai: mọi chai tồn qua đều mang nhãn "Bán trong hôm nay"; chai không bán được thì ghi hủy ở lần chốt ngày.
 
+### D-6 Hủy nguyên liệu
+**Mô tả.** Là người bán (nhân viên hoặc chủ cơ sở), khi hạt mốc, trái héo, phụ liệu hỏng, tôi muốn ghi hủy kèm lý do, để kho trừ đúng và báo cáo lãi thấy khoản mất này (Tùng 06/12: gộp hủy hạt và hủy nguyên liệu tươi thành một chức năng).
+
+**Tiêu chí nghiệm thu**
+- Mở từ Tồn kho (nút thùng rác trên đầu màn) hoặc Tài khoản → Hủy nguyên liệu. Mọi thành viên cơ sở dùng được.
+- Chọn một hoặc nhiều nguyên liệu (nguyên liệu chính, phụ liệu, bán thành phẩm; có tìm và lọc theo nhóm), nhập lượng theo g/ml, kg/lít hoặc quả (nguyên liệu có số gam một quả). Hiện số đang có trong kho; hủy quá số trong kho thì báo kho sẽ âm, vẫn cho ghi.
+- **Lý do bắt buộc:** Héo, dập · Thối, hỏng · Mốc · Mọt, sâu · Ẩm · Quá hạn · Đổ, rơi vãi · Khác (Khác phải ghi chú).
+- Ngày hủy mặc định hôm nay, chọn được trong 7 ngày gần nhất.
+- Lưu: trừ kho ngay; tiền hủy = lượng × giá chuẩn ngày hủy.
+- Danh sách phiếu hủy 7 ngày gần nhất; **Hoàn tác** phải ghi lý do, kho cộng lại. Nhân viên hoàn tác trong 7 ngày, chủ cơ sở không giới hạn.
+- Báo cáo lãi ròng: mục Hao hụt có dòng "Nguyên liệu hủy · N lần".
+
+**Ngoại lệ:** bao bì không hủy ở đây (đếm lại khi kiểm kê). Chai, ly đã pha mà hủy thì ghi ở Ghi cuối ngày.
+
 ---
 
 ## Nhóm E · Đối chiếu cuối ngày
@@ -366,6 +392,19 @@ Phiên bản 1.2 · 19/11/2026 · Thêm B-3 (giảm giá), B-4 (đổi ngày bá
 - Khoảng chưa có dữ liệu: biểu đồ trống với dòng "Chưa có đơn trong khoảng này".
 - Nhân viên: chỉ xem Hôm nay; các kỳ khác mờ, ghi "chỉ chủ cơ sở" (bản 1 giới hạn ở giao diện).
 - Xuất file khi dữ liệu lớn (> 20.000 dòng): tạo nền, báo khi xong trong F02.
+
+### F-4 Xem chi tiết giá vốn hàng đã bán
+**Mô tả.** Là chủ cơ sở, tôi muốn biết giá vốn hàng đã bán được tính thế nào, để tin con số lãi và biết tiền đi vào món nào, nguyên liệu nào (Tùng 06/12, thiết kế GV01–GV04).
+
+**Tiêu chí nghiệm thu**
+- Báo cáo (lãi gộp và lãi ròng, mọi kỳ: ngày, tuần, tháng, toàn bộ, khoảng ngày tự chọn): dòng "Giá vốn hàng đã bán" là một dòng, đã gồm tiền túi; bấm vào mở trang Chi tiết giá vốn cùng kỳ.
+- Trang chi tiết: tổng = **Giá vốn món** (chốt lúc bán) + **Túi đựng** (tính theo đơn); bằng đúng số ở Báo cáo.
+- Tab **Theo món**: món, chai/cốc, số phần × giá vốn một phần, thành tiền. Trong kỳ có nhiều mức giá vốn một phần (đổi đơn giá, ít đường) thì tách dòng con theo khoảng ngày. Bấm món xem bảng tính một phần. Buffet một dòng, tính theo gam khách chọn.
+- Tab **Theo nguyên liệu**: Nguyên liệu, Syrup, Bao bì chai/cốc; mỗi loại một dòng (lượng × đơn giá); nhiều mức giá thì dòng tổng ghi giá bình quân (tổng tiền ÷ tổng lượng) và dòng con theo từng mức giá, khoảng ngày.
+- Card **Túi đựng · tính theo đơn**: túi 1 ly, túi 2 ly, số túi × đơn giá; bình quân mỗi phần chỉ để tham khảo, không chia vào món.
+- Card **Đối chiếu**: giá vốn món + túi = giá vốn hàng đã bán; chênh lệch giữa số chốt lúc bán và số tính lại (công thức, đơn giá nhập sau ngày bán); phần chưa tính giá vốn; ghi chú chai tặng, hủy ở mục Hao hụt.
+
+**Quy tắc túi (Tùng 06/12).** Từ 17/11 tiền túi = số túi thật đã trừ kho mỗi đơn × đơn giá túi (350 đ, Hà 17/11: 70.000 đ/kg, ~200 túi/kg). Không chia vào từng ly để lãi theo món không phụ thuộc cỡ đơn. Đơn tặng: tiền túi vào mục Hao hụt. Trước 17/11 giữ nguyên số cũ.
 
 ### F-2 Nhận thông báo và email nhắc
 **Mô tả.** Là chủ cơ sở, tôi muốn được nhắc đặt hàng, hàng sắp hết hạn và quên chốt ngày, qua app và email, để không phải nhớ.

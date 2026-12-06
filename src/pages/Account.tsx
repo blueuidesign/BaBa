@@ -84,6 +84,7 @@ export default function Account() {
           <section className="card tight">
             <div className="h2" style={{ padding: '12px 0 2px' }}>Quản lý</div>
             <Item icon="box" title="Tồn kho và nhập hàng" sub="Nguyên liệu, bao bì, nhắc đặt hàng" to="/kho" />
+            <Item icon="trash" title="Hủy nguyên liệu" sub="Hạt, nguyên liệu tươi hỏng; ghi lý do, trừ kho" to="/kho/huy" />
             <Item icon="truck" title="Nhà cung cấp" sub="Ai cung cấp vật tư nào" to="/nha-cung-cap" />
             <Item icon="bottle" title="Chai đang có" sub="Tồn thành phẩm theo món" to="/kho/chai" />
             {canManage && <Item icon="user" title="Nhân viên" sub="Thêm người bằng email, chọn cơ sở" to="/nhan-vien" />}
@@ -106,6 +107,7 @@ export default function Account() {
           <div className="h2" style={{ padding: '12px 0 2px' }}>Quản trị hệ thống</div>
           {isAdmin && <Item icon="chart" title="Báo cáo tất cả cơ sở" sub="Doanh thu từng cơ sở, chủ cơ sở" to="/quan-tri" />}
           {isAdmin && <Item icon="bottle" title="Quản lý món" to="/quan-tri/mon" />}
+          {isAdmin && <Item icon="bottle" title="Thực đơn từng cơ sở" sub="Chọn món bán ở mỗi cơ sở" to="/quan-tri/thuc-don" />}
           {outlet && canManage && <Item icon="history" title="Số liệu tháng cũ" sub="Nhập doanh thu, chi phí trước khi dùng app" to="/thang-cu" />}
           {!isAdmin && <p className="small muted" style={{ padding: '8px 0' }}>Admin BaBa tạo cơ sở mới, gán chủ cơ sở, quản lý công thức và giá chung.</p>}
           {admins.map((e) => (

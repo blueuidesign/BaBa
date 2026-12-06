@@ -292,11 +292,12 @@ export default function Revenue() {
                   <Link to="/chi-phi" className="small strong" style={{ textDecoration: 'none' }}>Chi phí →</Link>
                 </div>
                 <div className="pl-line"><span>Doanh thu</span><span>{vnd(N!.revenue)}</span></div>
-                <div className="pl-line"><span>Giá vốn hàng đã bán</span><span>− {vnd(N!.cogs)}</span></div>
+                <Link className="pl-line pl-link" to={`/bao-cao/gia-von?${new URLSearchParams({ tu: from, den: lastDay, nhan: range === 'all' && !custOn ? 'Toàn bộ' : rangeLabel }).toString()}`}><span>Giá vốn hàng đã bán <Icon name="chev" size={14} sw={2.4} /></span><span>− {vnd(N!.cogs)}</span></Link>
                 <div className="pl-line"><span>Lãi gộp<small>{pct(N!.gross, N!.revenue)}% doanh thu</small></span><span>{money(N!.gross)}</span></div>
                 <div className="pl-line"><span>Hao hụt</span><span>− {vnd(N!.loss)}</span></div>
                 <div className="pl-line sub"><span>Chai tặng, dùng thử · {N!.gift_qty} chai</span><span>{vnd(N!.gift_cost)}</span></div>
                 <div className="pl-line sub"><span>Chai hủy · {N!.waste_qty} chai</span><span>{vnd(N!.waste_cost)}</span></div>
+                {N!.ing_waste_cost > 0 && <div className="pl-line sub"><span>Nguyên liệu hủy · {N!.ing_waste_count} lần</span><span>{vnd(N!.ing_waste_cost)}</span></div>}
                 <div className="pl-line"><span className="row" style={{ gap: 6 }}><span className="sw" style={{ width: 8, height: 8, borderRadius: 2, background: GROUP_COLOR.van_hanh }} />Vận hành</span><span>− {vnd(N!.opex_total)}</span></div>
                 {prof.n.opex_cats.map((c) => {
                   const v = N!.opex.get(c.code) || 0;
@@ -333,13 +334,13 @@ export default function Revenue() {
               <section className="card">
                 <span className="h2">Lãi gộp {periodLabel}</span>
                 <div className="pl-line"><span>Doanh thu</span><span>{vnd(prof.g.revenue)}</span></div>
-                <div className="pl-line"><span>Giá vốn hàng đã bán</span><span>− {vnd(prof.g.cogs)}</span></div>
+                <Link className="pl-line pl-link" to={`/bao-cao/gia-von?${new URLSearchParams({ tu: from, den: lastDay, nhan: range === 'all' && !custOn ? 'Toàn bộ' : rangeLabel }).toString()}`}><span>Giá vốn hàng đã bán <Icon name="chev" size={14} sw={2.4} /></span><span>− {vnd(prof.g.cogs)}</span></Link>
                 <div className="pl-total">
                   <span>Lãi gộp<small>{pct(prof.g.revenue - prof.g.cogs, prof.g.revenue)}% doanh thu</small></span>
                   <span style={{ color: neg(prof.g.revenue - prof.g.cogs) }}>{money(prof.g.revenue - prof.g.cogs)}</span>
                 </div>
                 {prof.g.parts_no_cost > 0 && <p className="xs" style={{ color: 'var(--warn)', margin: 0 }}>{prof.g.parts_no_cost} chai chưa có giá vốn (món chưa có công thức) nên lãi gộp đang cao hơn thật.</p>}
-                <p className="xs muted">Giá vốn là nguyên liệu, syrup và bao bì của {prof.g.parts} chai đã bán, tính theo giá chuẩn. Chưa trừ vận hành và khấu hao; xem báo cáo tháng.</p>
+                <p className="xs muted">Giá vốn là nguyên liệu, syrup, bao bì của {prof.g.parts} chai đã bán và túi đựng theo đơn, tính theo giá chuẩn. Bấm vào dòng giá vốn để xem chi tiết. Chưa trừ vận hành và khấu hao; xem báo cáo tháng.</p>
                 {range === 'day' && prof.g.parts > 0 && <Link to={`/bao-cao/lai-gop?d=${from}`} className="text-link">Xem lãi gộp từng món →</Link>}
                 {data!.knoteOrders > 0 && <p className="xs muted">Gồm {data!.knoteOrders} đơn chép từ Knote (trước khi dùng app).</p>}
               </section>
