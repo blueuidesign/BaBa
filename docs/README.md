@@ -5,6 +5,7 @@ Khi các tài liệu mâu thuẫn nhau, ưu tiên theo thứ tự trong bảng d
 | # | Tài liệu | Loại | Dùng để |
 | --- | --- | --- | --- |
 | 0 | [`bien-ban/`](bien-ban/) và [`../tasks/`](../tasks/) | Quyết định và việc giao | Quyết định mới nhất (thắng mọi tài liệu bên dưới) và task cho phiên design, phiên code |
+| 0b | [`Quyet_dinh.md`](Quyet_dinh.md) | Quyết định tổng hợp | Mọi quyết định còn hiệu lực, theo chủ đề, có ngày chốt và quyết định bị thay. Sửa trong cùng PR mỗi khi chốt quyết định mới |
 | 1 | [`phan-tich/BaBa_User_Stories.md`](phan-tich/BaBa_User_Stories.md) | Phân tích (v1.1) | Bản 1 phải làm gì: 24 story, tiêu chí nghiệm thu, ngoại lệ, phạm vi |
 | 2 | [`phan-tich/BaBa_Thiet_ke_DB.md`](phan-tich/BaBa_Thiet_ke_DB.md) | Phân tích (v1.4, 17/11) | Bảng, RLS, hàm, phân quyền ba tầng, rà soát mở rộng; mục 9 ghi mọi thay đổi tới migration 0062 |
 | 3 | [`phan-tich/Ghi_chu_trien_khai.md`](phan-tich/Ghi_chu_trien_khai.md) | Phân tích | Code khác thiết kế ở đâu, màn hình ↔ file, việc còn thiếu |
