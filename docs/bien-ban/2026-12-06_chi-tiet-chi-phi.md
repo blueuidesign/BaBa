@@ -21,3 +21,11 @@ Không đổi DB. Code: `src/pages/ExpenseDetail.tsx`, `src/pages/Expenses.tsx`,
 Phát hiện khi làm: 0061 (17/11) đã cộng 350 đ túi vào bao bì **mỗi phần** chai, cốc có sẵn "Bịch 1 ly". Giá vốn 17/11–06/12 dư so với số túi thật. 0068 bỏ túi khỏi bao bì từ 17/11, tính lại giá vốn đã chụp của dòng đơn từ 17/11 (−350 đ mỗi phần, giá trị cũ lưu `audit_log`), rồi cộng tiền túi theo đơn.
 
 Hệ quả: migration `0068_gia_von_tui_theo_don_chi_tiet.sql`, kiểm thử `t_13_chi_tiet_gia_von.sql` (sửa `t_05`), màn `src/pages/CostDetail.tsx` (`/bao-cao/gia-von`), User Stories F-4, Thiết kế DB.
+
+## Thực đơn từng cơ sở (08:59)
+
+| # | Nội dung |
+| --- | --- |
+| 9 | Chọn món bán ở từng cơ sở là việc quản lý chung của admin: một danh sách tổng hợp đủ nhất mọi món, cho phép bật, tắt món cho từng cơ sở. Thêm "Chép thực đơn từ" cơ sở khác |
+
+Hệ quả: migration `0069_admin_thuc_don_co_so.sql`, kiểm thử `t_14_thuc_don_co_so.sql`, màn `src/pages/AdminMenu.tsx` (`/quan-tri/thuc-don`), User Stories A-3b.

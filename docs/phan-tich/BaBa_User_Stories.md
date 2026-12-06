@@ -52,6 +52,18 @@ Phiên bản 1.2 · 19/11/2026 · Thêm B-3 (giảm giá), B-4 (đổi ngày bá
 - Tên trống hoặc trùng: báo dưới ô, không tạo.
 - Nhân viên (`staff`) không thấy phần tạo cơ sở.
 
+### A-3b Chọn món cho từng cơ sở (admin)
+**Mô tả.** Là admin, tôi muốn chọn món bán ở mỗi cơ sở từ danh sách đầy đủ mọi món, để cơ sở mới bán đúng thực đơn mà không phải sửa trong DB (Tùng 06/12, sau vụ Tân Phú chỉ có 4 món).
+
+**Tiêu chí nghiệm thu**
+- Tài khoản → Quản trị hệ thống → **Thực đơn từng cơ sở** (chỉ admin thấy).
+- Chọn cơ sở bằng chip; danh sách mọi món theo nhóm (Mầm Xanh, Sáng, Lành, Trẻ), mỗi món có công tắc bật, tắt; đầu trang ghi "Đang bán N/M món".
+- **Chép thực đơn từ** cơ sở khác (có hỏi lại trước khi chép).
+- Món đã ngừng bán hiện ở cuối, mờ, không bật được (bán lại ở Quản lý món trước). Món chưa có giá không bật được.
+- Mỗi lần bật, tắt ghi vào lịch sử. Giá và công thức dùng chung, không sửa ở màn này.
+
+**Ngoại lệ:** chủ cơ sở và nhân viên gọi hàm bị từ chối ở DB.
+
 ### A-4 Trang chủ của cơ sở
 **Mô tả.** Là người đứng bán, tôi muốn mở app là thấy ngay hôm nay bán được bao nhiêu, còn bao nhiêu chai và việc gì cần làm, để không phải đi tìm.
 
