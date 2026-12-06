@@ -3,8 +3,10 @@ import { useApp } from './lib/app';
 import { DialogHost, Loading, OfflineGate } from './components/ui';
 import Login from './pages/Login';
 import Outlets from './pages/Outlets';
+import AdminMenu from './pages/AdminMenu';
 import IngredientWaste from './pages/IngredientWaste';
 import ExpenseDetail from './pages/ExpenseDetail';
+import CostDetail from './pages/CostDetail';
 import Home from './pages/Home';
 import Order from './pages/Order';
 import CookPlan from './pages/CookPlan';
@@ -76,6 +78,7 @@ export default function App() {
       <Route path="/bao-cao/don" element={<DayOrders />} />
       <Route path="/bao-cao/hoi" element={<Assistant />} />
       <Route path="/bao-cao/lai-gop" element={<ProfitByProduct />} />
+      <Route path="/bao-cao/gia-von" element={<CostDetail />} />
       <Route path="/bao-cao/theo-gio" element={<HourReport />} />
       <Route path="/bao-cao/mo-hinh" element={<OutletModel />} />
       <Route path="/bao-cao/don/:id" element={<OrderDetail />} />
@@ -89,6 +92,7 @@ export default function App() {
       <Route path="/nhan-vien" element={<Members />} />
       <Route path="/quan-tri" element={<AdminOverview />} />
       <Route path="/quan-tri/mon" element={<AdminProducts />} />
+      <Route path="/quan-tri/thuc-don" element={<AdminMenu />} />
       <Route path="*" element={<Navigate to={outlets.length ? '/' : '/co-so'} replace />} />
     </Routes>
     </>

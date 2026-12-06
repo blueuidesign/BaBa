@@ -33,6 +33,7 @@ export default function ProfitByProduct() {
               <span className="h2">Cả ngày</span>
               <div className="pl-line"><span>Doanh thu</span><span>{vnd(data.revenue)}</span></div>
               <div className="pl-line"><span>Giá vốn {data.parts} chai</span><span>− {vnd(data.cogs)}</span></div>
+              {(data.bag_cost || 0) > 0 && <div className="pl-line sub"><span>Gồm túi đựng (tính theo đơn, không chia vào món)</span><span>{vnd(data.bag_cost)}</span></div>}
               <div className="pl-total">
                 <span>Lãi gộp<small>{pct(gross, data.revenue)}% doanh thu{data.parts ? ` · ${vnd(Math.round(gross / data.parts))} mỗi chai` : ''}</small></span>
                 <span style={{ color: gross < 0 ? 'var(--danger)' : 'var(--ink-brand)' }}>{vnd(gross)}</span>
