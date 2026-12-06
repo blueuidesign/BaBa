@@ -3,6 +3,7 @@ import { useApp } from './lib/app';
 import { DialogHost, Loading, OfflineGate } from './components/ui';
 import Login from './pages/Login';
 import Outlets from './pages/Outlets';
+import IngredientWaste from './pages/IngredientWaste';
 import ExpenseDetail from './pages/ExpenseDetail';
 import Home from './pages/Home';
 import Order from './pages/Order';
@@ -62,6 +63,7 @@ export default function App() {
       <Route path="/kho" element={<Stock />} />
       <Route path="/kho/nhap" element={<Purchase />} />
       <Route path="/kho/kiem-ke" element={<StockCount />} />
+      <Route path="/kho/huy" element={<IngredientWaste />} />
       <Route path="/kho/chai" element={<Bottles />} />
       <Route path="/kho/:id" element={<StockItem />} />
       <Route path="/cuoi-ngay" element={<DayEnd />} />

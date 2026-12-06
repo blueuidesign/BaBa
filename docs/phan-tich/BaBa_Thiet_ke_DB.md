@@ -726,6 +726,7 @@ Edge Function: `send-push` (thông báo đẩy), `tro-ly` (trợ lý hỏi đáp
 | 0064 | Nhân viên sửa, hủy đơn trong 7 ngày gần nhất |
 | 0065 | Món Buffet: `products.is_custom`, bảng `order_line_items`, `_custom_unit_cost`, `fn_buffet_ingredients` |
 | 0066 | Buffet theo combo: `ingredients.buffet_tier`, bảng `buffet_combos`, `order_lines.buffet_combo_id`, `fn_buffet_options` |
+| 0071 | Hủy nguyên liệu: bảng `waste_records`, `waste_record_lines` (đơn giá chuẩn chụp lúc ghi); `fn_post_ingredient_waste` (mọi thành viên, lý do bắt buộc, trừ kho `reason='waste'`, `ref_table='waste_records'`), `fn_reverse_ingredient_waste`, `fn_ingredient_waste_report` |
 
 Các migration 0019, 0020, 0026, 0029, 0030, 0036, 0042–0050 là **dữ liệu của riêng cơ sở Phan Văn Hớn**, trỏ thẳng tới mã cơ sở và mã tài khoản admin. Muốn dựng lại database từ đầu thì hai bản ghi đó phải có trước migration 0019 (xem `tests/db/after_0018.sql`).
 
