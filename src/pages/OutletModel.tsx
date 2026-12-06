@@ -7,7 +7,7 @@ import { num, vnd, vndShort, vnToday } from '../lib/format';
 import { BellLink, Header, Icon, Loading, MoneyInput, Nav, NumberField } from '../components/ui';
 import { ReportTabs } from '../components/ReportTabs';
 
-const CORE: [string, string][] = [['mat_bang', 'Mặt bằng'], ['luong', 'Lương'], ['dien_nuoc', 'Điện nước, internet']];
+const CORE: [string, string][] = [['mat_bang', 'Mặt bằng'], ['luong', 'Lương'], ['dien_nuoc', 'Điện nước']];
 
 /** Mô hình một cơ sở: bỏ ra bao nhiêu, mỗi tháng tốn bao nhiêu, bán bao nhiêu chai mỗi ngày thì có lãi. Số gõ ở đây chỉ để thử, không ghi vào sổ. */
 export default function OutletModel() {

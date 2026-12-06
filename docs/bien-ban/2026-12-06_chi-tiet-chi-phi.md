@@ -29,3 +29,11 @@ Hệ quả: migration `0068_gia_von_tui_theo_don_chi_tiet.sql`, kiểm thử `t_
 | 9 | Chọn món bán ở từng cơ sở là việc quản lý chung của admin: một danh sách tổng hợp đủ nhất mọi món, cho phép bật, tắt món cho từng cơ sở. Thêm "Chép thực đơn từ" cơ sở khác |
 
 Hệ quả: migration `0069_admin_thuc_don_co_so.sql`, kiểm thử `t_14_thuc_don_co_so.sql`, màn `src/pages/AdminMenu.tsx` (`/quan-tri/thuc-don`), User Stories A-3b.
+
+## Loại chi phí (09:04)
+
+| # | Nội dung |
+| --- | --- |
+| 10 | "Điện nước, internet" tách thành 2 loại: **Điện nước** và **Internet**. Thêm loại riêng **AI** (vd tài khoản Claude). Áp dụng từ tháng 11: khoản "Tài khoản claude" 18/11 chuyển sang AI |
+
+Hệ quả: migration `0070_tach_dien_nuoc_internet_ai.sql`, kiểm thử `t_15_loai_chi_internet_ai.sql`. Báo cáo lãi ròng tự có dòng Internet, AI.
