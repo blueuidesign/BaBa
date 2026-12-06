@@ -50,6 +50,7 @@ Bản thiết kế gốc là artifact Design `5a78cd59-3e4a-4a15-b6be-f7d2cb82e6
 | — | Chi tiết chi phí: từng nhóm, từng loại, số tiền đầy đủ (nút Chi tiết ở card biểu đồ tròn, Tùng 06/12) | `/chi-phi/chi-tiet?tu=&den=&nhan=&nhom=` | `src/pages/ExpenseDetail.tsx` |
 | GV01–GV04 | Chi tiết giá vốn: theo món, theo nguyên liệu, túi đựng, đối chiếu (bấm dòng Giá vốn hàng đã bán ở Báo cáo) | `/bao-cao/gia-von?tu=&den=&nhan=&xem=` | `src/pages/CostDetail.tsx` |
 | — | Thực đơn từng cơ sở (admin bật, tắt món, chép thực đơn) | `/quan-tri/thuc-don` | `src/pages/AdminMenu.tsx` |
+| — | Hủy nguyên liệu (hạt, tươi, phụ liệu; lý do bắt buộc; hoàn tác) | `/kho/huy` | `src/pages/IngredientWaste.tsx` |
 | H02, H04, H07, H08, H09, W03, W04 | Thêm, sửa, hủy khoản chi (bottom sheet) | `/chi-phi/moi` | `src/components/ExpenseSheet.tsx` |
 | B03, B04 | Giảm giá khi ghi đơn | `/ban` | `src/pages/Order.tsx`, `OrderSaved.tsx` |
 | H03 | Số liệu tháng cũ | `/thang-cu` | `src/pages/Historical.tsx` |

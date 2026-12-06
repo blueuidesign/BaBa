@@ -84,6 +84,7 @@ export default function Account() {
           <section className="card tight">
             <div className="h2" style={{ padding: '12px 0 2px' }}>Quản lý</div>
             <Item icon="box" title="Tồn kho và nhập hàng" sub="Nguyên liệu, bao bì, nhắc đặt hàng" to="/kho" />
+            <Item icon="trash" title="Hủy nguyên liệu" sub="Hạt, nguyên liệu tươi hỏng; ghi lý do, trừ kho" to="/kho/huy" />
             <Item icon="truck" title="Nhà cung cấp" sub="Ai cung cấp vật tư nào" to="/nha-cung-cap" />
             <Item icon="bottle" title="Chai đang có" sub="Tồn thành phẩm theo món" to="/kho/chai" />
             {canManage && <Item icon="user" title="Nhân viên" sub="Thêm người bằng email, chọn cơ sở" to="/nhan-vien" />}

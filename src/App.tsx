@@ -4,6 +4,7 @@ import { DialogHost, Loading, OfflineGate } from './components/ui';
 import Login from './pages/Login';
 import Outlets from './pages/Outlets';
 import AdminMenu from './pages/AdminMenu';
+import IngredientWaste from './pages/IngredientWaste';
 import ExpenseDetail from './pages/ExpenseDetail';
 import CostDetail from './pages/CostDetail';
 import Home from './pages/Home';
@@ -64,6 +65,7 @@ export default function App() {
       <Route path="/kho" element={<Stock />} />
       <Route path="/kho/nhap" element={<Purchase />} />
       <Route path="/kho/kiem-ke" element={<StockCount />} />
+      <Route path="/kho/huy" element={<IngredientWaste />} />
       <Route path="/kho/chai" element={<Bottles />} />
       <Route path="/kho/:id" element={<StockItem />} />
       <Route path="/cuoi-ngay" element={<DayEnd />} />

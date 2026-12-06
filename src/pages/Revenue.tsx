@@ -297,6 +297,7 @@ export default function Revenue() {
                 <div className="pl-line"><span>Hao hụt</span><span>− {vnd(N!.loss)}</span></div>
                 <div className="pl-line sub"><span>Chai tặng, dùng thử · {N!.gift_qty} chai</span><span>{vnd(N!.gift_cost)}</span></div>
                 <div className="pl-line sub"><span>Chai hủy · {N!.waste_qty} chai</span><span>{vnd(N!.waste_cost)}</span></div>
+                {N!.ing_waste_cost > 0 && <div className="pl-line sub"><span>Nguyên liệu hủy · {N!.ing_waste_count} lần</span><span>{vnd(N!.ing_waste_cost)}</span></div>}
                 <div className="pl-line"><span className="row" style={{ gap: 6 }}><span className="sw" style={{ width: 8, height: 8, borderRadius: 2, background: GROUP_COLOR.van_hanh }} />Vận hành</span><span>− {vnd(N!.opex_total)}</span></div>
                 {prof.n.opex_cats.map((c) => {
                   const v = N!.opex.get(c.code) || 0;

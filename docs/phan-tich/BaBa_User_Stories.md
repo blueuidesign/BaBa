@@ -318,6 +318,20 @@ Phiên bản 1.2 · 19/11/2026 · Thêm B-3 (giảm giá), B-4 (đổi ngày bá
 - Hôm qua chưa chốt: tồn qua lấy theo số sổ, ghi "chưa đếm".
 - Bản 1 không theo dõi tuổi từng chai: mọi chai tồn qua đều mang nhãn "Bán trong hôm nay"; chai không bán được thì ghi hủy ở lần chốt ngày.
 
+### D-6 Hủy nguyên liệu
+**Mô tả.** Là người bán (nhân viên hoặc chủ cơ sở), khi hạt mốc, trái héo, phụ liệu hỏng, tôi muốn ghi hủy kèm lý do, để kho trừ đúng và báo cáo lãi thấy khoản mất này (Tùng 06/12: gộp hủy hạt và hủy nguyên liệu tươi thành một chức năng).
+
+**Tiêu chí nghiệm thu**
+- Mở từ Tồn kho (nút thùng rác trên đầu màn) hoặc Tài khoản → Hủy nguyên liệu. Mọi thành viên cơ sở dùng được.
+- Chọn một hoặc nhiều nguyên liệu (nguyên liệu chính, phụ liệu, bán thành phẩm; có tìm và lọc theo nhóm), nhập lượng theo g/ml, kg/lít hoặc quả (nguyên liệu có số gam một quả). Hiện số đang có trong kho; hủy quá số trong kho thì báo kho sẽ âm, vẫn cho ghi.
+- **Lý do bắt buộc:** Héo, dập · Thối, hỏng · Mốc · Mọt, sâu · Ẩm · Quá hạn · Đổ, rơi vãi · Khác (Khác phải ghi chú).
+- Ngày hủy mặc định hôm nay, chọn được trong 7 ngày gần nhất.
+- Lưu: trừ kho ngay; tiền hủy = lượng × giá chuẩn ngày hủy.
+- Danh sách phiếu hủy 7 ngày gần nhất; **Hoàn tác** phải ghi lý do, kho cộng lại. Nhân viên hoàn tác trong 7 ngày, chủ cơ sở không giới hạn.
+- Báo cáo lãi ròng: mục Hao hụt có dòng "Nguyên liệu hủy · N lần".
+
+**Ngoại lệ:** bao bì không hủy ở đây (đếm lại khi kiểm kê). Chai, ly đã pha mà hủy thì ghi ở Ghi cuối ngày.
+
 ---
 
 ## Nhóm E · Đối chiếu cuối ngày

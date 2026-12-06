@@ -54,6 +54,7 @@ File này gom các quyết định **đang còn hiệu lực**, xếp theo chủ
 | Bao bì mỗi chai: chai + nắp, nhãn, card, dây gai. Mỗi cốc: ly giấy (nắp đi kèm), ống hút, nhãn, lót ly | 17/11 | — |
 | **Túi đựng tính theo đơn từ 17/11**: n phần → n/2 túi 2 ly + 1 túi 1 ly nếu lẻ; tiền túi = số túi thật × 350 đ (70.000 đ/kg, ~200 túi/kg, cả hai loại). Không chia vào từng ly. Báo cáo chung gộp vào "Giá vốn hàng đã bán", trang Chi tiết giá vốn tách riêng | 17/11, 06/12 | 1 túi mỗi phần trong bao bì (0061) |
 | Giá vốn mới từ 06/12: đậu đen 70k/kg, gạo lứt 25k/kg, đậu phộng 60k/kg (chờ chạy 0067) | 06/12 | — |
+| **Hủy nguyên liệu** (hạt và nguyên liệu tươi gộp chung): chọn nguyên liệu, lượng, lý do bắt buộc; nhân viên làm được; trừ kho; tiền hủy theo giá chuẩn vào mục Hao hụt. Chai, ly hủy vẫn ghi ở Ghi cuối ngày | 06/12 | — |
 | Bắp tính theo gam hạt, 30 đ/g, 110 g mỗi trái | 16/11 | — |
 | Syrup: 800 g thốt nốt + 700 ml nước + 5 g hoa nhài → 1,25 lít; 667 đ mỗi 30 ml | 16/11 | — |
 
@@ -65,7 +66,7 @@ File này gom các quyết định **đang còn hiệu lực**, xếp theo chủ
 | Loại chi Vận hành: Mặt bằng, Lương, **Điện nước**, **Internet**, **AI**, Vệ sinh rác, Thử công thức, Khác (áp dụng từ tháng 11) | 06/12 | "Điện nước, internet" một loại |
 | Khoản vận hành ghi được cho nhiều tháng, báo cáo chia đều | 16/11 | — |
 | Báo cáo ngày tập trung lãi gộp; tháng, toàn bộ có lãi ròng = lãi gộp − hao hụt − vận hành − khấu hao (12 tháng, từ tháng 11) | 16/11 | — |
-| Hao hụt = chai tặng, dùng thử (kèm túi đơn tặng) + chai hủy | 16/11, 06/12 | — |
+| Hao hụt = chai tặng, dùng thử (kèm túi đơn tặng) + chai hủy + nguyên liệu hủy | 16/11, 06/12 | — |
 | Tháng chưa hết vẫn tính đủ chi phí cả tháng | 16/11 | — |
 | Chi phí: nút **Chi tiết** ở biểu đồ tròn mở trang số đầy đủ theo nhóm, loại | 06/12 | — |
 | Báo cáo: bấm dòng "Giá vốn hàng đã bán" mở **Chi tiết giá vốn** (theo món, theo nguyên liệu; nhiều mức giá tách theo khoảng ngày, có bình quân) | 06/12 | — |
@@ -83,5 +84,4 @@ File này gom các quyết định **đang còn hiệu lực**, xếp theo chủ
 | --- | --- |
 | Menu Hà ghi: 5 câu trong ảnh so sánh (món mè đen–điều–đậu đen, món điều–óc chó–gạo lứt, Matcha có óc chó, Cacao có đậu phộng, Mầm Vàng 15k hay 17–18k) | Hà |
 | Công thức món "Đậu đỏ, óc chó, điều" | Hà |
-| Hủy nguyên liệu tươi, hủy hạt (kèm lý do) | Tùng duyệt đề xuất |
-| Migration 0067–0070 chạy trên production | Tùng |
+| Migration 0067–0071 chạy trên production | Tùng |

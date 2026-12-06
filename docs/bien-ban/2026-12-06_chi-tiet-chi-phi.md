@@ -37,3 +37,13 @@ Hệ quả: migration `0069_admin_thuc_don_co_so.sql`, kiểm thử `t_14_thuc_d
 | 10 | "Điện nước, internet" tách thành 2 loại: **Điện nước** và **Internet**. Thêm loại riêng **AI** (vd tài khoản Claude). Áp dụng từ tháng 11: khoản "Tài khoản claude" 18/11 chuyển sang AI |
 
 Hệ quả: migration `0070_tach_dien_nuoc_internet_ai.sql`, kiểm thử `t_15_loai_chi_internet_ai.sql`. Báo cáo lãi ròng tự có dòng Internet, AI.
+
+## Hủy nguyên liệu (14:21)
+
+| # | Nội dung |
+| --- | --- |
+| 11 | Hủy hạt và hủy nguyên liệu tươi gộp thành một chức năng **Hủy nguyên liệu**: bắt buộc lý do, nhân viên làm được. Làm luôn, không cần thiết kế trước |
+
+Claude chọn (Tùng chưa duyệt chi tiết): danh sách lý do (Héo dập, Thối hỏng, Mốc, Mọt sâu, Ẩm, Quá hạn, Đổ rơi vãi, Khác có ghi chú); nhập theo g, kg hoặc quả; ngày hủy trong 7 ngày; hoàn tác có lý do (nhân viên trong 7 ngày); gồm cả phụ liệu và bán thành phẩm; không gồm bao bì. Chai, ly hủy giữ ở Ghi cuối ngày.
+
+Hệ quả: migration `0071_huy_nguyen_lieu.sql`, kiểm thử `t_16_huy_nguyen_lieu.sql`, màn `src/pages/IngredientWaste.tsx` (`/kho/huy`), User Stories D-6, báo cáo lãi ròng thêm dòng Nguyên liệu hủy.

@@ -730,6 +730,7 @@ Edge Function: `send-push` (thông báo đẩy), `tro-ly` (trợ lý hỏi đáp
 | 0068 | Túi tính theo đơn từ 17/11: bao bì chai, cốc không còn túi; tính lại giá vốn đã chụp từ 17/11 (−350 đ/phần, ghi `audit_log` action `cost_fix`); `_order_bag_cost`; `fn_profit_report`, `fn_net_report` cộng tiền túi (`bag_cost`); `fn_cogs_detail` |
 | 0069 | `fn_admin_set_menu`, `fn_admin_copy_menu`: admin chọn món cho từng cơ sở, ghi `audit_log` (`menu_on`, `menu_off`) |
 | 0070 | Loại chi vận hành: `dien_nuoc` đổi tên "Điện nước"; thêm `internet`, `ai` (từ 01/11); khoản từ 01/11 có tên AI, internet chuyển loại bằng đảo + ghi mới |
+| 0071 | Hủy nguyên liệu: bảng `waste_records`, `waste_record_lines` (đơn giá chuẩn chụp lúc ghi); `fn_post_ingredient_waste` (mọi thành viên, lý do bắt buộc, trừ kho `reason='waste'`, `ref_table='waste_records'`), `fn_reverse_ingredient_waste`, `fn_ingredient_waste_report` |
 
 Các migration 0019, 0020, 0026, 0029, 0030, 0036, 0042–0050 là **dữ liệu của riêng cơ sở Phan Văn Hớn**, trỏ thẳng tới mã cơ sở và mã tài khoản admin. Muốn dựng lại database từ đầu thì hai bản ghi đó phải có trước migration 0019 (xem `tests/db/after_0018.sql`).
 
