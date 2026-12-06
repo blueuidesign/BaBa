@@ -43,12 +43,14 @@ export default function Expenses({ openNew = false }: { openNew?: boolean }) {
   const { outlet, canManage, bump, dataVersion } = useApp();
   const nav = useNavigate();
   const toast = useToast();
-  const [range, setRange] = useState<Range>(canManage ? 'month' : 'week');
+  // Kỳ đang xem giữ trong phiên để bấm Chi tiết rồi quay lại vẫn đúng kỳ
+  const saved = (() => { try { return JSON.parse(sessionStorage.getItem('chi-phi-ky') || 'null'); } catch { return null; } })();
+  const [range, setRange] = useState<Range>(saved?.range || (canManage ? 'month' : 'week'));
   // Quyền có thể tải xong sau lần vẽ đầu: chủ cơ sở mặc định Tháng, nhân viên mặc định Tuần và không được ở Tháng, Toàn bộ
   useEffect(() => {
     setRange((r) => (canManage ? (r === 'week' ? 'month' : r) : r === 'month' || r === 'all' ? 'week' : r));
   }, [canManage]);
-  const [off, setOff] = useState(0);
+  const [off, setOff] = useState<number>(saved?.off || 0);
   const [group, setGroup] = useState<string | null>(null); // bấm nhóm trên biểu đồ: xem theo loại
   const [listGroup, setListGroup] = useState<string | null>(null); // chip trong Lịch sử chi: chỉ lọc danh sách
   const [sheet, setSheet] = useState<{ row: ExpenseRow | null } | null>(openNew ? { row: null } : null);
@@ -69,7 +71,10 @@ export default function Expenses({ openNew = false }: { openNew?: boolean }) {
     return (data?.[0]?.spent_on as string | undefined) || vnToday();
   }, [dataVersion]);
   // Toàn bộ: lọc từ ngày đến ngày (cả hai đầu đều tính)
-  const [cust, setCust] = useState<{ f: string; t: string } | null>(null);
+  const [cust, setCust] = useState<{ f: string; t: string } | null>(saved?.cust || null);
+  useEffect(() => {
+    try { sessionStorage.setItem('chi-phi-ky', JSON.stringify({ range, off, cust })); } catch { /* bỏ qua */ }
+  }, [range, off, cust]);
   const base = rangeOf(range, off, (firstDay || thisMonth).slice(0, 7) + '-01');
   const custOn = range === 'all' && !!cust && cust.f <= cust.t;
   const from = custOn ? cust!.f : base[0];
@@ -189,7 +194,17 @@ export default function Expenses({ openNew = false }: { openNew?: boolean }) {
         ) : (
           <>
             <section className="card">
-              <div className="h2">{group ? `${GROUP_NAME[group]} · theo loại` : 'Chi theo nhóm'}</div>
+              <div className="row between" style={{ gap: 8 }}>
+                <span className="h2" style={{ margin: 0 }}>{group ? `${GROUP_NAME[group]} · theo loại` : 'Chi theo nhóm'}</span>
+                <Link className="small strong" style={{ color: 'var(--ink-brand)', textDecoration: 'none', minHeight: 32, display: 'flex', alignItems: 'center', gap: 2 }}
+                  to={`/chi-phi/chi-tiet?${new URLSearchParams({
+                    ...(range !== 'all' || custOn ? { tu: from, den: addDays(to, -1) } : {}),
+                    nhan: range === 'all' && !custOn ? 'Toàn bộ' : label,
+                    ...(group ? { nhom: group } : {})
+                  }).toString()}`}>
+                  Chi tiết <Icon name="chev" size={16} sw={2.2} />
+                </Link>
+              </div>
               <div className="row" style={{ gap: 12, alignItems: 'center' }}>
                 <Donut parts={parts.map((p) => ({ ...p, color: p.opacity === '1' ? p.color : `color-mix(in srgb, ${p.color} ${Math.round(Number(p.opacity) * 100)}%, white)` }))} total={total} caption={group ? GROUP_NAME[group] : 'Tổng chi'} />
                 <div className="grow" style={{ display: 'flex', flexDirection: 'column', minWidth: 0 }}>

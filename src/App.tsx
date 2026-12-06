@@ -3,6 +3,7 @@ import { useApp } from './lib/app';
 import { DialogHost, Loading, OfflineGate } from './components/ui';
 import Login from './pages/Login';
 import Outlets from './pages/Outlets';
+import ExpenseDetail from './pages/ExpenseDetail';
 import Home from './pages/Home';
 import Order from './pages/Order';
 import CookPlan from './pages/CookPlan';
@@ -80,6 +81,7 @@ export default function App() {
       <Route path="/lich-su-don" element={<OrderChanges />} />
       <Route path="/chi-phi" element={<Expenses />} />
       <Route path="/chi-phi/moi" element={<Expenses openNew />} />
+      <Route path="/chi-phi/chi-tiet" element={<ExpenseDetail />} />
       <Route path="/thang-cu" element={<Historical />} />
       <Route path="/nha-cung-cap" element={<Suppliers />} />
       <Route path="/nhan-vien" element={<Members />} />
