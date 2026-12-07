@@ -28,7 +28,7 @@ File này gom các quyết định **đang còn hiệu lực**, xếp theo chủ
 | Chỉ admin tạo cơ sở mới | 12/11 | — |
 | **Admin chọn món bán ở từng cơ sở** từ danh sách đầy đủ, có chép thực đơn từ cơ sở khác (`/quan-tri/thuc-don`) | 06/12 | Thực đơn mặc định theo mô hình, sửa trong DB |
 | **Cọc mặt bằng** (loại mới trong nhóm đầu tư, 0076): tính vào tiền đầu tư ban đầu, không khấu hao, không trừ vào lãi tháng nào, nhận lại khi hết thuê | 07/12 | Cọc ghi ở loại vận hành Mặt bằng |
-| Tân Phú: mô hình Takeaway vỉa hè. Thực đơn riêng (0072, 0073): Mầm Đỏ, Mầm Đen, Mầm Vàng, Mầm Sáng Hồng Hào (bật lại 06/12), Mầm Sáng Trí Tuệ, Buffet + 4 món mới chỉ bật ở Tân Phú (Mè đen điều đậu đen 20k, Điều óc chó gạo lứt 25k, Matcha óc chó 30k, Cacao đậu phộng 30k). Món đổi công thức thì tạo món mới, món cũ ở Phan Văn Hớn giữ nguyên | 03/12, 06/12 | Xe lưu động; bán giống Phan Văn Hớn |
+| Tân Phú: mô hình Takeaway vỉa hè. Thực đơn riêng (0072, 0073): Mầm Đỏ, Mầm Đen, Mầm Vàng, Mầm Sáng Hồng Hào (bật lại 06/12), Mầm Sáng Trí Tuệ, Buffet + 4 món mới chỉ bật ở Tân Phú (Mè đen điều đậu đen 20k, Điều óc chó gạo lứt 25k, Matcha óc chó 30k, Cacao đậu phộng 30k). Món đổi công thức thì tạo món mới, món cũ ở Phan Văn Hớn giữ nguyên. **Từ 08/12 (0079, menu chị Hà chốt 07/12):** Mầm Xanh: Mầm Đen Khỏe Mạnh 17K (mè đen + điều), Đậu đen 15K, Mầm Vàng 17K, Mầm Đỏ 15K · Mầm Sáng: Mầm Sáng Hồng Hào 20K, Mè đen - Đậu đen - Hạt điều 20K · Mầm Lành: Mầm Sáng Trí Tuệ 25K, Gạo lứt - Hạt điều - Hạnh nhân 25K · Mầm Trẻ: Matcha - Hạt điều - Đậu phộng 30K, Cacao - Hạt điều - Đậu phộng 30K · Buffet. Chỉ Tân Phú; giá, dòng khác cơ sở khác nên dùng món riêng. Món chưa có tên chính thức đặt theo nguyên liệu. 4 món chưa có số gam vẫn bán, chỉ trừ chai, nhãn, túi, syrup | 03/12, 06/12, 08/12 | Xe lưu động; bán giống Phan Văn Hớn |
 | Nhân viên: Báo cáo, Hóa đơn, Chi phí chỉ xem Ngày và Tuần (lùi được kỳ trước); xem và thêm chi phí, không sửa, hủy; không xem Lịch sử bản ghi, không thấy Quản trị hệ thống. Lựa chọn không dùng được thì ẩn, không làm mờ | 17/11 | — |
 | Nhân viên sửa, hủy **mọi đơn** có ngày bán trong 7 ngày gần nhất, có lịch sử. Đổi ngày bán chỉ chủ cơ sở, admin | 21/11 | Chỉ chủ cơ sở sửa đơn (15/11) |
 
@@ -85,7 +85,8 @@ File này gom các quyết định **đang còn hiệu lực**, xếp theo chủ
 
 | Việc | Chờ ai |
 | --- | --- |
-| Tên chính thức của 4 món mới ở Tân Phú (đang đặt theo nguyên liệu) | Hà |
+| Tên chính thức các món Tân Phú đang đặt theo nguyên liệu | Hà |
+| Số gam 1 ly của 4 món Tân Phú chưa có công thức (Mầm Đen mè đen + điều, Đậu đen, Gạo lứt - Hạt điều - Hạnh nhân, Matcha - Hạt điều - Đậu phộng) | Tùng |
 | Chia % lợi nhuận cho cổ đông cuối tháng 12: danh sách, tỷ lệ, chia trên lãi ròng hay doanh thu, theo cơ sở hay gộp | Hà |
 | Tách **Bếp chính**: kho bếp nhận toàn bộ chi mua (đi chợ, chai, ly, tem, card); chi nhánh chỉ tính giá vốn theo chai bán, hàng hủy, đầu tư và vận hành riêng; báo cáo kho đầu ca, tồn cuối ca theo chi nhánh (Hà 07/12) | Tùng trao đổi |
 | Chấm công nhân viên và bảng công tháng cho chủ cơ sở: cách chấm, ca, cách tính ngày công, lương | Tùng |
