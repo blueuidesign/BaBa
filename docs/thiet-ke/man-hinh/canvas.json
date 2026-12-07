@@ -4,7 +4,7 @@
   "v": 1,
   "at": "2026-11-09T08:55:00Z"
  },
- "title": "Kho BaBa – Thiết kế app bản 1 (phong cách hiện đại)",
+ "title": "Kho BaBa – Thiết kế app bản 1.1 (chi phí theo nhóm)",
  "launch": {
   "view": "canvas"
  },
@@ -80,6 +80,22 @@
    "w": 390,
    "h": 844,
    "title": "B02 · Đã lưu đơn",
+   "is_interactive": true
+  },
+  "B03.dc.html": {
+   "x": 940,
+   "y": 2448,
+   "w": 390,
+   "h": 844,
+   "title": "B03 · Giảm giá khi ghi đơn",
+   "is_interactive": true
+  },
+  "B04.dc.html": {
+   "x": 1410,
+   "y": 2448,
+   "w": 390,
+   "h": 844,
+   "title": "B04 · Đã lưu đơn có giảm giá",
    "is_interactive": true
   },
   "C01.dc.html": {
@@ -183,60 +199,132 @@
    "y": 7344,
    "w": 390,
    "h": 844,
-   "title": "F05 · Báo cáo hôm nay",
+   "title": "F05 · Ngày",
    "is_interactive": true
   },
-  "F01.dc.html": {
+  "F07.dc.html": {
    "x": 470,
    "y": 7344,
    "w": 390,
    "h": 844,
-   "title": "F01 · Báo cáo tháng (Số chai)",
+   "title": "F07 · Tuần (đang lỗ)",
    "is_interactive": true
   },
-  "F06.dc.html": {
+  "F01.dc.html": {
    "x": 940,
    "y": 7344,
    "w": 390,
    "h": 844,
-   "title": "F06 · Báo cáo tất cả (Theo tháng)",
+   "title": "F01 · Tháng",
+   "is_interactive": true
+  },
+  "F06.dc.html": {
+   "x": 1410,
+   "y": 7344,
+   "w": 390,
+   "h": 844,
+   "title": "F06 · Toàn bộ: trừ đầu tư, hoàn vốn",
    "is_interactive": true
   },
   "F04.dc.html": {
-   "x": 1410,
+   "x": 1880,
    "y": 7344,
    "w": 390,
    "h": 844,
    "title": "F04 · Xuất file Excel (CSV)",
    "is_interactive": true
   },
-  "H01.dc.html": {
-   "x": 1880,
-   "y": 7344,
-   "w": 390,
-   "h": 844,
-   "title": "H01 · Chi phí",
-   "is_interactive": true
-  },
-  "H02.dc.html": {
-   "x": 2350,
-   "y": 7344,
-   "w": 390,
-   "h": 844,
-   "title": "H02 · Ghi chi phí",
-   "is_interactive": true
-  },
   "H03.dc.html": {
-   "x": 2820,
+   "x": 2350,
    "y": 7344,
    "w": 390,
    "h": 844,
    "title": "H03 · Nhập số liệu tháng cũ",
    "is_interactive": true
   },
-  "Q01.dc.html": {
+  "H01.dc.html": {
    "x": 0,
    "y": 8568,
+   "w": 390,
+   "h": 844,
+   "title": "H01 · Chi phí theo nhóm",
+   "is_interactive": true
+  },
+  "H05.dc.html": {
+   "x": 470,
+   "y": 8568,
+   "w": 390,
+   "h": 844,
+   "title": "H05 · Chi tiết một nhóm",
+   "is_interactive": true
+  },
+  "H06.dc.html": {
+   "x": 940,
+   "y": 8568,
+   "w": 390,
+   "h": 844,
+   "title": "H06 · Chưa có khoản chi",
+   "is_interactive": true
+  },
+  "H02.dc.html": {
+   "x": 1410,
+   "y": 8568,
+   "w": 390,
+   "h": 844,
+   "title": "H02 · Thêm: nhóm → loại → món trong kho",
+   "is_interactive": true
+  },
+  "H09.dc.html": {
+   "x": 1880,
+   "y": 8568,
+   "w": 390,
+   "h": 844,
+   "title": "H09 · Thêm món mới vào kho",
+   "is_interactive": true
+  },
+  "W04.dc.html": {
+   "x": 2350,
+   "y": 8568,
+   "w": 390,
+   "h": 844,
+   "title": "W04 · Cảnh báo: không vào tồn kho",
+   "is_interactive": true
+  },
+  "H04.dc.html": {
+   "x": 2820,
+   "y": 8568,
+   "w": 390,
+   "h": 844,
+   "title": "H04 · Thêm: vật tư, chỉ ghi tiền",
+   "is_interactive": true
+  },
+  "H07.dc.html": {
+   "x": 3290,
+   "y": 8568,
+   "w": 390,
+   "h": 844,
+   "title": "H07 · Thêm: đầu tư thiết bị (tên tự do)",
+   "is_interactive": true
+  },
+  "H08.dc.html": {
+   "x": 3760,
+   "y": 8568,
+   "w": 390,
+   "h": 844,
+   "title": "H08 · Sửa, hủy khoản chi",
+   "is_interactive": true
+  },
+  "W03.dc.html": {
+   "x": 4230,
+   "y": 8568,
+   "w": 390,
+   "h": 844,
+   "title": "W03 · Popup trùng khoản chi",
+   "is_interactive": true
+  },
+  "Q01.dc.html": {
+   "x": 0,
+   "y": 9792,
    "w": 390,
    "h": 844,
    "title": "Q01 · Nhân viên (chủ cơ sở)",
@@ -244,7 +332,7 @@
   },
   "P01.dc.html": {
    "x": 470,
-   "y": 8568,
+   "y": 9792,
    "w": 390,
    "h": 844,
    "title": "P01 · Nhà cung cấp",
@@ -252,15 +340,23 @@
   },
   "K01.dc.html": {
    "x": 940,
-   "y": 8568,
+   "y": 9792,
    "w": 390,
    "h": 844,
-   "title": "K01 · Quản trị (admin): mọi cơ sở, chủ cơ sở",
+   "title": "K01 · Quản trị: cơ sở × tháng",
+   "is_interactive": true
+  },
+  "K02.dc.html": {
+   "x": 1410,
+   "y": 9792,
+   "w": 390,
+   "h": 844,
+   "title": "K02 · Quản trị: toàn bộ, hoàn vốn",
    "is_interactive": true
   },
   "W01.dc.html": {
    "x": 0,
-   "y": 9792,
+   "y": 11016,
    "w": 390,
    "h": 844,
    "title": "W01 · Popup xác nhận",
@@ -268,7 +364,7 @@
   },
   "W02.dc.html": {
    "x": 470,
-   "y": 9792,
+   "y": 11016,
    "w": 390,
    "h": 844,
    "title": "W02 · Ô số âm bị từ chối",
@@ -276,7 +372,7 @@
   },
   "E04.dc.html": {
    "x": 940,
-   "y": 9792,
+   "y": 11016,
    "w": 390,
    "h": 844,
    "title": "E04 · Ngày đã chốt, mở khóa",
@@ -284,7 +380,7 @@
   },
   "S01.dc.html": {
    "x": 0,
-   "y": 11016,
+   "y": 12240,
    "w": 390,
    "h": 844,
    "title": "S01 · Lỗi mã xác nhận",
@@ -292,7 +388,7 @@
   },
   "S02.dc.html": {
    "x": 470,
-   "y": 11016,
+   "y": 12240,
    "w": 390,
    "h": 844,
    "title": "S02 · Trang chủ trống đầu ngày",
@@ -300,7 +396,7 @@
   },
   "S03.dc.html": {
    "x": 940,
-   "y": 11016,
+   "y": 12240,
    "w": 390,
    "h": 844,
    "title": "S03 · Ghi đơn: mất mạng, món hết",
@@ -308,7 +404,7 @@
   },
   "S04.dc.html": {
    "x": 1410,
-   "y": 11016,
+   "y": 12240,
    "w": 390,
    "h": 844,
    "title": "S04 · Lỗi lưu đơn",
@@ -316,19 +412,714 @@
   },
   "S05.dc.html": {
    "x": 1880,
-   "y": 11016,
+   "y": 12240,
    "w": 390,
    "h": 844,
    "title": "S05 · Kho trống (cơ sở mới)",
    "is_interactive": true
   },
+  "T01.dc.html": {
+   "x": 0,
+   "y": 13464,
+   "w": 390,
+   "h": 844,
+   "title": "T01 · Bước 1: chọn món, nút Tiếp theo",
+   "is_interactive": true
+  },
+  "T02.dc.html": {
+   "x": 470,
+   "y": 13464,
+   "w": 390,
+   "h": 844,
+   "title": "T02 · Bước 2: rà soát, chưa nhập",
+   "is_interactive": true
+  },
+  "T03.dc.html": {
+   "x": 940,
+   "y": 13464,
+   "w": 390,
+   "h": 844,
+   "title": "T03 · Bước 2: gõ tên khách, chọn nhận tiền",
+   "is_interactive": true
+  },
+  "T04.dc.html": {
+   "x": 1410,
+   "y": 13464,
+   "w": 390,
+   "h": 844,
+   "title": "T04 · Bấm X: hỏi lại",
+   "is_interactive": true
+  },
+  "T05.dc.html": {
+   "x": 1880,
+   "y": 13464,
+   "w": 390,
+   "h": 844,
+   "title": "T05 · Lưu xong: popup trên lưới món",
+   "is_interactive": true
+  },
+  "R01.dc.html": {
+   "x": 0,
+   "y": 14688,
+   "w": 390,
+   "h": 844,
+   "title": "R01 · Ghi đơn: nút Bớt món (tắt)",
+   "is_interactive": true
+  },
+  "R08.dc.html": {
+   "x": 470,
+   "y": 14688,
+   "w": 390,
+   "h": 844,
+   "title": "R08 · Ghi đơn: đang bật Bớt món",
+   "is_interactive": true
+  },
+  "R09.dc.html": {
+   "x": 940,
+   "y": 14688,
+   "w": 390,
+   "h": 844,
+   "title": "R09 · Ghi đơn: đang bật Bán nhiều",
+   "is_interactive": true
+  },
+  "R02.dc.html": {
+   "x": 1410,
+   "y": 14688,
+   "w": 390,
+   "h": 844,
+   "title": "R02 · Phiếu mua nhiều món",
+   "is_interactive": true
+  },
+  "R03.dc.html": {
+   "x": 1880,
+   "y": 14688,
+   "w": 390,
+   "h": 844,
+   "title": "R03 · Bảng giá vật tư",
+   "is_interactive": true
+  },
+  "R04.dc.html": {
+   "x": 2350,
+   "y": 14688,
+   "w": 390,
+   "h": 844,
+   "title": "R04 · Giá chuẩn một món",
+   "is_interactive": true
+  },
+  "R05.dc.html": {
+   "x": 2820,
+   "y": 14688,
+   "w": 390,
+   "h": 844,
+   "title": "R05 · Giá vốn từng món",
+   "is_interactive": true
+  },
+  "R06.dc.html": {
+   "x": 3290,
+   "y": 14688,
+   "w": 390,
+   "h": 844,
+   "title": "R06 · Báo cáo: lãi theo cốc → lãi ròng",
+   "is_interactive": true
+  },
+  "R07.dc.html": {
+   "x": 3760,
+   "y": 14688,
+   "w": 390,
+   "h": 844,
+   "title": "R07 · Khấu hao thiết bị",
+   "is_interactive": true
+  },
   "N01.dc.html": {
    "x": 0,
-   "y": 12240,
+   "y": 15912,
    "w": 1240,
    "h": 1180,
    "title": "N01 · Màn nào đi đến màn nào",
    "is_interactive": false
+  },
+  "U01.dc.html": {
+   "x": 0,
+   "y": 17136,
+   "w": 390,
+   "h": 1520,
+   "title": "U01 · Báo cáo ngày: lãi gộp",
+   "is_interactive": true
+  },
+  "U02.dc.html": {
+   "x": 470,
+   "y": 17136,
+   "w": 390,
+   "h": 1800,
+   "title": "U02 · Báo cáo tuần: lãi gộp, cột chồng",
+   "is_interactive": true
+  },
+  "U03.dc.html": {
+   "x": 940,
+   "y": 17136,
+   "w": 390,
+   "h": 2100,
+   "title": "U03 · Báo cáo tháng: lãi ròng",
+   "is_interactive": true
+  },
+  "U04.dc.html": {
+   "x": 1410,
+   "y": 17136,
+   "w": 390,
+   "h": 2150,
+   "title": "U04 · Toàn bộ thời gian: lãi ròng, thu hồi vốn",
+   "is_interactive": true
+  },
+  "U05.dc.html": {
+   "x": 1880,
+   "y": 17136,
+   "w": 390,
+   "h": 900,
+   "title": "U05 · Biểu đồ khi chọn \"Chỉ lãi\"",
+   "is_interactive": true
+  },
+  "U06.dc.html": {
+   "x": 2350,
+   "y": 17136,
+   "w": 390,
+   "h": 844,
+   "title": "U06 · Bấm chip Khác: các báo cáo khác",
+   "is_interactive": true
+  },
+  "U07.dc.html": {
+   "x": 2820,
+   "y": 17136,
+   "w": 390,
+   "h": 1200,
+   "title": "U07 · Bán theo giờ và thứ",
+   "is_interactive": true
+  },
+  "U08.dc.html": {
+   "x": 3290,
+   "y": 17136,
+   "w": 390,
+   "h": 1800,
+   "title": "U08 · Mô hình một cơ sở",
+   "is_interactive": true
+  },
+  "U09.dc.html": {
+   "x": 3760,
+   "y": 17136,
+   "w": 390,
+   "h": 980,
+   "title": "U09 · Thêm khoản chi dùng cho nhiều tháng",
+   "is_interactive": true
+  },
+  "U10.dc.html": {
+   "x": 4230,
+   "y": 17136,
+   "w": 390,
+   "h": 2520,
+   "title": "U10 · Lãi gộp từng món: thu gọn, mở rộng",
+   "is_interactive": true
+  },
+  "V01.dc.html": {
+   "x": 0,
+   "y": 18360,
+   "w": 390,
+   "h": 844,
+   "title": "V01 · Giảm 10% cả đơn",
+   "is_interactive": true
+  },
+  "V02.dc.html": {
+   "x": 470,
+   "y": 18360,
+   "w": 390,
+   "h": 844,
+   "title": "V02 · Giảm 10% cho một số chai",
+   "is_interactive": true
+  },
+  "V03.dc.html": {
+   "x": 940,
+   "y": 18360,
+   "w": 390,
+   "h": 844,
+   "title": "V03 · Rà soát đơn: ghi giảm từng chai",
+   "is_interactive": true
+  },
+  "V04.dc.html": {
+   "x": 1410,
+   "y": 18360,
+   "w": 390,
+   "h": 844,
+   "title": "V04 · Chi tiết đơn đã lưu",
+   "is_interactive": true
+  },
+  "V05.dc.html": {
+   "x": 1880,
+   "y": 18360,
+   "w": 390,
+   "h": 844,
+   "title": "V05 · Hóa đơn ngày",
+   "is_interactive": true
+  },
+  "V06.dc.html": {
+   "x": 2350,
+   "y": 18360,
+   "w": 390,
+   "h": 1440,
+   "title": "V06 · Sửa đơn",
+   "is_interactive": true
+  },
+  "V07.dc.html": {
+   "x": 2820,
+   "y": 18360,
+   "w": 390,
+   "h": 844,
+   "title": "V07 · Popup đã lưu đơn",
+   "is_interactive": true
+  },
+  "Y01.dc.html": {
+   "x": 0,
+   "y": 19584,
+   "w": 390,
+   "h": 844,
+   "title": "Y01 · Ghi đơn: bỏ chuông, nút Ít đường",
+   "is_interactive": true
+  },
+  "Y02.dc.html": {
+   "x": 470,
+   "y": 19584,
+   "w": 390,
+   "h": 844,
+   "title": "Y02 · Bật Ít đường",
+   "is_interactive": true
+  },
+  "Y04.dc.html": {
+   "x": 940,
+   "y": 19584,
+   "w": 390,
+   "h": 844,
+   "title": "Y04 · Rà soát đơn",
+   "is_interactive": true
+  },
+  "Y05.dc.html": {
+   "x": 1410,
+   "y": 19584,
+   "w": 390,
+   "h": 844,
+   "title": "Y05 · Giảm 5% hoặc 10%",
+   "is_interactive": true
+  },
+  "Y06.dc.html": {
+   "x": 1880,
+   "y": 19584,
+   "w": 390,
+   "h": 844,
+   "title": "Y06 · Hóa đơn",
+   "is_interactive": true
+  },
+  "Y07.dc.html": {
+   "x": 2350,
+   "y": 19584,
+   "w": 390,
+   "h": 844,
+   "title": "Y07 · Hóa đơn: nút Lọc",
+   "is_interactive": true
+  },
+  "Y08.dc.html": {
+   "x": 2820,
+   "y": 19584,
+   "w": 390,
+   "h": 844,
+   "title": "Y08 · Đang lọc chưa nhận",
+   "is_interactive": true
+  },
+  "Y09.dc.html": {
+   "x": 3290,
+   "y": 19584,
+   "w": 390,
+   "h": 844,
+   "title": "Y09 · Nút thìa đường: 4 màu",
+   "is_interactive": true
+  },
+  "Z01.dc.html": {
+   "x": 0,
+   "y": 20808,
+   "w": 390,
+   "h": 1130,
+   "title": "Z01 · Tài khoản: Tiện ích",
+   "is_interactive": true
+  },
+  "Z02.dc.html": {
+   "x": 470,
+   "y": 20808,
+   "w": 390,
+   "h": 844,
+   "title": "Z02 · Trang chủ",
+   "is_interactive": true
+  },
+  "Z03.dc.html": {
+   "x": 940,
+   "y": 20808,
+   "w": 390,
+   "h": 1080,
+   "title": "Z03 · Tính nguyên liệu: bước 1",
+   "is_interactive": true
+  },
+  "Z04.dc.html": {
+   "x": 1410,
+   "y": 20808,
+   "w": 390,
+   "h": 1080,
+   "title": "Z04 · Bước 2: Tổng tất cả",
+   "is_interactive": true
+  },
+  "Z05.dc.html": {
+   "x": 1880,
+   "y": 20808,
+   "w": 390,
+   "h": 1080,
+   "title": "Z05 · Bước 2: Theo từng món",
+   "is_interactive": true
+  },
+  "Z06.dc.html": {
+   "x": 2350,
+   "y": 20808,
+   "w": 390,
+   "h": 1080,
+   "title": "Z06 · Cuối ngày 1/4: hủy",
+   "is_interactive": true
+  },
+  "Z07.dc.html": {
+   "x": 2820,
+   "y": 20808,
+   "w": 390,
+   "h": 1080,
+   "title": "Z07 · Cuối ngày 2/4: tồn",
+   "is_interactive": true
+  },
+  "Z08.dc.html": {
+   "x": 3290,
+   "y": 20808,
+   "w": 390,
+   "h": 844,
+   "title": "Z08 · Cuối ngày 3/4: kiểm tiền",
+   "is_interactive": true
+  },
+  "Z09.dc.html": {
+   "x": 3760,
+   "y": 20808,
+   "w": 390,
+   "h": 844,
+   "title": "Z09 · Cuối ngày 4/4: xác nhận",
+   "is_interactive": true
+  },
+  "Z10.dc.html": {
+   "x": 4230,
+   "y": 20808,
+   "w": 390,
+   "h": 844,
+   "title": "Z10 · Popup lưu thành công",
+   "is_interactive": true
+  },
+  "Z11.dc.html": {
+   "x": 4700,
+   "y": 20808,
+   "w": 390,
+   "h": 844,
+   "title": "Z11 · Xác nhận hoàn tác",
+   "is_interactive": true
+  },
+  "X01.dc.html": {
+   "x": 0,
+   "y": 22032,
+   "w": 390,
+   "h": 844,
+   "title": "X01 · Mở Giảm giá: mặc định 10%, tất cả phần",
+   "is_interactive": true
+  },
+  "X02.dc.html": {
+   "x": 470,
+   "y": 22032,
+   "w": 390,
+   "h": 844,
+   "title": "X02 · Mỗi phần 5.000 đ cho 2 phần",
+   "is_interactive": true
+  },
+  "X03.dc.html": {
+   "x": 940,
+   "y": 22032,
+   "w": 390,
+   "h": 844,
+   "title": "X03 · Giảm 10.000 đ cho tổng đơn",
+   "is_interactive": true
+  },
+  "X04.dc.html": {
+   "x": 1410,
+   "y": 22032,
+   "w": 390,
+   "h": 844,
+   "title": "X04 · Chặn giảm quá tiền",
+   "is_interactive": true
+  },
+  "X05.dc.html": {
+   "x": 1880,
+   "y": 22032,
+   "w": 390,
+   "h": 844,
+   "title": "X05 · Rà soát đơn có giảm theo tiền",
+   "is_interactive": true
+  },
+  "X06.dc.html": {
+   "x": 2350,
+   "y": 22032,
+   "w": 390,
+   "h": 844,
+   "title": "X06 · Sửa đơn: thêm dòng Ngày bán",
+   "is_interactive": true
+  },
+  "X07.dc.html": {
+   "x": 2820,
+   "y": 22032,
+   "w": 390,
+   "h": 844,
+   "title": "X07 · Chọn ngày mới, xem ảnh hưởng",
+   "is_interactive": true
+  },
+  "X08.dc.html": {
+   "x": 3290,
+   "y": 22032,
+   "w": 390,
+   "h": 844,
+   "title": "X08 · Sau khi chuyển: hai ngày đều ghi rõ",
+   "is_interactive": true
+  },
+  "X09.dc.html": {
+   "x": 3760,
+   "y": 22032,
+   "w": 390,
+   "h": 844,
+   "title": "X09 · Hóa đơn ngày: chọn nhiều đơn",
+   "is_interactive": true
+  },
+  "X10.dc.html": {
+   "x": 4230,
+   "y": 22032,
+   "w": 390,
+   "h": 844,
+   "title": "X10 · Đổi ngày cho 3 đơn",
+   "is_interactive": true
+  },
+  "BF01.dc.html": {
+   "x": 0,
+   "y": 23256,
+   "w": 390,
+   "h": 844,
+   "title": "BF01 · Lưới món: Buffet cuối nhóm Mầm Xanh",
+   "is_interactive": true
+  },
+  "BF02.dc.html": {
+   "x": 470,
+   "y": 23256,
+   "w": 390,
+   "h": 844,
+   "title": "BF02 · Mở Buffet: chưa chọn gì",
+   "is_interactive": true
+  },
+  "BF03.dc.html": {
+   "x": 940,
+   "y": 23256,
+   "w": 390,
+   "h": 844,
+   "title": "BF03 · Đã chọn 3 nguyên liệu, 35.000 đ",
+   "is_interactive": true
+  },
+  "BF04.dc.html": {
+   "x": 1410,
+   "y": 23256,
+   "w": 390,
+   "h": 844,
+   "title": "BF04 · Cảnh báo kho không đủ",
+   "is_interactive": true
+  },
+  "BF05.dc.html": {
+   "x": 1880,
+   "y": 23256,
+   "w": 390,
+   "h": 844,
+   "title": "BF05 · Rà soát đơn có Buffet",
+   "is_interactive": true
+  },
+  "BF06.dc.html": {
+   "x": 2350,
+   "y": 23256,
+   "w": 390,
+   "h": 844,
+   "title": "BF06 · Bảng Buffet: số chai chung hàng Chai/Cốc"
+  },
+  "BF07.dc.html": {
+   "x": 2820,
+   "y": 23256,
+   "w": 390,
+   "h": 844,
+   "title": "BF07 · Màn Bán: một dòng Buffet ×3"
+  },
+  "BF08.dc.html": {
+   "x": 3290,
+   "y": 23256,
+   "w": 390,
+   "h": 844,
+   "title": "BF08 · Chạm dòng ×3 để sửa"
+  },
+  "BG01.dc.html": {
+   "x": 0,
+   "y": 24480,
+   "w": 390,
+   "h": 844,
+   "title": "BG01 · Buffet: mở bảng, chưa chọn"
+  },
+  "BG02.dc.html": {
+   "x": 470,
+   "y": 24480,
+   "w": 390,
+   "h": 844,
+   "title": "BG02 · Buffet: đủ combo 2 + 1, 30.000 đ"
+  },
+  "BG03.dc.html": {
+   "x": 940,
+   "y": 24480,
+   "w": 390,
+   "h": 844,
+   "title": "BG03 · Buffet: chọn quá số hạt của combo"
+  },
+  "BG04.dc.html": {
+   "x": 1410,
+   "y": 24480,
+   "w": 390,
+   "h": 844,
+   "title": "BG04 · Buffet: combo Khác, cốc giấy, sửa giá"
+  },
+  "BG05.dc.html": {
+   "x": 1880,
+   "y": 24480,
+   "w": 390,
+   "h": 844,
+   "title": "BG05 · Rà soát đơn có 2 Buffet"
+  },
+  "GV01.dc.html": {
+   "x": 0,
+   "y": 25704,
+   "w": 390,
+   "h": 844,
+   "title": "GV01 · Lãi ròng: bấm dòng Giá vốn"
+  },
+  "GV02.dc.html": {
+   "x": 470,
+   "y": 25704,
+   "w": 390,
+   "h": 1535,
+   "title": "GV02 · Chi tiết giá vốn theo món"
+  },
+  "GV03.dc.html": {
+   "x": 940,
+   "y": 25704,
+   "w": 390,
+   "h": 1182,
+   "title": "GV03 · Mở một món: xem công thức"
+  },
+  "GV04.dc.html": {
+   "x": 1410,
+   "y": 25704,
+   "w": 390,
+   "h": 1963,
+   "title": "GV04 · Theo nguyên liệu, vật tư"
+  },
+  "Z12.dc.html": {
+   "x": 0,
+   "y": 28080,
+   "w": 390,
+   "h": 844,
+   "title": "Z12 · Cuối ngày 4/5: Hàng hỏng, chưa có gì"
+  },
+  "Z13.dc.html": {
+   "x": 470,
+   "y": 28080,
+   "w": 390,
+   "h": 844,
+   "title": "Z13 · Cuối ngày 4/5: Hàng hỏng, đã ghi"
+  },
+  "Z14.dc.html": {
+   "x": 940,
+   "y": 28080,
+   "w": 390,
+   "h": 844,
+   "title": "Z14 · Cuối ngày 5/5: Xác nhận"
+  },
+  "Z16a.dc.html": {
+   "x": 1410,
+   "y": 28080,
+   "w": 390,
+   "h": 844,
+   "title": "Z16a · Hàng hỏng: tab Đã nấu, mở ô chi tiết"
+  },
+  "Z16b.dc.html": {
+   "x": 1880,
+   "y": 28080,
+   "w": 390,
+   "h": 844,
+   "title": "Z16b · Hàng hỏng: tab Gốc"
+  },
+  "Z16c.dc.html": {
+   "x": 2350,
+   "y": 28080,
+   "w": 390,
+   "h": 844,
+   "title": "Z16c · Hàng hỏng: tab Vật tư"
+  },
+  "Z17.dc.html": {
+   "x": 0,
+   "y": 29304,
+   "w": 390,
+   "h": 844,
+   "title": "Z17 · Xác nhận: thêm tiền chi, vấn đề trong ca"
+  },
+  "Z18.dc.html": {
+   "x": 470,
+   "y": 29304,
+   "w": 390,
+   "h": 844,
+   "title": "Z18 · Báo cáo gửi chủ"
+  },
+  "Z19.dc.html": {
+   "x": 940,
+   "y": 29304,
+   "w": 390,
+   "h": 1323,
+   "title": "Z19 · Báo cáo Ngày: đủ thông tin cuối ngày"
+  },
+  "Z20.dc.html": {
+   "x": 1410,
+   "y": 29304,
+   "w": 390,
+   "h": 844,
+   "title": "Z20 · Báo cáo đã đổi sau khi gửi"
+  },
+  "Z21.dc.html": {
+   "x": 1880,
+   "y": 29304,
+   "w": 390,
+   "h": 1202,
+   "title": "Z21 · Trang chủ 3 chi nhánh: Ngày"
+  },
+  "Z22.dc.html": {
+   "x": 2350,
+   "y": 29304,
+   "w": 390,
+   "h": 1031,
+   "title": "Z22 · Trang chủ 3 chi nhánh: Tháng"
+  },
+  "Z23.dc.html": {
+   "x": 2820,
+   "y": 29304,
+   "w": 390,
+   "h": 844,
+   "title": "Z23 · Bấm một chi nhánh: báo cáo chi nhánh"
   }
  },
  "order": [
@@ -341,6 +1132,8 @@
   "F02.dc.html",
   "B01.dc.html",
   "B02.dc.html",
+  "B03.dc.html",
+  "B04.dc.html",
   "C01.dc.html",
   "C02.dc.html",
   "C04.dc.html",
@@ -354,15 +1147,25 @@
   "E02.dc.html",
   "E03.dc.html",
   "F05.dc.html",
+  "F07.dc.html",
   "F01.dc.html",
   "F06.dc.html",
   "F04.dc.html",
-  "H01.dc.html",
-  "H02.dc.html",
   "H03.dc.html",
+  "H01.dc.html",
+  "H05.dc.html",
+  "H06.dc.html",
+  "H02.dc.html",
+  "H09.dc.html",
+  "W04.dc.html",
+  "H04.dc.html",
+  "H07.dc.html",
+  "H08.dc.html",
+  "W03.dc.html",
   "Q01.dc.html",
   "P01.dc.html",
   "K01.dc.html",
+  "K02.dc.html",
   "W01.dc.html",
   "W02.dc.html",
   "E04.dc.html",
@@ -371,7 +1174,97 @@
   "S03.dc.html",
   "S04.dc.html",
   "S05.dc.html",
-  "N01.dc.html"
+  "T01.dc.html",
+  "T02.dc.html",
+  "T03.dc.html",
+  "T04.dc.html",
+  "T05.dc.html",
+  "R01.dc.html",
+  "R08.dc.html",
+  "R09.dc.html",
+  "R02.dc.html",
+  "R03.dc.html",
+  "R04.dc.html",
+  "R05.dc.html",
+  "R06.dc.html",
+  "R07.dc.html",
+  "N01.dc.html",
+  "U01.dc.html",
+  "U02.dc.html",
+  "U03.dc.html",
+  "U04.dc.html",
+  "U05.dc.html",
+  "U06.dc.html",
+  "U07.dc.html",
+  "U08.dc.html",
+  "U09.dc.html",
+  "U10.dc.html",
+  "V01.dc.html",
+  "V02.dc.html",
+  "V03.dc.html",
+  "V04.dc.html",
+  "V05.dc.html",
+  "V06.dc.html",
+  "V07.dc.html",
+  "Y01.dc.html",
+  "Y02.dc.html",
+  "Y04.dc.html",
+  "Y05.dc.html",
+  "Y06.dc.html",
+  "Y07.dc.html",
+  "Y08.dc.html",
+  "Y09.dc.html",
+  "Z01.dc.html",
+  "Z02.dc.html",
+  "Z03.dc.html",
+  "Z04.dc.html",
+  "Z05.dc.html",
+  "Z06.dc.html",
+  "Z07.dc.html",
+  "Z08.dc.html",
+  "Z09.dc.html",
+  "Z10.dc.html",
+  "Z11.dc.html",
+  "X01.dc.html",
+  "X02.dc.html",
+  "X03.dc.html",
+  "X04.dc.html",
+  "X05.dc.html",
+  "X06.dc.html",
+  "X07.dc.html",
+  "X08.dc.html",
+  "X09.dc.html",
+  "X10.dc.html",
+  "BF01.dc.html",
+  "BF02.dc.html",
+  "BF03.dc.html",
+  "BF04.dc.html",
+  "BF05.dc.html",
+  "BF06.dc.html",
+  "BF07.dc.html",
+  "BF08.dc.html",
+  "BG01.dc.html",
+  "BG02.dc.html",
+  "BG03.dc.html",
+  "BG04.dc.html",
+  "BG05.dc.html",
+  "GV01.dc.html",
+  "GV02.dc.html",
+  "GV03.dc.html",
+  "GV04.dc.html",
+  "Z12.dc.html",
+  "Z13.dc.html",
+  "Z14.dc.html",
+  "Z16a.dc.html",
+  "Z16b.dc.html",
+  "Z16c.dc.html",
+  "Z17.dc.html",
+  "Z18.dc.html",
+  "Z19.dc.html",
+  "Z20.dc.html",
+  "Z21.dc.html",
+  "Z22.dc.html",
+  "Z23.dc.html"
  ],
  "notes": {
   "row0": {
@@ -398,7 +1291,7 @@
   "row3": {
    "x": 0,
    "y": 3432,
-   "text": "C · Nấu",
+   "text": "C · Nấu (cũ: từ 17/11 Nấu thành tiện ích Tính nguyên liệu, xem hàng Z)",
    "kind": "title1",
    "maxW": 1800
   },
@@ -412,44 +1305,151 @@
   "row5": {
    "x": 0,
    "y": 5880,
-   "text": "E · Đối chiếu cuối ngày",
+   "text": "E · Đối chiếu cuối ngày (cũ: thay bằng Ghi cuối ngày, xem hàng Z và Z12–Z16)",
    "kind": "title1",
    "maxW": 1800
   },
   "row6": {
    "x": 0,
    "y": 7104,
-   "text": "F · Báo cáo",
+   "text": "F · Báo cáo: Ngày · Tuần · Tháng · Toàn bộ",
    "kind": "title1",
    "maxW": 1800
   },
   "row7": {
    "x": 0,
    "y": 8328,
-   "text": "Q · Người dùng, nhà cung cấp, quản trị",
+   "text": "H · Chi phí theo 4 nhóm",
    "kind": "title1",
    "maxW": 1800
   },
   "row8": {
    "x": 0,
    "y": 9552,
-   "text": "W · Popup, mở khóa ngày",
+   "text": "Q · Người dùng, nhà cung cấp, quản trị",
    "kind": "title1",
    "maxW": 1800
   },
   "row9": {
    "x": 0,
    "y": 10776,
-   "text": "S · Trạng thái: lỗi, trống, mất mạng",
+   "text": "W · Popup, mở khóa ngày",
    "kind": "title1",
    "maxW": 1800
   },
   "row10": {
    "x": 0,
    "y": 12000,
+   "text": "S · Trạng thái: lỗi, trống, mất mạng",
+   "kind": "title1",
+   "maxW": 1800
+  },
+  "row11": {
+   "x": 0,
+   "y": 13224,
+   "text": "T · Ghi đơn hai bước (15/11, đã làm)",
+   "kind": "title1",
+   "maxW": 1800
+  },
+  "row12": {
+   "x": 0,
+   "y": 14448,
+   "text": "R · Cốc giấy, phiếu mua nhiều món, bảng giá, lãi theo cốc, khấu hao (13/11, đã làm)",
+   "kind": "title1",
+   "maxW": 1800
+  },
+  "row13": {
+   "x": 0,
+   "y": 15672,
    "text": "N · Sơ đồ điều hướng",
    "kind": "title1",
    "maxW": 1800
+  },
+  "row14": {
+   "x": 0,
+   "y": 16896,
+   "text": "U · Báo cáo lãi gộp, lãi ròng, cột chồng, mô hình cơ sở, chi phí nhiều tháng (16/11, đã làm)",
+   "kind": "title1",
+   "maxW": 1800
+  },
+  "row15": {
+   "x": 0,
+   "y": 18120,
+   "text": "V · Giảm giá chỉ 10% (16/11, cũ: thay bằng giảm 5% hoặc 10% ở hàng Y và giảm theo tiền ở hàng X)",
+   "kind": "title1",
+   "maxW": 1800
+  },
+  "row16": {
+   "x": 0,
+   "y": 19344,
+   "text": "Y · Nút Ít đường; giảm 5% hoặc 10% (17/11, đã làm)",
+   "kind": "title1",
+   "maxW": 1800
+  },
+  "row17": {
+   "x": 0,
+   "y": 20568,
+   "text": "Z · Kho trừ lúc bán, Nấu thành tiện ích, Ghi cuối ngày (17/11, đã làm; nay 5 bước, xem Z12–Z16)",
+   "kind": "title1",
+   "maxW": 1800
+  },
+  "row19": {
+   "x": 0,
+   "y": 23016,
+   "text": "BF · Món Buffet (21/11, đã làm). Bảng chọn đã đổi theo hàng BG (combo) và BF06–BF08 (số chai, 07/12)",
+   "kind": "title1",
+   "maxW": 3680
+  },
+  "row18": {
+   "x": 0,
+   "y": 21792,
+   "text": "X · Giảm theo tiền; chủ cơ sở đổi ngày bán của đơn (19/11, đã làm)",
+   "kind": "title1",
+   "maxW": 4620
+  },
+  "row20": {
+   "x": 0,
+   "y": 24240,
+   "text": "BG · Buffet theo combo: cao cấp, phổ thông, giá combo, mục Khác (21/11, đã làm)",
+   "kind": "title1",
+   "maxW": 2270
+  },
+  "row21": {
+   "x": 0,
+   "y": 25464,
+   "text": "GV · Chi tiết giá vốn: theo món, theo nguyên liệu, vật tư (06/12, đã làm)",
+   "kind": "title1",
+   "maxW": 1800
+  },
+  "row22": {
+   "x": 0,
+   "y": 27840,
+   "text": "Z12–Z16 · Ghi cuối ngày 5 bước: Hàng hỏng 3 tab Đã nấu · Gốc · Vật tư (07/12, đã làm)",
+   "kind": "title1",
+   "maxW": 2740
+  },
+  "row23": {
+   "x": 0,
+   "y": 29064,
+   "text": "Z17–Z23 · ĐỀ XUẤT 07/12 (chờ duyệt, chưa code): báo cáo cuối ngày gửi chủ, trang chủ chủ nhiều cơ sở",
+   "kind": "title1",
+   "maxW": 3210
+  },
+  "z17goiy": {
+   "x": 3290,
+   "y": 29304,
+   "w": 460,
+   "fill": "green",
+   "size": "s",
+   "text": "Gợi ý cho chủ nhiều cơ sở (Z21–Z23)\n1. Danh sách chi nhánh là phần chính, ngay dưới số tổng.\n2. Thẻ \"Cần xem\" gom bất thường theo mức nặng: lệch tiền, chưa ghi cuối ngày, báo cáo đổi sau khi gửi, hủy cao, vấn đề trong ca.\n3. Biểu đồ cột chồng theo chi nhánh.\n4. Bảng so sánh dùng chai/ngày, không dùng tổng chai.\n5. Tiền: tổng chuyển khoản vào tài khoản chủ, chủ trả lại nhân viên (két âm).\n6. Theo món: thanh màu chia theo chi nhánh.\n7. Hóa đơn, Khách mua nhiều, Xuất file, Nhập tháng cũ chỉ có trong báo cáo chi nhánh.\n8. Lãi ròng tổng = cộng từng chi nhánh; chừa dòng Chi phí chung cho bếp chính."
+  },
+  "z17hoi": {
+   "x": 3830,
+   "y": 29304,
+   "w": 460,
+   "fill": "orange",
+   "size": "s",
+   "text": "Cần Tùng chốt (Z17–Z23)\n1. Tiền chi từ két gồm khoản nào? Đề xuất ô \"Trả từ két\": nhân viên ghi thì bật, chủ ghi thì tắt.\n2. Lý do chai hủy: Hư · Ruồi · Khác, chọn ở bước 1?\n3. Ô Vấn đề trong ca ở bước Xác nhận, không bắt buộc?\n4. Chủ 1 cơ sở giữ trang chủ cũ? Admin dùng trang tổng thay \"Báo cáo tất cả cơ sở\"?\n5. Ngưỡng \"hủy cao\" bao nhiêu %?\nSố của Tân Phú theo mẫu chị Hà 7/12; các số khác là ví dụ."
   }
  },
  "designSystems": [

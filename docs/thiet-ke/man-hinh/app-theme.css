@@ -26,3 +26,11 @@ h1 { font-family: var(--font-display); letter-spacing: -0.01em; }
 /* Hide scrollbars inside the phone frame: on real phones they overlay and take no space. */
 * { scrollbar-width: none; }
 *::-webkit-scrollbar { display: none; width: 0; height: 0; }
+
+/* Chip: luôn nền trắng. Đang chọn = viền xanh + chữ xanh; chưa chọn = viền xám, chữ thường.
+   Không chip nào tô nền xanh đậm, để nút chính (primary) là mảng xanh đậm duy nhất trên màn. */
+.bb-chip, .bb-chip--outline { background: var(--bg-100); color: var(--ink); border: 1.5px solid #cfcfcf; font-weight: 600; }
+.bb-chip[aria-pressed="true"] { background: var(--bg-100); color: var(--ink-brand); border: 2px solid var(--brand); font-weight: 700; }
+a.bb-chip, .bb-chip:not([aria-pressed]) { color: var(--ink-brand); border-color: var(--brand); }
+/* Nút phụ (secondary): viền xanh, nền trắng. */
+.bb-btn--secondary { background: var(--bg-100); color: var(--ink-brand); border: 1.5px solid var(--brand); }
