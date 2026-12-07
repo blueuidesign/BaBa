@@ -27,6 +27,7 @@ Sổ ghi thông tin gốc, theo quy tắc trong `CLAUDE.md` (Tùng 07/12/2026): 
 | 07/12/2026 | Tùng | Gốc cũng có Quá hạn (Gốc: Quá hạn, Hỏng, Đổ/rơi). Lý do ghi cho từng nguyên liệu, vật tư, không ghi chung cả nhóm |
 | 07/12/2026 | Tùng | Không được tự dự đoán (nhắc lại sau lỗi gán giá đậu đen cho cả hai mục) |
 | 07/12/2026 | Tùng | Hàng hỏng: ô chi tiết mỗi dòng là tùy chọn, không hiện sẵn, có nút nhỏ để bấm mở, không làm tăng chiều cao chung. Vật tư hỏng là tab thứ ba (Đã nấu · Gốc · Vật tư). Lý do vật tư giữ: Vỡ/nứt, Móp/méo, Bẩn, Ướt, Nắp hỏng, Khác |
+| 07/12/2026 | Tùng | Duyệt thiết kế Z16 bản 2 (3 tab Hàng hỏng), chữ "hiện tất cả". Lý do "Khác" chỉ có ở vật tư. Món "Đậu đỏ, óc chó, điều" vẫn bật mà chưa cần công thức |
 | 07/12/2026 | Tùng | Món "Đậu đỏ, óc chó, điều": không cần công thức nữa, để như hiện tại; ly bán ở Test - Hạ Long không thành vấn đề |
 | 07/12/2026 | Tùng | Ghi cuối ngày thêm bước Hàng hỏng (vật tư hỏng, quan trọng nhất là chai, ly chưa có sữa; nguyên liệu tươi), đặt thành bước riêng ngay trước Xác nhận; Xác nhận chỉ để xác nhận. Không viền xanh ở dòng đang chọn |
 | 07/12/2026 | Tùng | Buffet: chọn số lượng chai; ô số chai gọn; bỏ nút "Thêm chai Buffet khác", muốn chai khác thì bấm ô Buffet ở màn chính lần nữa |

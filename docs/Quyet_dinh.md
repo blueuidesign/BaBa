@@ -49,13 +49,15 @@ File này gom các quyết định **đang còn hiệu lực**, xếp theo chủ
 | Quyết định | Ngày | Thay cho |
 | --- | --- | --- |
 | Nguyên liệu, syrup, bao bì **trừ lúc bán** theo công thức từng dòng đơn. Nấu chỉ là tiện ích "Tính nguyên liệu để nấu" | 17/11 | Trừ lúc ghi nấu |
-| Ghi cuối ngày không bắt buộc, không khóa ngày: Chai hủy (trừ kho) → Tồn (thống kê) → Kiểm tiền → **Hàng hỏng** (Hủy nguyên liệu đặt trước, gồm mọi nguyên liệu; rồi vật tư rỗng; lý do từng dòng; tùy chọn) → Xác nhận (chỉ xem lại) | 17/11, 07/12 | Đối chiếu đếm chai, khóa ngày; 4 bước |
+| Ghi cuối ngày không bắt buộc, không khóa ngày: Chai hủy (trừ kho) → Tồn (thống kê) → Kiểm tiền → **Hàng hỏng** (ba tab Đã nấu · Gốc · Vật tư; đã nấu trừ kho tạm 1-1; lý do từng dòng; chi tiết tùy chọn; tùy chọn) → Xác nhận (chỉ xem lại) | 17/11, 07/12 | Đối chiếu đếm chai, khóa ngày; 4 bước |
 | Tồn kho được phép âm (do hệ thống tính). Số người dùng gõ phải dương | 11/11 | — |
 | Giá vốn theo **giá chuẩn có phiên bản** (ngày bắt đầu áp dụng). Đổi giá thêm phiên bản mới, giá cũ giữ cho quá khứ. Giá vốn chụp vào dòng đơn lúc bán | 13/11, 06/12 | — |
 | Bao bì mỗi chai: chai + nắp, nhãn, card, dây gai. Mỗi cốc: ly giấy (nắp đi kèm), ống hút, nhãn, lót ly | 17/11 | — |
 | **Túi đựng tính theo đơn từ 17/11**: n phần → n/2 túi 2 ly + 1 túi 1 ly nếu lẻ; tiền túi = số túi thật × 350 đ (70.000 đ/kg, ~200 túi/kg, cả hai loại). Không chia vào từng ly. Báo cáo chung gộp vào "Giá vốn hàng đã bán", trang Chi tiết giá vốn tách riêng | 17/11, 06/12 | 1 túi mỗi phần trong bao bì (0061) |
 | Giá vốn mới từ 06/12: đậu đen 70k/kg, gạo lứt 25k/kg, đậu phộng 60k/kg (chờ chạy 0067) | 06/12 | — |
 | **Hủy nguyên liệu** (hạt và nguyên liệu tươi gộp chung): chọn nguyên liệu, lượng, lý do bắt buộc; nhân viên làm được; trừ kho; tiền hủy theo giá chuẩn vào mục Hao hụt. Chai, ly hủy vẫn ghi ở Ghi cuối ngày | 06/12 | — |
+| Hủy nguyên liệu chia **Đã nấu · Gốc** (tab); lý do theo từng dòng: Quá hạn, Hỏng, Đổ/rơi; ô chi tiết tùy chọn; đã nấu nhập gam đã nấu, trừ kho tạm 1-1 (vẫn trừ kho) | 07/12 | Một lý do chung cho cả phiếu; 8 lý do của 06/12 |
+| Món "Đậu đỏ, óc chó, điều" giữ bật, không cần công thức (ngoại lệ Tùng chốt, dù bán sẽ không trừ nguyên liệu) | 07/12 | — |
 | Bắp tính theo gam hạt, 30 đ/g, 110 g mỗi trái | 16/11 | — |
 | Syrup: 800 g thốt nốt + 700 ml nước + 5 g hoa nhài → 1,25 lít; 667 đ mỗi 30 ml | 16/11 | — |
 

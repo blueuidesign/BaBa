@@ -25,7 +25,7 @@ App bán hàng và quản lý kho cho sữa hạt **Sữa lành từ BaBa**: PWA
 - Đổi danh mục bằng **migration mới**, không sửa migration cũ.
 - Món ngừng bán: `products.status = 'retired'` và tắt trong `outlet_menu`. **Không xóa** sản phẩm, giá hay công thức, vì đơn và mẻ nấu cũ còn trỏ tới. Chai tồn của món ngừng bán vẫn phải đếm được ở đối chiếu cho tới khi hết.
 - Đổi giá hay công thức: thêm phiên bản mới với `valid_from`, đóng phiên bản cũ bằng `valid_to`. Không sửa số trong phiên bản cũ.
-- Món chưa có công thức: vẫn ghi nấu và bán được; nấu chỉ trừ bao bì, màn Nấu ghi "Chưa có công thức". Món chưa có giá thì để tắt trong menu.
+- Món chưa có công thức: vẫn ghi nấu và bán được (ngoại lệ Tùng chốt 07/12: "Đậu đỏ, óc chó, điều" giữ bật, không cần công thức); nấu chỉ trừ bao bì, màn Nấu ghi "Chưa có công thức". Món chưa có giá thì để tắt trong menu.
 - Danh sách hiện hành: 9 món trong 4 dòng (xem `tasks/2026-11-11_code_giai-doan-1.md`, mục A; tên 2 món mới và giá theo dòng ở `0014`). Giá theo dòng: Mầm Xanh 15K, Mầm Sáng 20K, Mầm Lành 25K, Mầm Trẻ 30K. Ô số âm do người dùng gõ luôn bị từ chối; tồn kho do hệ thống tính được phép âm.
 
 ## Cách làm việc
@@ -44,7 +44,7 @@ App bán hàng và quản lý kho cho sữa hạt **Sữa lành từ BaBa**: PWA
 - `npm run dev` · `npm run typecheck` · `npm run build`. Chạy typecheck và build trước mỗi commit.
 - Kiểm thử tự động (xem `tests/README.md`): `npm test` (unit test app) và `npm run test:db` (dựng database từ migration rồi chạy `tests/db/t_*.sql`). GitHub Actions chạy cả hai ở mỗi PR. Đổi hành vi một hàm `fn_*` thì thêm hoặc sửa kiểm thử trong cùng PR.
 - Biến môi trường: `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` (xem `.env.example`; key là publishable key, để lộ được).
-- Supabase project ref `fsqpajvjjmpyrgllrhgz` (Singapore). Migration ở `supabase/migrations/`, đã chạy tới `0074` (07/12/2026); `0075`, `0076` chờ duyệt. Edge Function `send-push` đã deploy. Migration mới đánh số từ `0035`. Dữ liệu cũ Excel + Knote của cơ sở Phan Văn Hớn đã nhập ở `0019`, `0020` (sinh bằng `scripts/import/build_import_sql.py`).
+- Supabase project ref `fsqpajvjjmpyrgllrhgz` (Singapore). Migration ở `supabase/migrations/`, đã chạy tới `0074` (07/12/2026); `0075`, `0076`, `0077` chờ duyệt. Edge Function `send-push` đã deploy. Migration mới đánh số từ `0035`. Dữ liệu cũ Excel + Knote của cơ sở Phan Văn Hớn đã nhập ở `0019`, `0020` (sinh bằng `scripts/import/build_import_sql.py`).
 - Địa chỉ app chính thức: https://khobaba.vxlab.vn (dùng trong email mời, hướng dẫn). `baba-wine.vercel.app` chỉ là tên miền mặc định của Vercel.
 
 ## Ràng buộc kỹ thuật bắt buộc
