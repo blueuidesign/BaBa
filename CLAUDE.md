@@ -30,6 +30,7 @@ App bán hàng và quản lý kho cho sữa hạt **Sữa lành từ BaBa**: PWA
 
 ## Cách làm việc
 
+- **Không tự suy đoán (Tùng 07/12/2026).** Mọi con số, tên gọi, quy tắc nghiệp vụ phải có nguồn. Thông tin Tùng hoặc Hà cung cấp ghi ngay vào `docs/Thong_tin_cung_cap.md` (ngày, ai nói, nguyên văn ý) và làm theo file đó, không dựa vào trí nhớ. Chỗ nào không chắc thì hỏi lại ngay, không đoán. Tài liệu hay artifact do Claude viết không phải là nguồn.
 - Trả lời và viết UI bằng tiếng Việt. Kết luận trước, rồi mới giải thích.
 - Thấy yêu cầu làm hỏng thiết kế thì nói ra trước khi làm.
 - Câu hỏi nghiệp vụ chưa rõ: gom vào mục "Câu hỏi cần hỏi Hà" trong `Ghi_chu_trien_khai.md`, không tự đoán.
@@ -42,7 +43,7 @@ App bán hàng và quản lý kho cho sữa hạt **Sữa lành từ BaBa**: PWA
 - `npm run dev` · `npm run typecheck` · `npm run build`. Chạy typecheck và build trước mỗi commit.
 - Kiểm thử tự động (xem `tests/README.md`): `npm test` (unit test app) và `npm run test:db` (dựng database từ migration rồi chạy `tests/db/t_*.sql`). GitHub Actions chạy cả hai ở mỗi PR. Đổi hành vi một hàm `fn_*` thì thêm hoặc sửa kiểm thử trong cùng PR.
 - Biến môi trường: `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` (xem `.env.example`; key là publishable key, để lộ được).
-- Supabase project ref `fsqpajvjjmpyrgllrhgz` (Singapore). Migration ở `supabase/migrations/`, đã chạy tới `0073` (06/12/2026). Edge Function `send-push` đã deploy. Migration mới đánh số từ `0035`. Dữ liệu cũ Excel + Knote của cơ sở Phan Văn Hớn đã nhập ở `0019`, `0020` (sinh bằng `scripts/import/build_import_sql.py`).
+- Supabase project ref `fsqpajvjjmpyrgllrhgz` (Singapore). Migration ở `supabase/migrations/`, đã chạy tới `0074` (07/12/2026). Edge Function `send-push` đã deploy. Migration mới đánh số từ `0035`. Dữ liệu cũ Excel + Knote của cơ sở Phan Văn Hớn đã nhập ở `0019`, `0020` (sinh bằng `scripts/import/build_import_sql.py`).
 - Địa chỉ app chính thức: https://khobaba.vxlab.vn (dùng trong email mời, hướng dẫn). `baba-wine.vercel.app` chỉ là tên miền mặc định của Vercel.
 
 ## Ràng buộc kỹ thuật bắt buộc
