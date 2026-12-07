@@ -48,7 +48,7 @@ File này gom các quyết định **đang còn hiệu lực**, xếp theo chủ
 | Quyết định | Ngày | Thay cho |
 | --- | --- | --- |
 | Nguyên liệu, syrup, bao bì **trừ lúc bán** theo công thức từng dòng đơn. Nấu chỉ là tiện ích "Tính nguyên liệu để nấu" | 17/11 | Trừ lúc ghi nấu |
-| Ghi cuối ngày không bắt buộc, không khóa ngày: Chai hủy (trừ kho) → Tồn (thống kê) → Kiểm tiền → **Hàng hỏng** (vật tư rỗng, nguyên liệu; lý do từng dòng; tùy chọn) → Xác nhận (chỉ xem lại) | 17/11, 07/12 | Đối chiếu đếm chai, khóa ngày; 4 bước |
+| Ghi cuối ngày không bắt buộc, không khóa ngày: Chai hủy (trừ kho) → Tồn (thống kê) → Kiểm tiền → **Hàng hỏng** (Hủy nguyên liệu đặt trước, gồm mọi nguyên liệu; rồi vật tư rỗng; lý do từng dòng; tùy chọn) → Xác nhận (chỉ xem lại) | 17/11, 07/12 | Đối chiếu đếm chai, khóa ngày; 4 bước |
 | Tồn kho được phép âm (do hệ thống tính). Số người dùng gõ phải dương | 11/11 | — |
 | Giá vốn theo **giá chuẩn có phiên bản** (ngày bắt đầu áp dụng). Đổi giá thêm phiên bản mới, giá cũ giữ cho quá khứ. Giá vốn chụp vào dòng đơn lúc bán | 13/11, 06/12 | — |
 | Bao bì mỗi chai: chai + nắp, nhãn, card, dây gai. Mỗi cốc: ly giấy (nắp đi kèm), ống hút, nhãn, lót ly | 17/11 | — |
