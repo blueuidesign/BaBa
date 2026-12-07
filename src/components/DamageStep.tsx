@@ -2,35 +2,125 @@ import { useMemo, useState } from 'react';
 import type { Ingredient } from '../lib/app';
 import { num, unitLabel } from '../lib/format';
 import { Icon } from './ui';
-import { WASTE_REASONS } from '../pages/IngredientWaste';
 
 /**
- * Bước 4 "Hàng hỏng" của Ghi cuối ngày (thiết kế Z12–Z14, Tùng 07/12/2026).
- * Hủy nguyên liệu (mọi nguyên liệu, gồm cả hạt; đặt trước) và vật tư hỏng khi chưa đựng sữa. Mỗi dòng một lý do.
- * Lưu cùng bản cuối ngày (fn_post_day_end, khóa "damage", 0074).
+ * Bước 4 "Hàng hỏng" của Ghi cuối ngày (thiết kế Z16 bản 2, Tùng duyệt 07/12/2026).
+ * Ba tab trong một trang: Đã nấu · Gốc · Vật tư. Lý do chọn theo từng dòng, ô chi tiết tùy chọn mở bằng nút nhỏ.
+ * Đã nấu nhập gam đã nấu, kho trừ tạm 1 g nấu = 1 g gốc (0077). Lưu cùng bản cuối ngày (fn_post_day_end, khóa "damage").
  */
-export type DamageLine = { qty: number; reason: string | null };
+export type DamageKind = 'cooked' | 'raw' | 'pack';
+export type DamageLine = { qty: number; reason: string | null; note?: string };
+/** Khóa = `${loại}:${ingredient_id}`, để cùng một nguyên liệu ghi được cả đã nấu và gốc */
 export type Damage = Record<string, DamageLine>;
+export const damageKey = (kind: DamageKind, id: string) => `${kind}:${id}`;
+export const parseDamageKey = (k: string) => {
+  const [kind, id] = k.split(':');
+  return { kind: kind as DamageKind, id };
+};
 
-/** Lý do cho vật tư (0074). Nguyên liệu dùng WASTE_REASONS của màn Hủy nguyên liệu. */
+/** Lý do nguyên liệu (đã nấu và gốc), Tùng 07/12. Mã khớp check constraint 0077 */
+export const ING_REASONS: [string, string][] = [['qua_han', 'Quá hạn'], ['hong', 'Hỏng'], ['roi_vai', 'Đổ/rơi']];
+/** Lý do vật tư (0074), Tùng 07/12 giữ nguyên. "Khác" chỉ có ở vật tư */
 export const PACK_REASONS: [string, string][] = [
   ['vo_nut', 'Vỡ, nứt'], ['mop_meo', 'Móp, méo'], ['ban', 'Bẩn'], ['uot', 'Ướt'], ['nap_hong', 'Nắp hỏng'], ['khac', 'Khác']
 ];
-export const damageReasonLabel = (c: string | null | undefined) =>
-  (c && (PACK_REASONS.find(([k]) => k === c)?.[1] || WASTE_REASONS.find(([k]) => k === c)?.[1])) || 'chưa chọn lý do';
+/** Nhãn của mọi mã lý do, gồm mã cũ của 0071 để phiếu cũ vẫn đọc được */
+const OLD_REASONS: [string, string][] = [
+  ['heo_dap', 'Héo, dập'], ['thoi_hong', 'Thối, hỏng'], ['moc', 'Mốc'], ['mot_sau', 'Mọt, sâu'], ['am', 'Ẩm'], ['roi_vai', 'Đổ, rơi vãi']
+];
+const LABELS: Record<string, string> = Object.fromEntries([...OLD_REASONS, ...PACK_REASONS, ...ING_REASONS]);
+export const reasonLabel = (c: string | null | undefined) => (c && LABELS[c]) || c || '';
+export const damageReasonLabel = (c: string | null | undefined) => (c && LABELS[c]) || 'chưa chọn lý do';
 
 // Vật tư hiện trên cùng: chai, ly (Tùng 07/12: quan trọng nhất là chai, ly). Vật tư còn lại nằm trong "Vật tư khác".
-// Nguyên liệu: hiện hết, theo thứ tự danh mục (Tùng 07/12: nguyên liệu gồm cả các loại hạt, tất cả nguyên liệu).
+// Nguyên liệu: hiện tất cả, theo thứ tự danh mục (Tùng 07/12: tất cả nguyên liệu, gồm cả các loại hạt).
 const PACK_TOP = ['chai_330', 'ly_giay'];
 const GRAM_STEP = 50;
 const GRAM_FIRST = 100;
 
 export const isPack = (i: Ingredient | undefined) => i?.grp === 'packaging';
-export const damageCount = (d: Damage, byId: Record<string, Ingredient>) => {
-  const ids = Object.keys(d).filter((k) => d[k].qty > 0);
-  return { pack: ids.filter((k) => isPack(byId[k])).length, ing: ids.filter((k) => byId[k] && !isPack(byId[k])).length,
-    missing: ids.filter((k) => !d[k].reason).length };
+export const damageCount = (d: Damage) => {
+  const keys = Object.keys(d).filter((k) => d[k].qty > 0);
+  const n = (kind: DamageKind) => keys.filter((k) => parseDamageKey(k).kind === kind).length;
+  return { cooked: n('cooked'), raw: n('raw'), pack: n('pack'), total: keys.length, missing: keys.filter((k) => !d[k].reason).length };
 };
+
+/**
+ * Nút "✎ Chi tiết" và ô ghi chú của một dòng (Tùng 07/12: tùy chọn, không hiện sẵn, không làm cao thêm).
+ * Trả về [nút đặt cuối hàng lý do, phần hiện dưới hàng lý do khi đang gõ hoặc đã có chữ].
+ */
+export function useNote(note: string | undefined, setNote: (v: string) => void, label: string) {
+  const [open, setOpen] = useState(false);
+  const has = !!note?.trim();
+  const btn = (
+    <button type="button" className="dm-note-btn" aria-expanded={open} onMouseDown={(e) => e.preventDefault()} onClick={() => setOpen((o) => !o)}>
+      ✎ {has ? '1 ghi chú' : 'Chi tiết'}
+    </button>
+  );
+  const body = open ? (
+    <div className="dm-note">
+      <input autoFocus aria-label={`Chi tiết ${label}`} placeholder="Ghi thêm chi tiết (không bắt buộc)" value={note || ''} maxLength={200}
+        onChange={(e) => setNote(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') setOpen(false); }} onBlur={() => setOpen(false)} />
+      <button type="button" aria-label="Xóa ghi chú" onMouseDown={(e) => e.preventDefault()} onClick={() => { setNote(''); setOpen(false); }}>
+        <Icon name="x" size={16} />
+      </button>
+    </div>
+  ) : has ? (
+    <button type="button" className="dm-note-text" onClick={() => setOpen(true)}>“{note!.trim()}”</button>
+  ) : null;
+  return [btn, body] as const;
+}
+
+function Row({ i, kind, line, stock, onSet }: {
+  i: Ingredient; kind: DamageKind; line: DamageLine | undefined; stock: number | undefined; onSet: (l: DamageLine | null) => void;
+}) {
+  const p = kind === 'pack';
+  const step = p ? 1 : GRAM_STEP;
+  const u = unitLabel(i.unit);
+  const reasons = p ? PACK_REASONS : ING_REASONS;
+  const [noteBtn, noteBody] = useNote(line?.note, (v) => line && onSet({ ...line, note: v }), i.name);
+  return (
+    <div className="dm-row">
+      <div className="row" style={{ gap: 8, minHeight: 48 }}>
+        <span className="grow">
+          <span className="strong">{i.name}</span>
+          {kind === 'raw' && stock != null && <span className="xs muted" style={{ display: 'block' }}>tồn {num(stock)} {u}</span>}
+        </span>
+        {line ? (
+          <span className="bf-qty">
+            <button type="button" aria-label={`Bớt ${step} ${u} ${i.name}`} onClick={() => onSet({ ...line, qty: line.qty - step })}>
+              <Icon name="minus" size={18} sw={2.4} />
+            </button>
+            {p ? <span className="v" aria-live="polite">{line.qty}<small>{u}</small></span> : (
+              <span className="v"><input inputMode="numeric" pattern="[0-9]*" aria-label={`Số ${u} ${i.name} ${kind === 'cooked' ? 'đã nấu ' : ''}hỏng`} value={line.qty || ''} maxLength={5}
+                onFocus={(e) => e.currentTarget.select()} onChange={(e) => onSet({ ...line, qty: Number(e.target.value.replace(/\D/g, '')) || 0 })}
+                style={{ width: 52, border: 0, background: 'transparent', textAlign: 'center', font: 'inherit', fontWeight: 700, outline: 0, padding: 0 }} /><small>{u}</small></span>
+            )}
+            <button type="button" aria-label={`Thêm ${step} ${u} ${i.name}`} onClick={() => onSet({ ...line, qty: line.qty + step })}>
+              <Icon name="plus" size={18} sw={2.4} />
+            </button>
+          </span>
+        ) : (
+          <button type="button" className="btn secondary sm" onClick={() => onSet({ qty: p ? 1 : GRAM_FIRST, reason: null })}>
+            <Icon name="plus" size={16} sw={2.4} /> Thêm
+          </button>
+        )}
+      </div>
+      {line && (
+        <>
+          <div className="dm-chips" role="radiogroup" aria-label={`Lý do ${i.name} hỏng`}>
+            {reasons.map(([k, l]) => (
+              <button key={k} type="button" role="radio" aria-checked={line.reason === k} className={line.reason === k ? 'on' : ''}
+                onClick={() => onSet({ ...line, reason: k })}>{l}</button>
+            ))}
+            {noteBtn}
+          </div>
+          {noteBody}
+        </>
+      )}
+    </div>
+  );
+}
 
 export default function DamageStep({ ingredients, onHand, value, onChange }: {
   ingredients: Ingredient[];
@@ -38,68 +128,26 @@ export default function DamageStep({ ingredients, onHand, value, onChange }: {
   value: Damage;
   onChange: (d: Damage) => void;
 }) {
+  const [tab, setTab] = useState<DamageKind>('cooked');
   const [morePack, setMorePack] = useState(false);
   const pack = useMemo(() => ingredients.filter((i) => i.grp === 'packaging'), [ingredients]);
   const ings = useMemo(() => ingredients.filter((i) => ['main', 'additive', 'made'].includes(i.grp)), [ingredients]);
-  const split = (list: Ingredient[], top: string[]) => {
-    const head = top.map((c) => list.find((i) => i.code === c)).filter(Boolean) as Ingredient[];
-    return [head, list.filter((i) => !head.includes(i))] as const;
-  };
-  const [packTop, packRest] = split(pack, PACK_TOP);
+  const packTop = PACK_TOP.map((c) => pack.find((i) => i.code === c)).filter(Boolean) as Ingredient[];
+  const packRest = pack.filter((i) => !packTop.includes(i));
+  const c = damageCount(value);
 
-  const set = (id: string, line: DamageLine | null) => {
+  const set = (key: string, line: DamageLine | null) => {
     const next = { ...value };
-    if (!line || line.qty <= 0) delete next[id];
-    else next[id] = line;
+    if (!line || line.qty <= 0) delete next[key];
+    else next[key] = line;
     onChange(next);
   };
-
-  const row = (i: Ingredient) => {
-    const d = value[i.id];
-    const p = isPack(i);
-    const step = p ? 1 : GRAM_STEP;
-    const u = unitLabel(i.unit);
-    const reasons = p ? PACK_REASONS : WASTE_REASONS;
-    const stock = onHand[i.id];
-    return (
-      <div key={i.id} className="dm-row">
-        <div className="row" style={{ gap: 8, minHeight: 48 }}>
-          <span className="grow">
-            <span className="strong">{i.name}</span>
-            {!p && stock != null && <span className="xs muted" style={{ display: 'block' }}>tồn {num(stock)} {u}</span>}
-          </span>
-          {d ? (
-            <span className="bf-qty">
-              <button type="button" aria-label={`Bớt ${step} ${u} ${i.name}`} onClick={() => set(i.id, { ...d, qty: d.qty - step })}>
-                <Icon name="minus" size={18} sw={2.4} />
-              </button>
-              {p ? <span className="v" aria-live="polite">{d.qty}<small>{u}</small></span> : (
-                <span className="v"><input inputMode="numeric" pattern="[0-9]*" aria-label={`Số ${u} ${i.name} hỏng`} value={d.qty || ''} maxLength={5}
-                  onFocus={(e) => e.currentTarget.select()} onChange={(e) => set(i.id, { ...d, qty: Number(e.target.value.replace(/\D/g, '')) || 0 })}
-                  style={{ width: 52, border: 0, background: 'transparent', textAlign: 'center', font: 'inherit', fontWeight: 700, outline: 0, padding: 0 }} /><small>{u}</small></span>
-              )}
-              <button type="button" aria-label={`Thêm ${step} ${u} ${i.name}`} onClick={() => set(i.id, { ...d, qty: d.qty + step })}>
-                <Icon name="plus" size={18} sw={2.4} />
-              </button>
-            </span>
-          ) : (
-            <button type="button" className="btn secondary sm" onClick={() => set(i.id, { qty: p ? 1 : GRAM_FIRST, reason: null })}>
-              <Icon name="plus" size={16} sw={2.4} /> Thêm
-            </button>
-          )}
-        </div>
-        {d && (
-          <div className="dm-chips" role="radiogroup" aria-label={`Lý do ${i.name} hỏng`}>
-            {reasons.map(([k, l]) => (
-              <button key={k} type="button" role="radio" aria-checked={d.reason === k} className={d.reason === k ? 'on' : ''}
-                onClick={() => set(i.id, { ...d, reason: k })}>{l}</button>
-            ))}
-          </div>
-        )}
-      </div>
-    );
+  const row = (kind: DamageKind) => (i: Ingredient) => {
+    const k = damageKey(kind, i.id);
+    return <Row key={k} i={i} kind={kind} line={value[k]} stock={onHand[i.id]} onSet={(l) => set(k, l)} />;
   };
-  const nSel = (list: Ingredient[]) => list.filter((i) => value[i.id]).length;
+  const nRest = packRest.filter((i) => value[damageKey('pack', i.id)]).length;
+  const tabs: [DamageKind, string, number][] = [['cooked', 'Đã nấu', c.cooked], ['raw', 'Gốc', c.raw], ['pack', 'Vật tư', c.pack]];
 
   return (
     <>
@@ -109,24 +157,32 @@ export default function DamageStep({ ingredients, onHand, value, onChange }: {
         </span>
         <span style={{ display: 'flex', flexDirection: 'column' }}>
           <strong style={{ fontSize: 18, color: 'var(--danger)' }}>HÀNG HỎNG</strong>
-          <span className="small">Nguyên liệu, vật tư bỏ đi hôm nay. Không có thì bấm Tiếp.</span>
+          <span className="small">Thứ bỏ đi hôm nay. Không có thì bấm Tiếp.</span>
         </span>
       </div>
-      <div className="row" style={{ gap: 6, marginTop: 4 }}><span className="h2" style={{ margin: 0 }}>Hủy nguyên liệu</span><span className="xs muted">· hạt, nguyên liệu tươi, bột…</span></div>
-      <section className="card tight">
-        {ings.map(row)}
-      </section>
-      <div className="row" style={{ gap: 6, marginTop: 4 }}><span className="h2" style={{ margin: 0 }}>Vật tư hỏng</span><span className="xs muted">· chưa đựng sữa</span></div>
-      <section className="card tight">
-        {packTop.map(row)}
-        {(morePack ? packRest : packRest.filter((i) => value[i.id])).map(row)}
-        {packRest.length > 0 && (
-          <button type="button" className="dm-more" onClick={() => setMorePack((x) => !x)}>
-            {morePack ? 'Thu gọn ▴' : `Vật tư khác${nSel(packRest) ? ` · đang chọn ${nSel(packRest)}` : ''} ▾`}
+      <div className="seg dm-tabs" role="tablist" aria-label="Loại hàng hỏng">
+        {tabs.map(([k, l, n]) => (
+          <button key={k} type="button" role="tab" aria-selected={tab === k} className={tab === k ? 'on' : ''} onClick={() => setTab(k)}>
+            {l}{n > 0 && <span className="dm-badge">{n}</span>}
           </button>
+        ))}
+      </div>
+      {tab === 'cooked' && <span className="xs muted">Nhập số gam đã nấu. Trừ kho theo gam gốc, tạm tính 1 g nấu = 1 g gốc.</span>}
+      {tab === 'raw' && <span className="xs muted">Nguyên liệu chưa nấu: hạt, đậu, trái cây, bột, đường…</span>}
+      {tab === 'pack' && <span className="xs muted">Vật tư hỏng khi chưa đựng sữa. Chai có sữa phải đổ đã ghi ở bước 1.</span>}
+      <section className="card tight">
+        {tab !== 'pack' ? ings.map(row(tab)) : (
+          <>
+            {packTop.map(row('pack'))}
+            {(morePack ? packRest : packRest.filter((i) => value[damageKey('pack', i.id)])).map(row('pack'))}
+            {packRest.length > 0 && (
+              <button type="button" className="dm-more" onClick={() => setMorePack((x) => !x)}>
+                {morePack ? 'Thu gọn ▴' : `Vật tư khác${nRest ? ` · đang chọn ${nRest}` : ''} ▾`}
+              </button>
+            )}
+          </>
         )}
       </section>
-      <span className="xs muted">Chai có sữa phải đổ đã ghi ở bước 1. Ở đây ghi nguyên liệu và vật tư rỗng bỏ đi.</span>
     </>
   );
 }

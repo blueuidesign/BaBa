@@ -5,7 +5,7 @@ import { supabase, errorText } from '../lib/supabase';
 import { useLoad, fetchStock } from '../lib/data';
 import { ddmm, num, timeHM, unitLabel, uuid, vnd, vnToday } from '../lib/format';
 import { Bottle, Header, Icon, Loading, MoneyInput, Nav, confirmDialog, useToast } from '../components/ui';
-import DamageStep, { damageCount, damageReasonLabel, type Damage } from '../components/DamageStep';
+import DamageStep, { damageCount, damageKey, damageReasonLabel, parseDamageKey, type Damage } from '../components/DamageStep';
 
 const QUICK = [500000, 200000, 100000, 50000, 20000, 10000];
 type Step = 1 | 2 | 3 | 4 | 5;
@@ -51,7 +51,7 @@ export default function DayEnd() {
       supabase.from('v_sales_by_product').select('product_id,qty').eq('outlet_id', oid).eq('business_date', date),
       supabase.from('orders').select('total_vnd,payment_method').eq('outlet_id', oid).eq('business_date', date).eq('status', 'active').eq('is_gift', false),
       supabase.from('cash_opens').select('amount_vnd').eq('outlet_id', oid).eq('business_date', date).order('created_at', { ascending: false }).limit(1),
-      supabase.from('waste_records').select('day_end_id,total_vnd,waste_record_lines(ingredient_id,qty,reason_code)')
+      supabase.from('waste_records').select('day_end_id,total_vnd,waste_record_lines(ingredient_id,qty,reason_code,cooked,note)')
         .eq('outlet_id', oid).eq('business_date', date).eq('status', 'active').not('day_end_id', 'is', null)
     ]);
     const ps = (pays.data || []) as any[];
@@ -61,7 +61,8 @@ export default function DayEnd() {
     return {
       existing: (ex.data as any) || null, sold: soldMap,
       damage: ((dmg.data || []) as any[]).filter((w) => w.day_end_id === (ex.data as any)?.id)
-        .flatMap((w) => (w.waste_record_lines || []).map((l: any) => ({ ingredient_id: l.ingredient_id as string, qty: Number(l.qty), reason: l.reason_code as string | null }))),
+        .flatMap((w) => (w.waste_record_lines || []).map((l: any) => ({ ingredient_id: l.ingredient_id as string, qty: Number(l.qty), reason: l.reason_code as string | null,
+          cooked: !!l.cooked, note: (l.note as string | null) || '' }))),
       damageVnd: ((dmg.data || []) as any[]).filter((w) => w.day_end_id === (ex.data as any)?.id).reduce((a, w) => a + (w.total_vnd || 0), 0),
       eCash: sum('cash'), eTransfer: sum('transfer'), unpaid: sum(null), nUnpaid: ps.filter((o) => !o.payment_method && o.total_vnd > 0).length,
       open: ((open.data || [])[0]?.amount_vnd as number | undefined) || 0
@@ -79,9 +80,11 @@ export default function DayEnd() {
   const nWaste = total(waste);
   const nLeft = total(left);
   const ingById = catalog?.ingredientById || {};
-  const dc = damageCount(damage, ingById);
-  const nDamage = dc.pack + dc.ing;
-  const damageLabel = [dc.pack ? `${dc.pack} vật tư` : '', dc.ing ? `${dc.ing} nguyên liệu` : ''].filter(Boolean).join(', ');
+  const dc = damageCount(damage);
+  const nDamage = dc.total;
+  const damageLabel = `${nDamage} mục hỏng`;
+  // Tên dòng hàng hỏng: nguyên liệu đã nấu ghi rõ "đã nấu"
+  const damageName = (id: string, cooked: boolean) => `${ingById[id]?.name || 'Nguyên liệu đã bỏ'}${cooked ? ' (đã nấu)' : ''}`;
   const qtyText = (id: string, q: number) => `${num(q)} ${unitLabel(ingById[id]?.unit || '')}`;
   const hasMoney = cash !== '' || transfer !== '';
   // Hai cách nhập tiền mặt như màn đối chiếu cũ: số thu được, hoặc tổng trong hộp (app trừ tiền đầu ngày).
@@ -129,7 +132,10 @@ export default function DayEnd() {
     ((ex.day_end_lines || []) as any[]).forEach((x) => { if (x.waste_qty > 0) w[x.product_id] = x.waste_qty; if (x.left_qty > 0) l[x.product_id] = x.left_qty; });
     setWaste(w); setLeft(l);
     const d: Damage = {};
-    (data?.damage || []).forEach((x) => { d[x.ingredient_id] = { qty: (d[x.ingredient_id]?.qty || 0) + x.qty, reason: x.reason }; });
+    (data?.damage || []).forEach((x) => {
+      const k = damageKey(x.cooked ? 'cooked' : ingById[x.ingredient_id]?.grp === 'packaging' ? 'pack' : 'raw', x.ingredient_id);
+      d[k] = d[k] ? { ...d[k], qty: d[k].qty + x.qty } : { qty: x.qty, reason: x.reason, note: x.note };
+    });
     setDamage(d);
     setCash(ex.cash_counted_vnd != null ? String(ex.cash_counted_vnd) : '');
     setCashMode('box'); // số đã lưu là tổng trong hộp
@@ -150,7 +156,10 @@ export default function DayEnd() {
         lines: [...ids].map((pid) => ({ product_id: pid, waste_qty: waste[pid] || 0, left_qty: left[pid] || 0 })),
         ...(cash !== '' ? { cash_counted_vnd: cashBox } : {}), ...(transfer !== '' ? { transfer_counted_vnd: Number(transfer) || 0 } : {}),
         money_note: note,
-        damage: Object.entries(damage).filter(([, x]) => x.qty > 0).map(([ingredient_id, x]) => ({ ingredient_id, qty: x.qty, reason_code: x.reason }))
+        damage: Object.entries(damage).filter(([, x]) => x.qty > 0).map(([k, x]) => {
+          const { kind, id } = parseDamageKey(k);
+          return { ingredient_id: id, qty: x.qty, reason_code: x.reason, cooked: kind === 'cooked', note: x.note?.trim() || null };
+        })
       }
     });
     setBusy(false);
@@ -223,7 +232,7 @@ export default function DayEnd() {
             <div className="row between"><span className="h2">Hàng hỏng</span>{(data?.damage || []).length > 0 && <strong style={{ color: 'var(--danger)' }}>{vnd(data?.damageVnd || 0)}</strong>}</div>
             {(data?.damage || []).length === 0 ? <span className="small muted">Không có.</span> : (data?.damage || []).map((x, k) => (
               <div key={k} className="row between small">
-                <span>{ingById[x.ingredient_id]?.name || 'Nguyên liệu đã bỏ'} <span className="xs muted">· {damageReasonLabel(x.reason)}</span></span>
+                <span>{damageName(x.ingredient_id, x.cooked)} <span className="xs muted">· {damageReasonLabel(x.reason)}{x.note ? ` · ${x.note}` : ''}</span></span>
                 <span className="num">{qtyText(x.ingredient_id, x.qty)}</span>
               </div>
             ))}
@@ -463,12 +472,12 @@ export default function DayEnd() {
           <div className="row"><span className="h2 grow">Hàng hỏng</span>{nDamage > 0 && <strong style={{ color: 'var(--danger)' }}>{damageLabel}</strong>}{editBtn(4)}</div>
           {nDamage === 0 ? <span className="small muted">Không có.</span> : (
             <>
-              {Object.entries(damage).map(([id, x]) => (
-                <div key={id} className="row" style={{ gap: 10, minHeight: 28 }}>
-                  <span className="grow">{ingById[id]?.name || 'Nguyên liệu đã bỏ'} <span className="xs muted">· {damageReasonLabel(x.reason)}</span></span>
+              {Object.entries(damage).map(([k, x]) => { const { kind, id } = parseDamageKey(k); return (
+                <div key={k} className="row" style={{ gap: 10, minHeight: 28 }}>
+                  <span className="grow">{damageName(id, kind === 'cooked')} <span className="xs muted">· {damageReasonLabel(x.reason)}{x.note?.trim() ? ` · ${x.note.trim()}` : ''}</span></span>
                   <strong className="num" style={{ color: 'var(--danger)' }}>{qtyText(id, x.qty)}</strong>
                 </div>
-              ))}
+              ); })}
               <span className="xs muted">Lưu xong, kho trừ đúng số trên; tiền tính vào Hao hụt của báo cáo lãi.</span>
             </>
           )}

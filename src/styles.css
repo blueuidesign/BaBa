@@ -506,3 +506,13 @@ html, body { touch-action: pan-x pan-y; }
 .dm-chips button { min-height: 32px; padding: 0 10px; border-radius: 999px; border: 1.5px solid var(--border); background: var(--bg-100); color: var(--ink); font: inherit; font-size: 13px; cursor: pointer; }
 .dm-chips button.on { border-color: var(--danger); background: var(--danger-bg); color: var(--danger); font-weight: 600; }
 .dm-more { border: 0; background: transparent; color: var(--ink-brand); font: inherit; font-weight: 600; font-size: 14px; padding: 10px 0 6px; cursor: pointer; width: 100%; }
+
+/* Hàng hỏng 3 tab (Z16 bản 2, 07/12/2026) */
+.dm-tabs { border-radius: 12px; }
+.dm-tabs button { border-radius: 10px; display: inline-flex; align-items: center; justify-content: center; gap: 4px; }
+.dm-badge { min-width: 18px; height: 18px; line-height: 18px; padding: 0 5px; border-radius: 9px; background: var(--danger); color: #fff; font-size: 11px; font-weight: 700; }
+.dm-note-btn { margin-left: auto; border: 0 !important; background: transparent !important; color: var(--ink-brand) !important; font-weight: 600; font-size: 12.5px !important; padding: 0 2px !important; min-height: 32px; cursor: pointer; white-space: nowrap; }
+.dm-note { display: flex; align-items: center; gap: 4px; margin-top: 6px; border: 1.5px solid var(--border); border-radius: 10px; padding: 0 4px 0 10px; background: var(--bg-100); }
+.dm-note input { flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; font: inherit; font-size: 14px; min-height: 36px; color: var(--ink); }
+.dm-note button { border: 0; background: transparent; color: var(--ink-muted); width: 32px; height: 32px; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
+.dm-note-text { display: block; border: 0; background: transparent; padding: 4px 0 0; font: inherit; font-size: 12.5px; color: var(--ink-muted); text-align: left; cursor: pointer; }
