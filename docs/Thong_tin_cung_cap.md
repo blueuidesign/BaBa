@@ -21,6 +21,8 @@ Sổ ghi thông tin gốc, theo quy tắc trong `CLAUDE.md` (Tùng 07/12/2026): 
 | 07/12/2026 | Tùng | Hủy nguyên liệu có thể là khô hoặc tươi, chia 2 mục riêng. Khô cũng có thể hủy nếu làm đổ. Tươi thường hủy vì hết hạn. Thiết kế trước |
 | 07/12/2026 | Tùng | Sửa lại: không phải tươi hay khô mà là **nguyên liệu đã nấu** và **nguyên liệu gốc** (chia 2 mục) |
 | 07/12/2026 | Tùng | Hủy nguyên liệu đã nấu: tạm thời nhập theo gam đã nấu; hệ số quy đổi tính sau vì Hà cần xem khối lượng có chênh lệch không |
+| 07/12/2026 | Tùng | Nguyên liệu đã nấu đặt trước nguyên liệu gốc. Chia **tab** trong 1 trang, không đặt trên dưới. Lý do riêng cho từng nhóm |
+| 07/12/2026 | Tùng | Tạm thời coi như quy đổi 1-1 (gam đã nấu = gam gốc), vẫn trừ kho. Tuyệt đối tránh các trường hợp không trừ kho, áp dụng cho cả các tính năng khác, vì như vậy báo cáo sẽ sai. Thiếu số liệu thì hỏi lại Tùng ngay. Ghi vào quy tắc |
 | 07/12/2026 | Tùng | Không được tự dự đoán (nhắc lại sau lỗi gán giá đậu đen cho cả hai mục) |
 | 07/12/2026 | Tùng | Ghi cuối ngày thêm bước Hàng hỏng (vật tư hỏng, quan trọng nhất là chai, ly chưa có sữa; nguyên liệu tươi), đặt thành bước riêng ngay trước Xác nhận; Xác nhận chỉ để xác nhận. Không viền xanh ở dòng đang chọn |
 | 07/12/2026 | Tùng | Buffet: chọn số lượng chai; ô số chai gọn; bỏ nút "Thêm chai Buffet khác", muốn chai khác thì bấm ô Buffet ở màn chính lần nữa |
@@ -42,10 +44,8 @@ Sổ ghi thông tin gốc, theo quy tắc trong `CLAUDE.md` (Tùng 07/12/2026): 
 | Tên nhóm "Đầu tư thiết bị" | App gọi nhóm là "Đầu tư thiết bị"; Tùng gọi "Đầu tư ban đầu" | Tùng | Có đổi tên nhóm thành "Đầu tư ban đầu" không? |
 | Nhận lại cọc | Chưa có thao tác ghi khi chủ nhà trả cọc | Tùng | Khi nào cần làm? |
 | Cọc xe | 630.000 đ (Tân Phú 01/12), loại đầu tư "Xe, quầy, kệ, bàn" | Tùng | Cọc xe có được trả lại không? |
-| Hủy nguyên liệu đã nấu: trừ kho | Thiết kế Z16 đề xuất: chưa có hệ số thì ghi gam đã nấu, chưa trừ kho, chưa tính tiền; có hệ số thì tính lại | Tùng | Duyệt cách này? |
 | Hệ số quy đổi gam đã nấu ↔ gam gốc | Chưa có | Hà | Hệ số từng loại sau khi cân thử |
-| Thứ tự lý do hủy theo nhóm gốc / đã nấu | Đang dùng chung danh sách cũ, chưa sắp lại (Tùng chưa chọn) | Tùng | Lý do nào đứng đầu mỗi nhóm? |
-| Thứ tự hai nhóm | Thiết kế Z16 đặt Nguyên liệu gốc trước, Đã nấu sau | Tùng | Nhóm nào trước? |
+| Lý do hủy riêng cho từng nhóm (đã nấu / gốc) | Chưa có danh sách | Tùng | Mỗi nhóm gồm những lý do nào? |
 | Hàng hỏng: lý do vật tư, bước gam | Lý do: vỡ/nứt, móp/méo, bẩn, ướt, nắp hỏng, khác; nguyên liệu bấm Thêm = 100 g, ±50 g (Claude tự chọn) | Tùng | Giữ hay đổi? |
 | Công thức Tân Phú | Số Hà gửi chia 5 ra 1 ly (dựa trên 3 món cũ khớp khi chia 5) | Tùng | Xác nhận số Hà gửi là cho 5 ly |
 | Tân Phú | Tên 4 món mới đặt theo nguyên liệu; món "Đậu đỏ, óc chó, điều" chưa có công thức | Hà | Tên chính thức; công thức |
