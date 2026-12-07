@@ -732,6 +732,7 @@ Edge Function: `send-push` (thông báo đẩy), `tro-ly` (trợ lý hỏi đáp
 | 0070 | Loại chi vận hành: `dien_nuoc` đổi tên "Điện nước"; thêm `internet`, `ai` (từ 01/11); khoản từ 01/11 có tên AI, internet chuyển loại bằng đảo + ghi mới |
 | 0071 | Hủy nguyên liệu: bảng `waste_records`, `waste_record_lines` (đơn giá chuẩn chụp lúc ghi); `fn_post_ingredient_waste` (mọi thành viên, lý do bắt buộc, trừ kho `reason='waste'`, `ref_table='waste_records'`), `fn_reverse_ingredient_waste`, `fn_ingredient_waste_report` |
 | 0074 | Hàng hỏng trong Ghi cuối ngày: `waste_records.day_end_id`, `waste_record_lines.reason_code` (thêm lý do vật tư `vo_nut`, `mop_meo`, `ban`, `uot`, `nap_hong`); `_waste_unit_cost` (giá chuẩn, chưa có thì theo tên trong bao bì chuẩn); `_post_day_end_damage`; `fn_post_day_end` nhận khóa `damage`; `fn_reverse_day_end` hoàn tác cả phiếu hàng hỏng |
+| 0075 | Gộp nguyên liệu trùng: `matcha` đổi tên "Bột Matcha", "Bột Macha" (`u_2f9ad74a`) và "Tem" (`u_1fa70969`) chuyển tồn sang mục giữ lại (`count_adjust`, `ref_table='ingredient_merge'`) rồi `retired` |
 
 Các migration 0019, 0020, 0026, 0029, 0030, 0036, 0042–0050 là **dữ liệu của riêng cơ sở Phan Văn Hớn**, trỏ thẳng tới mã cơ sở và mã tài khoản admin. Muốn dựng lại database từ đầu thì hai bản ghi đó phải có trước migration 0019 (xem `tests/db/after_0018.sql`).
 
