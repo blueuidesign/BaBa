@@ -10,6 +10,7 @@ Sổ ghi thông tin gốc, theo quy tắc trong `CLAUDE.md` (Tùng 07/12/2026): 
 
 | Ngày | Ai | Nội dung |
 | --- | --- | --- |
+| 07/12/2026 | Tùng | Mọi thiết kế phải đưa đầy đủ vào artifact thiết kế chung; ảnh gửi trong chat chỉ là bản chụp để xem nhanh |
 | 07/12/2026 | Tùng | "Matcha" và "Bột matcha" là một, thống nhất tên **Bột Matcha** (migration 0075) |
 | 07/12/2026 | Tùng | "Tem" và "Nhãn dán" là một, thống nhất tên **Nhãn dán** (migration 0075) |
 | 07/12/2026 | Tùng | Túi 1 ly và túi 2 ly có giá giống nhau. Số túi mỗi kg chưa đếm, cần Hà đếm; tạm để như hiện tại nhưng phải hỏi lại |
