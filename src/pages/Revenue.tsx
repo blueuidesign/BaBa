@@ -307,19 +307,22 @@ export default function Revenue() {
                 })}
                 <div className="pl-line">
                   <span className="row" style={{ gap: 6, alignItems: 'baseline' }}><span className="sw" style={{ width: 8, height: 8, borderRadius: 2, background: GROUP_COLOR.dau_tu }} />
-                    <span>Khấu hao thiết bị<small>{vnd(prof.n.invest_total)} ÷ {prof.n.depr_months} tháng{prof.n.depr_start ? `, từ ${monthLabel(prof.n.depr_start, true)}` : ''}</small></span></span>
+                    <span>Khấu hao thiết bị<small>{vnd(prof.n.invest_depr_total ?? prof.n.invest_total)} ÷ {prof.n.depr_months} tháng{prof.n.depr_start ? `, từ ${monthLabel(prof.n.depr_start, true)}` : ''}</small></span></span>
                   <span>− {vnd(N!.depreciation)}</span>
                 </div>
                 <div className="pl-total">
                   <span>Lãi ròng<small>{pct(N!.net, N!.revenue)}% doanh thu</small></span>
                   <span style={{ color: neg(N!.net) }}>{money(N!.net)}</span>
                 </div>
-                {range === 'all' && prof.n.invest_total > 0 && (
+                {range === 'all' && (prof.n.invest_depr_total ?? prof.n.invest_total) > 0 && (
                   <div style={{ display: 'flex', flexDirection: 'column', gap: 6, padding: '10px 12px', background: 'var(--bg-200)', borderRadius: 'var(--radius-md)' }}>
-                    <div className="row between small"><span>Đã thu hồi vốn thiết bị</span><strong className="num">{num(Math.max(0, N!.recovered / prof.n.invest_total) * 100, 0)}%</strong></div>
-                    <span className="progress"><span style={{ width: `${Math.min(100, Math.max(0, (N!.recovered / prof.n.invest_total) * 100))}%`, background: GROUP_COLOR.dau_tu }} /></span>
-                    <span className="xs muted">Đã thu hồi {money(N!.recovered)} ÷ đầu tư {vnd(prof.n.invest_total)}. Đã thu hồi = lãi gộp − hao hụt − vận hành, không trừ khấu hao. Đạt 100% là đã lấy lại đủ tiền mua thiết bị.</span>
+                    <div className="row between small"><span>Đã thu hồi vốn thiết bị</span><strong className="num">{num(Math.max(0, N!.recovered / (prof.n.invest_depr_total ?? prof.n.invest_total)) * 100, 0)}%</strong></div>
+                    <span className="progress"><span style={{ width: `${Math.min(100, Math.max(0, (N!.recovered / (prof.n.invest_depr_total ?? prof.n.invest_total)) * 100))}%`, background: GROUP_COLOR.dau_tu }} /></span>
+                    <span className="xs muted">Đã thu hồi {money(N!.recovered)} ÷ đầu tư thiết bị {vnd(prof.n.invest_depr_total ?? prof.n.invest_total)}. Đã thu hồi = lãi gộp − hao hụt − vận hành, không trừ khấu hao. Đạt 100% là đã lấy lại đủ tiền mua thiết bị.</span>
                   </div>
+                )}
+                {(prof.n.deposit_total || 0) > 0 && (
+                  <p className="xs muted" style={{ margin: 0 }}>Cọc mặt bằng {vnd(prof.n.deposit_total || 0)}: tính vào tiền đầu tư ban đầu, không trừ vào lãi tháng nào, nhận lại khi hết thuê.</p>
                 )}
                 {N!.parts_no_cost > 0 && <p className="xs" style={{ color: 'var(--warn)', margin: 0 }}>{N!.parts_no_cost} chai chưa có giá vốn (món chưa có công thức) nên lãi đang cao hơn thật.</p>}
                 <p className="xs muted">

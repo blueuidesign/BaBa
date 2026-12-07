@@ -303,7 +303,9 @@ export default function ExpenseSheet({
                 </div>
               </>
             )}
-            {grp === 'dau_tu' && <span className="xs muted">Khoản đầu tư không trừ vào lãi tháng. Báo cáo Toàn bộ sẽ trừ và cho biết đã thu hồi được bao nhiêu phần trăm.</span>}
+            {grp === 'dau_tu' && (cats.find((c) => c.id === catId)?.depreciable === false
+              ? <span className="xs muted">Cọc không trừ vào lãi tháng nào và không chia cho các tháng. Tính vào tiền đầu tư ban đầu, nhận lại khi hết thuê.</span>
+              : <span className="xs muted">Khoản đầu tư không trừ vào lãi tháng. Báo cáo Toàn bộ sẽ trừ và cho biết đã thu hồi được bao nhiêu phần trăm.</span>)}
 
             {finalCat && stockMode && (
               <div style={{ display: 'flex', flexDirection: 'column', gap: 8, padding: 10, background: 'var(--bg-000)', borderRadius: 'var(--radius-md)' }}>
