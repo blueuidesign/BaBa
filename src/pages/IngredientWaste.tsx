@@ -5,6 +5,7 @@ import { useLoad, fetchStock } from '../lib/data';
 import { ddmm, num, unitLabel, vnd, vnToday } from '../lib/format';
 import { addDays } from '../lib/period';
 import { Empty, Header, Icon, Loading, Nav, useToast } from '../components/ui';
+import { damageReasonLabel } from '../components/DamageStep';
 
 /** Lý do hủy nguyên liệu (0071). Mã khớp check constraint của waste_records. */
 export const WASTE_REASONS: [string, string][] = [
@@ -15,7 +16,7 @@ export const reasonLabel = (c: string) => WASTE_REASONS.find(([k]) => k === c)?.
 const GRPS: [string, string][] = [['all', 'Tất cả'], ['main', 'Nguyên liệu chính'], ['additive', 'Phụ liệu'], ['made', 'Bán thành phẩm']];
 type Pick = { id: string; val: string; mode: 'base' | 'big' | 'piece' };
 type Rec = { id: string; business_date: string; reason_code: string; note: string | null; total_vnd: number; status: string; reversal_reason: string | null;
-  waste_record_lines: { ingredient_id: string; qty: number; amount_vnd: number }[] };
+  day_end_id: string | null; waste_record_lines: { ingredient_id: string; qty: number; amount_vnd: number; reason_code: string | null }[] };
 
 /**
  * Hủy nguyên liệu (Tùng 06/12): hạt, nguyên liệu tươi, phụ liệu hỏng. Mọi thành viên cơ sở ghi được, bắt buộc lý do.
@@ -40,7 +41,7 @@ export default function IngredientWaste() {
   const { data: stock } = useLoad((oid) => fetchStock(oid), [ver]);
   const { data: recs, loading } = useLoad(async (oid) => {
     const { data, error } = await supabase.from('waste_records')
-      .select('id,business_date,reason_code,note,total_vnd,status,reversal_reason,waste_record_lines(ingredient_id,qty,amount_vnd)')
+      .select('id,business_date,reason_code,note,total_vnd,status,reversal_reason,day_end_id,waste_record_lines(ingredient_id,qty,amount_vnd,reason_code)')
       .eq('outlet_id', oid).gte('business_date', addDays(today, -6)).order('created_at', { ascending: false });
     if (error) throw error;
     return (data || []) as Rec[];
@@ -172,16 +173,18 @@ export default function IngredientWaste() {
             ) : (
               <section className="card tight">
                 {recs.map((r) => {
-                  const canUndo = r.status === 'active' && (canManage || r.business_date >= addDays(today, -6));
+                  // Phiếu ghi ở bước Hàng hỏng của cuối ngày (0074): hoàn tác bằng Ghi cuối ngày
+                  const canUndo = !r.day_end_id && r.status === 'active' && (canManage || r.business_date >= addDays(today, -6));
+                  const all = catalog?.ingredientById || {};
                   return (
                     <div key={r.id} style={{ padding: '10px 0', borderBottom: '1px solid var(--border)', opacity: r.status === 'active' ? 1 : 0.55 }}>
                       <div className="row between">
-                        <span className="strong">{ddmm(r.business_date)} · {reasonLabel(r.reason_code)}{r.status !== 'active' ? ' · đã hoàn tác' : ''}</span>
+                        <span className="strong">{ddmm(r.business_date)} · {r.day_end_id ? 'Ghi cuối ngày' : reasonLabel(r.reason_code)}{r.status !== 'active' ? ' · đã hoàn tác' : ''}</span>
                         <span className="num strong">{vnd(r.total_vnd)}</span>
                       </div>
                       <span className="xs muted" style={{ display: 'block' }}>
-                        {r.waste_record_lines.map((l) => `${byId[l.ingredient_id]?.name || 'Nguyên liệu'} ${num(Number(l.qty), 1)} ${unitLabel(byId[l.ingredient_id]?.unit || 'g')}`).join(' · ')}
-                        {r.note ? ` · ${r.note}` : ''}{r.reversal_reason ? ` · lý do hoàn tác: ${r.reversal_reason}` : ''}
+                        {r.waste_record_lines.map((l) => `${all[l.ingredient_id]?.name || 'Nguyên liệu'} ${num(Number(l.qty), 1)} ${unitLabel(all[l.ingredient_id]?.unit || 'g')}${l.reason_code ? ` (${damageReasonLabel(l.reason_code).toLowerCase()})` : ''}`).join(' · ')}
+                        {r.note && !r.day_end_id ? ` · ${r.note}` : ''}{r.day_end_id && r.status === 'active' ? ' · sửa, hoàn tác ở Ghi cuối ngày' : ''}{r.reversal_reason ? ` · lý do hoàn tác: ${r.reversal_reason}` : ''}
                       </span>
                       {canUndo && (undo?.id === r.id ? (
                         <div className="row" style={{ gap: 8, marginTop: 8 }}>

@@ -498,3 +498,11 @@ html, body { touch-action: pan-x pan-y; }
 .bf-qty button:disabled { color: var(--ink-muted); opacity: .45; cursor: default; }
 .bf-qty .v { min-width: 40px; display: flex; flex-direction: column; align-items: center; justify-content: center; font-weight: 700; font-size: 16px; line-height: 16px; font-variant-numeric: tabular-nums; }
 .bf-qty .v small { font-weight: 400; font-size: 11px; line-height: 13px; color: var(--ink-muted); }
+
+/* Ghi cuối ngày · bước 4 Hàng hỏng (Z12–Z14, 07/12/2026) */
+.dm-row { border-bottom: 1px solid var(--border); padding: 4px 0 8px; }
+.dm-row:last-of-type { border-bottom: 0; }
+.dm-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 2px; }
+.dm-chips button { min-height: 32px; padding: 0 10px; border-radius: 999px; border: 1.5px solid var(--border); background: var(--bg-100); color: var(--ink); font: inherit; font-size: 13px; cursor: pointer; }
+.dm-chips button.on { border-color: var(--danger); background: var(--danger-bg); color: var(--danger); font-weight: 600; }
+.dm-more { border: 0; background: transparent; color: var(--ink-brand); font: inherit; font-weight: 600; font-size: 14px; padding: 10px 0 6px; cursor: pointer; width: 100%; }
