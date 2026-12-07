@@ -6,7 +6,7 @@ import { WASTE_REASONS } from '../pages/IngredientWaste';
 
 /**
  * Bước 4 "Hàng hỏng" của Ghi cuối ngày (thiết kế Z12–Z14, Tùng 07/12/2026).
- * Vật tư hỏng khi chưa đựng sữa (chai, ly, túi…) và nguyên liệu hỏng (tươi, hạt, bột). Mỗi dòng một lý do.
+ * Hủy nguyên liệu (mọi nguyên liệu, gồm cả hạt; đặt trước) và vật tư hỏng khi chưa đựng sữa. Mỗi dòng một lý do.
  * Lưu cùng bản cuối ngày (fn_post_day_end, khóa "damage", 0074).
  */
 export type DamageLine = { qty: number; reason: string | null };
@@ -19,9 +19,9 @@ export const PACK_REASONS: [string, string][] = [
 export const damageReasonLabel = (c: string | null | undefined) =>
   (c && (PACK_REASONS.find(([k]) => k === c)?.[1] || WASTE_REASONS.find(([k]) => k === c)?.[1])) || 'chưa chọn lý do';
 
-// Thứ tự hiện trên cùng: hay hỏng nhất. Không có trong danh mục thì bỏ qua; loại còn lại nằm trong "… khác".
-const PACK_TOP = ['chai_330', 'ly_giay', 'tui'];
-const FRESH_TOP = ['thanh_long', 'bi_do', 'ca_rot', 'khoai', 'dua', 'bap'];
+// Vật tư hiện trên cùng: chai, ly (Tùng 07/12: quan trọng nhất là chai, ly). Vật tư còn lại nằm trong "Vật tư khác".
+// Nguyên liệu: hiện hết, theo thứ tự danh mục (Tùng 07/12: nguyên liệu gồm cả các loại hạt, tất cả nguyên liệu).
+const PACK_TOP = ['chai_330', 'ly_giay'];
 const GRAM_STEP = 50;
 const GRAM_FIRST = 100;
 
@@ -39,7 +39,6 @@ export default function DamageStep({ ingredients, onHand, value, onChange }: {
   onChange: (d: Damage) => void;
 }) {
   const [morePack, setMorePack] = useState(false);
-  const [moreIng, setMoreIng] = useState(false);
   const pack = useMemo(() => ingredients.filter((i) => i.grp === 'packaging'), [ingredients]);
   const ings = useMemo(() => ingredients.filter((i) => ['main', 'additive', 'made'].includes(i.grp)), [ingredients]);
   const split = (list: Ingredient[], top: string[]) => {
@@ -47,7 +46,6 @@ export default function DamageStep({ ingredients, onHand, value, onChange }: {
     return [head, list.filter((i) => !head.includes(i))] as const;
   };
   const [packTop, packRest] = split(pack, PACK_TOP);
-  const [ingTop, ingRest] = split(ings, FRESH_TOP);
 
   const set = (id: string, line: DamageLine | null) => {
     const next = { ...value };
@@ -111,9 +109,13 @@ export default function DamageStep({ ingredients, onHand, value, onChange }: {
         </span>
         <span style={{ display: 'flex', flexDirection: 'column' }}>
           <strong style={{ fontSize: 18, color: 'var(--danger)' }}>HÀNG HỎNG</strong>
-          <span className="small">Vật tư, nguyên liệu bỏ đi hôm nay. Không có thì bấm Tiếp.</span>
+          <span className="small">Nguyên liệu, vật tư bỏ đi hôm nay. Không có thì bấm Tiếp.</span>
         </span>
       </div>
+      <div className="row" style={{ gap: 6, marginTop: 4 }}><span className="h2" style={{ margin: 0 }}>Hủy nguyên liệu</span><span className="xs muted">· hạt, nguyên liệu tươi, bột…</span></div>
+      <section className="card tight">
+        {ings.map(row)}
+      </section>
       <div className="row" style={{ gap: 6, marginTop: 4 }}><span className="h2" style={{ margin: 0 }}>Vật tư hỏng</span><span className="xs muted">· chưa đựng sữa</span></div>
       <section className="card tight">
         {packTop.map(row)}
@@ -124,17 +126,7 @@ export default function DamageStep({ ingredients, onHand, value, onChange }: {
           </button>
         )}
       </section>
-      <div className="row" style={{ gap: 6, marginTop: 4 }}><span className="h2" style={{ margin: 0 }}>Nguyên liệu hỏng</span><span className="xs muted">· tươi ở trên</span></div>
-      <section className="card tight">
-        {ingTop.map(row)}
-        {(moreIng ? ingRest : ingRest.filter((i) => value[i.id])).map(row)}
-        {ingRest.length > 0 && (
-          <button type="button" className="dm-more" onClick={() => setMoreIng((x) => !x)}>
-            {moreIng ? 'Thu gọn ▴' : `Nguyên liệu khác (hạt, bột…)${nSel(ingRest) ? ` · đang chọn ${nSel(ingRest)}` : ''} ▾`}
-          </button>
-        )}
-      </section>
-      <span className="xs muted">Chai có sữa phải đổ đã ghi ở bước 1. Ở đây chỉ ghi vật tư rỗng và nguyên liệu chưa nấu.</span>
+      <span className="xs muted">Chai có sữa phải đổ đã ghi ở bước 1. Ở đây ghi nguyên liệu và vật tư rỗng bỏ đi.</span>
     </>
   );
 }
