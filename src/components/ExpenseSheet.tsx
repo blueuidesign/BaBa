@@ -303,9 +303,9 @@ export default function ExpenseSheet({
                 </div>
               </>
             )}
-            {grp === 'dau_tu' && (cats.find((c) => c.id === catId)?.depreciable === false
-              ? <span className="xs muted">Cọc không trừ vào lãi tháng nào và không chia cho các tháng. Tính vào tiền đầu tư ban đầu, nhận lại khi hết thuê.</span>
-              : <span className="xs muted">Khoản đầu tư không trừ vào lãi tháng. Báo cáo Toàn bộ sẽ trừ và cho biết đã thu hồi được bao nhiêu phần trăm.</span>)}
+            {grp === 'dau_tu' && <span className="xs muted">Khoản đầu tư không trừ vào lãi tháng. Báo cáo Toàn bộ sẽ trừ và cho biết đã thu hồi được bao nhiêu phần trăm.</span>}
+            {grp === 'khac' && cats.find((c) => c.id === catId)?.counts_in_period_pnl === false && (
+              <span className="xs muted">Cọc không trừ vào lãi tháng nào và không chia cho các tháng. Cộng vào vốn bỏ ra ban đầu, nhận lại khi hết thuê.</span>)}
 
             {finalCat && stockMode && (
               <div style={{ display: 'flex', flexDirection: 'column', gap: 8, padding: 10, background: 'var(--bg-000)', borderRadius: 'var(--radius-md)' }}>
@@ -380,7 +380,7 @@ export default function ExpenseSheet({
                   <span className="label small strong">Tên khoản chi</span>
                   <span className="input-wrap">
                     <input value={name} onChange={(e) => setName(e.target.value)} onFocus={() => setFocus(true)} onBlur={() => setTimeout(() => setFocus(false), 150)}
-                      placeholder={grp === 'nguyen_lieu' ? 'Vd: hạt óc chó, dây thừng' : grp === 'dau_tu' ? 'Vd: máy xay thứ 2' : 'Vd: tiền điện tháng 10'}
+                      placeholder={grp === 'nguyen_lieu' ? 'Vd: hạt óc chó, dây thừng' : grp === 'dau_tu' ? 'Vd: máy xay thứ 2' : grp === 'khac' ? 'Vd: cọc mặt bằng Tân Phú' : 'Vd: tiền điện tháng 10'}
                       maxLength={120} style={{ textAlign: 'left', fontSize: 16 }} aria-label="Tên khoản chi" />
                   </span>
                 </label>

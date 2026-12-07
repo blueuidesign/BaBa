@@ -220,7 +220,7 @@ export default function Expenses({ openNew = false }: { openNew?: boolean }) {
                   ))}
                 </div>
               </div>
-              {!group && <p className="xs muted">Bấm một nhóm để xem chi tiết theo loại. Đầu tư thiết bị không trừ vào lãi tháng, chỉ trừ ở báo cáo Toàn bộ.</p>}
+              {!group && <p className="xs muted">Bấm một nhóm để xem chi tiết theo loại. Đầu tư thiết bị và cọc mặt bằng (nhóm Khác) không trừ vào lãi tháng, chỉ trừ ở báo cáo Toàn bộ.</p>}
               {group && <button className="btn quiet" style={{ alignSelf: 'flex-start' }} onClick={() => setGroup(null)}><Icon name="back" size={16} sw={2} /> Cả 4 nhóm</button>}
             </section>
 
