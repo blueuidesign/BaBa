@@ -71,14 +71,14 @@ export default function Order() {
   const picked = products.filter((p) => allOf(p.id) > 0);
   const bfProduct = products.find((p) => p.is_custom);
   type Row = { p: (typeof products)[number]; qty: number; container: 'chai' | 'coc'; less: boolean; key: string; price: number; custom?: BuffetPick };
-  // Mỗi món tách thành dòng theo bao bì (chai, cốc) và ghi chú đường (bình thường, ít đường); mỗi chai Buffet là một dòng
+  // Mỗi món tách thành dòng theo bao bì (chai, cốc) và ghi chú đường (bình thường, ít đường); mỗi lần chọn Buffet là một dòng (có thể nhiều chai giống nhau)
   const rows: Row[] = [
     ...picked.flatMap((p) =>
       ([[counts, 'chai', false], [countsL, 'chai', true], [cups, 'coc', false], [cupsL, 'coc', true]] as [Record<string, number>, 'chai' | 'coc', boolean][])
         .filter(([m]) => m[p.id] > 0)
         .map(([m, container, less]) => ({ p, qty: m[p.id], container, less, key: `${p.id}-${container}-${less ? 'l' : 'n'}`, price: p.price }))
     ),
-    ...(bfProduct ? buffets.map((b) => ({ p: bfProduct, qty: 1, container: b.container, less: b.less, key: b.key, price: b.price, custom: b })) : [])
+    ...(bfProduct ? buffets.map((b) => ({ p: bfProduct, qty: b.qty || 1, container: b.container, less: b.less, key: b.key, price: b.price, custom: b })) : [])
   ];
   const nChai = rows.reduce((s, r) => s + (r.container === 'chai' ? r.qty : 0), 0);
   const nCoc = rows.reduce((s, r) => s + (r.container === 'coc' ? r.qty : 0), 0);
@@ -121,8 +121,14 @@ export default function Order() {
   /** Bớt 1 ở món này: ưu tiên đúng loại đang bật ở hai nút góc phải; loại đó không có thì bớt loại nào đang có. */
   function dec(pid: string) {
     if (pid === bfProduct?.id) {
-      setBuffets((b) => b.slice(0, -1));
-      if (buffets.length <= 1 && bottles <= 1) setRmMode(false);
+      // Bớt 1 chai ở dòng Buffet thêm sau cùng; dòng còn 1 chai thì bỏ cả dòng
+      setBuffets((list) => {
+        const last = list[list.length - 1];
+        if (!last) return list;
+        const q = last.qty || 1;
+        return q > 1 ? [...list.slice(0, -1), { ...last, qty: q - 1 }] : list.slice(0, -1);
+      });
+      if (bottles <= 1) setRmMode(false);
       return;
     }
     const n = allOf(pid);
@@ -257,11 +263,6 @@ export default function Order() {
         setBuffets((list) => (bfEdit.isNew ? [...list, b] : list.map((x) => (x.key === b.key ? b : x))));
         setBfEdit(null);
       }}
-      onSaveNext={bfEdit.isNew ? (b) => {
-        setErr(null);
-        setBuffets((list) => [...list, b]);
-        setBfEdit({ pick: { key: uuid(), container: b.container, less: b.less, price: BUFFET_PRICE, items: {} }, isNew: true });
-      } : undefined}
       onDelete={bfEdit.isNew ? undefined : () => { setBuffets((list) => list.filter((x) => x.key !== bfEdit.pick.key)); setBfEdit(null); }} />
   );
 
@@ -349,7 +350,7 @@ export default function Order() {
                   <span className="grow">
                     <span className="strong">{r.qty} × {rowName(r)}{r.less && <span className="less-tag" style={{ marginLeft: 6 }}>ít đường</span>}</span>
                     {r.custom && <BuffetTag items={r.custom.items} combo={r.custom.combo} tierOf={(id: string) => catalog?.ingredientById[id]?.buffet_tier} />}
-                    {r.custom && <span className="xs muted" style={{ display: 'block' }}>{buffetSummary(r.custom.items, ingOf)} · chạm để sửa</span>}
+                    {r.custom && <span className="xs muted" style={{ display: 'block' }}>{buffetSummary(r.custom.items, ingOf)}{r.qty > 1 ? ` mỗi ${r.container === 'coc' ? 'cốc' : 'chai'}` : ''} · chạm để sửa</span>}
                   </span>
                   <span className="num strong">{vnd(isGift ? 0 : r.qty * r.price)}</span>
                 </div>
@@ -447,9 +448,9 @@ export default function Order() {
                 <div className="tiles">
                   {items.map((p) => {
                     const isBf = p.id === bfProduct?.id;
-                    const nb = isBf ? buffets.filter((b) => b.container === 'chai').length : nOf(counts, p.id) + nOf(countsL, p.id);
-                    const nc = isBf ? buffets.filter((b) => b.container === 'coc').length : nOf(cups, p.id) + nOf(cupsL, p.id);
-                    const nl = isBf ? buffets.filter((b) => b.less).length : nOf(countsL, p.id) + nOf(cupsL, p.id);
+                    const nb = isBf ? buffets.reduce((t, b) => t + (b.container === 'chai' ? b.qty || 1 : 0), 0) : nOf(counts, p.id) + nOf(countsL, p.id);
+                    const nc = isBf ? buffets.reduce((t, b) => t + (b.container === 'coc' ? b.qty || 1 : 0), 0) : nOf(cups, p.id) + nOf(cupsL, p.id);
+                    const nl = isBf ? buffets.reduce((t, b) => t + (b.less ? b.qty || 1 : 0), 0) : nOf(countsL, p.id) + nOf(cupsL, p.id);
                     const n = nb + nc;
                     const left = (leftOf.get(p.id) ?? 0) - n;
                     const out = !allowNegative && left + n <= 0 && n === 0;

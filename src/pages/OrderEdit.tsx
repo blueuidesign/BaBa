@@ -147,10 +147,10 @@ export default function OrderEdit() {
               {lines.map((l, i) => (
                 <div key={l.custom?.key || l.pid + l.container + (l.less ? 'l' : '')} className="list-row" style={{ minHeight: 52, gap: 8, opacity: l.qty ? 1 : 0.45 }}>
                   <span className="grow" role={l.custom ? 'button' : undefined} tabIndex={l.custom ? 0 : undefined} style={{ cursor: l.custom ? 'pointer' : undefined }}
-                    onClick={l.custom ? () => setBf({ pick: l.custom!, idx: i }) : undefined}>
+                    onClick={l.custom ? () => setBf({ pick: { ...l.custom!, qty: Math.max(1, l.qty) }, idx: i }) : undefined}>
                     <span className="strong">{prod(l.pid)?.name || 'Món đã bỏ'}{l.container === 'coc' ? ' · cốc giấy' : ''}{l.less && <span className="less-tag" style={{ marginLeft: 6 }}>ít đường</span>}</span>
                     {l.custom && <BuffetTag items={l.custom.items} combo={l.custom.combo} tierOf={(id: string) => catalog?.ingredientById[id]?.buffet_tier} />}
-                    {l.custom && <span className="xs muted" style={{ display: 'block' }}>{buffetSummary(l.custom.items, (id) => catalog?.ingredientById[id])} · chạm để sửa</span>}
+                    {l.custom && <span className="xs muted" style={{ display: 'block' }}>{buffetSummary(l.custom.items, (id) => catalog?.ingredientById[id])}{l.qty > 1 ? ` mỗi ${l.container === 'coc' ? 'cốc' : 'chai'}` : ''} · chạm để sửa</span>}
                     <span className="xs muted" style={{ display: 'block' }}>{l.qty ? `${vnd(lp(l))} mỗi phần` : 'Sẽ bỏ khỏi đơn'}</span>
                     {discN > 0 && ks[i] > 0 && us[i] > 0 && <span className="xs strong" style={{ display: 'block', color: 'var(--ink-brand)' }}>{lineLabel(dSel, ks[i], us[i])}</span>}
                   </span>
@@ -251,8 +251,8 @@ export default function OrderEdit() {
         <BuffetSheet outletId={outlet.id} value={bf.pick} onClose={() => setBf(null)}
           onSave={(b) => {
             setErr(null);
-            setLines((ls) => (bf.idx < 0 ? [...ls, { pid: catalog?.products.find((p) => p.is_custom)?.id ?? '', container: b.container, qty: 1, less: b.less, custom: b }]
-              : ls.map((l, k) => (k === bf.idx ? { ...l, container: b.container, less: b.less, custom: b } : l))));
+            setLines((ls) => (bf.idx < 0 ? [...ls, { pid: catalog?.products.find((p) => p.is_custom)?.id ?? '', container: b.container, qty: b.qty || 1, less: b.less, custom: b }]
+              : ls.map((l, k) => (k === bf.idx ? { ...l, container: b.container, less: b.less, qty: b.qty || l.qty, custom: b } : l))));
             setBf(null);
           }}
           onDelete={bf.idx < 0 ? undefined : () => { setLines((ls) => ls.map((l, k) => (k === bf.idx ? { ...l, qty: 0 } : l))); setBf(null); }} />

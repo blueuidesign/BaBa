@@ -167,9 +167,10 @@ Phiên bản 1.2 · 19/11/2026 · Thêm B-3 (giảm giá), B-4 (đổi ngày bá
   - **Khác**: chọn tùy ý, giá mặc định 30.000 đ, nút ±5.000 đ.
   - Chỉ 11 nguyên liệu, chia hai nhóm. Cao cấp: óc chó, hạnh nhân, hạt điều. Phổ thông: đậu đỏ, mè đen, bắp, thanh long, bí đỏ, bột lá dứa, bột cacao, matcha (mỗi loại bột tính là một loại phổ thông). Trong mỗi nhóm, hay dùng nhất ở trên.
   - Nhóm đủ số hạt của combo thì các nguyên liệu còn lại hiện "Đã đủ". Chọn thừa (khi đổi combo) thì báo đỏ, nói rõ bỏ bớt gì hoặc chọn combo nào.
-  - Nút "Thêm chai Buffet khác": lưu chai này rồi mở bảng mới cho chai tiếp theo.
+  - **Số chai** (BF06, Tùng 07/12): ô − số + nằm cùng hàng Chai / Cốc giấy, mặc định 1. Khách mua nhiều chai giống hệt nhau thì chọn nguyên liệu một lần rồi tăng số; nút ghi "Thêm vào đơn · 3 chai · 90.000 đ".
+  - Không còn nút "Thêm chai Buffet khác" (bỏ 07/12): chai khác nguyên liệu thì bấm Thêm vào đơn rồi chạm ô Buffet lần nữa.
 - Nguyên liệu chưa chọn chỉ có nút **Thêm** (nền xanh); bấm = 20 g, sau đó hiện − số +, mỗi lần ±5 g; về 0 thì trở lại nút Thêm. Không giới hạn tổng gam hay giá.
-- Mỗi chai Buffet là một dòng riêng; một đơn có nhiều chai Buffet khác nhau. Rà soát, hóa đơn, chi tiết đơn ghi nhãn nhỏ "2 cao cấp · 1 phổ thông" (Khác thì "Khác · …"), nguyên liệu và số gam; chạm để sửa hoặc bỏ.
+- Mỗi lần chọn Buffet là một dòng (có thể nhiều chai giống nhau, hiện "3 × Buffet", số gam ghi "mỗi chai"); một đơn có nhiều dòng Buffet khác nhau. Sửa dòng là sửa mọi chai trong dòng, đổi được số chai (BF08). Nút − trên lưới bớt 1 chai ở dòng Buffet thêm sau cùng; dòng còn 1 chai thì bỏ dòng. Rà soát, hóa đơn, chi tiết đơn ghi nhãn nhỏ "2 cao cấp · 1 phổ thông" (Khác thì "Khác · …"), nguyên liệu và số gam; chạm để sửa hoặc bỏ.
 - Kho trừ đúng số gam đã chọn cộng syrup và bao bì; giá vốn tính từ chính số gam đó.
 - Giảm giá, ít đường, tặng, sửa đơn, đổi ngày áp lên Buffet như món khác.
 

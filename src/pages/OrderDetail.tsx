@@ -108,6 +108,7 @@ export default function OrderDetail() {
                     {(l.order_line_items || []).length > 0 && (
                       <span className="xs muted" style={{ display: 'block' }}>
                         {buffetSummary(Object.fromEntries(l.order_line_items.map((x: any) => [x.ingredient_id, Number(x.qty)])), (id) => catalog?.ingredientById[id])}
+                        {l.qty > 1 ? ` mỗi ${l.container === 'coc' ? 'cốc' : 'chai'}` : ''}
                       </span>
                     )}
                     <span className="xs muted" style={{ display: 'block' }}>{vnd(l.unit_price_vnd)} mỗi phần</span>

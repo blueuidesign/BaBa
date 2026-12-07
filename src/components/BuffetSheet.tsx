@@ -8,7 +8,9 @@ import { Bottle, BUFFET_COLOR, Cup, Icon } from './ui';
  * Một chai (cốc) Buffet đang ghi: lượng nguyên liệu cho MỘT phần.
  * combo: id combo (giá cố định, đúng số hạt); null = Khác (tự chọn, sửa được giá); undefined = chưa chọn (bảng tự chọn combo đầu).
  */
-export type BuffetPick = { key: string; container: 'chai' | 'coc'; less: boolean; price: number; items: Record<string, number>; combo?: string | null };
+export type BuffetPick = { key: string; container: 'chai' | 'coc'; less: boolean; price: number; items: Record<string, number>; combo?: string | null;
+  /** Số chai (cốc) giống hệt nhau trong dòng này (BF06, 07/12/2026); không có = 1 */
+  qty?: number };
 export type Tier = 'premium' | 'regular';
 export type BuffetIng = { ingredient_id: string; name: string; unit: string; tier: Tier };
 export type BuffetCombo = { id: string; name: string; n_premium: number; n_regular: number; price: number };
@@ -63,12 +65,10 @@ export function useBuffetOptions(outletId: string | undefined) {
  * Bảng chọn Buffet (thiết kế BG01–BG04). Chọn combo: giá cố định, phải đủ số hạt cao cấp, phổ thông, chỉ sửa gram.
  * Khác: chọn tùy ý, giá mặc định 30.000 đ ±5.000 đ. Nguyên liệu bấm Thêm = 20 g, sau đó ±5 g.
  */
-export default function BuffetSheet({ outletId, value, onSave, onSaveNext, onClose, onDelete }: {
+export default function BuffetSheet({ outletId, value, onSave, onClose, onDelete }: {
   outletId: string;
   value: BuffetPick;
   onSave: (b: BuffetPick) => void;
-  /** Lưu chai này rồi mở bảng mới cho chai khác (chỉ khi thêm mới) */
-  onSaveNext?: (b: BuffetPick) => void;
   onClose: () => void;
   onDelete?: () => void;
 }) {
@@ -118,7 +118,9 @@ export default function BuffetSheet({ outletId, value, onSave, onSaveNext, onClo
   } else if (!chosen.length) problem = 'Chọn ít nhất một nguyên liệu';
   if (b.combo === undefined) problem = 'Đang tải combo…';
 
-  const out = (): BuffetPick => ({ ...b, price });
+  const n = Math.max(1, b.qty || 1);
+  const unit = b.container === 'coc' ? 'cốc' : 'chai';
+  const out = (): BuffetPick => ({ ...b, price, qty: n });
 
   const group = (tier: Tier, title: string, need: number | null, n: number) => {
     const items = list.filter((i) => i.tier === tier);
@@ -201,13 +203,25 @@ export default function BuffetSheet({ outletId, value, onSave, onSaveNext, onClo
                 </button>
               </div>
 
-              <div className="seg3 outline" role="radiogroup" aria-label="Chai hay cốc giấy">
-                {(['chai', 'coc'] as const).map((c) => (
-                  <button key={c} type="button" role="radio" aria-checked={b.container === c} className={b.container === c ? 'on' : ''}
-                    style={{ minHeight: 44 }} onClick={() => setB({ ...b, container: c })}>
-                    {c === 'chai' ? 'Chai' : 'Cốc giấy'}
+              <div className="row" style={{ gap: 8 }}>
+                <div className="seg3 outline grow" role="radiogroup" aria-label="Chai hay cốc giấy">
+                  {(['chai', 'coc'] as const).map((c) => (
+                    <button key={c} type="button" role="radio" aria-checked={b.container === c} className={b.container === c ? 'on' : ''}
+                      style={{ minHeight: 44 }} onClick={() => setB({ ...b, container: c })}>
+                      {c === 'chai' ? 'Chai' : 'Cốc giấy'}
+                    </button>
+                  ))}
+                </div>
+                {/* Số chai giống hệt nhau (BF06): cùng hàng Chai/Cốc để không tốn chỗ */}
+                <span className="bf-qty">
+                  <button type="button" aria-label={`Bớt một ${unit}`} disabled={n <= 1} onClick={() => setB({ ...b, qty: n - 1 })}>
+                    <Icon name="minus" size={18} sw={2.4} />
                   </button>
-                ))}
+                  <span className="v" aria-live="polite">{n}<small>{unit}</small></span>
+                  <button type="button" aria-label={`Thêm một ${unit}`} disabled={n >= 99} onClick={() => setB({ ...b, qty: n + 1 })}>
+                    <Icon name="plus" size={18} sw={2.4} />
+                  </button>
+                </span>
               </div>
 
               {isOther && (
@@ -242,14 +256,13 @@ export default function BuffetSheet({ outletId, value, onSave, onSaveNext, onClo
           )}
         </div>
         <button className="btn lg block" disabled={!!problem} onClick={() => onSave(out())}>
-          {problem || `${onDelete ? 'Lưu' : 'Thêm vào đơn'} · ${vnd(price)}`}
+          {problem || `${onDelete ? 'Lưu' : 'Thêm vào đơn'}${n > 1 ? ` · ${n} ${unit}` : ''} · ${vnd(price * n)}`}
         </button>
-        {onSaveNext && !problem && (
-          <button className="btn secondary block" onClick={() => onSaveNext(out())}>
-            <Icon name="plus" size={18} sw={2.4} /> Thêm chai Buffet khác
+        {onDelete && (
+          <button className="btn quiet block" style={{ color: 'var(--danger)' }} onClick={onDelete}>
+            {n > 1 ? `Bỏ dòng Buffet này (${n} ${unit})` : `Bỏ ${unit} Buffet này`}
           </button>
         )}
-        {onDelete && <button className="btn quiet block" style={{ color: 'var(--danger)' }} onClick={onDelete}>Bỏ chai Buffet này</button>}
       </div>
     </>
   );
