@@ -26,6 +26,8 @@ Sổ ghi thông tin gốc, theo quy tắc trong `CLAUDE.md` (Tùng 07/12/2026): 
 | 07/12/2026 | Tùng | Lý do hủy: Đã nấu gồm Quá hạn, Hỏng, Đổ/rơi. Gốc gồm Hỏng, Đổ/rơi. Có thêm ô để nhập chi tiết hơn |
 | 07/12/2026 | Tùng | Gốc cũng có Quá hạn (Gốc: Quá hạn, Hỏng, Đổ/rơi). Lý do ghi cho từng nguyên liệu, vật tư, không ghi chung cả nhóm |
 | 07/12/2026 | Tùng | Không được tự dự đoán (nhắc lại sau lỗi gán giá đậu đen cho cả hai mục) |
+| 07/12/2026 | Tùng | Hàng hỏng: ô chi tiết mỗi dòng là tùy chọn, không hiện sẵn, có nút nhỏ để bấm mở, không làm tăng chiều cao chung. Vật tư hỏng là tab thứ ba (Đã nấu · Gốc · Vật tư). Lý do vật tư giữ: Vỡ/nứt, Móp/méo, Bẩn, Ướt, Nắp hỏng, Khác |
+| 07/12/2026 | Tùng | Món "Đậu đỏ, óc chó, điều": không cần công thức nữa, để như hiện tại; ly bán ở Test - Hạ Long không thành vấn đề |
 | 07/12/2026 | Tùng | Ghi cuối ngày thêm bước Hàng hỏng (vật tư hỏng, quan trọng nhất là chai, ly chưa có sữa; nguyên liệu tươi), đặt thành bước riêng ngay trước Xác nhận; Xác nhận chỉ để xác nhận. Không viền xanh ở dòng đang chọn |
 | 07/12/2026 | Tùng | Buffet: chọn số lượng chai; ô số chai gọn; bỏ nút "Thêm chai Buffet khác", muốn chai khác thì bấm ô Buffet ở màn chính lần nữa |
 | 07/12/2026 | Tùng | Cọc mặt bằng cần tính thành tiền đầu tư ban đầu; chuyển sang mục Đầu tư ban đầu; thêm loại "Cọc mặt bằng" vào Đầu tư ban đầu. Không khấu hao, chỉ chia đều chi phí cho các tháng |
@@ -47,12 +49,8 @@ Sổ ghi thông tin gốc, theo quy tắc trong `CLAUDE.md` (Tùng 07/12/2026): 
 | Nhận lại cọc | Chưa có thao tác ghi khi chủ nhà trả cọc | Tùng | Khi nào cần làm? |
 | Cọc xe | 630.000 đ (Tân Phú 01/12), loại đầu tư "Xe, quầy, kệ, bàn" | Tùng | Cọc xe có được trả lại không? |
 | Hệ số quy đổi gam đã nấu ↔ gam gốc | Chưa có | Hà | Hệ số từng loại sau khi cân thử |
-| Ô nhập chi tiết khi hủy | Chưa rõ bắt buộc hay không; đề xuất mỗi dòng một ô | Tùng | Ô chi tiết là tùy chọn hay bắt buộc? |
-| Lý do cho vật tư hỏng | Đang dùng: Vỡ/nứt, Móp/méo, Bẩn, Ướt, Nắp hỏng, Khác (Claude tự chọn) | Tùng | Giữ hay đổi? |
-| Món "Đậu đỏ, óc chó, điều" | Chưa từng có công thức. Bật ở Phan Văn Hớn, Quầy Hồng Gai, Test - Hạ Long. Chỉ bán 1 ly ngày 17/11 ở Test - Hạ Long (không trừ nguyên liệu, giá vốn trống) | Tùng | Xin công thức, tắt món, hay chặn bán món chưa có công thức? |
-| Vật tư hỏng trong bước Hàng hỏng | Chưa rõ vị trí khi chia tab | Tùng | Thành tab thứ ba hay giữ phần riêng dưới hai tab? |
-| Hàng hỏng: lý do vật tư, bước gam | Lý do: vỡ/nứt, móp/méo, bẩn, ướt, nắp hỏng, khác; nguyên liệu bấm Thêm = 100 g, ±50 g (Claude tự chọn) | Tùng | Giữ hay đổi? |
+| Hàng hỏng: bước gam | Nguyên liệu bấm Thêm = 100 g, ±50 g (Claude tự chọn) | Tùng | Giữ hay đổi? |
 | Công thức Tân Phú | Số Hà gửi chia 5 ra 1 ly (dựa trên 3 món cũ khớp khi chia 5) | Tùng | Xác nhận số Hà gửi là cho 5 ly |
-| Tân Phú | Tên 4 món mới đặt theo nguyên liệu; món "Đậu đỏ, óc chó, điều" chưa có công thức | Hà | Tên chính thức; công thức |
+| Tân Phú | Tên 4 món mới đặt theo nguyên liệu | Hà | Tên chính thức |
 | Tân Phú nấu | — | Hà | Nấu từng ly hay nấu cả mẻ đầu ca? |
 | Chia % cổ đông, Bếp chính, chấm công | Chưa làm | Tùng, Hà | Xem `docs/Quyet_dinh.md` mục Đang chờ chốt |
