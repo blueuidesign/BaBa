@@ -23,7 +23,7 @@ export type NetMonth = {
   /** tiền hủy nguyên liệu trong tháng (0071), gộp vào Hao hụt */ ing_waste_cost?: number; ing_waste_count?: number;
   gift_qty: number; gift_cost: number; waste_qty: number; waste_cost: number;
   opex: { code: string; name: string; amount: number }[]; opex_total: number; depreciation: number;
-  cash: { nguyen_lieu: number; vat_tu: number; van_hanh: number; dau_tu: number };
+  cash: { nguyen_lieu: number; vat_tu: number; van_hanh: number; dau_tu: number; khac?: number };
   historical_revenue: number;
 };
 export type NetReport = {

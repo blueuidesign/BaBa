@@ -12,9 +12,10 @@ export const catName = (id: string | null | undefined) => EXPENSE_CATS.find((c) 
 export const catColor = (id: string | null | undefined) => EXPENSE_CATS.find((c) => c.id === id)?.color || '#9A9A9A';
 
 /** 4 nhóm chi phí (0017) */
-export const GROUP_COLOR: Record<string, string> = { nguyen_lieu: '#296241', vat_tu: '#C9A24A', van_hanh: '#B85F3A', dau_tu: '#1F6F9C' };
-export const GROUP_NAME: Record<string, string> = { nguyen_lieu: 'Nguyên liệu', vat_tu: 'Vật tư tiêu hao', van_hanh: 'Vận hành', dau_tu: 'Đầu tư thiết bị' };
-export const GROUP_ORDER = ['nguyen_lieu', 'vat_tu', 'van_hanh', 'dau_tu'];
+export const GROUP_COLOR: Record<string, string> = { nguyen_lieu: '#296241', vat_tu: '#C9A24A', van_hanh: '#B85F3A', dau_tu: '#1F6F9C', khac: '#7A6A9C' };
+export const GROUP_NAME: Record<string, string> = { nguyen_lieu: 'Nguyên liệu', vat_tu: 'Vật tư tiêu hao', van_hanh: 'Vận hành', dau_tu: 'Đầu tư thiết bị', khac: 'Khác' };
+/** Nhóm Khác (0078): hiện có loại Cọc mặt bằng, không trừ vào lãi tháng, cộng vào vốn bỏ ra ban đầu */
+export const GROUP_ORDER = ['nguyen_lieu', 'vat_tu', 'van_hanh', 'dau_tu', 'khac'];
 
 /** '2026-11-01' → 'tháng 11/2026'; short → 'T11/26' */
 export function monthLabel(d: string, short = false) {

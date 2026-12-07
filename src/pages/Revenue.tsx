@@ -76,7 +76,7 @@ export default function Revenue() {
       const rows = (pnlQ.data || []) as any[];
       const sum = (k: string) => rows.reduce((s: number, r: any) => s + (r[k] || 0), 0);
       const pnl = {
-        revenue: sum('revenue_vnd'), nguyen_lieu: sum('nguyen_lieu'), vat_tu: sum('vat_tu'), van_hanh: sum('van_hanh'), dau_tu: sum('dau_tu'),
+        revenue: sum('revenue_vnd'), nguyen_lieu: sum('nguyen_lieu'), vat_tu: sum('vat_tu'), van_hanh: sum('van_hanh'), dau_tu: sum('dau_tu'), khac: sum('khac'),
         has_historical: rows.some((r: any) => r.has_historical)
       };
       const ex = (extra.data || []) as any[];
@@ -227,8 +227,10 @@ export default function Revenue() {
   const P = data?.pnl;
   const opCost = P ? P.nguyen_lieu + P.vat_tu + P.van_hanh : 0;
   const profit = P ? P.revenue - opCost : 0;
-  const after = P ? profit - P.dau_tu : 0;
-  const payback = P && P.dau_tu > 0 ? Math.max(0, profit / P.dau_tu) : null;
+  // Vốn bỏ ra ban đầu = đầu tư thiết bị + cọc (nhóm Khác, 0078)
+  const capital = P ? P.dau_tu + P.khac : 0;
+  const after = P ? profit - capital : 0;
+  const payback = P && capital > 0 ? Math.max(0, profit / capital) : null;
   const neg = (v: number) => (v < 0 ? 'var(--danger)' : 'var(--ink-brand)');
   const money = (v: number) => (v < 0 ? `− ${vnd(-v)}` : vnd(v));
 
@@ -314,15 +316,15 @@ export default function Revenue() {
                   <span>Lãi ròng<small>{pct(N!.net, N!.revenue)}% doanh thu</small></span>
                   <span style={{ color: neg(N!.net) }}>{money(N!.net)}</span>
                 </div>
-                {range === 'all' && (prof.n.invest_depr_total ?? prof.n.invest_total) > 0 && (
+                {range === 'all' && prof.n.invest_total > 0 && (
                   <div style={{ display: 'flex', flexDirection: 'column', gap: 6, padding: '10px 12px', background: 'var(--bg-200)', borderRadius: 'var(--radius-md)' }}>
-                    <div className="row between small"><span>Đã thu hồi vốn thiết bị</span><strong className="num">{num(Math.max(0, N!.recovered / (prof.n.invest_depr_total ?? prof.n.invest_total)) * 100, 0)}%</strong></div>
-                    <span className="progress"><span style={{ width: `${Math.min(100, Math.max(0, (N!.recovered / (prof.n.invest_depr_total ?? prof.n.invest_total)) * 100))}%`, background: GROUP_COLOR.dau_tu }} /></span>
-                    <span className="xs muted">Đã thu hồi {money(N!.recovered)} ÷ đầu tư thiết bị {vnd(prof.n.invest_depr_total ?? prof.n.invest_total)}. Đã thu hồi = lãi gộp − hao hụt − vận hành, không trừ khấu hao. Đạt 100% là đã lấy lại đủ tiền mua thiết bị.</span>
+                    <div className="row between small"><span>Đã thu hồi vốn bỏ ra ban đầu</span><strong className="num">{num(Math.max(0, N!.recovered / prof.n.invest_total) * 100, 0)}%</strong></div>
+                    <span className="progress"><span style={{ width: `${Math.min(100, Math.max(0, (N!.recovered / prof.n.invest_total) * 100))}%`, background: GROUP_COLOR.dau_tu }} /></span>
+                    <span className="xs muted">Đã thu hồi {money(N!.recovered)} ÷ vốn bỏ ra {vnd(prof.n.invest_total)} (thiết bị {vnd(prof.n.invest_depr_total ?? prof.n.invest_total)}{(prof.n.deposit_total || 0) > 0 ? ` + cọc ${vnd(prof.n.deposit_total || 0)}` : ''}). Đã thu hồi = lãi gộp − hao hụt − vận hành, không trừ khấu hao. Đạt 100% là đã lấy lại đủ vốn bỏ ra.</span>
                   </div>
                 )}
                 {(prof.n.deposit_total || 0) > 0 && (
-                  <p className="xs muted" style={{ margin: 0 }}>Cọc mặt bằng {vnd(prof.n.deposit_total || 0)}: tính vào tiền đầu tư ban đầu, không trừ vào lãi tháng nào, nhận lại khi hết thuê.</p>
+                  <p className="xs muted" style={{ margin: 0 }}>Cọc mặt bằng (nhóm Khác) {vnd(prof.n.deposit_total || 0)}: cộng vào vốn bỏ ra ban đầu, không trừ vào lãi tháng nào, nhận lại khi hết thuê.</p>
                 )}
                 {N!.parts_no_cost > 0 && <p className="xs" style={{ color: 'var(--warn)', margin: 0 }}>{N!.parts_no_cost} chai chưa có giá vốn (món chưa có công thức) nên lãi đang cao hơn thật.</p>}
                 <p className="xs muted">

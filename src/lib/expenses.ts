@@ -5,7 +5,7 @@ export type ExpCat = {
   id: string;
   code: string;
   name: string;
-  group_code: 'nguyen_lieu' | 'vat_tu' | 'dau_tu' | 'van_hanh';
+  group_code: 'nguyen_lieu' | 'vat_tu' | 'dau_tu' | 'van_hanh' | 'khac';
   ingredient_grp: string | null;
   parent_id: string | null;
   example_text: string | null;

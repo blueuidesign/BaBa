@@ -21,7 +21,7 @@ export default function AdminOverview() {
 
   const { data, loading } = useLoad(async () => {
     const [pnl, members] = await Promise.all([
-      supabase.from('v_daily_pnl_groups').select('outlet_id,business_date,revenue_vnd,nguyen_lieu,vat_tu,van_hanh,dau_tu').limit(20000),
+      supabase.from('v_daily_pnl_groups').select('outlet_id,business_date,revenue_vnd,nguyen_lieu,vat_tu,van_hanh,dau_tu,khac').limit(20000),
       supabase.rpc('fn_list_members', { p_outlet: null })
     ]);
     if (pnl.error) throw pnl.error;
@@ -30,7 +30,7 @@ export default function AdminOverview() {
     ((pnl.data || []) as any[]).forEach((r) => {
       for (const k of [`${r.outlet_id}|${r.business_date.slice(0, 7)}-01`, `${r.outlet_id}|all`]) {
         const x = m.get(k) || { rev: 0, op: 0, dt: 0 };
-        x.rev += r.revenue_vnd; x.op += r.nguyen_lieu + r.vat_tu + r.van_hanh; x.dt += r.dau_tu;
+        x.rev += r.revenue_vnd; x.op += r.nguyen_lieu + r.vat_tu + r.van_hanh; x.dt += r.dau_tu + (r.khac || 0);
         m.set(k, x);
       }
     });
