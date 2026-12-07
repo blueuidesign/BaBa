@@ -48,7 +48,7 @@ File này gom các quyết định **đang còn hiệu lực**, xếp theo chủ
 | Quyết định | Ngày | Thay cho |
 | --- | --- | --- |
 | Nguyên liệu, syrup, bao bì **trừ lúc bán** theo công thức từng dòng đơn. Nấu chỉ là tiện ích "Tính nguyên liệu để nấu" | 17/11 | Trừ lúc ghi nấu |
-| Ghi cuối ngày không bắt buộc, không khóa ngày: Hủy (trừ kho) → Tồn (thống kê) → Kiểm tiền → Xác nhận | 17/11 | Đối chiếu đếm chai, khóa ngày |
+| Ghi cuối ngày không bắt buộc, không khóa ngày: Chai hủy (trừ kho) → Tồn (thống kê) → Kiểm tiền → **Hàng hỏng** (vật tư rỗng, nguyên liệu; lý do từng dòng; tùy chọn) → Xác nhận (chỉ xem lại) | 17/11, 07/12 | Đối chiếu đếm chai, khóa ngày; 4 bước |
 | Tồn kho được phép âm (do hệ thống tính). Số người dùng gõ phải dương | 11/11 | — |
 | Giá vốn theo **giá chuẩn có phiên bản** (ngày bắt đầu áp dụng). Đổi giá thêm phiên bản mới, giá cũ giữ cho quá khứ. Giá vốn chụp vào dòng đơn lúc bán | 13/11, 06/12 | — |
 | Bao bì mỗi chai: chai + nắp, nhãn, card, dây gai. Mỗi cốc: ly giấy (nắp đi kèm), ống hút, nhãn, lót ly | 17/11 | — |
@@ -83,5 +83,8 @@ File này gom các quyết định **đang còn hiệu lực**, xếp theo chủ
 | Việc | Chờ ai |
 | --- | --- |
 | Tên chính thức của 4 món mới ở Tân Phú (đang đặt theo nguyên liệu) | Hà |
+| Chia % lợi nhuận cho cổ đông cuối tháng 12: danh sách, tỷ lệ, chia trên lãi ròng hay doanh thu, theo cơ sở hay gộp | Hà |
+| Tách **Bếp chính**: kho bếp nhận toàn bộ chi mua (đi chợ, chai, ly, tem, card); chi nhánh chỉ tính giá vốn theo chai bán, hàng hủy, đầu tư và vận hành riêng; báo cáo kho đầu ca, tồn cuối ca theo chi nhánh (Hà 07/12) | Tùng trao đổi |
+| Chấm công nhân viên và bảng công tháng cho chủ cơ sở: cách chấm, ca, cách tính ngày công, lương | Tùng |
 | Tân Phú nấu từng ly hay nấu cả mẻ đầu ca (quyết định cách đối chiếu nguyên liệu cuối ca, chuyển kho từ bếp chính) | Hà |
 | Công thức món "Đậu đỏ, óc chó, điều" | Hà |

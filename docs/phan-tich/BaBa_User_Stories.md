@@ -337,6 +337,18 @@ Phiên bản 1.2 · 19/11/2026 · Thêm B-3 (giảm giá), B-4 (đổi ngày bá
 
 ## Nhóm E · Đối chiếu cuối ngày
 
+### E-0 Ghi cuối ngày, bản 07/12/2026 (thay quy trình E-1, E-2 cũ)
+**Mô tả.** Là người đứng bán, cuối ngày tôi ghi chai hủy, chai tồn, tiền, và hàng hỏng nếu có, để kho và báo cáo lãi đúng. Không bắt buộc, không khóa ngày. Thiết kế Z06–Z11 (17/11), Z12–Z14 (07/12).
+
+**Tiêu chí nghiệm thu**
+- 5 bước: 1 Chai hủy (có sữa) → 2 Chai tồn → 3 Kiểm tiền (tùy chọn) → 4 **Hàng hỏng** (tùy chọn) → 5 Xác nhận.
+- Bước 4 gồm hai nhóm trên một màn. Vật tư hỏng khi chưa đựng sữa: chai, ly, túi ở trên, vật tư khác trong dòng "Vật tư khác". Nguyên liệu hỏng: nguyên liệu tươi ở trên, hạt, bột trong dòng "Nguyên liệu khác". Bấm Thêm thì hiện − số + (vật tư theo cái; nguyên liệu theo gam, gõ được, mỗi lần ±50 g) và chip lý do; mỗi dòng phải chọn một lý do.
+- Lý do vật tư: vỡ/nứt, móp/méo, bẩn, ướt, nắp hỏng, khác. Lý do nguyên liệu: như màn Hủy nguyên liệu (D-6).
+- Không có hàng hỏng: nút "Không có hàng hỏng · Tiếp" (một chạm). Có: "Tiếp · N vật tư, M nguyên liệu"; dòng thiếu lý do thì báo, không cho đi tiếp.
+- Bước 5 Xác nhận chỉ xem lại 4 mục, mỗi mục có Sửa; không nhập gì.
+- Lưu: chai hủy trừ theo công thức; hàng hỏng trừ đúng lượng ghi, tiền theo giá chuẩn (vật tư chưa có giá chuẩn thì theo bao bì chuẩn), vào mục Hao hụt. Sửa, hoàn tác cuối ngày thì sửa, hoàn tác cả hàng hỏng.
+- Phiếu hàng hỏng hiện ở màn Hủy nguyên liệu với nhãn "Ghi cuối ngày", sửa và hoàn tác ở Ghi cuối ngày.
+
 ### E-1 Đếm chai còn, chai tặng, chai hủy
 **Mô tả.** Là người đứng bán, tôi muốn nhập số chai còn thật trên quầy cuối ngày, để tìm ra đơn quên ghi và chuyển tồn sang ngày mai.
 
