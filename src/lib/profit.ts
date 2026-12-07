@@ -28,6 +28,7 @@ export type NetMonth = {
 };
 export type NetReport = {
   depr_months: number; depr_start: string | null; invest_total: number;
+  /** Phần đầu tư có khấu hao, và tiền cọc (không khấu hao, nhận lại sau) (0076) */ invest_depr_total?: number; deposit_total?: number;
   invest_by_cat: { name: string; amount: number }[];
   opex_cats: { code: string; name: string }[];
   months: NetMonth[];

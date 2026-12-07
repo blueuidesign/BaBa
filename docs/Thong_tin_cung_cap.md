@@ -17,7 +17,17 @@ Sổ ghi thông tin gốc, theo quy tắc trong `CLAUDE.md` (Tùng 07/12/2026): 
 | 07/12/2026 | Tùng | Nguyên liệu tươi bao gồm cả các loại hạt, tất cả nguyên liệu; đặt tên là **Hủy nguyên liệu**; đưa phần hủy nguyên liệu lên trước nhóm vật tư (PR #107) |
 | 07/12/2026 | Tùng | Buffet tối đa 99 chai một dòng: không vấn đề |
 | 07/12/2026 | Tùng | Cọc mặt bằng: sau khi hết thuê, chủ nhà trả lại tiền cọc. Tùng nghĩ chỉ chia cho những tháng có thuê, chưa biết tính thế nào |
+| 07/12/2026 | Tùng | Cọc mặt bằng: không tính vào lãi tháng nào; là tiền đầu tư ban đầu nhưng không chia cho các tháng; sau này được nhận lại. Tân Phú: cọc mặt bằng 2.500k và cọc giữ chỗ 500k đều là cọc mặt bằng, tổng 3 triệu, phải chuyển trước 500k. Đưa vào chi phí cọc (migration 0076) |
+| 07/12/2026 | Tùng | Hủy nguyên liệu có thể là khô hoặc tươi, chia 2 mục riêng. Khô cũng có thể hủy nếu làm đổ. Tươi thường hủy vì hết hạn. Thiết kế trước |
+| 07/12/2026 | Tùng | Sửa lại: không phải tươi hay khô mà là **nguyên liệu đã nấu** và **nguyên liệu gốc** (chia 2 mục) |
+| 07/12/2026 | Tùng | Hủy nguyên liệu đã nấu: tạm thời nhập theo gam đã nấu; hệ số quy đổi tính sau vì Hà cần xem khối lượng có chênh lệch không |
+| 07/12/2026 | Tùng | Nguyên liệu đã nấu đặt trước nguyên liệu gốc. Chia **tab** trong 1 trang, không đặt trên dưới. Lý do riêng cho từng nhóm |
+| 07/12/2026 | Tùng | Tạm thời coi như quy đổi 1-1 (gam đã nấu = gam gốc), vẫn trừ kho. Tuyệt đối tránh các trường hợp không trừ kho, áp dụng cho cả các tính năng khác, vì như vậy báo cáo sẽ sai. Thiếu số liệu thì hỏi lại Tùng ngay. Ghi vào quy tắc |
+| 07/12/2026 | Tùng | Lý do hủy: Đã nấu gồm Quá hạn, Hỏng, Đổ/rơi. Gốc gồm Hỏng, Đổ/rơi. Có thêm ô để nhập chi tiết hơn |
+| 07/12/2026 | Tùng | Gốc cũng có Quá hạn (Gốc: Quá hạn, Hỏng, Đổ/rơi). Lý do ghi cho từng nguyên liệu, vật tư, không ghi chung cả nhóm |
 | 07/12/2026 | Tùng | Không được tự dự đoán (nhắc lại sau lỗi gán giá đậu đen cho cả hai mục) |
+| 07/12/2026 | Tùng | Hàng hỏng: ô chi tiết mỗi dòng là tùy chọn, không hiện sẵn, có nút nhỏ để bấm mở, không làm tăng chiều cao chung. Vật tư hỏng là tab thứ ba (Đã nấu · Gốc · Vật tư). Lý do vật tư giữ: Vỡ/nứt, Móp/méo, Bẩn, Ướt, Nắp hỏng, Khác |
+| 07/12/2026 | Tùng | Món "Đậu đỏ, óc chó, điều": không cần công thức nữa, để như hiện tại; ly bán ở Test - Hạ Long không thành vấn đề |
 | 07/12/2026 | Tùng | Ghi cuối ngày thêm bước Hàng hỏng (vật tư hỏng, quan trọng nhất là chai, ly chưa có sữa; nguyên liệu tươi), đặt thành bước riêng ngay trước Xác nhận; Xác nhận chỉ để xác nhận. Không viền xanh ở dòng đang chọn |
 | 07/12/2026 | Tùng | Buffet: chọn số lượng chai; ô số chai gọn; bỏ nút "Thêm chai Buffet khác", muốn chai khác thì bấm ô Buffet ở màn chính lần nữa |
 | 07/12/2026 | Tùng | Cọc mặt bằng cần tính thành tiền đầu tư ban đầu; chuyển sang mục Đầu tư ban đầu; thêm loại "Cọc mặt bằng" vào Đầu tư ban đầu. Không khấu hao, chỉ chia đều chi phí cho các tháng |
@@ -34,11 +44,13 @@ Sổ ghi thông tin gốc, theo quy tắc trong `CLAUDE.md` (Tùng 07/12/2026): 
 | Đậu đen | Migration `0067` gán 70.000 đ/kg cho **cả** "Đậu đen" và "Đậu đen xanh lòng" (Claude tự gán, sai quy tắc). Công thức Tân Phú dùng mục "Đậu đen" (Claude tự chọn) | Tùng hỏi Hà | Hai mục là một hay hai loại? 70.000 đ/kg là giá của loại nào? Món "Mè đen, điều, đậu đen" dùng loại nào? |
 | Số túi mỗi kg | Túi 1 ly, 2 ly đều tính 350 đ/túi | Hà đếm | Một kg túi 1 ly và túi 2 ly có bao nhiêu túi? |
 | Giá chuẩn còn trống | Hạt sen, đá, cà phê rang xay, đường phèn, sốt Manine, cốt cold brew, túi giữ nhiệt lớn: hủy tính 0 đ | Tùng | Giá từng loại |
-| Cọc mặt bằng | Đang ở loại vận hành "Mặt bằng", trừ hết vào lãi tháng chi (PVH 29/10 5.000.000 đ; Tân Phú 01/12 500.000 đ + 2.500.000 đ) | Tùng | Chọn cách tính: không tính vào lãi tháng (chỉ vào vốn ban đầu, ghi nhận lại cọc) hay chia theo tháng thuê (cần số tháng mỗi hợp đồng)? |
+| Cọc mặt bằng: Phan Văn Hớn | Khoản 29/10 "Cọc mặt bằng" 5.000.000 đ cũng được chuyển sang loại Cọc mặt bằng trong 0076 (theo yêu cầu chung "phần cọc mặt bằng chuyển sang đầu tư ban đầu") | Tùng | Xác nhận khoản này đúng là cọc |
+| Tên nhóm "Đầu tư thiết bị" | App gọi nhóm là "Đầu tư thiết bị"; Tùng gọi "Đầu tư ban đầu" | Tùng | Có đổi tên nhóm thành "Đầu tư ban đầu" không? |
+| Nhận lại cọc | Chưa có thao tác ghi khi chủ nhà trả cọc | Tùng | Khi nào cần làm? |
 | Cọc xe | 630.000 đ (Tân Phú 01/12), loại đầu tư "Xe, quầy, kệ, bàn" | Tùng | Cọc xe có được trả lại không? |
-| Hủy nguyên liệu đã nấu và chưa nấu | Bước Hàng hỏng ghi nguyên liệu theo gam, không phân biệt đã nấu hay chưa | Tùng hỏi Hà | Có cần tách hủy nguyên liệu đã nấu và nguyên liệu chưa nấu không (sữa hạt cần nấu trước khi xay)? |
-| Hàng hỏng: lý do vật tư, bước gam | Lý do: vỡ/nứt, móp/méo, bẩn, ướt, nắp hỏng, khác; nguyên liệu bấm Thêm = 100 g, ±50 g (Claude tự chọn) | Tùng | Giữ hay đổi? |
+| Hệ số quy đổi gam đã nấu ↔ gam gốc | Chưa có | Hà | Hệ số từng loại sau khi cân thử |
+| Hàng hỏng: bước gam | Nguyên liệu bấm Thêm = 100 g, ±50 g (Claude tự chọn) | Tùng | Giữ hay đổi? |
 | Công thức Tân Phú | Số Hà gửi chia 5 ra 1 ly (dựa trên 3 món cũ khớp khi chia 5) | Tùng | Xác nhận số Hà gửi là cho 5 ly |
-| Tân Phú | Tên 4 món mới đặt theo nguyên liệu; món "Đậu đỏ, óc chó, điều" chưa có công thức | Hà | Tên chính thức; công thức |
+| Tân Phú | Tên 4 món mới đặt theo nguyên liệu | Hà | Tên chính thức |
 | Tân Phú nấu | — | Hà | Nấu từng ly hay nấu cả mẻ đầu ca? |
 | Chia % cổ đông, Bếp chính, chấm công | Chưa làm | Tùng, Hà | Xem `docs/Quyet_dinh.md` mục Đang chờ chốt |

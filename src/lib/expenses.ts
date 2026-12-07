@@ -10,6 +10,8 @@ export type ExpCat = {
   parent_id: string | null;
   example_text: string | null;
   counts_in_period_pnl: boolean;
+  /** Loại đầu tư có khấu hao không (0076). false = cọc, không trừ vào lãi tháng nào, nhận lại sau */
+  depreciable?: boolean;
   sort_order: number;
 };
 
@@ -40,7 +42,7 @@ export async function loadExpenseCats(): Promise<ExpCat[]> {
   if (cache) return cache;
   const { data, error } = await supabase
     .from('expense_categories')
-    .select('id,code,name,group_code,ingredient_grp,parent_id,example_text,counts_in_period_pnl,sort_order')
+    .select('id,code,name,group_code,ingredient_grp,parent_id,example_text,counts_in_period_pnl,sort_order,depreciable')
     .is('valid_to', null)
     .eq('status', 'active')
     .order('sort_order');
