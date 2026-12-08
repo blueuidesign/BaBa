@@ -249,6 +249,8 @@ export function OwnerReportLinks() {
       {link('/bao-cao/can-xu-ly', 'warn', 'Cần xử lý', 'Két lệch, nguyên liệu lệch, phiếu treo, chấm công trễ', n)}
       {link('/bao-cao/doi-chieu-kho', 'scale', 'Đối chiếu kho', 'Lẽ ra còn, cân được, lệch theo ngày, tuần, tháng')}
       {link('/bao-cao/han-dung', 'history', 'Hạn dùng', 'Đồ nấu tới hạn, cấp đông, tỷ lệ trả về')}
+      {link('/bao-cao/hao-hut', 'trash', 'Hao hụt', 'Tặng, hủy, chênh lệch khi cân')}
+      {link('/bao-cao/gia-tri-ton', 'box', 'Giá trị hàng tồn', 'Hàng đang có ở đâu, là hàng gì')}
       {hasKitchen && link('/bao-cao/bep', 'blender', 'Báo cáo bếp', 'Đồ nấu ra đã đi đâu, tỷ lệ nấu thật, chi của bếp')}
     </>
   );
