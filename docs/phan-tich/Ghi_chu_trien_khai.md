@@ -32,6 +32,7 @@ Bản thiết kế gốc là artifact Design `5a78cd59-3e4a-4a15-b6be-f7d2cb82e6
 | CC01, CC01b, CC01c, TM01, TM02 | Ghi đầu ngày 3 bước: chấm công, ảnh, tiền có sẵn trong két | `/dau-ngay` | `src/pages/StartDay.tsx`, `src/components/AttendancePhotos.tsx`, `src/lib/attendance.ts` |
 | CC03 | Chấm công cuối ngày | `/cham-ra` | `src/pages/StartDay.tsx` (kind="out") |
 | CC04–CC07 | Bảng công tháng, ảnh từng ngày (đã có chặn chấm công khi hôm trước chưa ghi cuối ngày, CC02; chưa làm: sửa công, xuất file, xóa ảnh quá 45 ngày) | `/bang-cong` | `src/pages/Timesheet.tsx` |
+| BK13, BK14, BK15, CN15 | Báo cáo cuối ngày: chủ đổi chi nhánh, đổi ngày, sao chép; ngày chưa có báo cáo; danh sách theo ngày; nhân viên xem lại (chưa làm: chủ cho sửa trong 3 ngày và bản 2 BK17, CN16; thông báo BK16; báo cáo ngày của bếp BK20) | `/bao-cao-ngay` | `src/pages/DayReports.tsx`, `src/lib/dayReport.ts` |
 | X01–X05 | Giảm giá: 5% · 10% · Theo tiền (19/11) | sheet trong Ghi đơn, thẻ trong Sửa đơn | `src/components/DiscountPicker.tsx`, `src/lib/discount.ts` |
 | X06–X08 | Sửa đơn: Ngày bán, Đổi ngày | `/bao-cao/don/:id/sua` | `src/pages/OrderEdit.tsx`, `src/components/MoveDateSheet.tsx` |
 | X09–X10 | Hóa đơn: Chọn nhiều đơn, đổi ngày | `/hoa-don` | `src/pages/DayOrders.tsx`, `src/components/MoveDateSheet.tsx` |

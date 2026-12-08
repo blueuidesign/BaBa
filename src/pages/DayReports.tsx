@@ -1,0 +1,174 @@
+import { useState } from 'react';
+import { Link } from 'react-router-dom';
+import { useApp } from '../lib/app';
+import { useLoad } from '../lib/data';
+import { ddmm, vnd, vnToday, weekdayLabel } from '../lib/format';
+import { Empty, Header, Icon, Loading, useToast } from '../components/ui';
+import { usePeople } from '../lib/waste';
+import { fetchAttSettings, hoursLabel } from '../lib/attendance';
+import { isWaiting } from '../lib/cash';
+import { cashDiff, fetchDayReport, fetchMonthSummaries, handoverLine, localDate, localHM, reportText, transferDiff } from '../lib/dayReport';
+
+const shiftDay = (d: string, n: number) => { const t = new Date(`${d}T00:00:00Z`); t.setUTCDate(t.getUTCDate() + n); return t.toISOString().slice(0, 10); };
+const monthEnd = (m: string) => { const [y, mo] = m.split('-').map(Number); return new Date(Date.UTC(y, mo, 0)).toISOString().slice(0, 10); };
+const shiftMonth = (m: string, n: number) => { const [y, mo] = m.split('-').map(Number); return new Date(Date.UTC(y, mo - 1 + n, 1)).toISOString().slice(0, 7); };
+const ok: React.CSSProperties = { color: 'var(--ink-brand)', fontWeight: 700 };
+const bad: React.CSSProperties = { color: 'var(--danger)', fontWeight: 700 };
+const warn: React.CSSProperties = { color: '#a8571e', fontWeight: 700 };
+const Row = ({ a, b, total, sub }: { a: React.ReactNode; b: React.ReactNode; total?: boolean; sub?: boolean }) => (
+  <div className="row between" style={{ padding: '3px 0', borderTop: total ? '1px solid var(--border)' : undefined, marginTop: total ? 4 : 0, fontWeight: total ? 700 : undefined, paddingLeft: sub ? 12 : 0 }}>
+    <span className={sub ? 'small muted' : undefined}>{a}</span><span className="num" style={{ fontWeight: sub ? 500 : 700, whiteSpace: 'nowrap' }}>{b}</span>
+  </div>
+);
+const Sec = ({ t, children }: { t: string; children: React.ReactNode }) => (
+  <div style={{ marginTop: 10 }}><div className="xs strong muted" style={{ letterSpacing: 0.4 }}>{t}</div>{children}</div>
+);
+const diffLabel = (d: number | null) => (d == null ? <span className="muted">chưa đếm</span> : d === 0 ? <span style={ok}>khớp</span> : <span style={bad}>{d < 0 ? `thiếu ${vnd(-d)}` : `thừa ${vnd(d)}`}</span>);
+
+/**
+ * Báo cáo cuối ngày (thiết kế BK13, BK14, BK15, CN15; Tùng 08/12/2026 15:13): mở là thấy báo cáo hôm nay của cơ sở đang chọn,
+ * đổi nhanh sang cơ sở khác và ngày khác, có danh sách theo ngày. Nhân viên thấy báo cáo của cơ sở mình.
+ */
+export default function DayReports() {
+  const { outlet, outlets, catalog, canManage } = useApp();
+  const toast = useToast();
+  const today = vnToday();
+  const shops = outlets.filter((o) => o.model !== 'KITCHEN');
+  const [oid, setOid] = useState<string | null>(null);
+  const [date, setDate] = useState(today);
+  const [tab, setTab] = useState<'one' | 'list'>('one');
+  const [month, setMonth] = useState(today.slice(0, 7));
+  const cur = shops.find((o) => o.id === (oid || outlet?.id)) || shops[0] || null;
+  const people = usePeople(cur?.id);
+  const pname = (id: string | null) => (id && people.find((p) => p.user_id === id)?.name) || null;
+  const prod = (id: string) => catalog?.allProducts.find((p) => p.id === id)?.name || 'Món';
+
+  const { data, loading } = useLoad(async () => {
+    if (!cur) return null;
+    const [rep, st] = await Promise.all([fetchDayReport(cur.id, date), fetchAttSettings(cur.id).catch(() => null)]);
+    return { rep, st };
+  }, [cur?.id, date]);
+  const { data: list, loading: listLoading } = useLoad(async () => (tab === 'list' ? fetchMonthSummaries(shops.map((o) => o.id), `${month}-01`, monthEnd(month)) : null), [tab, month, shops.length]);
+  if (!outlet) return null;
+
+  const r = data?.rep?.outletId === cur?.id && data?.rep?.date === date ? data.rep : null;
+  const st = data?.st || null;
+  const lateEnd = (ts: string, d: string) => !!st && (localDate(ts) > d || localHM(ts) > st.day_end_deadline);
+  const copy = async () => {
+    if (!r || !cur) return;
+    try { await navigator.clipboard.writeText(reportText(r, cur.name, prod, pname)); toast.show('Đã sao chép báo cáo'); } catch { toast.show('Máy không cho sao chép. Bấm giữ vào báo cáo để chọn chữ.'); }
+  };
+  const chips = (
+    <div className="row" style={{ gap: 6, flexWrap: 'wrap' }}>
+      {shops.map((o) => <button key={o.id} type="button" className={`chip ${cur?.id === o.id ? 'on' : ''}`} onClick={() => setOid(o.id)}>{o.name}</button>)}
+    </div>
+  );
+
+  return (
+    <div className="screen">
+      <Header title="Báo cáo cuối ngày" sub={tab === 'one' ? `${cur?.name || ''} · ${weekdayLabel(date)} ${ddmm(date)}` : 'Danh sách theo ngày'} back="/"
+        right={<button type="button" className="chip" onClick={() => setTab(tab === 'one' ? 'list' : 'one')}>{tab === 'one' ? 'Danh sách' : 'Một ngày'}</button>} />
+      <main className="main no-nav">
+        {!cur ? <Empty icon="chart" title="Chưa có chi nhánh nào" text="Báo cáo cuối ngày dành cho chi nhánh bán hàng." /> : tab === 'one' ? (
+          <>
+            {shops.length > 1 && chips}
+            <div className="row" style={{ gap: 8 }}>
+              <button type="button" className="chip" aria-label="Ngày trước" onClick={() => setDate(shiftDay(date, -1))}>‹</button>
+              <span className="chip on">{weekdayLabel(date)} {ddmm(date)}</span>
+              <button type="button" className="chip" aria-label="Ngày sau" disabled={date >= today} onClick={() => setDate(shiftDay(date, 1))}>›</button>
+              {date !== today && <button type="button" className="chip" onClick={() => setDate(today)}>Hôm nay</button>}
+            </div>
+            {loading && !r ? <Loading /> : !r ? null : (
+              <>
+                {r.end ? (
+                  <div className="row" style={{ gap: 6, flexWrap: 'wrap' }}>
+                    <span className="chip" style={lateEnd(r.end.created_at, date) ? bad : ok}>Nộp {localHM(r.end.created_at)}{localDate(r.end.created_at) !== date ? ` ngày ${ddmm(localDate(r.end.created_at))}` : ''} · {lateEnd(r.end.created_at, date) ? 'trễ hạn' : 'đúng hạn'}</span>
+                    <span className="chip">Két {diffLabel(cashDiff(r.end))}</span>
+                    {r.handover && isWaiting(r.handover) && <Link to="/tien-mat" className="chip" style={warn}>Tiền mặt chờ nhận</Link>}
+                  </div>
+                ) : (
+                  <div className="alert danger" role="status"><Icon name="warn" size={18} sw={2} />
+                    <span><b>Chưa có báo cáo.</b> {r.att.length === 0 && r.sales.orders_count === 0 ? `Ngày ${ddmm(date)} không ai chấm công và không có đơn: coi là ngày nghỉ bán.`
+                      : date < today || (st && new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Ho_Chi_Minh', hour: '2-digit', minute: '2-digit', hour12: false }).format(new Date()) > st.day_end_deadline)
+                        ? `Đã quá hạn ghi cuối ngày${st ? ` ${st.day_end_deadline}` : ''}. Dưới đây là số app đang có từ đơn bán và chấm công.` : `Chưa tới hạn ghi cuối ngày${st ? ` ${st.day_end_deadline}` : ''}. Dưới đây là số app đang có.`}</span></div>
+                )}
+                <section className="card">
+                  <div className="strong">BÁO CÁO CUỐI NGÀY {ddmm(date)} · {cur.name.toUpperCase()}</div>
+                  <div className="small muted">{r.end ? `${pname(r.end.created_by) || 'Nhân viên'} ghi lúc ${localHM(r.end.created_at)}${localDate(r.end.created_at) !== date ? ` ngày ${ddmm(localDate(r.end.created_at))} (ghi bù)` : ''}` : 'Chưa ghi cuối ngày'}</div>
+                  {r.att.length > 0 && (
+                    <Sec t="CHẤM CÔNG">{r.att.map((a) => (
+                      <Row key={a.user_id} a={<>{a.name} · vào <span style={a.in_late ? bad : undefined}>{a.in_time}{a.in_late ? ' trễ' : ''}</span> · ra {a.out_time || <span style={a.out_missing ? bad : undefined}>{a.out_missing ? 'quên chấm' : 'chưa chấm'}</span>}</>}
+                        b={a.no_credit ? <span style={bad}>không tính công</span> : hoursLabel(a.work_minutes)} />))}</Sec>
+                  )}
+                  <Sec t="TIỀN MẶT">
+                    {r.end ? (<>
+                      <Row a="Tiền đầu ngày" b={vnd(r.end.cash_open_vnd || 0)} />
+                      <Row a="Bán tiền mặt" b={`+ ${vnd(r.end.expected_cash_vnd || 0)}`} />
+                      <Row total a="Két cuối ngày" b={vnd((r.end.cash_open_vnd || 0) + (r.end.expected_cash_vnd || 0))} />
+                      <Row a="Đếm được" b={<>{r.end.cash_counted_vnd != null ? `${vnd(r.end.cash_counted_vnd)} · ` : ''}{diffLabel(cashDiff(r.end))}</>} />
+                    </>) : <Row a="Bán tiền mặt" b={vnd(r.cash)} />}
+                  </Sec>
+                  <Sec t="CHUYỂN KHOẢN">
+                    <Row a="Bán chuyển khoản" b={vnd(r.end ? r.end.expected_transfer_vnd || 0 : r.transfer)} />
+                    {r.end && <Row a="Kiểm được" b={<>{r.end.transfer_counted_vnd != null ? `${vnd(r.end.transfer_counted_vnd)} · ` : ''}{diffLabel(transferDiff(r.end))}</>} />}
+                    {r.end?.money_note && <div className="small muted">Ghi chú tiền: {r.end.money_note}</div>}
+                  </Sec>
+                  <Sec t="TỔNG BÁN">
+                    <Row a="Tiền mặt" b={vnd(r.cash)} /><Row a="Chuyển khoản" b={`+ ${vnd(r.transfer)}`} /><Row total a="Doanh thu" b={vnd(r.sales.revenue_vnd)} />
+                  </Sec>
+                  <Sec t="BÁN HÀNG">
+                    <div>{r.sales.bottles} ly bán · {r.sales.gift_bottles || 0} tặng</div>
+                    {r.byProduct.length > 0 && <div className="small muted">{r.byProduct.map((p) => `${prod(p.product_id)} ${p.qty}`).join(' · ')}</div>}
+                  </Sec>
+                  {r.end && (
+                    <Sec t="CHAI HỦY · CHAI TỒN · HÀNG HỎNG">
+                      <Row a="Chai hủy" b={r.end.waste_total} />
+                      {r.end.day_end_lines.filter((l) => l.waste_qty > 0).map((l) => <Row key={`w${l.product_id}`} sub a={prod(l.product_id)} b={l.waste_qty} />)}
+                      <Row a="Chai tồn sang mai" b={r.end.left_total} />
+                      {r.end.day_end_lines.filter((l) => l.left_qty > 0).map((l) => <Row key={`l${l.product_id}`} sub a={prod(l.product_id)} b={l.left_qty} />)}
+                      <Row a="Hàng hỏng" b={r.damageCount ? vnd(r.damageVnd) : 'không có'} />
+                    </Sec>
+                  )}
+                  <Sec t="GIAO TIỀN CHO CHỦ"><div>{handoverLine(r.handover)}</div></Sec>
+                </section>
+                <div className="row" style={{ gap: 8 }}>
+                  <Link className="btn secondary" style={{ flex: 1 }} to={`/cuoi-ngay${date === today ? '' : `?ngay=${date}`}`}>{r.end ? 'Mở bản ghi cuối ngày' : canManage ? 'Ghi cuối ngày' : 'Xem ngày này'}</Link>
+                  <button className="btn" style={{ flex: 1 }} onClick={copy}>Sao chép</button>
+                </div>
+              </>
+            )}
+          </>
+        ) : (
+          <>
+            <div className="row" style={{ gap: 8 }}>
+              <button type="button" className="chip" aria-label="Tháng trước" onClick={() => setMonth(shiftMonth(month, -1))}>‹</button>
+              <span className="chip on">Tháng {Number(month.slice(5))}/{month.slice(0, 4)}</span>
+              <button type="button" className="chip" aria-label="Tháng sau" disabled={month >= today.slice(0, 7)} onClick={() => setMonth(shiftMonth(month, 1))}>›</button>
+            </div>
+            {listLoading && !list ? <Loading /> : !list?.length ? (
+              <Empty icon="chart" title="Tháng này chưa có ngày nào" text="Ngày có đơn bán, có chấm công hoặc đã ghi cuối ngày sẽ hiện ở đây." />
+            ) : [...new Set(list.map((s) => s.date))].map((d) => (
+              <section key={d} className="card tight" style={{ padding: '8px 14px' }}>
+                <div className="xs strong muted" style={{ padding: '4px 0' }}>{weekdayLabel(d).toUpperCase()} {ddmm(d)}</div>
+                {list.filter((s) => s.date === d).map((s) => {
+                  const name = shops.find((o) => o.id === s.outletId)?.name || '';
+                  const overdue = !s.ended_at && (s.attended || s.revenue > 0) && d < today;
+                  return (
+                    <button key={s.outletId} type="button" onClick={() => { setOid(s.outletId); setDate(d); setTab('one'); }} style={{ all: 'unset', display: 'block', width: '100%', cursor: 'pointer', padding: '7px 0', borderTop: '1px solid var(--border)' }}>
+                      <div className="row between"><span className="strong">{name}</span>
+                        <span className="small" style={s.ended_at ? (localDate(s.ended_at) !== d ? bad : ok) : overdue ? bad : undefined}>{s.ended_at ? `${localDate(s.ended_at) !== d ? `ghi bù ${ddmm(localDate(s.ended_at))} ` : ''}${localHM(s.ended_at)}` : overdue ? 'chưa ghi cuối ngày' : 'chưa ghi'}</span></div>
+                      <span className="xs muted" style={{ display: 'block' }}>
+                        {vnd(s.revenue)} · két {s.ended_at ? diffLabel(s.cashDiff) : '–'} · tiền mặt {s.handover ? <span style={isWaiting(s.handover) ? warn : s.handover.state === 'short' ? bad : undefined}>{s.handover.declared_vnd === 0 ? 'chưa giao' : isWaiting(s.handover) ? `chờ nhận ${vnd(s.handover.declared_vnd)}` : s.handover.state === 'short' ? 'nhận thiếu' : 'đã nhận'}</span> : 'chưa báo giao'}
+                        {!s.attended && ' · không chấm công'}
+                      </span>
+                    </button>
+                  );
+                })}
+              </section>
+            ))}
+          </>
+        )}
+      </main>
+    </div>
+  );
+}
