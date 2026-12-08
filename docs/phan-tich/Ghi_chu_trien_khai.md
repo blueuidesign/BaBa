@@ -118,3 +118,14 @@ Dùng chung: `src/lib/app.tsx` (phiên, cơ sở, danh mục, hàng đợi, `bum
 - Tháng cũ đã có đơn ghi trong app (đợt test) mà Hà lại nhập tổng doanh thu tháng đó thì sẽ bị cộng trùng. Có cần chặn không?
 - Giá món 5 (Mè đen · Đậu đen · Điều) và món 7 (Gạo lứt · Hạnh nhân · Điều); công thức món 5, 7 và công thức mới của Matcha, Cacao.
 - Tên món 1 và 4: "Hồng Đào" hay "Hồng Hào"? Code đang theo "Hồng Đào".
+- **Bếp chính (08/12).** Chi tiết và cách tạm làm ở tài liệu "Bếp chính và chi nhánh", tab Phương án thiết kế:
+  - Nấu ngày 08/12 thì thu hồi vào cuối ngày 10/12 (ngày nấu là ngày 1) hay 11/12?
+  - Cân ở quầy chia độ mấy gam? (để đặt mức gam tối thiểu đi kèm ngưỡng 5%)
+  - Một lần xay theo công thức ra bao nhiêu ml? Quầy xay từng ly hay nhiều ly một lần?
+  - Nguyên liệu nào đi qua bếp nấu? Hỏi riêng thanh long, bí đỏ, bắp và các loại hạt.
+  - Bếp giao 3 ngày một lần, hay mỗi ngày giao bù cho đủ mức 9 ly?
+  - Syrup cuối ngày đo bằng ml hay cân? Nếu cân, 100 ml syrup nặng bao nhiêu gam?
+  - Đồ cấp đông giữ được mấy ngày, dùng thế nào?
+  - Danh sách hộp đựng và khối lượng từng loại.
+  - Công thức cũ của Phan Văn Hớn ghi theo gam đã nấu hay gam khô?
+  - Mỗi túi bếp đóng là một nguyên liệu cho một chi nhánh, hay chia sẵn theo ngày, theo món?
