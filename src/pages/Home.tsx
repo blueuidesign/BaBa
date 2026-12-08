@@ -6,6 +6,7 @@ import { fetchBottles, fetchDaySales, fetchStock, useLoad } from '../lib/data';
 import { fetchCashHandovers, isWaiting } from '../lib/cash';
 import { fetchAttendance, fetchAttSettings, fetchPendingDay } from '../lib/attendance';
 import { todaySteps } from '../lib/today';
+import { fetchTransfers, waitingToReceive, waitingToResolve } from '../lib/transfers';
 import { ddmm, timeHM, uuid, vnd, vnToday, weekdayLabel } from '../lib/format';
 import { BellLink, Icon, Loading, MoneyInput, Nav, Header } from '../components/ui';
 
@@ -33,7 +34,7 @@ export default function Home() {
   const yesterday = vnToday(-1);
 
   const { data, loading } = useLoad(async (oid) => {
-    const [sales, stock, recent, closes, cashOpen, handovers, att, attSt, pendingDay, grants] = await Promise.all([
+    const [sales, stock, recent, closes, cashOpen, handovers, att, attSt, pendingDay, grants, transfers] = await Promise.all([
       fetchDaySales(oid, today),
       fetchStock(oid),
       supabase
@@ -55,7 +56,9 @@ export default function Home() {
       fetchAttSettings(oid).catch(() => null),
       fetchPendingDay(oid).catch(() => null),
       // Chủ cho ghi lại cuối ngày (0091): quyền chưa dùng
-      supabase.from('day_end_edit_grants').select('business_date,reason').eq('outlet_id', oid).is('used_at', null).order('business_date', { ascending: false }).limit(1)
+      supabase.from('day_end_edit_grants').select('business_date,reason').eq('outlet_id', oid).is('used_at', null).order('business_date', { ascending: false }).limit(1),
+      // Phiếu chuyển kho (0095). Lỗi thì coi như chưa có.
+      fetchTransfers(oid).catch(() => [])
     ]);
     // Gợi ý tiền đầu ngày: số tiền mặt đếm được trong hộp ở lần ghi cuối ngày gần nhất
     let cashHint: { amount: number; date: string; kept?: boolean } | null = null;
@@ -69,6 +72,7 @@ export default function Home() {
     }
     const waiting = handovers.filter(isWaiting);
     return {
+      toReceive: waitingToReceive(transfers), toResolve: waitingToResolve(transfers),
       editGrant: ((grants.data || [])[0] as { business_date: string; reason: string | null } | undefined) || null,
       att: att && attSt ? { me: att.find((r) => r.user_id === profile?.id && !!r.in_id) || null, st: attSt, pending: pendingDay } : null,
       cashHint,
@@ -163,6 +167,13 @@ export default function Home() {
 
         {data.editGrant && !canManage && (
           <section className="card tight"><Task icon="scale" title={`Chủ cho ghi lại cuối ngày ${ddmm(data.editGrant.business_date)}`} sub={data.editGrant.reason ? `Lý do: "${data.editGrant.reason}". Bấm Sửa rồi đi lại đủ các bước.` : 'Bấm Sửa rồi đi lại đủ các bước. Dùng được một lần.'} to={`/cuoi-ngay${data.editGrant.business_date === today ? '' : `?ngay=${data.editGrant.business_date}`}`} kind="warn" /></section>
+        )}
+
+        {(data.toReceive.length > 0 || data.toResolve.length > 0) && (
+          <section className="card tight">
+            {data.toReceive.map((t) => <Task key={t.id} icon="truck" kind="warn" title={`Nhận hàng từ ${t.from_name}`} sub={`${t.code} · ${t.lines.length} dòng · ${t.created_by} gửi ${timeHM(t.created_at)}. Kiểm rồi xác nhận để hàng vào kho.`} to={`/giao-hang/${t.id}`} />)}
+            {data.toResolve.map((t) => <Task key={t.id} icon="scale" kind="warn" title={`Chốt khối lượng · ${t.code}`} sub={`${t.from_name} → ${t.to_name}: nơi nhận cân lại khác số trên phiếu`} to={`/giao-hang/${t.id}`} />)}
+          </section>
         )}
 
         {data.att && outlet.model !== 'KITCHEN' && (() => {
