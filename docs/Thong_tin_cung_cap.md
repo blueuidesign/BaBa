@@ -89,5 +89,9 @@ Sổ ghi thông tin gốc, theo quy tắc trong `CLAUDE.md` (Tùng 07/12/2026): 
 | Hàng hỏng: bước gam | Nguyên liệu bấm Thêm = 100 g, ±50 g (Claude tự chọn) | Tùng | Giữ hay đổi? |
 | Công thức Tân Phú | Số Hà gửi chia 5 ra 1 ly (dựa trên 3 món cũ khớp khi chia 5) | Tùng | Xác nhận số Hà gửi là cho 5 ly |
 | Tân Phú | Tên 4 món mới đặt theo nguyên liệu | Hà | Tên chính thức |
-| Bếp chính | Chưa làm; phương án ở tài liệu "Bếp chính và chi nhánh", tab Phương án thiết kế (08/12), mục Câu hỏi cần chốt | Tùng, Hà | Cách đếm ngày hạn dùng; ngưỡng 5% tính trên gì và mức gam tối thiểu; một lần xay ra bao nhiêu ml; nguyên liệu nào qua bếp nấu; chi nhánh nào dùng bếp; cách xử lý khi cân lại lệch phiếu; đồ cấp đông; danh sách hộp |
-| Chia % cổ đông, chấm công | Chưa làm | Tùng, Hà | Xem `docs/Quyet_dinh.md` mục Đang chờ chốt |
+| Bếp chính | Cơ sở "Bếp chính 01" đã tạo (0087, 08/12). Chức năng chưa làm; 43 màn BC, CN, CC, BK chờ duyệt; phương án ở tài liệu "Bếp chính và chi nhánh", tab Phương án thiết kế | Tùng, Hà | Bếp nấu lúc nào và đồ nấu 08/12 bán đến hết ngày nào (đang hỏi Hà); chi nhánh nào dùng bếp, từ ngày nào; bắp, bí đỏ, thanh long đỏ có qua bếp không; có giữ mức 9 ly mỗi món không; mức gam tối thiểu của ngưỡng lệch; danh sách hộp; ai dùng app ở bếp |
+| Sữa lẻ để sang hôm sau | Thiết kế tạm: hôm sau phải đổ thêm để bán hoặc hủy (Claude suy từ quy định chai thành phẩm giữ 2 ngày, Tùng 07/12) | Tùng | Đúng không? |
+| Lệch khi bếp nhận hàng trả về | Thiết kế tạm tính vào Hao hụt chênh lệch của bếp (Claude đề xuất) | Tùng | Đúng không? |
+| Chênh tỷ lệ nấu khi còn 1:1 | Thiết kế tạm: chỉ hiện ở báo cáo bếp để xem, không cộng vào lãi ròng (Claude đề xuất) | Tùng | Đúng không? |
+| Chấm công | Tùng 08/12 đã chốt giờ, 2 ảnh, chặn khi chưa ghi cuối ngày. Thiết kế CC01–CC06 chờ duyệt | Tùng | Chấm trễ thì tính công thế nào, có bắt ghi lý do không; giờ công tính tới giờ chấm ra hay tới 11:00; 2 ảnh chụp gì; bếp và chủ có chấm công không; giờ có đặt riêng từng cơ sở không; ảnh giữ bao lâu |
+| Chia % cổ đông | Chưa làm | Tùng, Hà | Xem `docs/Quyet_dinh.md` mục Đang chờ chốt |
