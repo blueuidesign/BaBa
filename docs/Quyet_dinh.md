@@ -80,6 +80,7 @@ File này gom các quyết định **đang còn hiệu lực**, xếp theo chủ
 | Tháng chưa hết vẫn tính đủ chi phí cả tháng | 16/11 | — |
 | Chi phí: nút **Chi tiết** ở biểu đồ tròn mở trang số đầy đủ theo nhóm, loại | 06/12 | — |
 | Báo cáo: bấm dòng "Giá vốn hàng đã bán" mở **Chi tiết giá vốn** (theo món, theo nguyên liệu; nhiều mức giá tách theo khoảng ngày, có bình quân) | 06/12 | — |
+| **Bàn giao tiền mặt** (Hà, Tùng 08/12): cuối ngày nhân viên báo giao tiền cho chủ, mặc định để lại 200.000 trong két cho hôm sau (dùng chung mọi cơ sở, admin đổi được); không bắt giao mỗi ngày, tiền chưa giao nằm lại két và giao gộp hôm sau; chủ bấm đã nhận đủ hoặc ghi số thực nhận kèm ghi chú; đổi đã nhận thành chưa nhận phải có lý do; mọi lần bấm vào lịch sử; chủ tự đứng bán cũng ghi, nhận luôn một bước. Màn `/tien-mat`, migration `0088` | 08/12 | — |
 
 ## 6. Vận hành hệ thống
 

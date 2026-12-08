@@ -83,6 +83,7 @@ export default function Account() {
         {outlet && (
           <section className="card tight">
             <div className="h2" style={{ padding: '12px 0 2px' }}>Quản lý</div>
+            <Item icon="coin" title="Tiền mặt" sub={canManage ? 'Nhận tiền nhân viên giao, lịch sử bàn giao' : 'Giao tiền cho chủ, lịch sử bàn giao'} to="/tien-mat" />
             <Item icon="box" title="Tồn kho và nhập hàng" sub="Nguyên liệu, bao bì, nhắc đặt hàng" to="/kho" />
             {canManage && <Item icon="trash" title="Hủy hàng hỏng" sub="Ghi bù trong 7 ngày, ghi nhiều lần; nguyên liệu và vật tư" to="/kho/huy" />}
             <Item icon="truck" title="Nhà cung cấp" sub="Ai cung cấp vật tư nào" to="/nha-cung-cap" />

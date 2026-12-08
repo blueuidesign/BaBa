@@ -28,6 +28,7 @@ Bản thiết kế gốc là artifact Design `5a78cd59-3e4a-4a15-b6be-f7d2cb82e6
 | Mã | Tên | Route | File |
 | --- | --- | --- | --- |
 | A01, A02, S01 | Đăng nhập, nhập mã, lỗi mã | (khi chưa đăng nhập) | `src/pages/Login.tsx` |
+| TM03–TM09 | Tiền mặt: nhân viên giao tiền, chủ nhận, lịch sử (08/12; chưa làm TM01, TM02 xác nhận tiền đầu ngày, tab Đang ở các két, thông báo) | `/tien-mat` | `src/pages/CashHandover.tsx`, `src/lib/cash.ts` |
 | X01–X05 | Giảm giá: 5% · 10% · Theo tiền (19/11) | sheet trong Ghi đơn, thẻ trong Sửa đơn | `src/components/DiscountPicker.tsx`, `src/lib/discount.ts` |
 | X06–X08 | Sửa đơn: Ngày bán, Đổi ngày | `/bao-cao/don/:id/sua` | `src/pages/OrderEdit.tsx`, `src/components/MoveDateSheet.tsx` |
 | X09–X10 | Hóa đơn: Chọn nhiều đơn, đổi ngày | `/hoa-don` | `src/pages/DayOrders.tsx`, `src/components/MoveDateSheet.tsx` |

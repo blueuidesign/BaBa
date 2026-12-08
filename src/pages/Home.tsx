@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { useApp } from '../lib/app';
 import { errorText, supabase } from '../lib/supabase';
 import { fetchBottles, fetchDaySales, fetchStock, useLoad } from '../lib/data';
+import { fetchCashHandovers, isWaiting } from '../lib/cash';
 import { ddmm, timeHM, uuid, vnd, vnToday, weekdayLabel } from '../lib/format';
 import { BellLink, Icon, Loading, MoneyInput, Nav, Header } from '../components/ui';
 
@@ -22,7 +23,7 @@ function Task({ icon, title, sub, to, kind }: { icon: string; title: string; sub
 }
 
 export default function Home() {
-  const { outlet, profile, catalog, bump } = useApp();
+  const { outlet, profile, catalog, bump, canManage } = useApp();
   const [cashSheet, setCashSheet] = useState(false);
   const [cashIn, setCashIn] = useState('');
   const [cashErr, setCashErr] = useState<string | null>(null);
@@ -30,7 +31,7 @@ export default function Home() {
   const yesterday = vnToday(-1);
 
   const { data, loading } = useLoad(async (oid) => {
-    const [sales, stock, recent, closes, cashOpen] = await Promise.all([
+    const [sales, stock, recent, closes, cashOpen, handovers] = await Promise.all([
       fetchDaySales(oid, today),
       fetchStock(oid),
       supabase
@@ -44,17 +45,25 @@ export default function Home() {
       // Bản ghi cuối ngày gần nhất (hôm nay hoặc ngày trước) để hiện báo cáo trên Trang chủ
       supabase.from('day_ends').select('id,business_date,left_total,waste_total,cash_counted_vnd,transfer_counted_vnd,cash_open_vnd,expected_cash_vnd,expected_transfer_vnd')
         .eq('outlet_id', oid).eq('status', 'active').lte('business_date', today).order('business_date', { ascending: false }).limit(1),
-      supabase.from('cash_opens').select('amount_vnd').eq('outlet_id', oid).eq('business_date', today).order('created_at', { ascending: false }).limit(1)
+      supabase.from('cash_opens').select('amount_vnd').eq('outlet_id', oid).eq('business_date', today).order('created_at', { ascending: false }).limit(1),
+      // Bàn giao tiền mặt (0088): chủ thấy mọi cơ sở mình quản lý, nhân viên thấy cơ sở của mình. Lỗi thì coi như chưa có.
+      fetchCashHandovers(canManage ? null : oid, vnToday(-45)).catch(() => [])
     ]);
     // Gợi ý tiền đầu ngày: số tiền mặt đếm được trong hộp ở lần ghi cuối ngày gần nhất
-    let cashHint: { amount: number; date: string } | null = null;
+    let cashHint: { amount: number; date: string; kept?: boolean } | null = null;
     if (!(cashOpen.data || []).length) {
       const { data: last } = await supabase.from('day_ends').select('business_date,cash_counted_vnd')
         .eq('outlet_id', oid).eq('status', 'active').lt('business_date', today).not('cash_counted_vnd', 'is', null).order('business_date', { ascending: false }).limit(1);
       if (last?.[0]) cashHint = { amount: last[0].cash_counted_vnd || 0, date: last[0].business_date };
+      // Đã báo giao tiền ở ngày gần nhất thì trong két chỉ còn phần để lại
+      const kept = handovers.find((h) => h.outlet_id === oid && h.business_date < today && h.state !== 'cancelled');
+      if (kept && (!cashHint || kept.business_date >= cashHint.date)) cashHint = { amount: kept.keep_vnd, date: kept.business_date, kept: true };
     }
+    const waiting = handovers.filter(isWaiting);
     return {
       cashHint,
+      cashWaiting: { count: waiting.length, total: waiting.reduce((a, h) => a + h.declared_vnd, 0) },
+      cashToday: handovers.find((h) => h.outlet_id === oid && h.business_date === today && h.state !== 'cancelled') || null,
       sales, stock, recent: recent.data || [],
       ended: (closes.data || [])[0]?.business_date === today, lastEnd: ((closes.data || [])[0] as any) || null,
       cashOpen: (cashOpen.data || [])[0]?.amount_vnd as number | undefined
@@ -155,10 +164,25 @@ export default function Home() {
             <span className="ico-box"><Icon name="coin" size={20} /></span>
             <span className="grow" style={{ display: 'flex', flexDirection: 'column' }}>
               <span className="strong">Tiền đầu ngày</span>
-              <span className="small muted">{data.cashOpen != null ? `${vnd(data.cashOpen)} trong hộp lúc mở bán` : data.cashHint && data.cashHint.amount > 0 ? `Chưa lưu. Ngày ${ddmm(data.cashHint.date)} đếm được ${vnd(data.cashHint.amount)}, bấm để kiểm lại và lưu.` : 'Chưa nhập. Nhập để cuối ngày app tự trừ ra.'}</span>
+              <span className="small muted">{data.cashOpen != null ? `${vnd(data.cashOpen)} trong hộp lúc mở bán` : data.cashHint && data.cashHint.amount > 0 ? `Chưa lưu. Ngày ${ddmm(data.cashHint.date)} ${data.cashHint.kept ? 'để lại' : 'đếm được'} ${vnd(data.cashHint.amount)}, bấm để kiểm lại và lưu.` : 'Chưa nhập. Nhập để cuối ngày app tự trừ ra.'}</span>
             </span>
             <span className="small strong" style={{ color: 'var(--ink-brand)' }}>{data.cashOpen != null ? 'Sửa' : 'Nhập'}</span>
           </button>
+        )}
+
+        {(data.ended || data.cashToday || data.cashWaiting.count > 0) && (
+          <Link to="/tien-mat" className="list-row card tight">
+            <span className="ico-box"><Icon name="coin" size={20} /></span>
+            <span className="grow" style={{ display: 'flex', flexDirection: 'column' }}>
+              <span className="strong">{canManage ? (data.cashWaiting.count > 0 ? `Tiền mặt chờ nhận · ${vnd(data.cashWaiting.total)}` : 'Tiền mặt') : 'Giao tiền cho chủ'}</span>
+              <span className="small muted">
+                {canManage && data.cashWaiting.count > 0 ? `${data.cashWaiting.count} lần nhân viên báo giao, bấm để nhận`
+                  : data.cashToday ? (data.cashToday.declared_vnd > 0 ? `Hôm nay ${canManage ? 'lấy' : 'giao'} ${vnd(data.cashToday.declared_vnd)}, để lại ${vnd(data.cashToday.keep_vnd)}${isWaiting(data.cashToday) ? ' · chờ chủ nhận' : ''}` : `Hôm nay chưa giao, ${vnd(data.cashToday.keep_vnd)} nằm lại trong két`)
+                  : canManage ? 'Lấy tiền khỏi két, lịch sử bàn giao' : 'Đã ghi cuối ngày. Báo số tiền giao cho chủ.'}
+              </span>
+            </span>
+            <Icon name="chev" size={20} style={{ color: 'var(--ink-muted)' }} />
+          </Link>
         )}
 
         {data.lastEnd && (() => {
@@ -229,7 +253,7 @@ export default function Home() {
             {data.cashOpen == null && data.cashHint && data.cashHint.amount > 0 && (
               <div className="alert warn small" role="note">
                 <Icon name="warn" size={18} sw={2} />
-                <span>Điền sẵn {vnd(data.cashHint.amount)}: đây là tổng tiền mặt đếm được lúc ghi cuối ngày {ddmm(data.cashHint.date)}. Số này chưa được lưu. Đếm lại, sửa nếu khác, rồi bấm Lưu để ghi tiền đầu ngày.</span>
+                <span>Điền sẵn {vnd(data.cashHint.amount)}: đây là {data.cashHint.kept ? 'số để lại trong két sau khi giao tiền ngày' : 'tổng tiền mặt đếm được lúc ghi cuối ngày'} {ddmm(data.cashHint.date)}. Số này chưa được lưu. Đếm lại, sửa nếu khác, rồi bấm Lưu để ghi tiền đầu ngày.</span>
               </div>
             )}
             {cashErr && <span className="err">{cashErr}</span>}

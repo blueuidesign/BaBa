@@ -19,6 +19,7 @@ import Purchase from './pages/Purchase';
 import StockCount from './pages/StockCount';
 import Bottles from './pages/Bottles';
 import DayEnd from './pages/DayEnd';
+import CashHandover from './pages/CashHandover';
 import OrderDetail from './pages/OrderDetail';
 import DayOrders from './pages/DayOrders';
 import Assistant from './pages/Assistant';
@@ -72,6 +73,7 @@ export default function App() {
       <Route path="/kho/:id" element={<StockItem />} />
       <Route path="/cuoi-ngay" element={<DayEnd />} />
       <Route path="/doi-chieu" element={<DayEnd />} />
+      <Route path="/tien-mat" element={<CashHandover />} />
       <Route path="/bao-cao" element={<Revenue />} />
       <Route path="/thong-bao" element={<Notifications />} />
       <Route path="/lich-su" element={<History />} />

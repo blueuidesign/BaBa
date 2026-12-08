@@ -15,6 +15,7 @@ Dựng một database trống từ **toàn bộ** file trong `supabase/migration
 | `t_05_gia_von_bao_cao.sql` | Giá vốn chuẩn, báo cáo lãi gộp và lãi ròng |
 | `t_06_chi_phi_kho.sql` | Chi phí, nhập hàng, kiểm kê, tiền đầu ngày |
 | `t_07_viec_tu_dong.sql` | Nhắc 06:00 và 21:00 |
+| `t_21_ban_giao_tien_mat.sql` | Bàn giao tiền mặt: để lại 200k, chủ nhận đủ hoặc thiếu, đổi thành chưa nhận phải có lý do, phân quyền |
 
 Các file phụ:
 
