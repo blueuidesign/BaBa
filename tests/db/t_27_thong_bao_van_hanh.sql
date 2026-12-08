@@ -54,7 +54,7 @@ begin
   perform t.login((f->>'owner')::uuid);
   set local role authenticated;
   perform t.ok((select count(*) from notifications where outlet_id = a and audience = 'managers') >= 4, 'chủ thấy thông báo dành cho chủ');
-  reset role;
   perform t.throws('select public.fn_job_ops_reminders()', 'người dùng không gọi được việc nền', 'permission denied');
+  reset role;
 end $$;
 rollback;
