@@ -9,6 +9,7 @@ import { todaySteps } from '../lib/today';
 import { fetchTransfers, qtyLabel, waitingToReceive, waitingToResolve } from '../lib/transfers';
 import { fetchCookBatches, kitchenSteps } from '../lib/cookBatch';
 import { fetchKitchenStock, freshGrams, frozenGrams } from '../lib/kitchenStock';
+import { fetchAttention, KIND_LABEL } from '../lib/ownerReports';
 import { ddmm, timeHM, uuid, vnd, vnToday, weekdayLabel } from '../lib/format';
 import { BellLink, Icon, Loading, MoneyInput, Nav, Header } from '../components/ui';
 
@@ -36,7 +37,7 @@ export default function Home() {
   const yesterday = vnToday(-1);
 
   const { data, loading } = useLoad(async (oid) => {
-    const [sales, stock, recent, closes, cashOpen, handovers, att, attSt, pendingDay, grants, transfers, kitchen, kstock] = await Promise.all([
+    const [sales, stock, recent, closes, cashOpen, handovers, att, attSt, pendingDay, grants, transfers, kitchen, kstock, attn] = await Promise.all([
       fetchDaySales(oid, today),
       fetchStock(oid),
       supabase
@@ -62,7 +63,8 @@ export default function Home() {
       // Phiếu chuyển kho (0095). Lỗi thì coi như chưa có.
       fetchTransfers(oid).catch(() => []),
       outlet?.model === 'KITCHEN' ? fetchCookBatches(oid).catch(() => null) : Promise.resolve(null),
-      outlet?.model === 'KITCHEN' ? fetchKitchenStock(oid).catch(() => null) : Promise.resolve(null)
+      outlet?.model === 'KITCHEN' ? fetchKitchenStock(oid).catch(() => null) : Promise.resolve(null),
+      canManage ? fetchAttention().catch(() => null) : Promise.resolve(null)
     ]);
     // Gợi ý tiền đầu ngày: số tiền mặt đếm được trong hộp ở lần ghi cuối ngày gần nhất
     let cashHint: { amount: number; date: string; kept?: boolean } | null = null;
@@ -76,7 +78,7 @@ export default function Home() {
     }
     const waiting = handovers.filter(isWaiting);
     return {
-      toReceive: waitingToReceive(transfers), toResolve: waitingToResolve(transfers), kitchen, kstock,
+      toReceive: waitingToReceive(transfers), toResolve: waitingToResolve(transfers), kitchen, kstock, attn,
       editGrant: ((grants.data || [])[0] as { business_date: string; reason: string | null } | undefined) || null,
       att: att && attSt ? { me: att.find((r) => r.user_id === profile?.id && !!r.in_id) || null, st: attSt, pending: pendingDay } : null,
       cashHint,
@@ -166,6 +168,20 @@ export default function Home() {
                 <div className="small muted">{data.ended ? 'Đã ghi cuối ngày' : 'Chưa ghi cuối ngày'}</div>
               </div>
             </div>
+          </section>
+        )}
+
+        {canManage && data.attn && data.attn.items.length > 0 && (
+          // Cần xử lý (thiết kế BK01, BK02): việc bất thường hôm nay ở các cơ sở bạn quản lý
+          <section className="card tight">
+            <div className="row between" style={{ padding: '12px 0 2px' }}><span className="h2">Cần xử lý <span className="badge danger">{data.attn.items.length}</span></span>
+              <Link to="/bao-cao/can-xu-ly" className="small strong" style={{ color: 'var(--ink-brand)', textDecoration: 'none' }}>Xem hết ›</Link></div>
+            {data.attn.items.slice(0, 3).map((i, n) => (
+              <Link key={n} to={i.link} className="row" style={{ gap: 8, padding: '8px 0', borderBottom: '1px solid var(--border)', textDecoration: 'none', color: 'inherit', alignItems: 'flex-start' }}>
+                <span className="badge muted" style={{ flexShrink: 0 }}>{KIND_LABEL[i.kind]}</span>
+                <span style={{ display: 'flex', flexDirection: 'column' }}><span className="small strong">{i.title}</span><span className="xs muted">{i.sub}</span></span>
+              </Link>
+            ))}
           </section>
         )}
 

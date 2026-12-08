@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { Link } from 'react-router-dom';
 import { useApp } from '../lib/app';
 import { useLoad } from '../lib/data';
@@ -36,8 +37,10 @@ export default function DayReports() {
   const toast = useToast();
   const today = vnToday();
   const shops = outlets.filter((o) => o.model !== 'KITCHEN');
-  const [oid, setOid] = useState<string | null>(null);
-  const [date, setDate] = useState(today);
+  // Mở từ Cần xử lý: ?o=<cơ sở>&d=<ngày> thì mở đúng báo cáo đó
+  const [params] = useSearchParams();
+  const [oid, setOid] = useState<string | null>(params.get('o'));
+  const [date, setDate] = useState(params.get('d') && params.get('d')! <= today ? params.get('d')! : today);
   const [tab, setTab] = useState<'one' | 'list'>('one');
   const [month, setMonth] = useState(today.slice(0, 7));
   const [ver, setVer] = useState(0);
