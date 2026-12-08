@@ -39,6 +39,18 @@ Nguồn: Tùng 08/12 lúc 10:38 (sau khi trao đổi với Hà) và 13:49. Nguy�
 | 24 | Cân nguyên liệu: bắt buộc cân đồ đã nấu; thứ khác nằm sau nút "Cân nguyên liệu khác & vật tư", không bắt buộc; không điền sẵn số |
 | 25 | Báo cáo gửi chủ: tiền có cộng trừ và số tổng thì gióng thẳng bên phải. Báo cáo chỉ sinh một lần, không sửa; chủ bấm nút cấp quyền ở màn báo cáo thì nhân viên mới ghi lại cuối ngày; nút có tác dụng tối đa 3 ngày (thay cho Z20) |
 
+## Tùng yêu cầu thêm lúc 15:10 và 15:13 (đã vẽ, chờ duyệt)
+
+| # | Nội dung |
+|---|---|
+| 26 | Quyền sửa báo cáo: chủ chỉ cấp được trong 3 ngày kể từ ngày của báo cáo. Mũi tên giao đi màu xanh dương |
+| 27 | Chủ xem báo cáo cuối ngày: bấm "Báo cáo 12:38" thì mở báo cáo hôm nay của chi nhánh đó; trong màn đổi nhanh được chi nhánh và ngày; có danh sách báo cáo theo ngày (`BK13`, `BK14`, `BK15`). Thêm thông báo cho chủ (`BK16`, đề xuất của Claude) |
+| 28 | Bàn giao tiền mặt (theo tin nhắn thoại Tùng chuyển): cuối ngày nhân viên đưa tiền cho chủ, chủ bấm đã nhận đủ hoặc ghi thiếu kèm ghi chú; đầu ca chủ giao nhân viên 200.000, nhân viên bấm đã nhận đủ; có lịch sử; đổi đã nhận thành chưa nhận phải có lý do (`TM01`–`TM07`) |
+
+Chưa rõ, đã hỏi Tùng: cuối ngày giao hết tiền trong két hay chỉ tiền bán; 200.000 chung hay riêng từng cơ sở, một ngày mấy ca; người nói trong tin nhắn thoại là ai và ai nhận tiền ở mỗi chi nhánh; khoản thiếu bù thế nào; chủ đếm thừa thì ghi sao; chủ không gặp nhân viên trong ngày; ai được đổi trạng thái; chủ có cần bấm đã giao đầu ca; hôm chủ tự bán. Màn đang vẽ theo cách hiểu "giao hết tiền trong két", là giả định chờ chốt.
+
+Rà soát 15:13, còn thiếu chưa vẽ: màn nhân viên ghi lại sau khi được cấp quyền sửa và cách hiện bản cũ, bản mới; kiểm kho vật tư cuối tháng; kiểm kê ở bếp; báo cáo ngày của bếp; đánh dấu ngày nghỉ bán; chủ tự đứng bán; sửa công và xuất bảng công; nhân viên xem lại báo cáo ngày trước.
+
 ## Đã làm 08/12
 
 - Cơ sở **Bếp chính 01**, loại cơ sở mới `KITCHEN` (`0087`, PR #128). Chưa có thành viên; chỉ admin thấy.
@@ -47,6 +59,7 @@ Nguồn: Tùng 08/12 lúc 10:38 (sau khi trao đổi với Hà) và 13:49. Nguy�
   - `BC01`–`BC11` và `BC05b` Bếp chính: trang chủ bếp, kế hoạch giao, cần nấu, mẻ nấu, chia hàng (theo nguyên liệu, theo chi nhánh), phiếu giao, danh sách phiếu, phiếu vật tư, chốt khối lượng, nhận hàng trả về, kho bếp.
   - `CN01`–`CN14` Chi nhánh: thẻ Hôm nay, nhận hàng, cân lại, bán khi chưa nhận hàng, nhãn hết nguyên liệu, hộp thoại khi sổ hết, Ghi cuối ngày 7 bước (sữa lẻ, cân, đối chiếu, xác nhận), báo cáo gửi chủ, kho chi nhánh và sổ sữa lẻ.
   - `CC01`–`CC06` Chấm công: ghi đầu ngày, bị chặn khi chưa ghi cuối ngày hôm qua, chấm công cuối ngày, bảng công tháng, báo cáo một nhân viên, chi tiết một ngày.
+  - `BK13`–`BK16` Chủ xem báo cáo cuối ngày, ngày chưa có báo cáo, danh sách theo ngày, thông báo. `TM01`–`TM07` Bàn giao tiền mặt.
   - `BK01`–`BK12` Báo cáo cho chủ: tổng quan chuỗi ngày và tháng, cần xử lý, đối chiếu kho ngày và tháng, thẻ kho, hao hụt ba loại, báo cáo bếp, giá trị hàng tồn, hạn dùng, báo cáo ngày của chi nhánh, thiết lập.
 - `CN12`, `CN13`, `BK01`, `BK03`, `BK11` là bản mới của `Z17`, `Z18`, `Z21`, `Z22`, `Z19` (đề xuất 07/12, cũng chờ duyệt).
 
