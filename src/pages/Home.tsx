@@ -6,7 +6,8 @@ import { fetchBottles, fetchDaySales, fetchStock, useLoad } from '../lib/data';
 import { fetchCashHandovers, isWaiting } from '../lib/cash';
 import { fetchAttendance, fetchAttSettings, fetchPendingDay } from '../lib/attendance';
 import { todaySteps } from '../lib/today';
-import { fetchTransfers, waitingToReceive, waitingToResolve } from '../lib/transfers';
+import { fetchTransfers, qtyLabel, waitingToReceive, waitingToResolve } from '../lib/transfers';
+import { fetchCookBatches, kitchenSteps } from '../lib/cookBatch';
 import { ddmm, timeHM, uuid, vnd, vnToday, weekdayLabel } from '../lib/format';
 import { BellLink, Icon, Loading, MoneyInput, Nav, Header } from '../components/ui';
 
@@ -34,7 +35,7 @@ export default function Home() {
   const yesterday = vnToday(-1);
 
   const { data, loading } = useLoad(async (oid) => {
-    const [sales, stock, recent, closes, cashOpen, handovers, att, attSt, pendingDay, grants, transfers] = await Promise.all([
+    const [sales, stock, recent, closes, cashOpen, handovers, att, attSt, pendingDay, grants, transfers, kitchen] = await Promise.all([
       fetchDaySales(oid, today),
       fetchStock(oid),
       supabase
@@ -58,7 +59,8 @@ export default function Home() {
       // Chủ cho ghi lại cuối ngày (0091): quyền chưa dùng
       supabase.from('day_end_edit_grants').select('business_date,reason').eq('outlet_id', oid).is('used_at', null).order('business_date', { ascending: false }).limit(1),
       // Phiếu chuyển kho (0095). Lỗi thì coi như chưa có.
-      fetchTransfers(oid).catch(() => [])
+      fetchTransfers(oid).catch(() => []),
+      outlet?.model === 'KITCHEN' ? fetchCookBatches(oid).catch(() => null) : Promise.resolve(null)
     ]);
     // Gợi ý tiền đầu ngày: số tiền mặt đếm được trong hộp ở lần ghi cuối ngày gần nhất
     let cashHint: { amount: number; date: string; kept?: boolean } | null = null;
@@ -72,7 +74,7 @@ export default function Home() {
     }
     const waiting = handovers.filter(isWaiting);
     return {
-      toReceive: waitingToReceive(transfers), toResolve: waitingToResolve(transfers),
+      toReceive: waitingToReceive(transfers), toResolve: waitingToResolve(transfers), kitchen,
       editGrant: ((grants.data || [])[0] as { business_date: string; reason: string | null } | undefined) || null,
       att: att && attSt ? { me: att.find((r) => r.user_id === profile?.id && !!r.in_id) || null, st: attSt, pending: pendingDay } : null,
       cashHint,
@@ -169,22 +171,48 @@ export default function Home() {
           <section className="card tight"><Task icon="scale" title={`Chủ cho ghi lại cuối ngày ${ddmm(data.editGrant.business_date)}`} sub={data.editGrant.reason ? `Lý do: "${data.editGrant.reason}". Bấm Sửa rồi đi lại đủ các bước.` : 'Bấm Sửa rồi đi lại đủ các bước. Dùng được một lần.'} to={`/cuoi-ngay${data.editGrant.business_date === today ? '' : `?ngay=${data.editGrant.business_date}`}`} kind="warn" /></section>
         )}
 
-        {(data.toReceive.length > 0 || data.toResolve.length > 0) && (
+        {((outlet.model !== 'KITCHEN' && data.toReceive.length > 0) || data.toResolve.length > 0) && (
           <section className="card tight">
-            {data.toReceive.map((t) => <Task key={t.id} icon="truck" kind="warn" title={`Nhận hàng từ ${t.from_name}`} sub={`${t.code} · ${t.lines.length} dòng · ${t.created_by} gửi ${timeHM(t.created_at)}. Kiểm rồi xác nhận để hàng vào kho.`} to={`/giao-hang/${t.id}`} />)}
+            {outlet.model !== 'KITCHEN' && data.toReceive.map((t) => <Task key={t.id} icon="truck" kind="warn" title={`Nhận hàng từ ${t.from_name}`} sub={`${t.code} · ${t.lines.length} dòng · ${t.created_by} gửi ${timeHM(t.created_at)}. Kiểm rồi xác nhận để hàng vào kho.`} to={`/giao-hang/${t.id}`} />)}
             {data.toResolve.map((t) => <Task key={t.id} icon="scale" kind="warn" title={`Chốt khối lượng · ${t.code}`} sub={`${t.from_name} → ${t.to_name}: nơi nhận cân lại khác số trên phiếu`} to={`/giao-hang/${t.id}`} />)}
           </section>
         )}
 
-        {outlet.model === 'KITCHEN' && (
-          <section className="card tight">
-            <div className="h2" style={{ padding: '12px 0 2px' }}>Việc của bếp</div>
-            <Task icon="scale" title="Kế hoạch giao" sub="Nhập số ly cho từng chi nhánh, xem cần giao và cần nấu bao nhiêu" to="/bep/ke-hoach" />
-            <Task icon="blender" title="Mẻ nấu" sub="Ghi cân trước, cân sau cho từng loại vừa nấu" to="/bep/me-nau" />
-            <Task icon="truck" title="Giao hàng" sub="Lập phiếu giao cho chi nhánh, xem phiếu đang giao, nhận hàng trả về" to="/giao-hang" />
-            <Task icon="box" title="Kho bếp" sub="Hàng gốc, hàng đã nấu, vật tư; nhập hàng" to="/kho" />
-          </section>
-        )}
+        {outlet.model === 'KITCHEN' && (() => {
+          // Thẻ Việc của bếp (thiết kế BC01): các việc theo đúng thứ tự làm, việc tới lượt có nút bấm
+          const steps = kitchenSteps({ plan: data.kitchen?.plan || null, returns: data.toReceive, returnTo: data.toReceive.length === 1 ? `/giao-hang/${data.toReceive[0].id}` : '/giao-hang' });
+          const items = data.kitchen?.items || [];
+          const low = data.stock.filter((r) => r.needs_order);
+          return (
+            <>
+              <section className="card tight">
+                <div className="h2" style={{ padding: '12px 0 2px' }}>Việc của bếp</div>
+                {steps.map((x, i) => (
+                  <Link key={x.key} to={x.to} className="list-row" style={{ textDecoration: 'none', color: 'inherit', opacity: x.state === 'todo' ? 0.55 : 1 }}>
+                    <span className="ico-box" style={{ fontWeight: 700, fontSize: 14, ...(x.state === 'done' ? { background: 'var(--brand)', color: '#fff' } : {}) }}>{x.state === 'done' ? '✓' : i + 1}</span>
+                    <span className="grow" style={{ display: 'flex', flexDirection: 'column' }}>
+                      <span className="strong">{x.title}</span>
+                      <span className="small muted">{x.sub}</span>
+                    </span>
+                    {x.state === 'now' && <span className="btn" style={{ minHeight: 36, padding: '0 12px', fontSize: 14, whiteSpace: 'nowrap' }}>{x.action}</span>}
+                  </Link>
+                ))}
+              </section>
+              <Link to="/kho" className="card" style={{ textDecoration: 'none', color: 'inherit' }}>
+                <div className="row between" style={{ marginBottom: 4 }}><span className="strong">Kho bếp</span><span className="small" style={{ color: 'var(--ink-brand)' }}>Xem ›</span></div>
+                <div className="row between small" style={{ padding: '3px 0' }}><span>Hạt gốc</span><span>{items.filter((i) => i.raw_on_hand > 0).length} / {items.length} loại còn hàng</span></div>
+                <div className="row between small" style={{ padding: '3px 0' }}><span>Đồ đã nấu</span><span className="num">{Math.round(items.reduce((t, i) => t + Math.max(0, i.cooked_on_hand), 0)).toLocaleString('vi-VN')} g</span></div>
+              </Link>
+              {low.length > 0 && (
+                <Link to="/kho/nhap" className="card" style={{ textDecoration: 'none', color: 'inherit' }}>
+                  <div className="row between" style={{ marginBottom: 4 }}><span className="strong">Kho gốc sắp thiếu</span><span className="small" style={{ color: 'var(--ink-brand)' }}>Nhập hàng ›</span></div>
+                  {low.slice(0, 5).map((r) => <div key={r.ingredient_id} className="row between small" style={{ padding: '3px 0' }}><span>{r.name}</span><span style={{ color: 'var(--warn)', fontWeight: 600 }}>còn {qtyLabel(Math.round(r.qty_on_hand), r.unit)}</span></div>)}
+                  {low.length > 5 && <span className="xs muted">… {low.length - 5} loại nữa</span>}
+                </Link>
+              )}
+            </>
+          );
+        })()}
 
         {data.att && outlet.model !== 'KITCHEN' && (() => {
           // Thẻ Hôm nay (thiết kế CN01): các việc trong ngày theo thứ tự, việc tới lượt có nút bấm

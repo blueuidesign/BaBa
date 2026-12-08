@@ -2,24 +2,35 @@ import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useApp } from '../lib/app';
 import { useLoad } from '../lib/data';
-import { vnToday } from '../lib/format';
-import { Empty, Header, Loading, Stepper } from '../components/ui';
-import { cupsOf, defaultCups, fetchDeliveryPlan, outletDeliver, planTotals, type PlanCups } from '../lib/deliveryPlan';
+import { ddmm, timeHM, uuid, vnToday } from '../lib/format';
+import { Empty, Header, Icon, Loading, Stepper } from '../components/ui';
+import { cookTable, cupsLeft, cupsOf, defaultCups, fetchDeliveryPlan, lockDeliveryPlan, outletCups, outletExtras, type PlanCups } from '../lib/deliveryPlan';
 import { qtyLabel } from '../lib/transfers';
+import { sellUntil } from '../lib/cookBatch';
 
-/** Kế hoạch giao của bếp (thiết kế BC02, BC03): nhập số ly từng món cho từng chi nhánh, app ra gam cần giao và cần nấu, rồi lập phiếu giao điền sẵn. */
+const g = (n: number) => Math.round(n).toLocaleString('vi-VN');
+
+/**
+ * Kế hoạch giao của bếp, hai bước theo thiết kế:
+ *  BC02 (1/2): số ly từng món cho từng chi nhánh, mỗi chi nhánh một tab;
+ *  BC03 (2/2): cần giao và cần nấu, hạt gốc cần lấy, bột chuyển kho không nấu; nút "Chốt, bắt đầu nấu".
+ */
 export default function DeliveryPlan() {
   const { outlet } = useApp();
   const nav = useNavigate();
   const [cups, setCups] = useState<PlanCups>({});
   const [tab, setTab] = useState<string>('');
+  const [step, setStep] = useState<1 | 2>(1);
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+  const [clientId] = useState(() => uuid());
   const { data: plan, loading, error } = useLoad((oid) => fetchDeliveryPlan(oid), []);
   if (!outlet) return null;
 
   if (outlet.model !== 'KITCHEN')
     return (
       <div className="screen">
-        <Header title="Kế hoạch giao" sub={outlet.name} back="/tai-khoan" />
+        <Header title="Kế hoạch giao" sub={outlet.name} back="/" />
         <main className="main no-nav">
           <Empty icon="truck" title="Kế hoạch giao chỉ lập ở bếp chính" text={`${outlet.name} là chi nhánh. Đổi sang cơ sở bếp rồi mở lại màn này.`}>
             <Link to="/co-so" className="btn secondary">Đổi cơ sở</Link>
@@ -30,77 +41,149 @@ export default function DeliveryPlan() {
 
   const outlets = plan?.outlets || [];
   const cur = outlets.find((o) => o.id === tab) || outlets[0] || null;
-  const totals = plan ? planTotals(plan, cups) : [];
-  const nameOf = (id: string) => plan?.ingredients.find((i) => i.ingredient_id === id)?.name || '';
-  const give = plan && cur ? outletDeliver(plan, cups, cur) : {};
+  const days = plan?.days || 3;
+  const today = vnToday();
+  // Hàng nấu hôm nay bán được từ ngày mai, đủ số ngày của kế hoạch
+  const sellDays = Array.from({ length: days }, (_, i) => sellUntil(today, i + 1));
+  const subDays = `Cho ${days} ngày bán: ${sellDays.map((d) => d.slice(8, 10)).join(', ')}/${sellDays[sellDays.length - 1]?.slice(5, 7)}`;
+  const perOutlet = plan ? outlets.map((o) => ({ o, n: outletCups(plan, cups, o) })) : [];
+  const allCups = perOutlet.reduce((t, x) => t + x.n, 0);
+  const steps = (n: 1 | 2) => (
+    <div className="row" style={{ gap: 6 }} aria-label={`Bước ${n} trên 2`}>
+      {[1, 2].map((i) => <span key={i} style={{ flex: 1, height: 4, borderRadius: 2, background: i <= n ? 'var(--brand)' : 'var(--border)' }} />)}
+    </div>
+  );
 
+  async function lock() {
+    if (!plan) return;
+    setBusy(true); setErr(null);
+    try { await lockDeliveryPlan(outlet!.id, plan, cups, clientId); nav('/bep/me-nau'); }
+    catch (e) { setErr(`Chưa chốt được kế hoạch: ${(e as Error).message}. Kiểm tra lại rồi bấm Chốt lần nữa.`); }
+    finally { setBusy(false); }
+  }
+
+  if (loading && !plan) return <div className="screen"><Header title="Kế hoạch giao" sub={outlet.name} back="/" /><Loading /></div>;
+  if (!plan || !cur)
+    return (
+      <div className="screen">
+        <Header title="Kế hoạch giao" sub={outlet.name} back="/" />
+        <main className="main no-nav">
+          {error ? <Empty icon="warn" title="Chưa tải được kế hoạch" text="Kiểm tra mạng rồi mở lại màn này." />
+            : <Empty icon="truck" title="Chưa có chi nhánh nào dùng bếp" text="Kế hoạch giao tính cho các chi nhánh bán đồ bếp nấu. Hiện chưa chi nhánh nào được bật." />}
+        </main>
+      </div>
+    );
+
+  // ===== Bước 2/2 · BC03 =====
+  if (step === 2) {
+    const table = cookTable(plan, cups);
+    const short = table.filter((r) => r.short > 0);
+    const extras = plan.extras.map((e) => ({ ...e, byOutlet: outlets.map((o) => outletExtras(plan, cups, o)[e.ingredient_id] || 0) }))
+      .map((e) => ({ ...e, total: e.byOutlet.reduce((a, b) => a + b, 0) })).filter((e) => e.total > 0);
+    const sum = (f: (r: (typeof table)[number]) => number) => table.reduce((t, r) => t + f(r), 0);
+    const th: React.CSSProperties = { fontWeight: 600, textAlign: 'right', padding: '4px 0 4px 8px' };
+    const td: React.CSSProperties = { textAlign: 'right', padding: '6px 0 6px 8px' };
+    return (
+      <div className="screen">
+        <Header title="Cần giao và cần nấu" sub={`Kế hoạch ${sellDays[0].slice(8, 10)}–${ddmm(sellDays[sellDays.length - 1])} · ${allCups} ly`} back={() => { setErr(null); setStep(1); }} />
+        <main className="main no-nav with-bar">
+          {steps(2)}
+          {short.map((r) => (
+            <Link key={r.ingredient_id} to="/kho/nhap" className="alert warn small" role="alert" style={{ textDecoration: 'none', color: 'inherit' }}>
+              <Icon name="warn" size={18} sw={2} />
+              <span><b>{r.name} thiếu {g(r.short)} g.</b> Cần lấy {g(r.cook)} g, kho gốc còn {g(Math.max(0, r.kitchen_raw))} g. Nhập hàng ›</span>
+            </Link>
+          ))}
+          <section className="card">
+            <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}>
+              <thead><tr className="muted"><th style={{ ...th, textAlign: 'left', paddingLeft: 0 }}>Hạt cần nấu (g)</th>{outlets.map((o) => <th key={o.id} style={th}>{o.name}</th>)}<th style={th}>Cần nấu</th></tr></thead>
+              <tbody>
+                {table.map((r) => (
+                  <tr key={r.ingredient_id} style={{ borderTop: '1px solid var(--border)' }}>
+                    <td style={{ padding: '6px 0' }}>{r.name} {r.short > 0 && <span className="badge warn">kho thiếu</span>}</td>
+                    {r.byOutlet.map((v, i) => <td key={i} className="num" style={td}>{v ? g(v) : '–'}</td>)}
+                    <td className="num strong" style={td}>{g(r.cook)}</td>
+                  </tr>
+                ))}
+                {table.length > 0 && (
+                  <tr style={{ borderTop: '1.5px solid var(--border)', fontWeight: 700 }}>
+                    <td style={{ padding: '6px 0' }}>Cộng {table.length} loại</td>
+                    {outlets.map((o, i) => <td key={o.id} className="num" style={td}>{g(sum((r) => r.byOutlet[i]))}</td>)}
+                    <td className="num" style={td}>{g(sum((r) => r.cook))}</td>
+                  </tr>
+                )}
+              </tbody>
+            </table>
+            {!table.length && <span className="small muted">Chi nhánh còn đủ cho số ly đã nhập, không cần nấu thêm.</span>}
+            <span className="xs muted" style={{ display: 'block', marginTop: 6 }}>Cột chi nhánh là lượng cần giao: số ly × công thức, trừ đồ đã nấu chi nhánh còn trên sổ. Cần nấu = tổng cần giao trừ đồ đã nấu bếp đang có.</span>
+          </section>
+          {table.some((r) => r.cook > 0) && (
+            <section className="card">
+              <div className="row between" style={{ marginBottom: 4 }}><span className="strong">Hạt gốc cần lấy</span><span className="xs muted">tỷ lệ 1:1</span></div>
+              {table.filter((r) => r.cook > 0).map((r) => (
+                <div key={r.ingredient_id} className="row between small" style={{ padding: '3px 0' }}><span>{r.name}</span><strong className="num" style={r.short > 0 ? { color: 'var(--warn)' } : undefined}>{g(r.cook)} g</strong></div>
+              ))}
+              <span className="xs muted" style={{ display: 'block', marginTop: 6 }}>Đang lấy 1 g gốc cho 1 g đã nấu. Tỷ lệ thật từng loại có ở màn Mẻ nấu sau khi bếp ghi số cân.</span>
+            </section>
+          )}
+          {extras.length > 0 && (
+            <section className="card">
+              <div className="row between" style={{ marginBottom: 4 }}><span className="strong">Chuyển kho, không nấu</span><span className="xs muted">đã trừ phần chi nhánh còn</span></div>
+              {extras.map((e) => (
+                <div key={e.ingredient_id} className="row between small" style={{ padding: '3px 0' }}>
+                  <span>{e.name}{e.kitchen_on_hand < e.total ? <span className="xs" style={{ color: 'var(--warn)' }}> · kho bếp còn {qtyLabel(Math.max(0, Math.round(e.kitchen_on_hand)), e.unit)}</span> : null}</span>
+                  <strong className="num">{qtyLabel(e.total, e.unit)}</strong>
+                </div>
+              ))}
+              <span className="xs muted" style={{ display: 'block', marginTop: 6 }}>Bột đi cùng phiếu giao như một lần chuyển kho. Syrup và vật tư thì thêm tay ở phiếu giao.</span>
+            </section>
+          )}
+          {plan.active_plan && <span className="xs muted">Bếp đang có kế hoạch {plan.active_plan.by} chốt {timeHM(plan.active_plan.created_at)} ngày {ddmm(plan.active_plan.created_at.slice(0, 10))}. Chốt bản này thì kế hoạch đó được thay.</span>}
+        </main>
+        <div className="bar no-nav">
+          {err && <span className="err">{err}</span>}
+          <div className="row" style={{ gap: 8 }}>
+            <button className="btn secondary lg" style={{ flex: 1 }} onClick={() => { setErr(null); setStep(1); }}>Sửa số ly</button>
+            <button className="btn lg" style={{ flex: 1 }} disabled={busy} onClick={lock}>Chốt, bắt đầu nấu</button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  // ===== Bước 1/2 · BC02 =====
   return (
     <div className="screen">
-      <Header title="Kế hoạch giao" sub={outlet.name} back="/tai-khoan" />
-      <main className="main no-nav">
-        {loading && !plan ? <Loading /> : error && !plan ? (
-          <Empty icon="warn" title="Chưa tải được kế hoạch" text="Kiểm tra mạng rồi mở lại màn này." />
-        ) : !plan || !cur ? (
-          <Empty icon="truck" title="Chưa có chi nhánh nào dùng bếp" text="Kế hoạch giao tính cho các chi nhánh bán đồ bếp nấu. Hiện chưa chi nhánh nào được bật." />
-        ) : (
-          <>
-            <span className="small muted">Mỗi món mặc định {plan.cups_per_day} ly × {plan.days} ngày = {defaultCups(plan)} ly. Sửa số ly theo sức bán; app tính ra gam cần giao và cần nấu. Kế hoạch không lưu và không đụng sổ kho.</span>
-            {outlets.length > 1 && (
-              <div className="row" style={{ gap: 8, flexWrap: 'wrap' }}>
-                {outlets.map((o) => <button key={o.id} type="button" className={`chip ${cur.id === o.id ? 'on' : ''}`} onClick={() => setTab(o.id)}>{o.name}</button>)}
+      <Header title="Kế hoạch giao" sub={subDays} back="/" />
+      <main className="main no-nav with-bar">
+        {steps(1)}
+        <div className="row" style={{ gap: 8, flexWrap: 'wrap' }}>
+          {outlets.map((o) => <button key={o.id} type="button" className={`chip ${cur.id === o.id ? 'on' : ''}`} onClick={() => setTab(o.id)}>{o.name} · {o.products.length} món</button>)}
+        </div>
+        <span className="small muted">Số ly muốn chi nhánh có đủ trong {days} ngày. Mặc định {plan.cups_per_day} ly mỗi ngày × {days} ngày = {defaultCups(plan)} ly.</span>
+        <section className="card tight">
+          {cur.products.map((p) => {
+            const left = cupsLeft(cur, p);
+            const hot = p.sold_recent >= defaultCups(plan); // bán nhanh bằng hoặc hơn mức giao mặc định
+            return (
+              <div key={p.product_id} className="list-row">
+                <span className="grow" style={{ display: 'flex', flexDirection: 'column' }}>
+                  <span className="strong">{p.name}</span>
+                  <span className="xs muted" style={hot ? { color: 'var(--warn)', fontWeight: 600 } : undefined}>Chi nhánh còn {left ?? 0} ly · {days} ngày qua bán {p.sold_recent} ly</span>
+                </span>
+                <Stepper label={`Số ly ${p.name}`} value={cupsOf(plan, cups, cur.id, p.product_id)} editable
+                  onChange={(v) => { setErr(null); setCups({ ...cups, [cur.id]: { ...cups[cur.id], [p.product_id]: v } }); }} />
               </div>
-            )}
-            <section className="card tight">
-              <div className="h2" style={{ padding: '12px 0 2px' }}>Số ly cho {cur.name}</div>
-              {cur.products.map((p) => (
-                <div key={p.product_id} className="list-row">
-                  <span className="grow" style={{ display: 'flex', flexDirection: 'column' }}>
-                    <span className="strong">{p.name}</span>
-                    <span className="xs muted">Đã bán {p.sold_recent} ly trong {plan.days} ngày qua</span>
-                  </span>
-                  <Stepper label={`Số ly ${p.name}`} value={cupsOf(plan, cups, cur.id, p.product_id)} editable
-                    onChange={(v) => setCups({ ...cups, [cur.id]: { ...cups[cur.id], [p.product_id]: v } })} />
-                </div>
-              ))}
-              {!cur.products.length && <span className="small muted" style={{ display: 'block', padding: '12px 0' }}>Chi nhánh này chưa bật món nào có nguyên liệu do bếp nấu.</span>}
-            </section>
-            <section className="card tight">
-              <div className="h2" style={{ padding: '12px 0 2px' }}>Cần giao cho {cur.name}</div>
-              {Object.entries(give).map(([id, g]) => (
-                <div key={id} className="list-row">
-                  <span className="grow" style={{ display: 'flex', flexDirection: 'column' }}>
-                    <span className="strong">{nameOf(id)} (đã nấu)</span>
-                    <span className="xs muted" style={(cur.stock[id] || 0) < 0 ? { color: 'var(--danger)' } : undefined}>Chi nhánh còn {qtyLabel(Math.round(cur.stock[id] || 0), 'g')} trên sổ</span>
-                  </span>
-                  <strong className="num">{qtyLabel(g, 'g')}</strong>
-                </div>
-              ))}
-              {!Object.keys(give).length && <span className="small muted" style={{ display: 'block', padding: '12px 0' }}>Chi nhánh còn đủ cho số ly đã nhập, chưa cần giao thêm.</span>}
-            </section>
-            {Object.keys(give).length > 0 && (
-              <button type="button" className="btn lg block"
-                onClick={() => nav('/giao-hang/moi', { state: { to: cur.id, qty: Object.fromEntries(Object.entries(give).map(([id, g]) => [id, String(g)])), cookedOn: vnToday() } })}>
-                Lập phiếu giao cho {cur.name}
-              </button>
-            )}
-            <section className="card tight">
-              <div className="h2" style={{ padding: '12px 0 2px' }}>Cần nấu · cả {outlets.length} chi nhánh</div>
-              {totals.map((t) => (
-                <div key={t.ingredient_id} className="list-row">
-                  <span className="grow" style={{ display: 'flex', flexDirection: 'column' }}>
-                    <span className="strong">{t.name}</span>
-                    <span className="xs muted">Cần giao {qtyLabel(t.deliver, 'g')} · bếp có sẵn đã nấu {qtyLabel(Math.round(t.kitchen_cooked), 'g')} · hạt gốc còn <span style={t.kitchen_raw < t.cook ? { color: 'var(--danger)', fontWeight: 700 } : undefined}>{qtyLabel(Math.round(t.kitchen_raw), 'g')}</span></span>
-                  </span>
-                  <strong className="num" style={{ color: t.cook > 0 ? undefined : 'var(--ok)' }}>{t.cook > 0 ? `nấu ${qtyLabel(t.cook, 'g')}` : 'đủ'}</strong>
-                </div>
-              ))}
-              {!totals.length && <span className="small muted" style={{ display: 'block', padding: '12px 0' }}>Chưa cần nấu gì cho số ly đã nhập.</span>}
-              <span className="xs muted" style={{ display: 'block', padding: '8px 0' }}>Lượng cần nấu ghi theo gam đã nấu. Hạt gốc tạm tính 1:1; khi bếp ghi đủ mẻ nấu thì có tỷ lệ thật ở màn Mẻ nấu.</span>
-            </section>
-            <Link to="/bep/me-nau" className="btn secondary block" style={{ textDecoration: 'none' }}>Sang Mẻ nấu</Link>
-          </>
-        )}
+            );
+          })}
+          {!cur.products.length && <span className="small muted" style={{ display: 'block', padding: '12px 0' }}>Chi nhánh này chưa bật món nào có nguyên liệu do bếp nấu.</span>}
+        </section>
       </main>
+      <div className="bar no-nav">
+        {err && <span className="err">{err}</span>}
+        <div className="row between small"><span className="muted">{perOutlet.map((x) => `${x.o.name} ${x.n} ly`).join(' · ')}</span><strong className="num">{allCups} ly</strong></div>
+        <button className="btn lg block" onClick={() => (allCups ? setStep(2) : setErr('Kế hoạch chưa có ly nào. Nhập số ly cho ít nhất một món rồi bấm tiếp.'))}>Tính lượng cần nấu</button>
+      </div>
     </div>
   );
 }
