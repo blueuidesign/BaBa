@@ -21,6 +21,7 @@ Dựng một database trống từ **toàn bộ** file trong `supabase/migration
 | `t_27_thong_bao_van_hanh.sql` | Thông báo chủ và nhân viên: báo ngay theo việc, đúng người nhận; nhắc theo giờ, ngày nghỉ bán chỉ báo chưa chấm công; mỗi việc mỗi ngày báo một lần |
 | `t_28_sua_cong.sql` | Chủ sửa giờ công: chỉ chủ sửa, phải có lý do, lần mới nhất có hiệu lực, lịch sử còn nguyên, báo cho nhân viên |
 | `t_29_phieu_chuyen_kho.sql` | Phiếu chuyển kho: gửi trừ kho nơi gửi, nhận cộng kho nơi nhận, cân lại khác thì chủ chốt, hủy phiếu chưa nhận, phân quyền |
+| `t_30_me_nau.sql` | Mẻ nấu: chỉ ghi ở bếp, tự tạo mặt hàng đã nấu, trừ hàng gốc cộng hàng đã nấu kèm hạn bán, hoàn tác bằng dòng đảo |
 
 Các file phụ:
 

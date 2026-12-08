@@ -10,6 +10,8 @@ Sổ ghi thông tin gốc, theo quy tắc trong `CLAUDE.md` (Tùng 07/12/2026): 
 
 | Ngày | Ai | Nội dung |
 | --- | --- | --- |
+| 08/12/2026 18:21 | Tùng | Tân Phú thì cứ trừ nguyên liệu đã nấu, kể cả khi bếp chưa hoạt động; sổ âm cũng được |
+| 08/12/2026 18:19 | Tùng | Mặt hàng đã nấu: dĩ nhiên sau khi nhân viên bếp thao tác thì mới có số liệu (không lập danh sách trước; app tự tạo khi bếp ghi mẻ nấu đầu tiên) |
 | 08/12/2026 17:32–17:33 | Tùng | Hỏi vì sao chức năng bếp chưa lên; nhắc lại là code hết các phần còn lại |
 | 08/12/2026 17:31 | Tùng | Ngày nhân viên quên chấm vào hẳn: chủ có thể ghi công. Việc xóa ảnh chấm công quá 45 ngày để sau |
 | 08/12/2026 17:08 | Tùng | Mức gam tối thiểu của ngưỡng lệch khi cân nguyên liệu cuối ngày: để tạm 3 g, xác nhận lại với Hà sau. Làm tiếp tất cả các phần còn lại |

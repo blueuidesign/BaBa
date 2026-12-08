@@ -176,6 +176,15 @@ export default function Home() {
           </section>
         )}
 
+        {outlet.model === 'KITCHEN' && (
+          <section className="card tight">
+            <div className="h2" style={{ padding: '12px 0 2px' }}>Việc của bếp</div>
+            <Task icon="blender" title="Mẻ nấu" sub="Ghi cân trước, cân sau cho từng loại vừa nấu" to="/bep/me-nau" />
+            <Task icon="truck" title="Giao hàng" sub="Lập phiếu giao cho chi nhánh, xem phiếu đang giao, nhận hàng trả về" to="/giao-hang" />
+            <Task icon="box" title="Kho bếp" sub="Hàng gốc, hàng đã nấu, vật tư; nhập hàng" to="/kho" />
+          </section>
+        )}
+
         {data.att && outlet.model !== 'KITCHEN' && (() => {
           // Thẻ Hôm nay (thiết kế CN01): các việc trong ngày theo thứ tự, việc tới lượt có nút bấm
           const nowHM = data.att.st.server_now || new Date(Date.now() + 7 * 3600000).toISOString().slice(11, 16); // giờ máy chủ, dạng HH:MM
