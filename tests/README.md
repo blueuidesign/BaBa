@@ -29,6 +29,7 @@ Dựng một database trống từ **toàn bộ** file trong `supabase/migration
 | `t_35_ke_hoach_chot.sql` | Chốt kế hoạch giao: cần giao và cần nấu, mẻ nấu tự gắn kế hoạch, đang nấu rồi xong, chia hàng lập phiếu giao và trừ kho bếp, không lập hai phiếu cho một chi nhánh, chốt mới thay kế hoạch cũ |
 | `t_36_tra_ve_bep.sql` | Loại phiếu và mã PG/TV, nhắc nhận hàng, ghi cuối ngày tự lập phiếu trả đồ hết hạn, hoàn tác thì hủy phiếu trả chưa nhận, bếp nhận thì vào hàng cấp đông (cả phần chốt cân lại), chi nhánh tự gửi về là trả về lý do khác, phiếu gắn kế hoạch |
 | `t_37_kho_bep_theo_lo.sql` | Kho bếp theo lô: số còn thuộc lô mới nhất, hạn bán theo lô, hàng đang giao, chi nhánh đã ghi cuối ngày, lịch sử kế hoạch, người lạ không xem được |
+| `t_38_thiet_lap.sql` | Thiết lập: đọc đủ nhóm số, nhân viên chỉ xem, chủ sửa trong khoảng và ghi lịch sử, khóa lạ và giá trị sai bị từ chối, chỉ admin bật dùng bếp, danh sách hộp sửa bằng dòng mới |
 
 Các file phụ:
 

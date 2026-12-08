@@ -27,6 +27,7 @@ import CookBatches from './pages/CookBatches';
 import DeliveryPlan from './pages/DeliveryPlan';
 import SharePlan from './pages/SharePlan';
 import PlanHistory from './pages/PlanHistory';
+import Settings from './pages/Settings';
 import { TransferDetail, TransferList, TransferNew } from './pages/Transfers';
 import OrderDetail from './pages/OrderDetail';
 import DayOrders from './pages/DayOrders';
@@ -99,6 +100,7 @@ export default function App() {
       <Route path="/giao-hang/:id" element={<TransferDetail />} />
       <Route path="/bao-cao" element={<Revenue />} />
       <Route path="/thong-bao" element={<Notifications />} />
+      <Route path="/thiet-lap" element={<Settings />} />
       <Route path="/lich-su" element={<History />} />
       <Route path="/tai-khoan" element={<Account />} />
       <Route path="/bao-cao/xuat" element={<Export />} />

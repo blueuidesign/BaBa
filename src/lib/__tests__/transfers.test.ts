@@ -52,3 +52,13 @@ describe('phiếu theo thiết kế BC06, BC07', () => {
     expect(r).toEqual({ rows: [{ name: 'Hạt điều', qty: 520, kitchen: 'Bếp chính 01' }], total: 520, kitchen: 'Bếp chính 01' });
   });
 });
+
+import { boxLabel } from '../../components/BoxPicker';
+describe('chọn hộp (CN10)', () => {
+  const boxes = [{ id: 'a', name: 'Hộp vuông lớn', tare_g: 110 }];
+  it('nhãn nút hộp: túi, hộp trong danh sách, số gõ tay', () => {
+    expect(boxLabel(boxes, '')).toBe('Túi');
+    expect(boxLabel(boxes, '110')).toBe('Hộp vuông lớn · 110 g');
+    expect(boxLabel(boxes, '42')).toBe('Hộp 42 g');
+  });
+});
