@@ -76,7 +76,8 @@ export const MODELS: Record<string, string> = {
   M2_shop: 'Có mặt bằng',
   M3_seat: 'Quán ngồi',
   M3_experience: 'Quán có không gian',
-  GARDEN: "BaBa's Garden"
+  GARDEN: "BaBa's Garden",
+  KITCHEN: 'Bếp chính'
 };
 
 const OUTLET_KEY = 'kho-baba-outlet';

@@ -737,6 +737,7 @@ Edge Function: `send-push` (thông báo đẩy), `tro-ly` (trợ lý hỏi đáp
 | 0084 | Chi phí người ghi: `fn_expense_people(p_outlet)` (tên mọi người đã ghi khoản chi ở cơ sở, kể cả admin; ai vào được cơ sở thì gọi được); `fn_set_profile_name(p_user, p_name)` chỉ admin, tên 1–60 ký tự |
 | 0085 | Công thức Tân Phú: Đậu đen (đậu đen 50 g, đường 50 ml), Matcha - Hạt điều - Đậu phộng (đậu phộng 20, điều 12, matcha 3 g, đường 50 ml); đường Mè đen - Hạt điều 30 ml |
 | 0086 | Gộp đậu đen: `ingredients` dau_den (Đậu đen xanh lòng, chưa phát sinh) chuyển `retired`; dùng u_f07d2f0a "Đậu đen" |
+| 0087 | Loại cơ sở `KITCHEN` (thêm vào check `outlets.model`); tạo cơ sở "Bếp chính 01", menu trống, chưa gán thành viên |
 | 0077 | Hàng hỏng Đã nấu · Gốc · Vật tư: lý do mới `hong`; `waste_record_lines.cooked` (gam đã nấu, trừ kho 1-1) và `note` (ghi chú dòng); `_waste_lines_error`, `_insert_waste_lines` dùng chung; `_post_day_end_damage` và `fn_post_ingredient_waste` nhận lý do, `cooked`, `note` theo dòng (cách cũ lý do chung vẫn nhận) |
 | 0075 | Gộp nguyên liệu trùng: `matcha` đổi tên "Bột Matcha", "Bột Macha" (`u_2f9ad74a`) và "Tem" (`u_1fa70969`) chuyển tồn sang mục giữ lại (`count_adjust`, `ref_table='ingredient_merge'`) rồi `retired` |
 | 0076 | Cọc mặt bằng: `expense_categories.depreciable`; loại `dt_coc_mat_bang` (đầu tư, không khấu hao); `fn_net_report` khấu hao chỉ loại depreciable, thêm `invest_depr_total`, `deposit_total`; chuyển 3 khoản cọc từ loại Mặt bằng (đảo + ghi mới) |

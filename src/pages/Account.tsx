@@ -75,7 +75,7 @@ export default function Account() {
         {outlet && (
           <section className="card tight">
             <div className="h2" style={{ padding: '12px 0 2px' }}>Cơ sở đang làm việc</div>
-            <Item icon={outlet.model === 'M1_cart' ? 'bike' : 'cart'} title={outlet.name} sub={`${MODELS[outlet.model] || ''} · ${members} người dùng`} to="/co-so" right={<span className="small strong" style={{ color: 'var(--ink-brand)' }}>Đổi cơ sở</span>} />
+            <Item icon={outlet.model === 'M1_cart' ? 'bike' : outlet.model === 'KITCHEN' ? 'blender' : 'cart'} title={outlet.name} sub={`${MODELS[outlet.model] || ''} · ${members} người dùng`} to="/co-so" right={<span className="small strong" style={{ color: 'var(--ink-brand)' }}>Đổi cơ sở</span>} />
           </section>
         )}
 
