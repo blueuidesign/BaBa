@@ -3,8 +3,9 @@ begin;
 do $$
 declare f jsonb := t.fixture(); a uuid := (f->>'a')::uuid; b uuid := (f->>'b')::uuid; md uuid := t.product('md'); n int;
 begin
-  -- Ba lịch tự động được đăng ký
-  perform t.eq((select count(*)::int from cron.job where jobname in ('baba-morning-alerts', 'baba-close-reminder', 'baba-audit-retention')), 3, 'đủ 3 lịch tự động');
+  -- Từ 0089 (Tùng 08/12): tắt lịch nhắc đặt hàng 06:00 và nhắc đối chiếu 21:00; còn lịch dọn audit_log. Hai hàm vẫn giữ, gọi tay vẫn chạy.
+  perform t.eq((select count(*)::int from cron.job where jobname in ('baba-morning-alerts', 'baba-close-reminder')), 0, 'đã tắt 2 lịch nhắc việc cũ');
+  perform t.eq((select count(*)::int from cron.job where jobname = 'baba-audit-retention'), 1, 'còn lịch dọn lịch sử sửa, hủy');
 
   -- Nhắc sáng chạy không lỗi (lỗi "column reference is ambiguous" từng lọt vào repo)
   perform fn_job_morning_alerts();
