@@ -1,6 +1,6 @@
 # Biên bản 08/12/2026 · Bếp chính và chi nhánh, chấm công, báo cáo
 
-**Trạng thái: chưa code.** Mới có cơ sở "Bếp chính 01" trong app (migration `0087_bep_chinh_01.sql`, đã chạy 08/12). Phương án và 43 màn thiết kế đang chờ Tùng duyệt. Phiên code không làm các chức năng dưới đây cho tới khi Tùng duyệt.
+**Trạng thái: chưa code.** Mới có cơ sở "Bếp chính 01" trong app (migration `0087_bep_chinh_01.sql`, đã chạy 08/12). Phương án và 44 màn thiết kế đang chờ Tùng duyệt. Phiên code không làm các chức năng dưới đây cho tới khi Tùng duyệt.
 
 Nguồn: Tùng 08/12 lúc 10:38 (sau khi trao đổi với Hà) và 13:49. Nguyên văn ý ở `docs/Thong_tin_cung_cap.md`.
 
@@ -26,12 +26,25 @@ Nguồn: Tùng 08/12 lúc 10:38 (sau khi trao đổi với Hà) và 13:49. Nguy�
 | 16 | Cần đối chiếu trong báo cáo ngày, tuần, tháng; báo cáo chung bếp và chi nhánh; giá trị hàng tồn ở từng kho |
 | 17 | Một chai dán một tem, một ly dán một tem |
 
+## Tùng góp ý thiết kế lúc 14:57 (đã sửa vào màn)
+
+| # | Nội dung |
+| --- | --- |
+| 18 | Kế hoạch giao hiện mỗi món còn bao nhiêu ở chi nhánh. Hạt gốc lấy theo tỷ lệ 1:1, ghi chú tỷ lệ bổ sung sau |
+| 19 | Phiếu giao là phiếu chuyển kho: giao được đồ đã nấu, hạt gốc, bột, syrup, vật tư |
+| 20 | Mẻ nấu có đánh dấu từng mẻ xong chưa. Chia hàng xem được theo nguyên liệu và theo chi nhánh (`BC05b`) |
+| 21 | Danh sách phiếu: tên chi nhánh đứng đầu, mã phiếu nhỏ; mũi tên xanh dương giao đi, đỏ trả về vì hết hạn, xanh lá trả về vì lý do khác |
+| 22 | Trang chủ chi nhánh: ô doanh thu giữ mũi tên mở danh sách tất cả đơn |
+| 23 | Popup, bottom sheet có 2 nút: cùng hàng, chia đôi, nút đậm bên phải, nút nhạt bên trái (áp dụng chung cho app) |
+| 24 | Cân nguyên liệu: bắt buộc cân đồ đã nấu; thứ khác nằm sau nút "Cân nguyên liệu khác & vật tư", không bắt buộc; không điền sẵn số |
+| 25 | Báo cáo gửi chủ: tiền có cộng trừ và số tổng thì gióng thẳng bên phải. Báo cáo chỉ sinh một lần, không sửa; chủ bấm nút cấp quyền ở màn báo cáo thì nhân viên mới ghi lại cuối ngày; nút có tác dụng tối đa 3 ngày (thay cho Z20) |
+
 ## Đã làm 08/12
 
 - Cơ sở **Bếp chính 01**, loại cơ sở mới `KITCHEN` (`0087`, PR #128). Chưa có thành viên; chỉ admin thấy.
 - Phương án thiết kế: tài liệu "Bếp chính và chi nhánh" (https://claude.ai/artifact/8MHqGMridddrwur9VCANa9), tab Phương án thiết kế.
-- 43 màn thiết kế trong bản thiết kế chung (https://claude.ai/artifact/QDSx5rJbUM9aM1qw8muHot) và `docs/thiet-ke/man-hinh/`, bốn hàng, đều **chờ duyệt**:
-  - `BC01`–`BC11` Bếp chính: trang chủ bếp, kế hoạch giao, cần nấu, mẻ nấu, chia hàng, phiếu giao, danh sách phiếu, phiếu vật tư, chốt khối lượng, nhận hàng trả về, kho bếp.
+- 44 màn thiết kế trong bản thiết kế chung (https://claude.ai/artifact/QDSx5rJbUM9aM1qw8muHot) và `docs/thiet-ke/man-hinh/`, bốn hàng, đều **chờ duyệt**:
+  - `BC01`–`BC11` và `BC05b` Bếp chính: trang chủ bếp, kế hoạch giao, cần nấu, mẻ nấu, chia hàng (theo nguyên liệu, theo chi nhánh), phiếu giao, danh sách phiếu, phiếu vật tư, chốt khối lượng, nhận hàng trả về, kho bếp.
   - `CN01`–`CN14` Chi nhánh: thẻ Hôm nay, nhận hàng, cân lại, bán khi chưa nhận hàng, nhãn hết nguyên liệu, hộp thoại khi sổ hết, Ghi cuối ngày 7 bước (sữa lẻ, cân, đối chiếu, xác nhận), báo cáo gửi chủ, kho chi nhánh và sổ sữa lẻ.
   - `CC01`–`CC06` Chấm công: ghi đầu ngày, bị chặn khi chưa ghi cuối ngày hôm qua, chấm công cuối ngày, bảng công tháng, báo cáo một nhân viên, chi tiết một ngày.
   - `BK01`–`BK12` Báo cáo cho chủ: tổng quan chuỗi ngày và tháng, cần xử lý, đối chiếu kho ngày và tháng, thẻ kho, hao hụt ba loại, báo cáo bếp, giá trị hàng tồn, hạn dùng, báo cáo ngày của chi nhánh, thiết lập.
