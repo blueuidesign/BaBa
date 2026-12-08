@@ -1478,7 +1478,7 @@
   "row24": {
    "x": 0,
    "y": 30860,
-   "text": "M01–M03 · ĐỀ XUẤT 08/12 (chờ duyệt, chưa code): thành phần chữ nhỏ dưới tên món ở màn Ghi đơn",
+   "text": "M01–M03 · KHÔNG LÀM (Tùng 08/12): thay bằng tên dạng công thức trên màn Ghi đơn, migration 0080",
    "kind": "title1",
    "maxW": 2330
   },
@@ -1486,17 +1486,9 @@
    "x": 1410,
    "y": 31100,
    "w": 440,
-   "fill": "green",
+   "fill": "gray",
    "size": "s",
-   "text": "Cách hiển thị\n• Thành phần cỡ 11 px, màu chữ phụ, tối đa 2 dòng, giữa tên và giá.\n• Chỉ món có tên chính thức mới có dòng này. Món chưa có tên chỉ hiện tên, vì tên đã là thành phần.\n• Tân Phú: chữ đúng menu chị Hà chốt 07/12. Phan Văn Hớn: tự ghép từ công thức (nguyên liệu nhiều gam trước).\n• Chỉ thêm ở màn Ghi đơn."
-  },
-  "m01hoi": {
-   "x": 1930,
-   "y": 31100,
-   "w": 440,
-   "fill": "orange",
-   "size": "s",
-   "text": "Cần Tùng chốt (M01–M03)\n1. Thêm ô \"Thành phần hiển thị\" cho mỗi món, admin sửa được; món chưa điền thì tự ghép từ công thức?\n2. Tân Phú Mầm Đen ghi \"Mè đen + Hạt điều\" dù chưa có số gam?\n3. Phan Văn Hớn có hiện thành phần không, hay chỉ Tân Phú?"
+   "text": "Tùng 08/12: không làm dòng thành phần. Tạm thời màn Ghi đơn Tân Phú chỉ hiện tên dạng công thức (Mè đen + Hạt điều, Đậu đỏ, Bí đỏ - Hạt điều - Óc chó…); chốt tên chính thức thì đổi lại. Buffet chuyển sang dòng Mầm Trẻ."
   }
  },
  "designSystems": [
