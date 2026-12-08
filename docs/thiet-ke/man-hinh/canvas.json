@@ -1588,7 +1588,7 @@
   "row26": {
    "x": 0,
    "y": 33864,
-   "text": "CP01–CP04 · ĐỀ XUẤT 08/12 (chờ duyệt, chưa code): Chi phí có người ghi và bộ lọc; admin sửa tên người dùng",
+   "text": "CP01–CP04 · ĐÃ LÀM 08/12 (code xong, chờ chạy migration 0084): Chi phí có người ghi và bộ lọc; admin sửa tên người dùng",
    "kind": "title1",
    "maxW": 1800
   },
@@ -1596,9 +1596,9 @@
    "x": 1880,
    "y": 34104,
    "w": 440,
-   "fill": "orange",
+   "fill": "green",
    "size": "s",
-   "text": "Cần Tùng chốt (CP01–CP04)\n1. Bộ lọc đề xuất thêm: Nhóm chi (gộp hàng chip nhóm vào bộ lọc), Nguồn (Ghi tay · Từ nhập kho · Từ file cũ), Hiện khoản đã sửa/hủy. Lấy cái nào?\n2. Khoản tự sinh từ nhập kho: người ghi = người nhập kho; khoản từ file Excel cũ ghi \"Từ file cũ\"?\n3. Nhân viên dùng bộ lọc được không, hay chỉ chủ cơ sở?"
+   "text": "Tùng chốt 08/12 (CP01–CP04)\n1. Bộ lọc: Người ghi, Nguồn (Ghi tay · Từ nhập kho), Hiện khoản đã sửa/hủy (mặc định vẫn hiện).\n2. Hàng chip nhóm giữ ở Lịch sử chi, không chuyển vào bộ lọc (09:22).\n3. Khoản tự sinh từ nhập kho: người ghi = người nhập kho. Không cần nhãn \"Từ file cũ\" ở người ghi và bộ lọc.\n4. Nhân viên dùng được bộ lọc.\n5. Nút Thêm và Lọc không viền."
   }
  },
  "designSystems": [

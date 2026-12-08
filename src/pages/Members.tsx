@@ -18,6 +18,8 @@ export default function Members() {
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const [ver, setVer] = useState(0);
+  const [rename, setRename] = useState<{ user_id: string; email: string; name: string } | null>(null);
+  const [renameErr, setRenameErr] = useState<string | null>(null);
 
   const { data, loading } = useLoad(
     async () => {
@@ -61,6 +63,20 @@ export default function Members() {
     if (!ok) return;
     const { error } = await supabase.rpc('fn_remove_member', { p_membership: m.membership_id });
     if (error) return toast.show(errorText(error));
+    setVer((v) => v + 1);
+  }
+
+  async function saveName() {
+    if (!rename) return;
+    setRenameErr(null);
+    const n = rename.name.trim();
+    if (!n) return setRenameErr('Nhập tên hiển thị.');
+    setBusy(true);
+    const { error } = await supabase.rpc('fn_set_profile_name', { p_user: rename.user_id, p_name: n });
+    setBusy(false);
+    if (error) return setRenameErr(errorText(error));
+    setRename(null);
+    toast.show(`Đã đổi tên thành ${n}.`);
     setVer((v) => v + 1);
   }
 
@@ -112,6 +128,12 @@ export default function Members() {
                     <span className="strong" style={{ overflow: 'hidden', textOverflow: 'ellipsis' }}>{ms[0].full_name || e}</span>
                     <span className="xs muted">{e}{ms.some((m) => m.status === 'invited') ? ' · chưa đăng nhập lần nào' : ''}</span>
                   </span>
+                  {/* Chỉ admin đổi tên; người chưa đăng nhập lần nào chưa có hồ sơ để đổi */}
+                  {isAdmin && ms[0].user_id && (
+                    <button className="btn quiet" style={{ minHeight: 32, flexShrink: 0 }} onClick={() => { setRenameErr(null); setRename({ user_id: ms[0].user_id, email: e, name: ms[0].full_name || '' }); }}>
+                      Sửa tên
+                    </button>
+                  )}
                 </div>
                 {ms.map((m) => (
                   <div key={m.membership_id} className="row small" style={{ minHeight: 36 }}>
@@ -128,6 +150,24 @@ export default function Members() {
         )}
       </main>
       <Nav />
+      {rename && (
+        <>
+          <div className="sheet-back" onClick={() => setRename(null)} />
+          <div className="sheet" role="dialog" aria-labelledby="rn-t">
+            <div>
+              <h2 id="rn-t" className="h2" style={{ margin: 0 }}>Sửa tên</h2>
+              <span className="small muted">{rename.email}</span>
+            </div>
+            <label className="field">
+              <span className="label">Tên hiển thị</span>
+              <input className="input sm" autoFocus maxLength={60} value={rename.name} placeholder="Ví dụ: Khánh Hà" onChange={(ev) => setRename({ ...rename, name: ev.target.value })} />
+            </label>
+            <span className="xs muted">Tên hiện ở mọi chỗ trong app: người ghi chi phí, người hủy, người phụ trách. Email đăng nhập không đổi.</span>
+            {renameErr && <span className="err">{renameErr}</span>}
+            <button className="btn block" disabled={busy} onClick={saveName}>{busy ? 'Đang lưu…' : 'Lưu tên'}</button>
+          </div>
+        </>
+      )}
       {toast.node}
     </div>
   );
