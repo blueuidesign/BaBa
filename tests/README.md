@@ -19,6 +19,7 @@ Dựng một database trống từ **toàn bộ** file trong `supabase/migration
 | `t_25_cham_cong.sql` | Chấm công: cách tính giờ công, chấm vào và ra, ảnh, tiền có sẵn trong két, bếp không chấm, phân quyền |
 | `t_26_cho_sua_bao_cao.sql` | Báo cáo cuối ngày chỉ sinh một lần: nhân viên không tự sửa, chủ cho sửa trong 3 ngày, dùng một lần, bản cũ còn trong sổ |
 | `t_27_thong_bao_van_hanh.sql` | Thông báo chủ và nhân viên: báo ngay theo việc, đúng người nhận; nhắc theo giờ, ngày nghỉ bán chỉ báo chưa chấm công; mỗi việc mỗi ngày báo một lần |
+| `t_28_sua_cong.sql` | Chủ sửa giờ công: chỉ chủ sửa, phải có lý do, lần mới nhất có hiệu lực, lịch sử còn nguyên, báo cho nhân viên |
 
 Các file phụ:
 

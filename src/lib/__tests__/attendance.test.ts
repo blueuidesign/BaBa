@@ -24,3 +24,28 @@ describe('giờ công', () => {
     expect(hoursLabel(279)).toBe('4 giờ 39 phút');
   });
 });
+
+import { sumByPerson, timesheetCsvRows, type AttRow } from '../attendance';
+describe('bảng công: cộng theo người và xuất file', () => {
+  const base: AttRow = { user_id: 'u1', name: 'Lan', business_date: '2026-12-08', in_id: 'i', in_at: '', in_time: '05:52', in_note: null, in_late: false, work_from: '06:00', work_minutes: 300, no_credit: false,
+    out_id: 'o', out_at: '', out_time: '11:05', out_late: false, out_missing: false, out_early: false, day_end_at: 'x', day_end_late: false, day_end_missing: false, in_photos: [], out_photos: [] };
+  const rows: AttRow[] = [
+    base,
+    { ...base, business_date: '2026-12-07', in_time: '06:21', in_late: true, work_minutes: 240, orig_minutes: 0, adjusted: true, out_time: null, out_missing: true,
+      adjustments: [{ work_from: '06:21', work_to: '10:21', minutes: 240, reason: 'Quên chấm ra', by: 'Hà', at: 'a' }] },
+    { ...base, user_id: 'u2', name: 'Mai', work_minutes: 270, out_early: true, day_end_missing: true }
+  ];
+  it('cộng ngày, phút và số lần trễ theo từng người', () => {
+    const s = sumByPerson(rows);
+    expect(s.map((p) => p.name)).toEqual(['Lan', 'Mai']);
+    expect(s[0]).toMatchObject({ days: 2, minutes: 540, inLate: 1, outBad: 1, endBad: 0, adjusted: 1 });
+    expect(s[1]).toMatchObject({ days: 1, minutes: 270, endBad: 1 });
+  });
+  it('file có phần theo người rồi từng ngày, ngày cũ trước, kèm lý do sửa công', () => {
+    const c = timesheetCsvRows(rows);
+    expect(c[2]).toEqual(['Lan', 2, 540, '9 giờ', 1, 1, 0, 1]);
+    const day = c.find((r) => r[0] === '2026-12-07')!;
+    expect(day).toEqual(['2026-12-07', 'Lan', '06:21', '', 240, 0, 'vào trễ; quên chấm ra', 'Quên chấm ra', 'Hà']);
+    expect(c.findIndex((r) => r[0] === '2026-12-07')).toBeLessThan(c.findIndex((r) => r[0] === '2026-12-08'));
+  });
+});

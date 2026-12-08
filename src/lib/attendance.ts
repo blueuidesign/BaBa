@@ -8,10 +8,14 @@ export type AttSettings = {
 export type AttRow = {
   user_id: string; name: string; business_date: string;
   in_id: string; in_at: string; in_time: string; in_note: string | null; in_late: boolean; work_from: string; work_minutes: number; no_credit: boolean;
+  /** Từ 0093: work_minutes là số có hiệu lực (đã tính lần chủ sửa mới nhất), orig_minutes là số app tự tính. */
+  orig_minutes?: number; adjusted?: boolean; adjustments?: AttAdjustment[];
   out_id: string | null; out_at: string | null; out_time: string | null; out_late: boolean; out_missing: boolean; out_early: boolean;
   day_end_at: string | null; day_end_late: boolean; day_end_missing: boolean;
   in_photos: string[]; out_photos: string[];
 };
+
+export type AttAdjustment = { work_from: string; work_to: string; minutes: number; reason: string; by: string; at: string };
 
 export const BUCKET = 'attendance';
 const toMin = (hm: string) => Number(hm.slice(0, 2)) * 60 + Number(hm.slice(3, 5));
@@ -76,4 +80,36 @@ export async function fetchPendingDay(outletId: string): Promise<string | null> 
   const { data, error } = await supabase.rpc('fn_attendance_pending_day', { p_outlet: outletId });
   if (error) throw error;
   return (data as string | null) || null;
+}
+
+/** Chủ sửa giờ công một ngày của một người (0093). Mỗi lần sửa là một dòng mới, lần mới nhất có hiệu lực. */
+export async function adjustAttendance(p: { outlet_id: string; user_id: string; business_date: string; work_from: string; work_to: string; reason: string; client_id: string }) {
+  const { error } = await supabase.rpc('fn_adjust_attendance', { p });
+  if (error) throw error;
+}
+
+export type PersonSum = { user_id: string; name: string; days: number; minutes: number; inLate: number; outBad: number; endBad: number; adjusted: number };
+/** Cộng bảng công theo người. Ngày không tính công vẫn đếm là một ngày có chấm vào, giờ công bằng 0. */
+export function sumByPerson(rows: AttRow[]): PersonSum[] {
+  const acc: Record<string, PersonSum> = {};
+  for (const r of rows) {
+    const p = (acc[r.user_id] ||= { user_id: r.user_id, name: r.name, days: 0, minutes: 0, inLate: 0, outBad: 0, endBad: 0, adjusted: 0 });
+    p.days += 1; p.minutes += r.work_minutes; p.inLate += r.in_late ? 1 : 0; p.outBad += r.out_late || r.out_missing ? 1 : 0;
+    p.endBad += r.day_end_late || r.day_end_missing ? 1 : 0; p.adjusted += r.adjusted ? 1 : 0;
+  }
+  return Object.values(acc).sort((a, b) => a.name.localeCompare(b.name, 'vi'));
+}
+
+/** Dòng cho file bảng công: phần cộng theo người ở trên, từng ngày ở dưới. Giờ công ghi bằng phút để cộng được trong Excel. */
+export function timesheetCsvRows(rows: AttRow[]): (string | number)[][] {
+  const out: (string | number)[][] = [['Theo người'], ['Tên', 'Số ngày', 'Phút công', 'Giờ công', 'Vào trễ', 'Ra trễ hoặc quên', 'Cuối ngày trễ hoặc chưa ghi', 'Ngày chủ đã sửa công']];
+  for (const p of sumByPerson(rows)) out.push([p.name, p.days, p.minutes, hoursLabel(p.minutes), p.inLate, p.outBad, p.endBad, p.adjusted]);
+  out.push([], ['Theo ngày'], ['Ngày', 'Tên', 'Giờ vào', 'Giờ ra', 'Phút công', 'Phút app tự tính', 'Ghi chú', 'Lý do sửa công', 'Người sửa']);
+  for (const r of [...rows].sort((a, b) => a.business_date.localeCompare(b.business_date) || a.name.localeCompare(b.name, 'vi'))) {
+    const notes = [r.in_late && 'vào trễ', r.out_late && 'ra trễ', r.out_missing && 'quên chấm ra', r.out_early && 'về sớm', r.no_credit && 'không tính công',
+      r.day_end_late && 'ghi cuối ngày trễ', r.day_end_missing && 'chưa ghi cuối ngày', r.in_note].filter(Boolean).join('; ');
+    const a = r.adjustments?.[0];
+    out.push([r.business_date, r.name, r.in_time, r.out_time || '', r.work_minutes, r.orig_minutes ?? r.work_minutes, notes, a?.reason || '', a?.by || '']);
+  }
+  return out;
 }

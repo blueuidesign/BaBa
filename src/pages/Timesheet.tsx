@@ -2,8 +2,9 @@ import { useState } from 'react';
 import { useApp } from '../lib/app';
 import { useLoad } from '../lib/data';
 import { ddmm, vnToday, weekdayLabel } from '../lib/format';
-import { Empty, Header, Loading } from '../components/ui';
-import { fetchAttendance, fetchAttSettings, hoursLabel, signedPhotoUrls, type AttRow } from '../lib/attendance';
+import { Empty, Header, Loading, useToast } from '../components/ui';
+import { csvDownload } from '../lib/reports';
+import { adjustAttendance, fetchAttendance, fetchAttSettings, hoursLabel, signedPhotoUrls, sumByPerson, timesheetCsvRows, toHM, type AttRow } from '../lib/attendance';
 
 const monthEnd = (m: string) => { const [y, mo] = m.split('-').map(Number); return new Date(Date.UTC(y, mo, 0)).toISOString().slice(0, 10); };
 const shiftMonth = (m: string, n: number) => { const [y, mo] = m.split('-').map(Number); return new Date(Date.UTC(y, mo - 1 + n, 1)).toISOString().slice(0, 7); };
@@ -16,17 +17,18 @@ export default function Timesheet() {
   const [open, setOpen] = useState<string | null>(null);
   const [urls, setUrls] = useState<Record<string, string>>({});
   const thisMonth = vnToday().slice(0, 7);
-  const { data, loading } = useLoad(async (oid) => {
+  const [who, setWho] = useState<string | null>(null);
+  const [edit, setEdit] = useState<{ key: string; from: string; to: string; reason: string; err: string | null } | null>(null);
+  const [busy, setBusy] = useState(false);
+  const toast = useToast();
+  const { data, loading, reload } = useLoad(async (oid) => {
     const [rows, st] = await Promise.all([fetchAttendance(oid, `${month}-01`, monthEnd(month)), fetchAttSettings(oid)]);
     return { rows, st };
   }, [month]);
   if (!outlet) return null;
   const rows = data?.rows || [];
-  const people = Object.values(rows.reduce((acc, r) => {
-    const p = (acc[r.user_id] ||= { name: r.name, days: 0, minutes: 0, inLate: 0, outBad: 0, endBad: 0 });
-    p.days += 1; p.minutes += r.work_minutes; p.inLate += r.in_late ? 1 : 0; p.outBad += r.out_late || r.out_missing ? 1 : 0; p.endBad += r.day_end_late || r.day_end_missing ? 1 : 0;
-    return acc;
-  }, {} as Record<string, { name: string; days: number; minutes: number; inLate: number; outBad: number; endBad: number }>));
+  const people = sumByPerson(rows);
+  const shown = who ? rows.filter((r) => r.user_id === who) : rows;
   const key = (r: AttRow) => `${r.user_id}-${r.business_date}`;
   async function toggle(r: AttRow) {
     const k = key(r);
@@ -36,9 +38,31 @@ export default function Timesheet() {
     if (need.length) { const u = await signedPhotoUrls(need); setUrls((old) => ({ ...old, ...u })); }
   }
 
+  function startEdit(r: AttRow) {
+    const a = r.adjustments?.[0];
+    const fromMin = Number(r.work_from.slice(0, 2)) * 60 + Number(r.work_from.slice(3, 5));
+    setEdit({ key: key(r), from: a?.work_from || r.work_from, to: a?.work_to || toHM(fromMin + r.work_minutes), reason: '', err: null });
+  }
+  async function saveEdit(r: AttRow) {
+    if (!edit || !outlet) return;
+    if (!edit.reason.trim()) return setEdit({ ...edit, err: 'Chưa lưu: cần ghi lý do sửa công để sau này xem lại.' });
+    if (edit.to < edit.from) return setEdit({ ...edit, err: 'Chưa lưu: giờ kết thúc đang trước giờ bắt đầu. Sửa lại giờ rồi lưu.' });
+    setBusy(true);
+    try {
+      await adjustAttendance({ outlet_id: outlet.id, user_id: r.user_id, business_date: r.business_date, work_from: edit.from, work_to: edit.to, reason: edit.reason.trim(), client_id: crypto.randomUUID() });
+      setEdit(null);
+      toast.show('Đã sửa giờ công. Bản cũ vẫn nằm trong lịch sử.');
+      reload();
+    } catch (e) {
+      setEdit({ ...edit, err: `Chưa sửa được giờ công: ${(e as Error).message}. Kiểm tra lại rồi bấm Lưu lần nữa.` });
+    } finally { setBusy(false); }
+  }
+
   return (
     <div className="screen">
-      <Header title={canManage ? 'Bảng công' : 'Công của tôi'} sub={outlet.name} back="/tai-khoan" />
+      <Header title={canManage ? 'Bảng công' : 'Công của tôi'} sub={outlet.name} back="/tai-khoan"
+        right={rows.length ? <button type="button" className="btn quiet" onClick={() => csvDownload(timesheetCsvRows(rows), `Bang-cong_${outlet.name}_${month}.csv`)}>Xuất file</button> : undefined} />
+      {toast.node}
       <main className="main no-nav">
         <div className="row" style={{ gap: 8 }}>
           <button type="button" className="chip" aria-label="Tháng trước" onClick={() => setMonth(shiftMonth(month, -1))}>‹</button>
@@ -56,18 +80,19 @@ export default function Timesheet() {
               <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}>
                 <thead><tr className="muted" style={{ textAlign: 'right' }}><th style={{ textAlign: 'left', fontWeight: 600 }}>Tên</th><th style={{ fontWeight: 600 }}>Ngày</th><th style={{ fontWeight: 600 }}>Giờ công</th><th style={{ fontWeight: 600 }}>Vào trễ</th><th style={{ fontWeight: 600 }}>Ra trễ, quên</th><th style={{ fontWeight: 600 }}>Cuối ngày trễ</th></tr></thead>
                 <tbody>{people.map((p) => (
-                  <tr key={p.name} style={{ textAlign: 'right', borderTop: '1px solid var(--border)' }}>
+                  <tr key={p.user_id} onClick={() => setWho(who === p.user_id ? null : p.user_id)} style={{ textAlign: 'right', borderTop: '1px solid var(--border)', cursor: 'pointer', background: who === p.user_id ? 'var(--bg-200, #eceeed)' : undefined }}>
                     <td style={{ textAlign: 'left', padding: '6px 0' }}>{p.name}</td><td className="num">{p.days}</td><td className="num">{hoursLabel(p.minutes)}</td>
                     <td className="num" style={p.inLate ? bad : undefined}>{p.inLate}</td><td className="num" style={p.outBad ? bad : undefined}>{p.outBad}</td><td className="num" style={p.endBad ? bad : undefined}>{p.endBad}</td>
                   </tr>))}</tbody>
               </table>
-              <span className="xs muted" style={{ display: 'block', marginTop: 6 }}>Chấm trước {data?.st.checkin_deadline} thì công tính từ {data?.st.work_start}; sau đó thì tính từ giờ chấm. Giờ công kết thúc {data?.st.work_end}; về sớm thì tính tới giờ chấm ra. Quá {data?.st.checkout_last} chưa chấm ra thì ngày đó không tính công. App chỉ ghi giờ và các lần trễ, không tính lương.</span>
+              <span className="xs muted" style={{ display: 'block', marginTop: 6 }}>Chấm trước {data?.st.checkin_deadline} thì công tính từ {data?.st.work_start}; sau đó thì tính từ giờ chấm. Giờ công kết thúc {data?.st.work_end}; về sớm thì tính tới giờ chấm ra. Quá {data?.st.checkout_last} chưa chấm ra thì ngày đó không tính công. App chỉ ghi giờ và các lần trễ, không tính lương.{people.length > 1 ? ' Bấm một dòng để chỉ xem ngày công của người đó.' : ''}</span>
             </section>
             <section className="card tight">
-              {rows.map((r) => (
+              {who && <div className="row between" style={{ padding: '8px 0' }}><span className="strong">{people.find((p) => p.user_id === who)?.name}</span><button type="button" className="btn quiet" onClick={() => setWho(null)}>Xem tất cả</button></div>}
+              {shown.map((r) => (
                 <div key={key(r)} style={{ padding: '10px 0', borderBottom: '1px solid var(--border)' }}>
                   <button type="button" onClick={() => toggle(r)} style={{ all: 'unset', display: 'block', width: '100%', cursor: 'pointer' }}>
-                    <div className="row between"><span className="strong">{weekdayLabel(r.business_date)} {ddmm(r.business_date)}{canManage ? ` · ${r.name}` : ''}</span><span className="num strong" style={r.no_credit ? bad : undefined}>{r.no_credit ? 'không tính công' : hoursLabel(r.work_minutes)}</span></div>
+                    <div className="row between"><span className="strong">{weekdayLabel(r.business_date)} {ddmm(r.business_date)}{canManage ? ` · ${r.name}` : ''}</span><span className="num strong" style={r.no_credit ? bad : undefined}>{r.no_credit ? 'không tính công' : hoursLabel(r.work_minutes)}{r.adjusted ? ' · đã sửa' : ''}</span></div>
                     <span className="xs muted" style={{ display: 'block' }}>
                       Vào <span style={r.in_late ? bad : undefined}>{r.in_time}{r.in_late ? ' trễ' : ''}</span>
                       {' · '}Ra {r.out_time ? <span style={r.out_late ? bad : undefined}>{r.out_time}{r.out_late ? ' trễ' : r.out_early ? ' về sớm' : ''}</span> : <span style={r.out_missing ? bad : undefined}>{r.out_missing ? 'quên chấm' : 'chưa chấm'}</span>}
@@ -75,6 +100,29 @@ export default function Timesheet() {
                       {' · '}{r.in_photos.length + r.out_photos.length} ảnh
                     </span>
                   </button>
+                  {open === key(r) && (r.adjusted || canManage) && (
+                    <div style={{ marginTop: 8 }}>
+                      {(r.adjustments || []).map((a, i) => (
+                        <span key={a.at} className="xs muted" style={{ display: 'block' }}>{i === 0 ? 'Đang tính: ' : 'Lần sửa cũ: '}{a.work_from} – {a.work_to} ({hoursLabel(a.minutes)}) · {a.by} sửa: "{a.reason}"</span>
+                      ))}
+                      {r.adjusted && <span className="xs muted" style={{ display: 'block' }}>App tự tính: {hoursLabel(r.orig_minutes || 0)}</span>}
+                      {canManage && edit?.key !== key(r) && <button type="button" className="btn quiet" style={{ paddingLeft: 0 }} onClick={() => startEdit(r)}>Sửa công</button>}
+                      {canManage && edit?.key === key(r) && (
+                        <div style={{ display: 'grid', gap: 8, marginTop: 6 }}>
+                          <div className="row" style={{ gap: 8 }}>
+                            <label className="xs muted" style={{ flex: 1 }}>Tính từ<input type="time" className="input sm" value={edit.from} onChange={(e) => setEdit({ ...edit, from: e.target.value, err: null })} /></label>
+                            <label className="xs muted" style={{ flex: 1 }}>Tới<input type="time" className="input sm" value={edit.to} onChange={(e) => setEdit({ ...edit, to: e.target.value, err: null })} /></label>
+                          </div>
+                          <input className="input sm" placeholder="Lý do sửa (bắt buộc)" value={edit.reason} onChange={(e) => setEdit({ ...edit, reason: e.target.value, err: null })} />
+                          {edit.err && <span className="xs" style={bad}>{edit.err}</span>}
+                          <div className="row" style={{ gap: 8 }}>
+                            <button type="button" className="btn secondary" style={{ flex: 1 }} onClick={() => setEdit(null)}>Thôi</button>
+                            <button type="button" className="btn" style={{ flex: 1 }} disabled={busy} onClick={() => saveEdit(r)}>Lưu giờ công</button>
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  )}
                   {open === key(r) && (
                     <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 6, marginTop: 8 }}>
                       {[...r.in_photos, ...r.out_photos].map((p) => urls[p]
