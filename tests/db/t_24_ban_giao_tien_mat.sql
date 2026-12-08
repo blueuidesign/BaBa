@@ -22,8 +22,10 @@ begin
   -- Không ghi thẳng vào bảng
   set local role authenticated;
   perform t.throws(format($q$insert into cash_handover_events (handover_id, kind, received_vnd) values ('%s', 'received', 231000)$q$, h), 'không ghi thẳng vào lịch sử');
-  perform t.throws(format($q$update cash_handovers set declared_vnd = 0, keep_vnd = box_vnd where id = '%s'$q$, h), 'không sửa thẳng lần báo giao');
+  update cash_handovers set declared_vnd = 0, keep_vnd = box_vnd where id = h;
+  delete from cash_handovers where id = h;
   reset role;
+  perform t.eq((select declared_vnd from cash_handovers where id = h), 231000, 'sửa, xóa thẳng lần báo giao không có tác dụng');
 
   -- Chủ nhận thiếu: bắt buộc ghi chú
   perform t.login((f->>'owner')::uuid);
