@@ -36,7 +36,7 @@ export function StockLine({ s, countOnly = false }: { s: StockRow; countOnly?: b
 }
 
 export default function Stock() {
-  const { outlet, catalog } = useApp();
+  const { outlet, catalog, canManage } = useApp();
   const [params] = useSearchParams();
   const [filter, setFilter] = useState<string>(params.get('loc') === 'can-dat' ? 'need' : 'all');
   const { data, loading } = useLoad((oid) => fetchStock(oid));
@@ -62,9 +62,11 @@ export default function Stock() {
         sub={outlet.name}
         right={
           <>
-            <Link to="/kho/huy" className="icon-btn" aria-label="Hủy nguyên liệu">
-              <Icon name="trash" size={22} />
-            </Link>
+            {canManage && (
+              <Link to="/kho/huy" className="icon-btn" aria-label="Hủy hàng hỏng">
+                <Icon name="trash" size={22} />
+              </Link>
+            )}
             <Link to="/kho/kiem-ke" className="icon-btn" aria-label="Kiểm kê kho">
               <Icon name="scale" size={24} />
             </Link>

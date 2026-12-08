@@ -10,6 +10,7 @@ Sổ ghi thông tin gốc, theo quy tắc trong `CLAUDE.md` (Tùng 07/12/2026): 
 
 | Ngày | Ai | Nội dung |
 | --- | --- | --- |
+| 08/12/2026 08:54 | Tùng | Người hủy (người làm hỏng hoặc phát hiện) và người phụ trách (chịu trách nhiệm ca/cơ sở): đúng. Điền sẵn người hủy = người đang dùng máy, phụ trách = chủ cơ sở: đúng. Danh sách người lấy từ danh sách nhân viên và chủ cơ sở. Có hiện cảnh báo (chọn ngày thuộc tháng đã qua). Đổi lại: chỉ hủy trong vòng 1 tuần trong quá khứ |
 | 08/12/2026 08:41 | Tùng | Màn hủy nguyên liệu ở Tài khoản cần có hủy vật tư; cho hủy ngày trước, hủy nhiều lần, chỉ chủ cơ sở; nhân viên hủy trong Ghi cuối ngày. Lùi ngày: không giới hạn. Giống màn Hàng hỏng, đặt tên "Hủy hàng hỏng" cho đồng bộ; chọn được tên nhân viên và tên người phụ trách, mặc định điền sẵn; hiển thị chi phí của nguyên liệu/vật tư cần hủy; áp dụng cả phần Ghi cuối ngày. Trong Ghi cuối ngày, đẩy bước hủy hàng hỏng lên trước phần ghi thông tin về tiền |
 | 08/12/2026 08:36 | Tùng | Công thức 1 ly: Gạo lứt điều hạnh nhân: 13 g điều, 10 g hạnh nhân, 15 g gạo lứt, 40 ml đường. Mè đen hạt điều 17k: 20 g hạt điều, 15 g mè đen; đường 40 ml (trả lời câu hỏi). Chạy lên app luôn (0081) |
 | 08/12/2026 08:31 | Tùng | "Không cần như vậy, tạm thời trên menu chỉ cần hiển thị tên dạng công thức, sau khi chốt được tên chính thức sẽ hiển thị toàn bộ tên chính thức sau. Làm luôn. Đổi buffet xuống group Mầm Trẻ" (bỏ thiết kế M01–M03) |

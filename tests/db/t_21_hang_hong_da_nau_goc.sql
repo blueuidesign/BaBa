@@ -36,7 +36,8 @@ begin
   perform fn_reverse_day_end((r->>'id')::uuid);
   perform t.eq(d0 - t.stock(a, 'dau_do'), 0::numeric, 'hoàn tác: đậu đỏ trả lại kho đủ');
 
-  -- Màn Hủy nguyên liệu: lý do theo dòng, không cần lý do chung
+  -- Màn Hủy hàng hỏng (chủ cơ sở, 0082): lý do theo dòng
+  perform t.login((f->>'owner')::uuid);
   r := fn_post_ingredient_waste(jsonb_build_object('outlet_id', a, 'client_id', gen_random_uuid(), 'lines', jsonb_build_array(
         jsonb_build_object('ingredient_id', dau, 'qty', 200, 'reason_code', 'hong', 'cooked', true),
         jsonb_build_object('ingredient_id', me, 'qty', 50, 'reason_code', 'qua_han', 'note', 'Bao bị ẩm'))));
