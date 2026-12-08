@@ -20,7 +20,10 @@ begin
   -- Nhân viên không tự xác nhận, không đổi trạng thái
   perform t.throws(format($q$select fn_confirm_cash_handover('{"handover_id":"%s"}')$q$, h), 'nhân viên không xác nhận nhận tiền', 'chủ cơ sở');
   -- Không ghi thẳng vào bảng
+  set local role authenticated;
   perform t.throws(format($q$insert into cash_handover_events (handover_id, kind, received_vnd) values ('%s', 'received', 231000)$q$, h), 'không ghi thẳng vào lịch sử');
+  perform t.throws(format($q$update cash_handovers set declared_vnd = 0, keep_vnd = box_vnd where id = '%s'$q$, h), 'không sửa thẳng lần báo giao');
+  reset role;
 
   -- Chủ nhận thiếu: bắt buộc ghi chú
   perform t.login((f->>'owner')::uuid);
@@ -64,7 +67,9 @@ begin
   -- Người ngoài không thấy gì
   perform t.login((f->>'other')::uuid);
   perform t.eq(jsonb_array_length(fn_cash_handovers(null, null, null)), 0, 'người ngoài không thấy lần giao nào');
+  set local role authenticated;
   perform t.eq((select count(*)::int from cash_handovers), 0, 'RLS: người ngoài không đọc được bảng');
+  reset role;
 
   -- Admin đổi số để lại
   perform t.login((f->>'admin')::uuid);
