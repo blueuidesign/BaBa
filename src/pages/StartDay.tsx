@@ -87,7 +87,7 @@ export default function StartDay({ kind = 'in' }: { kind?: 'in' | 'out' }) {
 
   return (
     <div className="screen">
-      <Header title={title} sub={`${outlet.name} · ${weekdayLabel(today)} ${ddmm(today)}${step <= total ? ` · bước ${step}/${total}` : ''}`} back="/" />
+      <Header title={title} sub={`${outlet.name} · ${weekdayLabel(today)}${step <= total ? ` · bước ${step}/${total}` : ''}`} back="/" />
       <main className="main no-nav">
         {loading && !data ? <Loading /> : !st ? <p className="err">Chưa tải được mốc giờ chấm công. Kiểm tra mạng rồi mở lại.</p> : (
           <>

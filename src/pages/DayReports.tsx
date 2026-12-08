@@ -193,7 +193,7 @@ export default function DayReports() {
               <Empty icon="chart" title="Tháng này chưa có ngày nào" text="Ngày có đơn bán, có chấm công hoặc đã ghi cuối ngày sẽ hiện ở đây." />
             ) : [...new Set(list.map((s) => s.date))].map((d) => (
               <section key={d} className="card tight" style={{ padding: '8px 14px' }}>
-                <div className="xs strong muted" style={{ padding: '4px 0' }}>{weekdayLabel(d).toUpperCase()} {ddmm(d)}</div>
+                <div className="xs strong muted" style={{ padding: '4px 0' }}>{weekdayLabel(d).toUpperCase()}</div>
                 {list.filter((s) => s.date === d).map((s) => {
                   const name = shops.find((o) => o.id === s.outletId)?.name || '';
                   const overdue = !s.ended_at && (s.attended || s.revenue > 0) && d < today;

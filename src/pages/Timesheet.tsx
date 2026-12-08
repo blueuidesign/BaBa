@@ -138,7 +138,7 @@ export default function Timesheet() {
               {shown.map((r) => (
                 <div key={key(r)} style={{ padding: '10px 0', borderBottom: '1px solid var(--border)' }}>
                   <button type="button" onClick={() => toggle(r)} style={{ all: 'unset', display: 'block', width: '100%', cursor: 'pointer' }}>
-                    <div className="row between"><span className="strong">{weekdayLabel(r.business_date)} {ddmm(r.business_date)}{canManage ? ` · ${r.name}` : ''}</span><span className="num strong" style={r.no_credit ? bad : undefined}>{r.no_credit ? 'không tính công' : hoursLabel(r.work_minutes)}{r.adjusted ? ' · đã sửa' : ''}</span></div>
+                    <div className="row between"><span className="strong">{weekdayLabel(r.business_date)}{canManage ? ` · ${r.name}` : ''}</span><span className="num strong" style={r.no_credit ? bad : undefined}>{r.no_credit ? 'không tính công' : hoursLabel(r.work_minutes)}{r.adjusted ? ' · đã sửa' : ''}</span></div>
                     <span className="xs muted" style={{ display: 'block' }}>
                       {r.manual ? <span style={bad}>Quên chấm công, chủ ghi</span> : <>Vào <span style={r.in_late ? bad : undefined}>{r.in_time}{r.in_late ? ' trễ' : ''}</span></>}
                       {!r.manual && ' · '}{!r.manual && 'Ra '}{r.manual ? null : r.out_time ? <span style={r.out_late ? bad : undefined}>{r.out_time}{r.out_late ? ' trễ' : r.out_early ? ' về sớm' : ''}</span> : <span style={r.out_missing ? bad : undefined}>{r.out_missing ? 'quên chấm' : 'chưa chấm'}</span>}
