@@ -1183,6 +1183,34 @@
    "w": 390,
    "h": 844,
    "title": "HH06 · Ghi cuối ngày 5/5: Xác nhận"
+  },
+  "CP01.dc.html": {
+   "x": 0,
+   "y": 34104,
+   "w": 390,
+   "h": 844,
+   "title": "CP01 · Chi phí: nút Thêm, Lọc; người ghi"
+  },
+  "CP02.dc.html": {
+   "x": 470,
+   "y": 34104,
+   "w": 390,
+   "h": 844,
+   "title": "CP02 · Chi phí: bảng Lọc"
+  },
+  "CP03.dc.html": {
+   "x": 940,
+   "y": 34104,
+   "w": 390,
+   "h": 844,
+   "title": "CP03 · Chi phí: đang lọc"
+  },
+  "CP04.dc.html": {
+   "x": 1410,
+   "y": 34104,
+   "w": 390,
+   "h": 844,
+   "title": "CP04 · Nhân viên: admin sửa tên"
   }
  },
  "order": [
@@ -1336,7 +1364,11 @@
   "HH03.dc.html",
   "HH04.dc.html",
   "HH05.dc.html",
-  "HH06.dc.html"
+  "HH06.dc.html",
+  "CP01.dc.html",
+  "CP02.dc.html",
+  "CP03.dc.html",
+  "CP04.dc.html"
  ],
  "notes": {
   "row0": {
@@ -1552,6 +1584,21 @@
    "fill": "green",
    "size": "s",
    "text": "Tùng chốt 08/12\n• Người hủy = người làm hỏng hoặc phát hiện; mặc định người đang dùng máy.\n• Người phụ trách = người chịu trách nhiệm ca/cơ sở; mặc định chủ cơ sở.\n• Danh sách: nhân viên và chủ cơ sở (không có ô gõ tên khác).\n• Chọn ngày thuộc tháng trước thì cảnh báo đổi báo cáo lãi tháng đó.\n• Chỉ hủy trong 7 ngày gần nhất."
+  },
+  "row26": {
+   "x": 0,
+   "y": 33864,
+   "text": "CP01–CP04 · ĐỀ XUẤT 08/12 (chờ duyệt, chưa code): Chi phí có người ghi và bộ lọc; admin sửa tên người dùng",
+   "kind": "title1",
+   "maxW": 1800
+  },
+  "cphoi": {
+   "x": 1880,
+   "y": 34104,
+   "w": 440,
+   "fill": "orange",
+   "size": "s",
+   "text": "Cần Tùng chốt (CP01–CP04)\n1. Bộ lọc đề xuất thêm: Nhóm chi (gộp hàng chip nhóm vào bộ lọc), Nguồn (Ghi tay · Từ nhập kho · Từ file cũ), Hiện khoản đã sửa/hủy. Lấy cái nào?\n2. Khoản tự sinh từ nhập kho: người ghi = người nhập kho; khoản từ file Excel cũ ghi \"Từ file cũ\"?\n3. Nhân viên dùng bộ lọc được không, hay chỉ chủ cơ sở?"
   }
  },
  "designSystems": [
