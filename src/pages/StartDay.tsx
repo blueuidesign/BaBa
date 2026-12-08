@@ -1,0 +1,212 @@
+import { useEffect, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { useApp } from '../lib/app';
+import { errorText, supabase } from '../lib/supabase';
+import { useLoad } from '../lib/data';
+import { ddmm, uuid, vnd, vnToday, weekdayLabel } from '../lib/format';
+import { Header, Loading, MoneyInput, useToast } from '../components/ui';
+import { AttendancePhotos } from '../components/AttendancePhotos';
+import { fetchAttendance, fetchAttSettings, hoursLabel, minutesBetween, workFrom } from '../lib/attendance';
+import { fetchCashHandovers } from '../lib/cash';
+
+const nowHM = () => new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Ho_Chi_Minh', hour: '2-digit', minute: '2-digit', hour12: false }).format(new Date());
+
+function StepBar({ step, total }: { step: number; total: number }) {
+  return (
+    <div style={{ display: 'flex', gap: 4 }}>
+      {Array.from({ length: total }).map((_, i) => <i key={i} style={{ flex: 1, height: 4, borderRadius: 2, background: i < step ? 'var(--brand)' : 'var(--border)' }} />)}
+    </div>
+  );
+}
+
+/**
+ * Ghi đầu ngày (thiết kế CC01, CC01b, CC01c; Tùng 08/12/2026 16:05): một chức năng chia 3 bước.
+ * 1 Chấm công: bấm là ghi giờ ngay theo máy chủ. 2 Ảnh cơ sở. 3 Tiền có sẵn trong két (số để lại hôm trước).
+ * kind="out" là Chấm công cuối ngày (CC03): chấm ra rồi chụp ảnh.
+ */
+export default function StartDay({ kind = 'in' }: { kind?: 'in' | 'out' }) {
+  const { outlet, profile, bump } = useApp();
+  const nav = useNavigate();
+  const toast = useToast();
+  const today = vnToday();
+  const [ver, setVer] = useState(0);
+  const [clock, setClock] = useState(nowHM());
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+  const [added, setAdded] = useState<string[]>([]);
+  const [shortBox, setShortBox] = useState(false);
+  const [cashIn, setCashIn] = useState('');
+  const [note, setNote] = useState('');
+  useEffect(() => { const t = setInterval(() => setClock(nowHM()), 15000); return () => clearInterval(t); }, []);
+
+  const { data, loading } = useLoad(async (oid) => {
+    const [st, rows, open, hand, lastEnd] = await Promise.all([
+      fetchAttSettings(oid),
+      fetchAttendance(oid, today, today),
+      supabase.from('cash_opens').select('amount_vnd').eq('outlet_id', oid).eq('business_date', today).order('created_at', { ascending: false }).limit(1),
+      fetchCashHandovers(oid, vnToday(-45)).catch(() => []),
+      supabase.from('day_ends').select('business_date,cash_counted_vnd').eq('outlet_id', oid).eq('status', 'active').lt('business_date', today)
+        .not('cash_counted_vnd', 'is', null).order('business_date', { ascending: false }).limit(1)
+    ]);
+    // Số có sẵn trong két: phần để lại ở lần giao tiền gần nhất; chưa có giao tiền thì số đếm lúc ghi cuối ngày gần nhất
+    const kept = hand.find((h) => h.outlet_id === oid && h.business_date < today && h.state !== 'cancelled');
+    const end = lastEnd.data?.[0];
+    const hint = kept && (!end || kept.business_date >= end.business_date) ? { amount: kept.keep_vnd, date: kept.business_date, kept: true }
+      : end ? { amount: end.cash_counted_vnd || 0, date: end.business_date, kept: false } : null;
+    return { st, me: rows.find((r) => r.user_id === profile?.id) || null, cashOpen: (open.data || [])[0]?.amount_vnd as number | undefined, hint };
+  }, [ver, profile?.id]);
+  if (!outlet) return null;
+  if (outlet.model === 'KITCHEN') {
+    return (<div className="screen"><Header title="Ghi đầu ngày" sub={outlet.name} back="/" /><main className="main no-nav"><p className="muted">Bếp chính chưa dùng chấm công.</p></main></div>);
+  }
+
+  const st = data?.st;
+  const me = data?.me || null;
+  const eventId = kind === 'in' ? me?.in_id : me?.out_id;
+  const photos = [...new Set([...(kind === 'in' ? me?.in_photos || [] : me?.out_photos || []), ...added])];
+  const need = st?.photos_per_check ?? 2;
+  const cashDone = data?.cashOpen != null;
+  const total = kind === 'in' ? 3 : 2;
+  const step = !eventId ? 1 : photos.length < need ? 2 : kind === 'in' && !cashDone ? 3 : total + 1;
+  const title = kind === 'in' ? 'Ghi đầu ngày' : 'Chấm công cuối ngày';
+  const deadline = kind === 'in' ? st?.checkin_deadline : st?.checkout_deadline;
+  const left = deadline ? minutesBetween(clock, deadline) : 0;
+
+  async function rpc(fn: string, p: Record<string, unknown>) {
+    setErr(null); setBusy(true);
+    const { error } = await supabase.rpc(fn, { p: { ...p, client_id: uuid() } });
+    setBusy(false);
+    if (error) { setErr(errorText(error)); return false; }
+    setVer((v) => v + 1); bump();
+    return true;
+  }
+  const saveCash = async (amount: number, expected: number | null, n: string) => {
+    if (await rpc('fn_confirm_cash_open', { outlet_id: outlet.id, amount_vnd: amount, expected_vnd: expected, note: n })) { setShortBox(false); toast.show('Đã ghi đầu ngày. Bắt đầu bán được rồi.'); nav('/'); }
+  };
+
+  return (
+    <div className="screen">
+      <Header title={title} sub={`${outlet.name} · ${weekdayLabel(today)} ${ddmm(today)}${step <= total ? ` · bước ${step}/${total}` : ''}`} back="/" />
+      <main className="main no-nav">
+        {loading && !data ? <Loading /> : !st ? <p className="err">Chưa tải được mốc giờ chấm công. Kiểm tra mạng rồi mở lại.</p> : (
+          <>
+            <StepBar step={Math.min(step, total)} total={total} />
+            {err && <p role="alert" className="err" style={{ margin: 0 }}>{err}</p>}
+
+            {step === 1 && kind === 'out' && !me ? (
+              <section className="card"><span className="strong">Hôm nay bạn chưa chấm công đầu ngày</span>
+                <span className="small muted" style={{ display: 'block', marginTop: 4 }}>Chưa chấm vào thì chưa chấm ra được.</span>
+                <button className="btn block" style={{ marginTop: 10 }} onClick={() => nav('/dau-ngay')}>Ghi đầu ngày</button></section>
+            ) : step === 1 ? (
+              <>
+                <section className="card" style={{ textAlign: 'center', padding: '22px 16px' }}>
+                  <div className="small muted">Bây giờ</div>
+                  <div className="num" style={{ fontSize: 56, fontWeight: 700, lineHeight: '62px' }}>{clock}</div>
+                  <div className="small strong" style={{ color: left >= 0 ? 'var(--ink-brand)' : 'var(--danger)', marginTop: 6 }}>
+                    {left >= 0 ? `Còn ${left} phút tới hạn ${deadline}` : `Đã quá hạn ${deadline} ${-left} phút`}
+                  </div>
+                </section>
+                {kind === 'in' ? (
+                  <section className="card" style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+                    <span className="strong">Cách tính công</span>
+                    <div className="row between"><span>Chấm trước {st.checkin_deadline}</span><span className="strong">tính công từ {st.work_start}</span></div>
+                    <div className="row between"><span>Chấm sau {st.checkin_deadline}</span><span className="strong">tính từ giờ chấm</span></div>
+                    <div className="row between"><span>Giờ công kết thúc</span><span className="strong">{st.work_end}</span></div>
+                    <span className="xs muted">Giờ lấy theo máy chủ, không theo giờ điện thoại.</span>
+                  </section>
+                ) : (
+                  <section className="card" style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+                    <div className="row between"><span>Chấm vào</span><span className="strong num">{me?.in_time}{me?.in_late ? ' · trễ' : ''}</span></div>
+                    <div className="row between"><span>Giờ công hôm nay</span><span className="strong">{hoursLabel(me?.work_minutes || 0)}</span></div>
+                    <span className="xs muted">Công tính từ {me?.work_from} tới {st.work_end}.</span>
+                  </section>
+                )}
+                <button className="btn lg block" disabled={busy} onClick={() => rpc('fn_check_attendance', { outlet_id: outlet.id, kind })}>
+                  {kind === 'in' ? 'Chấm công' : 'Chấm ra'} {clock}
+                </button>
+              </>
+            ) : (
+              <>
+                <section className="card" style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+                  <div className="row between"><span>{kind === 'in' ? 'Đã chấm công' : 'Đã chấm ra'}</span>
+                    <span className="strong num" style={{ color: (kind === 'in' ? me?.in_late : me?.out_late) ? 'var(--danger)' : 'var(--ink-brand)' }}>
+                      {kind === 'in' ? me?.in_time : me?.out_time} · {(kind === 'in' ? me?.in_late : me?.out_late) ? 'trễ' : 'đúng giờ'}
+                    </span></div>
+                  {kind === 'in' && me && <span className="xs muted">Công tính từ {workFrom(me.in_time, st.checkin_deadline, st.work_start)} tới {st.work_end}: {hoursLabel(me.work_minutes)}.</span>}
+                  {step > 2 && <div className="row between"><span>Ảnh cơ sở</span><span className="strong" style={{ color: 'var(--ink-brand)' }}>{photos.length} ảnh</span></div>}
+                </section>
+
+                {step === 2 && eventId && (
+                  <section className="card" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+                    <div className="row between"><span className="strong">{kind === 'in' ? 'Ảnh cơ sở đã chuẩn bị xong' : 'Ảnh cơ sở đã dọn xong'}</span><span className="small muted">{need} ảnh</span></div>
+                    <AttendancePhotos outletId={outlet.id} date={today} eventId={eventId} paths={photos} need={need} onAdded={(p) => setAdded((a) => [...a, p])} />
+                    <span className="xs muted">Chụp quầy và đồ đạc. Không cần chụp mặt. Ảnh giữ {st.photo_keep_days} ngày.</span>
+                    <span className="small muted">{photos.length < need ? `Còn thiếu ${need - photos.length} ảnh` : ''}</span>
+                  </section>
+                )}
+
+                {step === 3 && kind === 'in' && (
+                  <section className="card" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+                    <span className="strong">Tiền có sẵn trong két</span>
+                    {data?.hint ? (
+                      <>
+                        <div className="row between">
+                          <span>{data.hint.kept ? 'Hôm trước để lại' : 'Lần đếm cuối ngày gần nhất'} <span className="small muted">({ddmm(data.hint.date)})</span></span>
+                          <span className="num strong" style={{ fontSize: 18 }}>{vnd(data.hint.amount)}</span>
+                        </div>
+                        <span className="xs muted">Đếm lại rồi bấm. App lưu giờ và tên người bấm.</span>
+                        <div className="row" style={{ gap: 8 }}>
+                          <button className="btn secondary" style={{ flex: 1 }} disabled={busy} onClick={() => { setErr(null); setCashIn(''); setNote(''); setShortBox(true); }}>Không đủ</button>
+                          <button className="btn" style={{ flex: 1 }} disabled={busy} onClick={() => saveCash(data.hint!.amount, data.hint!.amount, '')}>Đủ {vnd(data.hint.amount)}</button>
+                        </div>
+                      </>
+                    ) : (
+                      <>
+                        <span className="small muted">Chưa có số của ngày trước. Đếm tiền trong két rồi nhập.</span>
+                        <MoneyInput value={cashIn} onChange={setCashIn} label="Tiền có sẵn trong két" big />
+                        <button className="btn block" disabled={busy || cashIn === ''} onClick={() => saveCash(Number(cashIn), null, '')}>Xong, bắt đầu bán</button>
+                      </>
+                    )}
+                  </section>
+                )}
+
+                {step > total && (
+                  <>
+                    <section className="card"><span className="strong" style={{ color: 'var(--ink-brand)' }}>{kind === 'in' ? 'Đã ghi đầu ngày xong' : 'Đã chấm công cuối ngày'}</span>
+                      <span className="small muted" style={{ display: 'block', marginTop: 4 }}>{kind === 'in' ? `Tiền có sẵn trong két: ${vnd(data?.cashOpen)}.` : `Nhớ ghi cuối ngày trước ${st.day_end_deadline}.`}</span></section>
+                    <button className="btn block" onClick={() => nav(kind === 'in' ? '/ban' : '/cuoi-ngay')}>{kind === 'in' ? 'Bắt đầu bán' : 'Ghi cuối ngày'}</button>
+                  </>
+                )}
+                {step === 2 && kind === 'out' && photos.length >= need && <button className="btn block" onClick={() => nav('/')}>Xong</button>}
+              </>
+            )}
+          </>
+        )}
+      </main>
+
+      {shortBox && data?.hint && (
+        <>
+          <div className="sheet-back" onClick={() => setShortBox(false)} />
+          <div className="sheet" role="dialog" aria-label="Tiền trong két không đủ">
+            <strong style={{ fontSize: 17 }}>Tiền trong két không đủ</strong>
+            <span className="small muted">Ghi đúng số đang có. Két hôm nay bắt đầu bằng số này.</span>
+            <div className="row between"><span>Hôm trước để lại</span><span className="num strong">{vnd(data.hint.amount)}</span></div>
+            <span className="small strong">Đếm được</span>
+            <MoneyInput value={cashIn} onChange={setCashIn} label="Đếm được" big />
+            {cashIn !== '' && Number(cashIn) !== data.hint.amount && (
+              <div className="row between"><span className="strong">{Number(cashIn) < data.hint.amount ? 'Thiếu' : 'Thừa'}</span>
+                <span className="num strong" style={{ color: 'var(--danger)' }}>{vnd(Math.abs(data.hint.amount - Number(cashIn)))}</span></div>
+            )}
+            <label className="field"><span className="small strong">Ghi chú (bắt buộc)</span>
+              <textarea rows={2} value={note} placeholder="Ví dụ: trong hộp chỉ có 150k" onChange={(e) => setNote(e.target.value)} /></label>
+            {err && <span className="err">{err}</span>}
+            <div className="row" style={{ gap: 8 }}>
+              <button className="btn secondary" style={{ flex: 1 }} onClick={() => setShortBox(false)}>Hủy</button>
+              <button className="btn" style={{ flex: 1 }} disabled={busy || cashIn === '' || Number(cashIn) === data.hint.amount || !note.trim()} onClick={() => saveCash(Number(cashIn), data.hint!.amount, note.trim())}>Lưu</button>
+            </div>
+          </div>
+        </>
+      )}
+    </div>
+  );
+}
