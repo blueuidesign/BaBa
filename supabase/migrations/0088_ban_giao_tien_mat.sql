@@ -37,6 +37,7 @@ create index cash_handovers_outlet_date on public.cash_handovers (outlet_id, bus
 -- Lịch sử: chủ nhận đủ, nhận thiếu, nhận thừa, đổi thành chưa nhận, hủy lần báo giao
 create table public.cash_handover_events (
   id uuid primary key default gen_random_uuid(),
+  seq bigint generated always as identity,  -- thứ tự ghi; không dựa vào created_at vì nhiều lần bấm có thể trùng giờ
   handover_id uuid not null references public.cash_handovers(id),
   client_id uuid unique,
   kind text not null check (kind in ('received', 'short', 'over', 'unreceived', 'cancelled')),
@@ -45,7 +46,7 @@ create table public.cash_handover_events (
   created_by uuid references public.profiles(id) default auth.uid(),
   created_at timestamptz not null default now()
 );
-create index cash_handover_events_handover on public.cash_handover_events (handover_id, created_at);
+create index cash_handover_events_handover on public.cash_handover_events (handover_id, seq);
 
 alter table public.org_cash_settings enable row level security;
 alter table public.cash_handovers enable row level security;
@@ -66,7 +67,7 @@ $$;
 create or replace function public._cash_handover_state(p_id uuid) returns text
 language sql stable security definer set search_path = public as $$
   select coalesce(
-    (select e.kind from cash_handover_events e where e.handover_id = p_id order by e.created_at desc, e.id desc limit 1),
+    (select e.kind from cash_handover_events e where e.handover_id = p_id order by e.seq desc limit 1),
     (select case when h.declared_vnd = 0 then 'skipped' else 'pending' end from cash_handovers h where h.id = p_id))
 $$;
 revoke all on function public._cash_handover_state(uuid) from public, anon, authenticated;
@@ -219,7 +220,7 @@ language sql stable security definer set search_path = public as $$
       'created_by', h.created_by, 'created_by_name', coalesce(nullif(btrim(pr.full_name), ''), pr.email), 'created_at', h.created_at,
       'state', public._cash_handover_state(h.id), 'can_manage', public.can_manage_outlet(h.outlet_id),
       'events', coalesce((select jsonb_agg(jsonb_build_object('id', e.id, 'kind', e.kind, 'received_vnd', e.received_vnd, 'note', e.note,
-                    'by_name', coalesce(nullif(btrim(ep.full_name), ''), ep.email), 'created_at', e.created_at) order by e.created_at, e.id)
+                    'by_name', coalesce(nullif(btrim(ep.full_name), ''), ep.email), 'created_at', e.created_at) order by e.seq)
                   from cash_handover_events e left join profiles ep on ep.id = e.created_by where e.handover_id = h.id), '[]'::jsonb)) as x
     from cash_handovers h join outlets o on o.id = h.outlet_id left join profiles pr on pr.id = h.created_by
     where auth.uid() is not null and public.can_access_outlet(h.outlet_id)
