@@ -1420,45 +1420,59 @@
    "y": 38187,
    "w": 390,
    "h": 844,
-   "title": "CC01 · Ghi đầu ngày: chấm công, 2 ảnh, tiền đầu ngày"
+   "title": "CC01 · Ghi đầu ngày 1/3: chấm công"
+  },
+  "CC01b.dc.html": {
+   "x": 470,
+   "y": 38187,
+   "w": 390,
+   "h": 844,
+   "title": "CC01b · Ghi đầu ngày 2/3: 2 ảnh cơ sở"
+  },
+  "CC01c.dc.html": {
+   "x": 940,
+   "y": 38187,
+   "w": 390,
+   "h": 844,
+   "title": "CC01c · Ghi đầu ngày 3/3: tiền có sẵn trong két"
   },
   "CC02.dc.html": {
-   "x": 470,
+   "x": 1410,
    "y": 38187,
    "w": 390,
    "h": 844,
    "title": "CC02 · Chưa ghi cuối ngày hôm qua thì chưa chấm công được"
   },
   "CC03.dc.html": {
-   "x": 940,
+   "x": 1880,
    "y": 38187,
    "w": 390,
    "h": 844,
    "title": "CC03 · Chấm công cuối ngày"
   },
   "CC04.dc.html": {
-   "x": 1410,
+   "x": 2350,
    "y": 38187,
    "w": 390,
    "h": 844,
    "title": "CC04 · Bảng công tháng (chủ cơ sở xem)"
   },
   "CC05.dc.html": {
-   "x": 1880,
+   "x": 2820,
    "y": 38187,
    "w": 390,
    "h": 844,
    "title": "CC05 · Báo cáo một nhân viên trong tháng"
   },
   "CC06.dc.html": {
-   "x": 2350,
+   "x": 3290,
    "y": 38187,
    "w": 390,
    "h": 844,
    "title": "CC06 · Chi tiết một ngày: ảnh, giờ, lịch sử"
   },
   "CC07.dc.html": {
-   "x": 2820,
+   "x": 3760,
    "y": 38187,
    "w": 390,
    "h": 844,
@@ -1868,6 +1882,8 @@
   "CN16.dc.html",
   "CN17.dc.html",
   "CC01.dc.html",
+  "CC01b.dc.html",
+  "CC01c.dc.html",
   "CC02.dc.html",
   "CC03.dc.html",
   "CC04.dc.html",
@@ -2195,15 +2211,23 @@
    "y": 37947,
    "text": "CC01–CC07 · ĐỀ XUẤT 08/12 (chờ duyệt, chưa code): Chấm công: ghi đầu ngày, chấm công cuối ngày, bảng công tháng, báo cáo nhân viên; CC07 lối vào Bảng công ở Tài khoản (thêm 15:30)",
    "kind": "title1",
-   "maxW": 3210
+   "maxW": 4150
+  },
+  "ccchot": {
+   "x": 4230,
+   "y": 38187,
+   "w": 460,
+   "fill": "green",
+   "size": "s",
+   "text": "Tùng chốt 08/12 16:05 (đã vẽ vào CC01, CC01b, CC01c)\n• Chấm trước 06:10 thì tính công từ 06:00; chấm sau 06:10 thì tính từ giờ chấm.\n• Giờ công kết thúc lúc 11:00.\n• Không cần ảnh mặt nhân viên.\n• Bếp tạm thời không chấm công.\n• Các mốc giờ dùng chung mọi cơ sở.\n• Ảnh giữ 45 ngày.\n• Dùng chung chức năng Ghi đầu ngày, chia thành bước."
   },
   "cchoi": {
-   "x": 3290,
+   "x": 4730,
    "y": 38187,
    "w": 460,
    "fill": "orange",
    "size": "s",
-   "text": "Cần Tùng chốt (chấm công)\n1. Chấm vào sau 06:10: tính công từ giờ chấm, hay vẫn từ 06:00 và chỉ ghi trễ? Có bắt ghi lý do không?\n2. Giờ công tính tới giờ chấm ra hay chỉ tới 11:00? Chấm ra sau 11:30 hoặc quên chấm ra thì xử lý sao?\n3. 2 ảnh chụp gì? Có cần ảnh nhân viên không?\n4. Bếp có chấm công không? Chủ tự bán có phải chấm không?\n5. Giờ có đặt riêng từng cơ sở không?\n6. Ảnh giữ bao lâu?\n7. Gộp chấm công, ảnh và tiền đầu ngày vào một màn Ghi đầu ngày như CC01 được không?"
+   "text": "Cần Tùng chốt (chấm công)\n1. Chấm ra sau 11:30 hoặc quên chấm ra: chỉ ghi nhận là trễ, quên, hay có xử lý gì thêm?\n2. Chấm vào trễ có bắt ghi lý do không?\n3. Chủ tự đứng bán có phải chấm công không?\n4. Về sớm trước 11:00 thì giờ công tính tới 11:00 hay tới giờ chấm ra?"
   },
   "row30": {
    "x": 0,
