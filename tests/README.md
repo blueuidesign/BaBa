@@ -31,6 +31,7 @@ Dựng một database trống từ **toàn bộ** file trong `supabase/migration
 | `t_37_kho_bep_theo_lo.sql` | Kho bếp theo lô: số còn thuộc lô mới nhất, hạn bán theo lô, hàng đang giao, chi nhánh đã ghi cuối ngày, lịch sử kế hoạch, người lạ không xem được |
 | `t_38_thiet_lap.sql` | Thiết lập: đọc đủ nhóm số, nhân viên chỉ xem, chủ sửa trong khoảng và ghi lịch sử, khóa lạ và giá trị sai bị từ chối, chỉ admin bật dùng bếp, danh sách hộp sửa bằng dòng mới |
 | `t_39_doi_chieu_can_xu_ly.sql` | Đối chiếu kho có tiền lệch theo giá hàng gốc, nhân viên không xem được; Cần xử lý gom két lệch, nguyên liệu vượt mức, bán khi sổ hết, phiếu trả về chờ nhận, chấm vào trễ; Hạn dùng báo chi nhánh phải trả đồ nấu |
+| `t_40_bao_cao_bep.sql` | Báo cáo ngày của bếp đếm đúng mẻ nấu, phiếu giao, kho bếp cuối ngày; báo cáo bếp theo kỳ đếm phần nấu ra, phần đã bán ở chi nhánh, tỷ lệ nấu thật; nhân viên bếp và người lạ bị chặn đúng chỗ |
 
 Các file phụ:
 
