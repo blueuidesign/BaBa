@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Link } from 'react-router-dom';
 import { useApp } from '../lib/app';
 import { useLoad } from '../lib/data';
 import { supabase } from '../lib/supabase';
@@ -133,6 +134,7 @@ export default function Timesheet() {
             </section>
             <section className="card tight">
               {who && <div className="row between" style={{ padding: '8px 0' }}><span className="strong">{people.find((p) => p.user_id === who)?.name}</span><button type="button" className="btn quiet" onClick={() => setWho(null)}>Xem tất cả</button></div>}
+              {who && <Link to={`/bang-cong/nguoi/${who}?m=${month}&n=${encodeURIComponent(people.find((p) => p.user_id === who)?.name || '')}`} className="list-row" style={{ textDecoration: 'none', color: 'inherit' }}><span className="grow small">Két, nguyên liệu, việc đã ghi nhận trong tháng</span><span className="small strong" style={{ color: 'var(--ink-brand)' }}>Báo cáo nhân viên ›</span></Link>}
               {shown.map((r) => (
                 <div key={key(r)} style={{ padding: '10px 0', borderBottom: '1px solid var(--border)' }}>
                   <button type="button" onClick={() => toggle(r)} style={{ all: 'unset', display: 'block', width: '100%', cursor: 'pointer' }}>
