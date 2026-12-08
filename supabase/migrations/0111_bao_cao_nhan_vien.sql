@@ -45,7 +45,7 @@ begin
                                  else 'bán trước khi nhận hàng của bếp' end,
                    'sub', '"' || s.reason || '"' || coalesce(' · ' || s.note, ''),
                    'link', '/bao-cao-ngay?o=' || p_outlet || '&d=' || s.business_date)
-            from so s) t), '[]'::jsonb));
+            from so s) t), '[]'::jsonb)));
 end $$;
 revoke all on function public.fn_staff_month(uuid, uuid, date, date) from public, anon;
 grant execute on function public.fn_staff_month(uuid, uuid, date, date) to authenticated;
