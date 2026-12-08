@@ -28,3 +28,27 @@ describe('phiếu chuyển kho', () => {
     expect(buildLines([{ ingredient_id: 'a', qty: '' }]).error).toContain('chưa có dòng');
   });
 });
+
+import { groupLines, stateLabel, totalGrams } from '../transfers';
+import { returnSummary } from '../weigh';
+describe('phiếu theo thiết kế BC06, BC07', () => {
+  const line = (o: Partial<TransferLine>) => ({ id: 'l', ingredient_id: 'i', name: 'Hạt điều', unit: 'g', grp: 'made', cooked: true, qty: 100, cooked_on: '2026-12-08', reweighed: null, chosen: null, final_qty: 100, ...o }) as TransferLine;
+  it('nhãn trạng thái: phiếu trả về vì hết hạn bếp đã nhận thì là Đã cấp đông', () => {
+    expect(stateLabel({ state: 'sent', kind: 'deliver', to_model: 'BRANCH' })).toBe('Chờ nhận');
+    expect(stateLabel({ state: 'disputed', kind: 'deliver', to_model: 'BRANCH' })).toBe('Chờ chốt');
+    expect(stateLabel({ state: 'received', kind: 'return_expired', to_model: 'KITCHEN' })).toBe('Đã cấp đông');
+    expect(stateLabel({ state: 'received', kind: 'return_other', to_model: 'KITCHEN' })).toBe('Đã nhận');
+  });
+  it('gom dòng: đồ đã nấu theo ngày nấu kèm ngày bán cuối, rồi hạt gốc, bột, vật tư', () => {
+    const gs = groupLines([line({ grp: 'packaging', cooked: false, unit: 'cai', name: 'Chai' }), line({ grp: 'additive', cooked: false, name: 'Bột cacao' }), line({}), line({ grp: 'main', cooked: false, name: 'Hạt điều gốc' })], 2);
+    expect(gs.map((x) => x.title)).toEqual(['Đồ đã nấu · nấu 08/12 · bán đến hết 10/12', 'Hạt gốc, nguyên liệu', 'Bột, syrup', 'Vật tư']);
+  });
+  it('tổng gam không cộng dòng tính bằng cái, dòng đã chốt lấy số chốt', () => {
+    expect(totalGrams([line({}), line({ unit: 'cai', qty: 200 }), line({ chosen: 'receiver', final_qty: 95 })])).toBe(195);
+  });
+  it('cuối ngày: chỉ mặt hàng hết hạn bán và còn số cân mới trả về bếp', () => {
+    const items = [{ ingredient_id: 'a', name: 'Hạt điều', unit: 'g', returns: true, kitchen: 'Bếp chính 01' }, { ingredient_id: 'b', name: 'Đậu đỏ', unit: 'g', returns: false }, { ingredient_id: 'c', name: 'Mè đen', unit: 'g', returns: true }];
+    const r = returnSummary(items, { a: { gross: '520', tare: '0' }, b: { gross: '300', tare: '' }, c: { gross: '', tare: '', empty: true } });
+    expect(r).toEqual({ rows: [{ name: 'Hạt điều', qty: 520, kitchen: 'Bếp chính 01' }], total: 520, kitchen: 'Bếp chính 01' });
+  });
+});

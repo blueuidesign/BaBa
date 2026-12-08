@@ -9,7 +9,7 @@ import { Bottle, Header, Icon, Loading, MoneyInput, Nav, confirmDialog, useToast
 import DamageStep, { damageCount, damageKey, damageReasonLabel, parseDamageKey, type Damage } from '../components/DamageStep';
 import WhoFields from '../components/WhoFields';
 import WeighStep from '../components/WeighStep';
-import { buildWeighs, fetchWeighItems, type WeighInput } from '../lib/weigh';
+import { buildWeighs, fetchWeighItems, returnSummary, type WeighInput } from '../lib/weigh';
 import { damageLines, damageTotal, defaultWho, usePeople, useWasteCosts } from '../lib/waste';
 
 const QUICK = [500000, 200000, 100000, 50000, 20000, 10000];
@@ -525,6 +525,17 @@ export default function DayEnd() {
             </>
           )}
         </section>
+        {needWeigh && (() => {
+          const rs = returnSummary(weighItems, weighIn);
+          return (
+            <section className="card">
+              <div className="row"><span className="h2 grow">Nguyên liệu</span>{editBtn(6)}</div>
+              <div className="row between small"><span>Đã cân</span><span>{weighItems.length} loại đã nấu</span></div>
+              <div className="row between small"><span>Trả về bếp</span><strong className="num">{rs.rows.length ? `${rs.rows.length} loại · ${Math.round(rs.total).toLocaleString('vi-VN')} g` : 'Không có'}</strong></div>
+              {rs.rows.length > 0 && <span className="xs muted">{rs.rows.map((r) => `${r.name} ${Math.round(r.qty).toLocaleString('vi-VN')} g`).join(' · ')}. Đã hết hạn bán hôm nay: lưu xong app lập phiếu trả về {rs.kitchen}, kho chi nhánh trừ ngay, {rs.kitchen} nhận rồi cấp đông.</span>}
+            </section>
+          );
+        })()}
         <section className="card">
           <div className="row"><span className="h2 grow">Kiểm tiền</span>{editBtn(4)}</div>
           {diff == null ? <span className="small muted">Không kiểm tiền.</span> : (

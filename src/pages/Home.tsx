@@ -126,14 +126,14 @@ export default function Home() {
       />
     );
   expiring.forEach((s) => tasks.push(<Task key={s.ingredient_id} icon="warn" kind="warn" title={`${s.name} sắp hết hạn`} sub={`Hạn ${ddmm(s.nearest_expiry!)}`} to={s.kind === 'made' ? '/nau/me' : `/kho/${s.ingredient_id}`} />));
-  if (data.sales.bottles > 0 && !data.ended)
+  if (outlet.model !== 'KITCHEN' && data.sales.bottles > 0 && !data.ended)
     tasks.push(<Task key="c" icon="scale" title="Ghi cuối ngày" sub="Chai hủy, chai tồn, kiểm tiền. Không ghi cũng không sao." to="/cuoi-ngay" />);
 
   return (
     <div className="screen">
       {header}
       <main className="main">
-        {fresh ? (
+        {outlet.model === 'KITCHEN' ? null : fresh ? (
           <section className="card" style={{ padding: 20 }}>
             <div className="empty" style={{ padding: '8px 0 4px' }}>
               <span className="circle">
@@ -306,7 +306,7 @@ export default function Home() {
           )}
         </section>
 
-        {data.recent.length > 0 && (
+        {outlet.model !== 'KITCHEN' && data.recent.length > 0 && (
           <section className="card tight">
             <div className="row between" style={{ padding: '12px 0 2px' }}>
               <span className="h2">Đơn gần đây</span>

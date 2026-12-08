@@ -59,6 +59,10 @@ export default function App() {
   // Chưa chọn cơ sở (hoặc thuộc nhiều cơ sở): vào màn chọn cơ sở trước
   if (!outlet && loc.pathname !== '/co-so' && loc.pathname !== '/tai-khoan') return <Navigate to="/co-so" replace />;
 
+  // Bếp chính không bán: không ghi đơn, không có danh sách đơn (Tùng 08/12 21:59). Mở các đường dẫn đơn ở bếp thì về Trang chủ.
+  const kitchenNoOrders = outlet?.model === 'KITCHEN' && /^\/(ban|hoa-don|lich-su-don|bao-cao\/don)(\/|$)/.test(loc.pathname);
+  if (kitchenNoOrders) return <Navigate to="/" replace />;
+
   return (
     <>
     <DialogHost />
