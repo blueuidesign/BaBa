@@ -32,7 +32,7 @@ export default function Home() {
   const yesterday = vnToday(-1);
 
   const { data, loading } = useLoad(async (oid) => {
-    const [sales, stock, recent, closes, cashOpen, handovers, att, attSt, pendingDay] = await Promise.all([
+    const [sales, stock, recent, closes, cashOpen, handovers, att, attSt, pendingDay, grants] = await Promise.all([
       fetchDaySales(oid, today),
       fetchStock(oid),
       supabase
@@ -52,7 +52,9 @@ export default function Home() {
       // Chấm công (0090). Lỗi thì coi như chưa có, Trang chủ vẫn chạy.
       fetchAttendance(oid, today, today).catch(() => null),
       fetchAttSettings(oid).catch(() => null),
-      fetchPendingDay(oid).catch(() => null)
+      fetchPendingDay(oid).catch(() => null),
+      // Chủ cho ghi lại cuối ngày (0091): quyền chưa dùng
+      supabase.from('day_end_edit_grants').select('business_date,reason').eq('outlet_id', oid).is('used_at', null).order('business_date', { ascending: false }).limit(1)
     ]);
     // Gợi ý tiền đầu ngày: số tiền mặt đếm được trong hộp ở lần ghi cuối ngày gần nhất
     let cashHint: { amount: number; date: string; kept?: boolean } | null = null;
@@ -66,6 +68,7 @@ export default function Home() {
     }
     const waiting = handovers.filter(isWaiting);
     return {
+      editGrant: ((grants.data || [])[0] as { business_date: string; reason: string | null } | undefined) || null,
       att: att && attSt ? { me: att.find((r) => r.user_id === profile?.id) || null, st: attSt, pending: pendingDay } : null,
       cashHint,
       cashWaiting: { count: waiting.length, total: waiting.reduce((a, h) => a + h.declared_vnd, 0) },
@@ -155,6 +158,10 @@ export default function Home() {
               </div>
             </div>
           </section>
+        )}
+
+        {data.editGrant && !canManage && (
+          <section className="card tight"><Task icon="scale" title={`Chủ cho ghi lại cuối ngày ${ddmm(data.editGrant.business_date)}`} sub={data.editGrant.reason ? `Lý do: "${data.editGrant.reason}". Bấm Sửa rồi đi lại đủ các bước.` : 'Bấm Sửa rồi đi lại đủ các bước. Dùng được một lần.'} to={`/cuoi-ngay${data.editGrant.business_date === today ? '' : `?ngay=${data.editGrant.business_date}`}`} kind="warn" /></section>
         )}
 
         {data.att && outlet.model !== 'KITCHEN' && (() => {

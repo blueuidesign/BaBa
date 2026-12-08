@@ -28,6 +28,7 @@ begin
   perform t.throws(format($q$select fn_post_day_end('{"outlet_id":"%s","client_id":"%s","business_date":"%s","lines":[]}')$q$, a, gen_random_uuid(), yday), 'nhân viên không ghi được ngày đã qua', 'chủ cơ sở');
 
   -- Sửa: bản cũ thành reversed, bản mới thay; kho tính lại theo số hủy mới (hủy 1 thay vì 2)
+  perform t.allow_edit(a, vn_today(), (f->>'owner')::uuid, (f->>'staff')::uuid);
   r2 := fn_edit_day_end((r->>'id')::uuid, jsonb_build_object('client_id', gen_random_uuid(), 'lines', jsonb_build_array(jsonb_build_object('product_id', md, 'waste_qty', 1))));
   perform t.eq((select status from day_ends where id = (r->>'id')::uuid), 'reversed', 'sửa: bản cũ thành reversed');
   perform t.eq((select count(*)::int from day_ends where outlet_id = a and business_date = vn_today() and status = 'active'), 1, 'sửa: vẫn chỉ một bản hiệu lực');
@@ -35,6 +36,7 @@ begin
   perform t.eq((select count(*)::int from day_ends where outlet_id = a), 2, 'sửa: không xóa bản cũ');
 
   -- Hoàn tác: kho về như chỉ có đơn bán; ghi lại được
+  perform t.allow_edit(a, vn_today(), (f->>'owner')::uuid, (f->>'staff')::uuid);
   perform fn_reverse_day_end((r2->>'id')::uuid);
   perform t.eq(t.stock(a, 'dau_do'), -120::numeric, 'hoàn tác: cộng lại nguyên liệu của chai hủy');
   perform t.throws(format('select fn_reverse_day_end(%L)', r2->>'id'), 'không hoàn tác hai lần', 'đã hoàn tác');

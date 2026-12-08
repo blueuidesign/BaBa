@@ -66,3 +66,11 @@ begin
   insert into memberships (user_id, outlet_id, role, status) values (v_owner, v_a, 'owner', 'active'), (v_staff, v_a, 'staff', 'active');
   return jsonb_build_object('admin', v_admin, 'owner', v_owner, 'staff', v_staff, 'other', v_other, 'a', v_a, 'b', v_b, 'org', v_org);
 end $$;
+
+-- 0091: nhân viên chỉ sửa, hoàn tác bản ghi cuối ngày khi chủ đã cho sửa. Hàm này để chủ cho sửa rồi đăng nhập lại người đang thử.
+create or replace function t.allow_edit(p_outlet uuid, p_date date, p_owner uuid, p_back uuid) returns void language plpgsql as $$
+begin
+  perform t.login(p_owner);
+  perform fn_grant_day_end_edit(jsonb_build_object('outlet_id', p_outlet, 'business_date', p_date));
+  perform t.login(p_back);
+end $$;

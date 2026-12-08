@@ -33,6 +33,7 @@ begin
                (select round(2 * unit_cost)::int from waste_record_lines where waste_id = w and ingredient_id = chai), 'tiền chai = 2 × đơn giá');
 
   -- Sửa cuối ngày: phiếu cũ hoàn tác, phiếu mới thay; kho chỉ trừ theo bản mới
+  perform t.allow_edit(a, vn_today(), (f->>'owner')::uuid, (f->>'staff')::uuid);
   x := fn_edit_day_end((r->>'id')::uuid, jsonb_build_object('client_id', gen_random_uuid(), 'lines', '[]'::jsonb, 'damage', jsonb_build_array(
         jsonb_build_object('ingredient_id', chai, 'qty', 1, 'reason_code', 'ban'))));
   perform t.eq((select status from waste_records where id = w), 'reversed', 'sửa cuối ngày: phiếu cũ hoàn tác');
@@ -40,6 +41,7 @@ begin
   perform t.eq(d0 - t.stock(a, 'dau_do'), 0::numeric, 'sửa cuối ngày: đậu đỏ trả lại kho');
 
   -- Hoàn tác cuối ngày: hoàn tác cả hàng hỏng
+  perform t.allow_edit(a, vn_today(), (f->>'owner')::uuid, (f->>'staff')::uuid);
   perform fn_reverse_day_end((x->>'id')::uuid);
   perform t.eq((select count(*)::int from waste_records where day_end_id = (x->>'id')::uuid and status = 'active'), 0, 'hoàn tác cuối ngày: không còn phiếu hàng hỏng');
   perform t.eq(c0 - t.stock(a, 'chai_330'), 0::numeric, 'hoàn tác cuối ngày: chai trả lại kho');

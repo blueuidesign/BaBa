@@ -17,6 +17,7 @@ Dựng một database trống từ **toàn bộ** file trong `supabase/migration
 | `t_07_viec_tu_dong.sql` | Nhắc 06:00 và 21:00 |
 | `t_24_ban_giao_tien_mat.sql` | Bàn giao tiền mặt: để lại 200k, chủ nhận đủ hoặc thiếu, đổi thành chưa nhận phải có lý do, phân quyền |
 | `t_25_cham_cong.sql` | Chấm công: cách tính giờ công, chấm vào và ra, ảnh, tiền có sẵn trong két, bếp không chấm, phân quyền |
+| `t_26_cho_sua_bao_cao.sql` | Báo cáo cuối ngày chỉ sinh một lần: nhân viên không tự sửa, chủ cho sửa trong 3 ngày, dùng một lần, bản cũ còn trong sổ |
 
 Các file phụ:
 

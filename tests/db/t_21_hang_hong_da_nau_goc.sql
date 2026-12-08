@@ -33,6 +33,7 @@ begin
   perform t.eq((select amount_vnd from waste_record_lines where waste_id = w and ingredient_id = dau and cooked),
                (select round(250 * cost_per_unit)::int from ingredient_std_costs where ingredient_id = dau and valid_from <= vn_today() order by valid_from desc limit 1),
                'tiền đã nấu tính 1-1 theo giá gốc');
+  perform t.allow_edit(a, vn_today(), (f->>'owner')::uuid, (f->>'staff')::uuid);
   perform fn_reverse_day_end((r->>'id')::uuid);
   perform t.eq(d0 - t.stock(a, 'dau_do'), 0::numeric, 'hoàn tác: đậu đỏ trả lại kho đủ');
 
