@@ -87,6 +87,7 @@ File này gom các quyết định **đang còn hiệu lực**, xếp theo chủ
 | --- | --- | --- |
 | Sao lưu dữ liệu tự động mỗi ngày 02:00 (giờ VN) lên Google Drive, không cần máy Tùng bật | 17/11 | Apps Script |
 | Địa chỉ app chính thức: https://khobaba.vxlab.vn | 13/11 | — |
+| Thông báo tập trung việc giữa chủ và nhân viên: 14:00 nhắc nhân viên chưa ghi cuối ngày, 15:00 báo thêm cho chủ. **Tắt** hai nhắc việc cũ 06:00 đặt hàng và 21:00 đối chiếu (migration `0089`); nhắc nhập hàng đưa vào sau. Ngày không ai chấm công đầu ngày là ngày nghỉ bán: chỉ báo chưa chấm công. Bếp không có bước chốt ngày, báo cáo ngày của bếp do app tự tạo | 08/12 | Nhắc 06:00 và 21:00 |
 
 ## 7. Đang chờ chốt
 
