@@ -232,6 +232,8 @@ export function ExpiryReport() {
 
 /** Lối vào các báo cáo cho chủ ở tab Báo cáo */
 export function OwnerReportLinks() {
+  const { outlets } = useApp();
+  const hasKitchen = outlets.some((o) => o.model === 'KITCHEN' && (o.role === 'owner' || o.role === 'admin'));
   const { data } = useLoad(() => fetchAttention(), []);
   const n = data?.items.length || 0;
   const link = (to: string, icon: string, title: string, sub: string, badge?: number) => (
@@ -247,6 +249,7 @@ export function OwnerReportLinks() {
       {link('/bao-cao/can-xu-ly', 'warn', 'Cần xử lý', 'Két lệch, nguyên liệu lệch, phiếu treo, chấm công trễ', n)}
       {link('/bao-cao/doi-chieu-kho', 'scale', 'Đối chiếu kho', 'Lẽ ra còn, cân được, lệch theo ngày, tuần, tháng')}
       {link('/bao-cao/han-dung', 'history', 'Hạn dùng', 'Đồ nấu tới hạn, cấp đông, tỷ lệ trả về')}
+      {hasKitchen && link('/bao-cao/bep', 'blender', 'Báo cáo bếp', 'Đồ nấu ra đã đi đâu, tỷ lệ nấu thật, chi của bếp')}
     </>
   );
 }
