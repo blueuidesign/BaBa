@@ -36,7 +36,7 @@ describe('mẻ nấu theo kế hoạch', () => {
   });
 });
 
-import { kitchenSteps, per100, shareBlocks, shareQty, shareRest, type ActivePlan } from '../cookBatch';
+import { kitchenSteps, per100, shareBlocks, shareDefaults, shareQty, shareRest, type ActivePlan } from '../cookBatch';
 describe('chia hàng và việc của bếp', () => {
   const line = (id: string, name: string, qty: number, on: number, cooked = true) => ({ ingredient_id: id, name, unit: 'g', qty, cooked, kitchen_on_hand: on });
   const plan = (o: Partial<ActivePlan> = {}): ActivePlan => ({ id: 'p', created_at: '2026-12-08T08:00:00Z', by: 'Hà', date: '2026-12-08', days: 3, cups: 18,
@@ -48,13 +48,14 @@ describe('chia hàng và việc của bếp', () => {
     const b = shareBlocks(plan());
     expect(b.map((x) => [x.name, x.made, x.rows.map((r) => r.need)])).toEqual([['Hạnh nhân', 480, [90, 405]], ['Bột cacao', 0, [45]]]);
   });
-  it('nấu ra không đủ: bếp giảm một túi thì còn lại ở bếp về 0 (ví dụ ở thiết kế BC05)', () => {
+  it('nấu ra không đủ: app giảm túi tới sau, còn lại ở bếp về 0 (ví dụ ở thiết kế BC05); bếp gõ số khác thì theo số gõ', () => {
     const b = shareBlocks(plan())[0];
-    expect(shareRest(b, {})).toBe(-15); // chia theo kế hoạch thì vượt 15 g
-    const vals = { 'pvh|hn': '390' };
-    expect(shareQty(vals, 'pvh', 'hn', 405)).toBe(390);
-    expect(shareRest(b, vals)).toBe(0);
-    expect(shareQty({ 'pvh|hn': '' }, 'pvh', 'hn', 405)).toBe(0);
+    const defs = shareDefaults(shareBlocks(plan()));
+    expect([defs['tp|hn'], defs['pvh|hn'], defs['tp|ca']]).toEqual([90, 390, 45]);
+    expect(shareRest(b, {}, defs)).toBe(0);
+    expect(shareQty({ 'pvh|hn': '405' }, defs, 'pvh', 'hn')).toBe(405);
+    expect(shareRest(b, { 'pvh|hn': '405' }, defs)).toBe(-15);
+    expect(shareQty({ 'pvh|hn': '' }, defs, 'pvh', 'hn')).toBe(0);
   });
   it('tỷ lệ ghi theo 100 g gốc', () => expect(per100(270, 595)).toBe(220));
   it('việc của bếp: chưa có kế hoạch thì tới lượt lên kế hoạch; nấu xong thì tới lượt chia hàng; lập đủ phiếu thì sang vòng mới', () => {

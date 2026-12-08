@@ -4,7 +4,7 @@ import { useApp } from '../lib/app';
 import { useLoad } from '../lib/data';
 import { ddmm, vnToday } from '../lib/format';
 import { Empty, Header, Icon, Loading, confirmDialog } from '../components/ui';
-import { fetchCookBatches, planProgress, sellUntil, shareBlocks, shareKey, shareQty, shareRest } from '../lib/cookBatch';
+import { fetchCookBatches, planProgress, sellUntil, shareBlocks, shareDefaults, shareKey, shareQty, shareRest } from '../lib/cookBatch';
 import { supabase } from '../lib/supabase';
 import { unitLabel } from '../lib/transfers';
 
@@ -42,14 +42,15 @@ export default function SharePlan() {
   const prog = planProgress(plan.rows);
   const open = plan.outlets.filter((o) => !o.transfer);
   const cookedOn = plan.rows.map((r) => r.cooked_on).filter(Boolean).sort().pop() || vnToday();
-  const qty = (oid: string, iid: string, need: number) => shareQty(vals, oid, iid, need);
+  const defs = shareDefaults(blocks);
+  const qty = (oid: string, iid: string) => shareQty(vals, defs, oid, iid);
   const perOutlet = plan.outlets.map((o) => {
-    const lines = o.lines.map((l) => ({ ...l, give: o.transfer ? l.qty : qty(o.id, l.ingredient_id, l.qty) }));
+    const lines = o.lines.map((l) => ({ ...l, give: o.transfer ? l.qty : qty(o.id, l.ingredient_id) }));
     const cooked = lines.filter((l) => l.cooked && l.give > 0);
     return { o, lines, cooked, extras: lines.filter((l) => !l.cooked && l.give > 0), short: lines.filter((l) => l.give < l.qty), total: cooked.reduce((t, l) => t + l.give, 0) };
   });
-  const restCooked = blocks.filter((b) => b.cooked).reduce((t, b) => t + Math.max(0, shareRest(b, vals)), 0);
-  const over = blocks.filter((b) => shareRest(b, vals) < 0);
+  const restCooked = blocks.filter((b) => b.cooked).reduce((t, b) => t + Math.max(0, shareRest(b, vals, defs)), 0);
+  const over = blocks.filter((b) => shareRest(b, vals, defs) < 0);
   const nCooked = blocks.filter((b) => b.cooked).length, nExtra = blocks.length - nCooked;
 
   async function send() {
@@ -83,12 +84,12 @@ export default function SharePlan() {
             <span className="small muted">Mỗi nguyên liệu đóng một túi cho mỗi chi nhánh. Cân từng túi rồi ghi số cân.</span>
             <section className="card tight">
               {blocks.map((b) => {
-                const rest = shareRest(b, vals);
+                const rest = shareRest(b, vals, defs);
                 return (
                   <div key={b.ingredient_id} style={{ padding: '12px 0', borderBottom: '1px solid var(--border)' }}>
                     <span className="strong">{b.name} · {b.cooked && b.made > 0 ? `nấu được ${g(b.made)}` : `bếp có ${g(Math.max(0, b.on_hand))}`} {unitLabel(b.unit)}</span>
                     {b.rows.map((r) => {
-                      const v = qty(r.outlet_id, b.ingredient_id, r.need);
+                      const v = qty(r.outlet_id, b.ingredient_id);
                       const tr = plan.outlets.find((o) => o.id === r.outlet_id)?.transfer;
                       return (
                         <div key={r.outlet_id} className="row between" style={{ gap: 8, minHeight: 44, marginTop: 4 }}>
@@ -98,7 +99,7 @@ export default function SharePlan() {
                               {v < r.need && <span className="badge warn">thiếu {g(r.need - v)} {unitLabel(b.unit)}</span>}
                               <span className="row" style={{ gap: 4, width: 118 }}>
                                 <input className="input sm num" inputMode="decimal" aria-label={`Số cân ${b.name} cho ${r.outlet}`} style={{ textAlign: 'right', ...(v < r.need ? { borderColor: 'var(--warn)' } : {}) }}
-                                  value={vals[shareKey(r.outlet_id, b.ingredient_id)] ?? String(r.need)} onChange={(e) => { setErr(null); setVals({ ...vals, [shareKey(r.outlet_id, b.ingredient_id)]: e.target.value }); }} />
+                                  value={vals[shareKey(r.outlet_id, b.ingredient_id)] ?? String(v)} onChange={(e) => { setErr(null); setVals({ ...vals, [shareKey(r.outlet_id, b.ingredient_id)]: e.target.value }); }} />
                                 <span className="xs muted">{unitLabel(b.unit)}</span>
                               </span>
                             </>

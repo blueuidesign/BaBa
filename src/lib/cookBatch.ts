@@ -77,16 +77,33 @@ export function shareBlocks(plan: ActivePlan): ShareBlock[] {
     }
   return out.sort((a, b) => Number(b.cooked) - Number(a.cooked));
 }
-/** Số cân của một túi: số bếp đã gõ, chưa gõ thì lấy số kế hoạch. Ô trống hoặc không phải số thì là 0. */
-export function shareQty(vals: Record<string, string>, outletId: string, ingredientId: string, need: number): number {
-  const v = vals[shareKey(outletId, ingredientId)];
-  if (v == null) return need;
+/**
+ * Số app điền sẵn cho từng túi (BC05): theo kế hoạch; mặt hàng bếp có không đủ thì chia lần lượt, túi tới sau bị giảm
+ * ("Nấu ra không đủ thì dòng bị giảm hiện thiếu"). Chi nhánh đã lập phiếu thì giữ số kế hoạch và không tính vào phần chia.
+ */
+export function shareDefaults(blocks: ShareBlock[]): Record<string, number> {
+  const out: Record<string, number> = {};
+  for (const b of blocks) {
+    let left = Math.max(0, b.on_hand);
+    for (const r of b.rows) {
+      const give = r.locked ? r.need : Math.min(r.need, Math.floor(left));
+      if (!r.locked) left -= give;
+      out[shareKey(r.outlet_id, b.ingredient_id)] = give;
+    }
+  }
+  return out;
+}
+/** Số cân của một túi: số bếp đã gõ, chưa gõ thì lấy số app điền sẵn. Ô trống hoặc không phải số thì là 0. */
+export function shareQty(vals: Record<string, string>, defs: Record<string, number>, outletId: string, ingredientId: string): number {
+  const k = shareKey(outletId, ingredientId);
+  const v = vals[k];
+  if (v == null) return defs[k] || 0;
   const n = Number(v.trim().replace(',', '.'));
   return Number.isFinite(n) && n > 0 ? n : 0;
 }
 /** Còn lại ở bếp của một mặt hàng sau khi chia: chỉ trừ các chi nhánh chưa lập phiếu (phiếu đã lập thì kho bếp đã trừ rồi). */
-export function shareRest(b: ShareBlock, vals: Record<string, string>): number {
-  return b.on_hand - b.rows.filter((r) => !r.locked).reduce((t, r) => t + shareQty(vals, r.outlet_id, b.ingredient_id, r.need), 0);
+export function shareRest(b: ShareBlock, vals: Record<string, string>, defs: Record<string, number>): number {
+  return b.on_hand - b.rows.filter((r) => !r.locked).reduce((t, r) => t + shareQty(vals, defs, r.outlet_id, b.ingredient_id), 0);
 }
 
 /** Thẻ "Việc của bếp" ở Trang chủ bếp (thiết kế BC01): các việc theo đúng thứ tự làm, việc tới lượt có nút bấm. */
