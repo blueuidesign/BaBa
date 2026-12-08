@@ -10,6 +10,7 @@ Sổ ghi thông tin gốc, theo quy tắc trong `CLAUDE.md` (Tùng 07/12/2026): 
 
 | Ngày | Ai | Nội dung |
 | --- | --- | --- |
+| 08/12/2026 08:36 | Tùng | Công thức 1 ly: Gạo lứt điều hạnh nhân: 13 g điều, 10 g hạnh nhân, 15 g gạo lứt, 40 ml đường. Mè đen hạt điều 17k: 20 g hạt điều, 15 g mè đen; đường 40 ml (trả lời câu hỏi). Chạy lên app luôn (0081) |
 | 08/12/2026 08:31 | Tùng | "Không cần như vậy, tạm thời trên menu chỉ cần hiển thị tên dạng công thức, sau khi chốt được tên chính thức sẽ hiển thị toàn bộ tên chính thức sau. Làm luôn. Đổi buffet xuống group Mầm Trẻ" (bỏ thiết kế M01–M03) |
 | 08/12/2026 | Tùng | Menu (màn Ghi đơn): hiện thêm công thức nguyên liệu bên dưới tên chính thức, chữ nhỏ. Món chưa có tên chính thức thì hiển thị tên theo dạng công thức. Thiết kế trước để xem |
 | 08/12/2026 | Tùng | Đưa menu chị Hà chốt 07/12 lên app luôn, có Buffet; nguyên liệu (số gam) thiếu Tùng cung cấp sau. Chỉ áp dụng Tân Phú. 4 món chưa có số gam (Mầm Đen mè đen + điều, Đậu đen, Gạo lứt - Điều - Hạnh nhân, Matcha - Điều - Đậu phộng): vẫn bán, chỉ trừ chai, nhãn. Tên: món đã có tên thì dùng tên, chưa có thì đặt đúng theo nguyên liệu |
@@ -58,7 +59,7 @@ Sổ ghi thông tin gốc, theo quy tắc trong `CLAUDE.md` (Tùng 07/12/2026): 
 | Tên nhóm "Đầu tư thiết bị" | App gọi nhóm là "Đầu tư thiết bị"; Tùng gọi "Đầu tư ban đầu" | Tùng | Có đổi tên nhóm thành "Đầu tư ban đầu" không? |
 | Nhận lại cọc | Chưa có thao tác ghi khi chủ nhà trả cọc | Tùng | Khi nào cần làm? |
 | Cọc xe | 630.000 đ (Tân Phú 01/12), loại đầu tư "Xe, quầy, kệ, bàn" | Tùng | Cọc xe có được trả lại không? |
-| Syrup 4 món Tân Phú chưa có công thức | Trừ syrup theo món cũ: Mầm Đen, Đậu đen 30 ml; Gạo lứt - Hạt điều - Hạnh nhân, Matcha - Hạt điều - Đậu phộng 40 ml (Claude chọn, 0079) | Tùng | Lượng đường mỗi ly của 4 món này? Có trừ syrup trong lúc chờ không? |
+| Syrup 2 món Tân Phú chưa có công thức (Đậu đen, Matcha - Hạt điều - Đậu phộng) | Trừ syrup theo món cũ: Đậu đen 30 ml, Matcha - Hạt điều - Đậu phộng 40 ml (Claude chọn, 0079) | Tùng | Lượng đường mỗi ly của 4 món này? Có trừ syrup trong lúc chờ không? |
 | Hệ số quy đổi gam đã nấu ↔ gam gốc | Chưa có | Hà | Hệ số từng loại sau khi cân thử |
 | Hàng hỏng: bước gam | Nguyên liệu bấm Thêm = 100 g, ±50 g (Claude tự chọn) | Tùng | Giữ hay đổi? |
 | Công thức Tân Phú | Số Hà gửi chia 5 ra 1 ly (dựa trên 3 món cũ khớp khi chia 5) | Tùng | Xác nhận số Hà gửi là cho 5 ly |
