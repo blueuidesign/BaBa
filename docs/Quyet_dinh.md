@@ -39,6 +39,7 @@ File này gom các quyết định **đang còn hiệu lực**, xếp theo chủ
 | **Báo cáo cuối ngày chỉ sinh một lần**: nhân viên không tự sửa, hoàn tác bản ghi cuối ngày, kể cả trong ngày; chủ bấm "Cho sửa báo cáo" (trong 3 ngày kể từ ngày của báo cáo) thì nhân viên ghi lại một lần; bản cũ giữ trong sổ; chủ cơ sở tự sửa như trước. Migration `0091` | 08/12 | Nhân viên sửa được trong ngày (0058) |
 | **Chủ sửa giờ công** (thiết kế CC06, làm ở `0093`): chủ cơ sở sửa giờ công một ngày của một người ở Bảng công, bắt buộc ghi lý do; bản app tự tính và các lần sửa cũ vẫn xem được; nhân viên nhận thông báo. Ngày quên chấm vào hẳn chủ cũng ghi công được (Tùng 08/12 17:31, `0094`). Xóa ảnh chấm công quá 45 ngày để sau. Bảng công xuất file CSV | 08/12 | |
 | **Phiếu chuyển kho** (đợt 1 Bếp chính, `0095`, màn `/giao-hang`): bếp lập phiếu giao, chi nhánh xác nhận thì hàng vào kho; cân lại khác thì chủ chốt số nào là chuẩn, trong lúc chờ kho ghi theo số phiếu; hủy được khi chưa nhận. Cùng loại phiếu dùng cho chiều trả về bếp | 08/12 | |
+| **Mẻ nấu và mặt hàng đã nấu** (`0096`, màn `/bep/me-nau`): bếp ghi cân trước, cân sau cho từng mẻ; kho bếp trừ hàng gốc, cộng hàng đã nấu kèm ngày nấu. Mặt hàng đã nấu do app tự tạo khi bếp nấu lần đầu (Tùng 08/12 18:19). **Tân Phú trừ nguyên liệu đã nấu khi bán, kể cả khi bếp chưa hoạt động, sổ âm cũng được** (Tùng 08/12 18:21; đang làm) | 08/12 | |
 
 ## 3. Ghi đơn
 
