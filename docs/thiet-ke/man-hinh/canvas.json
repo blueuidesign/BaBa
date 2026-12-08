@@ -1230,7 +1230,7 @@
    "x": 940,
    "y": 35348,
    "w": 390,
-   "h": 844,
+   "h": 867,
    "title": "BC03 · Kế hoạch giao 2/2: cần giao và cần nấu"
   },
   "BC04.dc.html": {
@@ -1247,43 +1247,50 @@
    "h": 844,
    "title": "BC05 · Chia hàng cho chi nhánh"
   },
-  "BC06.dc.html": {
+  "BC05b.dc.html": {
    "x": 2350,
+   "y": 35348,
+   "w": 390,
+   "h": 844,
+   "title": "BC05b · Chia hàng: xem theo chi nhánh"
+  },
+  "BC06.dc.html": {
+   "x": 2820,
    "y": 35348,
    "w": 390,
    "h": 844,
    "title": "BC06 · Phiếu giao"
   },
   "BC07.dc.html": {
-   "x": 2820,
+   "x": 3290,
    "y": 35348,
    "w": 390,
    "h": 844,
    "title": "BC07 · Tab Giao hàng: danh sách phiếu"
   },
   "BC08.dc.html": {
-   "x": 3290,
+   "x": 3760,
    "y": 35348,
    "w": 390,
    "h": 844,
-   "title": "BC08 · Phiếu giao vật tư, bột (lập tay)"
+   "title": "BC08 · Phiếu giao lập tay: chuyển kho mọi loại hàng"
   },
   "BC09.dc.html": {
-   "x": 3760,
+   "x": 4230,
    "y": 35348,
    "w": 390,
    "h": 844,
    "title": "BC09 · Chủ chốt khối lượng khi chi nhánh cân lại khác"
   },
   "BC10.dc.html": {
-   "x": 4230,
+   "x": 4700,
    "y": 35348,
    "w": 390,
    "h": 844,
    "title": "BC10 · Bếp nhận hàng trả về, cấp đông"
   },
   "BC11.dc.html": {
-   "x": 4700,
+   "x": 5170,
    "y": 35348,
    "w": 390,
    "h": 844,
@@ -1291,224 +1298,224 @@
   },
   "CN01.dc.html": {
    "x": 0,
-   "y": 36592,
+   "y": 36615,
    "w": 390,
    "h": 844,
    "title": "CN01 · Trang chủ của nhân viên: thẻ Hôm nay"
   },
   "CN02.dc.html": {
    "x": 470,
-   "y": 36592,
+   "y": 36615,
    "w": 390,
    "h": 844,
    "title": "CN02 · Nhận hàng: xem phiếu, xác nhận"
   },
   "CN03.dc.html": {
    "x": 940,
-   "y": 36592,
+   "y": 36615,
    "w": 390,
    "h": 844,
    "title": "CN03 · Nhận hàng: cân lại một dòng"
   },
   "CN04.dc.html": {
    "x": 1410,
-   "y": 36592,
+   "y": 36615,
    "w": 390,
    "h": 844,
    "title": "CN04 · Bán khi chưa xác nhận nhận hàng"
   },
   "CN05.dc.html": {
    "x": 1880,
-   "y": 36592,
+   "y": 36615,
    "w": 390,
    "h": 844,
    "title": "CN05 · Bán: nhãn sắp hết và hết nguyên liệu"
   },
   "CN06.dc.html": {
    "x": 2350,
-   "y": 36592,
+   "y": 36615,
    "w": 390,
    "h": 844,
    "title": "CN06 · Bán món mà sổ đã hết nguyên liệu"
   },
   "CN07.dc.html": {
    "x": 2820,
-   "y": 36592,
+   "y": 36615,
    "w": 390,
    "h": 844,
    "title": "CN07 · Ghi cuối ngày 1/7: chai hủy và sữa lẻ hôm qua"
   },
   "CN08.dc.html": {
    "x": 3290,
-   "y": 36592,
+   "y": 36615,
    "w": 390,
    "h": 844,
    "title": "CN08 · Ghi cuối ngày 2/7: chai tồn và sữa lẻ hôm nay"
   },
   "CN09.dc.html": {
    "x": 3760,
-   "y": 36592,
+   "y": 36615,
    "w": 390,
-   "h": 1033,
+   "h": 844,
    "title": "CN09 · Ghi cuối ngày 4/7: cân nguyên liệu"
   },
   "CN10.dc.html": {
    "x": 4230,
-   "y": 36592,
+   "y": 36615,
    "w": 390,
    "h": 844,
    "title": "CN10 · Cân: chọn hộp để trừ bì"
   },
   "CN11.dc.html": {
    "x": 4700,
-   "y": 36592,
+   "y": 36615,
    "w": 390,
-   "h": 1124,
+   "h": 1172,
    "title": "CN11 · Ghi cuối ngày 5/7: đối chiếu và lý do"
   },
   "CN12.dc.html": {
    "x": 5170,
-   "y": 36592,
+   "y": 36615,
    "w": 390,
    "h": 996,
    "title": "CN12 · Ghi cuối ngày 7/7: xác nhận"
   },
   "CN13.dc.html": {
    "x": 5640,
-   "y": 36592,
+   "y": 36615,
    "w": 390,
-   "h": 844,
+   "h": 1022,
    "title": "CN13 · Báo cáo gửi chủ (bản mới của Z18)"
   },
   "CN14.dc.html": {
    "x": 6110,
-   "y": 36592,
+   "y": 36615,
    "w": 390,
    "h": 844,
    "title": "CN14 · Kho chi nhánh: sữa đã xay và sổ sữa lẻ"
   },
   "CC01.dc.html": {
    "x": 0,
-   "y": 38116,
+   "y": 38187,
    "w": 390,
    "h": 844,
    "title": "CC01 · Ghi đầu ngày: chấm công, 2 ảnh, tiền đầu ngày"
   },
   "CC02.dc.html": {
    "x": 470,
-   "y": 38116,
+   "y": 38187,
    "w": 390,
    "h": 844,
    "title": "CC02 · Chưa ghi cuối ngày hôm qua thì chưa chấm công được"
   },
   "CC03.dc.html": {
    "x": 940,
-   "y": 38116,
+   "y": 38187,
    "w": 390,
    "h": 844,
    "title": "CC03 · Chấm công cuối ngày"
   },
   "CC04.dc.html": {
    "x": 1410,
-   "y": 38116,
+   "y": 38187,
    "w": 390,
    "h": 844,
    "title": "CC04 · Bảng công tháng (chủ cơ sở xem)"
   },
   "CC05.dc.html": {
    "x": 1880,
-   "y": 38116,
+   "y": 38187,
    "w": 390,
    "h": 844,
    "title": "CC05 · Báo cáo một nhân viên trong tháng"
   },
   "CC06.dc.html": {
    "x": 2350,
-   "y": 38116,
+   "y": 38187,
    "w": 390,
    "h": 844,
    "title": "CC06 · Chi tiết một ngày: ảnh, giờ, lịch sử"
   },
   "BK01.dc.html": {
    "x": 0,
-   "y": 39360,
+   "y": 39431,
    "w": 390,
    "h": 1150,
    "title": "BK01 · Tổng quan chuỗi · Ngày (bản mới của Z21)"
   },
   "BK02.dc.html": {
    "x": 470,
-   "y": 39360,
+   "y": 39431,
    "w": 390,
    "h": 844,
    "title": "BK02 · Cần xử lý: mọi việc bất thường ở một chỗ"
   },
   "BK03.dc.html": {
    "x": 940,
-   "y": 39360,
+   "y": 39431,
    "w": 390,
    "h": 920,
    "title": "BK03 · Tổng quan chuỗi · Tháng (bản mới của Z22)"
   },
   "BK04.dc.html": {
    "x": 1410,
-   "y": 39360,
+   "y": 39431,
    "w": 390,
-   "h": 883,
+   "h": 844,
    "title": "BK04 · Đối chiếu kho · Ngày"
   },
   "BK05.dc.html": {
    "x": 1880,
-   "y": 39360,
+   "y": 39431,
    "w": 390,
    "h": 844,
    "title": "BK05 · Đối chiếu kho · Tuần, Tháng: lệch cộng dồn"
   },
   "BK06.dc.html": {
    "x": 2350,
-   "y": 39360,
+   "y": 39431,
    "w": 390,
    "h": 844,
    "title": "BK06 · Thẻ kho một nguyên liệu"
   },
   "BK07.dc.html": {
    "x": 2820,
-   "y": 39360,
+   "y": 39431,
    "w": 390,
    "h": 865,
    "title": "BK07 · Hao hụt: Tặng · Hủy · Chênh lệch"
   },
   "BK08.dc.html": {
    "x": 3290,
-   "y": 39360,
+   "y": 39431,
    "w": 390,
    "h": 1037,
    "title": "BK08 · Báo cáo bếp: đồ nấu ra đã đi đâu"
   },
   "BK09.dc.html": {
    "x": 3760,
-   "y": 39360,
+   "y": 39431,
    "w": 390,
    "h": 844,
    "title": "BK09 · Giá trị hàng tồn"
   },
   "BK10.dc.html": {
    "x": 4230,
-   "y": 39360,
+   "y": 39431,
    "w": 390,
    "h": 844,
    "title": "BK10 · Hạn dùng: lô tới hạn, tỷ lệ trả về"
   },
   "BK11.dc.html": {
    "x": 4700,
-   "y": 39360,
+   "y": 39431,
    "w": 390,
-   "h": 1143,
+   "h": 1196,
    "title": "BK11 · Báo cáo ngày của chi nhánh (bản mới của Z19)"
   },
   "BK12.dc.html": {
    "x": 5170,
-   "y": 39360,
+   "y": 39431,
    "w": 390,
    "h": 998,
    "title": "BK12 · Thiết lập bếp và chi nhánh"
@@ -1675,6 +1682,7 @@
   "BC03.dc.html",
   "BC04.dc.html",
   "BC05.dc.html",
+  "BC05b.dc.html",
   "BC06.dc.html",
   "BC07.dc.html",
   "BC08.dc.html",
@@ -1949,18 +1957,26 @@
    "y": 35108,
    "text": "BC01–BC11 · ĐỀ XUẤT 08/12 (chờ duyệt, chưa code): Bếp chính: kế hoạch giao, mẻ nấu, chia hàng, phiếu giao, chốt khối lượng, nhận hàng trả về, kho bếp",
    "kind": "title1",
-   "maxW": 5090
+   "maxW": 5560
   },
   "bcvidu": {
-   "x": 5170,
+   "x": 5640,
    "y": 35348,
    "w": 460,
    "fill": "gray",
    "size": "s",
    "text": "Ví dụ dùng chung cho BC, CN, BK\n• Bếp nấu chiều 08/12, giao sáng 09/12, chi nhánh bán 09–11/12, cuối ngày 11/12 trả phần còn lại về bếp. Cách đếm ngày này chờ Hà chốt.\n• Số gam cần nấu = công thức thật trong app × 9 ly mỗi món (Tân Phú 10 món, Phan Văn Hớn 16 món).\n• Số tồn, số cân, tỷ lệ nấu, số bán là ví dụ.\n• Bắp, bí đỏ, thanh long đỏ chưa có trong ví dụ vì chưa chốt có qua bếp không.\n• Số thật trong app: Tân Phú bán 8 ly ngày 07/12 và 9 ly ngày 08/12; Phan Văn Hớn 6–19 ly một ngày (03–08/12). Mức 9 ly mỗi món là 90 ly cho 3 ngày ở Tân Phú."
   },
+  "bcchot": {
+   "x": 6140,
+   "y": 35348,
+   "w": 460,
+   "fill": "green",
+   "size": "s",
+   "text": "Tùng chốt 08/12 14:57 (đã sửa vào màn)\n• Kế hoạch giao: mỗi món hiện chi nhánh còn bao nhiêu.\n• Hạt gốc lấy theo tỷ lệ 1:1, có ghi chú tỷ lệ bổ sung sau.\n• Phiếu giao là phiếu chuyển kho: đồ đã nấu, hạt gốc, bột, syrup, vật tư.\n• Mẻ nấu: đánh dấu từng mẻ xong chưa.\n• Chia hàng: thêm cách xem theo chi nhánh (BC05b).\n• Danh sách phiếu: tên chi nhánh đứng đầu, mã nhỏ; mũi tên xanh dương giao đi, đỏ trả về vì hết hạn, xanh lá trả về lý do khác.\n• Hộp thoại 2 nút: cùng hàng, nút đậm bên phải.\n• Cân: bắt buộc đồ đã nấu; thứ khác sau nút \"Cân nguyên liệu khác & vật tư\"; không điền sẵn số.\n• Báo cáo gửi chủ: tiền gióng thẳng bên phải; chỉ tạo một lần; chủ cấp quyền mới sửa được, trong 3 ngày."
+  },
   "bchoi": {
-   "x": 5670,
+   "x": 6640,
    "y": 35348,
    "w": 460,
    "fill": "orange",
@@ -1969,14 +1985,14 @@
   },
   "row28": {
    "x": 0,
-   "y": 36352,
+   "y": 36375,
    "text": "CN01–CN14 · ĐỀ XUẤT 08/12 (chờ duyệt, chưa code): Chi nhánh dùng bếp: thẻ Hôm nay, nhận hàng, bán khi sổ hết nguyên liệu, Ghi cuối ngày 7 bước có sữa lẻ, cân và đối chiếu",
    "kind": "title1",
    "maxW": 6500
   },
   "cnchot": {
    "x": 6580,
-   "y": 36592,
+   "y": 36615,
    "w": 460,
    "fill": "green",
    "size": "s",
@@ -1984,7 +2000,7 @@
   },
   "cnhoi": {
    "x": 7080,
-   "y": 36592,
+   "y": 36615,
    "w": 460,
    "fill": "orange",
    "size": "s",
@@ -1992,14 +2008,14 @@
   },
   "row29": {
    "x": 0,
-   "y": 37876,
+   "y": 37947,
    "text": "CC01–CC06 · ĐỀ XUẤT 08/12 (chờ duyệt, chưa code): Chấm công: ghi đầu ngày, chấm công cuối ngày, bảng công tháng, báo cáo nhân viên",
    "kind": "title1",
    "maxW": 2740
   },
   "cchoi": {
    "x": 2820,
-   "y": 38116,
+   "y": 38187,
    "w": 460,
    "fill": "orange",
    "size": "s",
@@ -2007,14 +2023,14 @@
   },
   "row30": {
    "x": 0,
-   "y": 39120,
+   "y": 39191,
    "text": "BK01–BK12 · ĐỀ XUẤT 08/12 (chờ duyệt, chưa code): Báo cáo và đối chiếu cho chủ: tổng quan chuỗi có bếp, cần xử lý, đối chiếu kho, hao hụt chênh lệch, báo cáo bếp, giá trị tồn, hạn dùng, thiết lập",
    "kind": "title1",
    "maxW": 5560
   },
   "bkgoiy": {
    "x": 5640,
-   "y": 39360,
+   "y": 39431,
    "w": 460,
    "fill": "green",
    "size": "s",
@@ -2022,7 +2038,7 @@
   },
   "bkhoi": {
    "x": 6140,
-   "y": 39360,
+   "y": 39431,
    "w": 460,
    "fill": "orange",
    "size": "s",

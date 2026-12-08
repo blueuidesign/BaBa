@@ -64,6 +64,7 @@ App bán hàng và quản lý kho cho sữa hạt **Sữa lành từ BaBa**: PWA
 - Nền xám trung tính `#F7F7F7`; màn đăng nhập nền kem `#F7F3EB`. Màu nhấn `#296241`. Nút "+" dạng viền, không tô nền.
 - Chữ Be Vietnam Pro; Quicksand chỉ cho tiêu đề lớn. Cỡ chữ nhỏ vừa phải. Ẩn thanh cuộn.
 - Ưu tiên điện thoại, thao tác một tay trong vài giây.
+- Popup, bottom sheet có 2 nút: đủ chỗ thì để cùng hàng, chia đôi chiều rộng; nút đậm bên phải, nút nhạt bên trái (Tùng 08/12/2026).
 - Lỗi luôn nói: chuyện gì, vì sao, làm gì tiếp. Trạng thái trống luôn có hành động đi tiếp.
 - Bản thiết kế chính là artifact Design "Kho BaBa – Thiết kế app bản 1.1" (https://claude.ai/artifact/QDSx5rJbUM9aM1qw8muHot); `docs/thiet-ke/man-hinh/` là bản sao của thư mục `project/` trong đó (`<mã>.dc.html`, `canvas.json`).
 - Mọi màn thiết kế mới, kể cả đề xuất chờ duyệt, phải có artboard đầy đủ trong artifact chung và bản sao trong repo, cập nhật cùng lúc khi gửi duyệt. Ghi trạng thái ở tiêu đề hàng (chờ duyệt / đã làm / cũ). Ảnh PNG gửi trong chat chỉ để xem nhanh, không thay cho artboard (Tùng 07/12/2026).
