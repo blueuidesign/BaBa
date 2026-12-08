@@ -10,6 +10,7 @@ Sổ ghi thông tin gốc, theo quy tắc trong `CLAUDE.md` (Tùng 07/12/2026): 
 
 | Ngày | Ai | Nội dung |
 | --- | --- | --- |
+| 08/12/2026 16:46 | Tùng | "Code xong tự lên production" (trả lời câu hỏi có được chạy migration ngay khi kiểm thử xanh không) |
 | 08/12/2026 16:41–16:42 | Tùng | Tân Phú có thể vài ngày nữa dùng bếp. Bắp và bí đỏ có qua bếp, thanh long thì không. Hộp bổ sung sau. Đồ nấu hôm nay bán hết ngày kia, tạm thời vậy. "Không có chuyện nhận thiếu đâu mà cần nút bù" |
 | 08/12/2026 16:25–16:29 | Tùng | Tạm thời Tân Phú dùng bếp chính, Phan Văn Hớn thì chưa. Hà làm chủ Bếp chính 01. Chưa cần nhắc nhận tiền. "Duyệt tất cả các migration đã làm" (16:26). "Làm tất cả những tính năng có thể làm được" (16:29) |
 | 08/12/2026 16:16 | Tùng | "Chặn chấm công là đúng, nhân viên cần ghi cuối ngày hôm trước xong mới chấm công hôm nay được. Nên hiển thị thứ tự cũng như vậy." Chấm ra sau 11:30 thì vẫn tính là đến 11h. Hạn chấm công cuối cùng là 3h chiều; quên chấm công sau đó thì không tính công. Chủ đứng bán thì vẫn chọn chi nhánh của chủ bán và vẫn làm như nhân viên. Về sớm trước 11h thì tính thời gian làm việc đến giờ chấm công đó |
