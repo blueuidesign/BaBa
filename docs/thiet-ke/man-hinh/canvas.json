@@ -1141,6 +1141,48 @@
    "w": 390,
    "h": 1171,
    "title": "M03 · Ghi đơn Phan Văn Hớn: thành phần từ công thức"
+  },
+  "HH01.dc.html": {
+   "x": 0,
+   "y": 32860,
+   "w": 390,
+   "h": 844,
+   "title": "HH01 · Tài khoản: mục Hủy hàng hỏng (chủ cơ sở)"
+  },
+  "HH02.dc.html": {
+   "x": 470,
+   "y": 32860,
+   "w": 390,
+   "h": 844,
+   "title": "HH02 · Hủy hàng hỏng: tab Đã nấu"
+  },
+  "HH03.dc.html": {
+   "x": 940,
+   "y": 32860,
+   "w": 390,
+   "h": 844,
+   "title": "HH03 · Hủy hàng hỏng: chọn người hủy"
+  },
+  "HH04.dc.html": {
+   "x": 1410,
+   "y": 32860,
+   "w": 390,
+   "h": 844,
+   "title": "HH04 · Phiếu hủy hàng hỏng đã ghi"
+  },
+  "HH05.dc.html": {
+   "x": 1880,
+   "y": 32860,
+   "w": 390,
+   "h": 844,
+   "title": "HH05 · Ghi cuối ngày 3/5: Hủy hàng hỏng"
+  },
+  "HH06.dc.html": {
+   "x": 2350,
+   "y": 32860,
+   "w": 390,
+   "h": 844,
+   "title": "HH06 · Ghi cuối ngày 5/5: Xác nhận"
   }
  },
  "order": [
@@ -1288,7 +1330,13 @@
   "Z23.dc.html",
   "M01.dc.html",
   "M02.dc.html",
-  "M03.dc.html"
+  "M03.dc.html",
+  "HH01.dc.html",
+  "HH02.dc.html",
+  "HH03.dc.html",
+  "HH04.dc.html",
+  "HH05.dc.html",
+  "HH06.dc.html"
  ],
  "notes": {
   "row0": {
@@ -1489,6 +1537,21 @@
    "fill": "gray",
    "size": "s",
    "text": "Tùng 08/12: không làm dòng thành phần. Tạm thời màn Ghi đơn Tân Phú chỉ hiện tên dạng công thức (Mè đen + Hạt điều, Đậu đỏ, Bí đỏ - Hạt điều - Óc chó…); chốt tên chính thức thì đổi lại. Buffet chuyển sang dòng Mầm Trẻ."
+  },
+  "row25": {
+   "x": 0,
+   "y": 32620,
+   "text": "HH01–HH06 · ĐỀ XUẤT 08/12 (chờ duyệt, chưa code): Hủy hàng hỏng cho chủ cơ sở; người hủy, người phụ trách, tiền; Ghi cuối ngày đưa hủy lên trước kiểm tiền",
+   "kind": "title1",
+   "maxW": 2740
+  },
+  "hhhoi": {
+   "x": 2820,
+   "y": 32860,
+   "w": 440,
+   "fill": "orange",
+   "size": "s",
+   "text": "Cần Tùng chốt (HH01–HH06)\n1. Người hủy = người làm hỏng hoặc phát hiện; Người phụ trách = người chịu trách nhiệm ca/cơ sở. Đúng chưa?\n2. Điền sẵn: người hủy = người đang dùng máy; người phụ trách = chủ cơ sở?\n3. Danh sách lấy từ người có tài khoản ở cơ sở; có cần \"Gõ tên người khác\"?\n4. Hủy ngày thuộc tháng đã qua: có cần cảnh báo đổi báo cáo lãi tháng đó?\nTên người, số gam, tiền trong hình là ví dụ."
   }
  },
  "designSystems": [
