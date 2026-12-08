@@ -37,7 +37,7 @@ File này gom các quyết định **đang còn hiệu lực**, xếp theo chủ
 | Tạm thời **Tân Phú dùng bếp chính**, Phan Văn Hớn chưa. Hà là chủ cơ sở Bếp chính 01 (đã thêm 08/12). Chưa cần nhắc chủ khi chưa bấm nhận tiền | 08/12 | — |
 | Bếp: **bắp và bí đỏ có qua bếp, thanh long đỏ thì không**. Đồ nấu hôm nay bán tới hết ngày kia (ngày nấu + 2), tạm thời. Danh sách hộp bổ sung sau. Không làm nút "Đã bù" cho tiền giao thiếu | 08/12 | — |
 | **Báo cáo cuối ngày chỉ sinh một lần**: nhân viên không tự sửa, hoàn tác bản ghi cuối ngày, kể cả trong ngày; chủ bấm "Cho sửa báo cáo" (trong 3 ngày kể từ ngày của báo cáo) thì nhân viên ghi lại một lần; bản cũ giữ trong sổ; chủ cơ sở tự sửa như trước. Migration `0091` | 08/12 | Nhân viên sửa được trong ngày (0058) |
-| **Chủ sửa giờ công** (thiết kế CC06, làm ở `0093`): chủ cơ sở sửa giờ công một ngày của một người ở Bảng công, bắt buộc ghi lý do; bản app tự tính và các lần sửa cũ vẫn xem được; nhân viên nhận thông báo. Chỉ sửa ngày đã có chấm vào (ngày quên chấm vào hẳn thì chưa có cách ghi, chờ Tùng chốt). Bảng công xuất file CSV | 08/12 | |
+| **Chủ sửa giờ công** (thiết kế CC06, làm ở `0093`): chủ cơ sở sửa giờ công một ngày của một người ở Bảng công, bắt buộc ghi lý do; bản app tự tính và các lần sửa cũ vẫn xem được; nhân viên nhận thông báo. Ngày quên chấm vào hẳn chủ cũng ghi công được (Tùng 08/12 17:31, `0094`). Xóa ảnh chấm công quá 45 ngày để sau. Bảng công xuất file CSV | 08/12 | |
 
 ## 3. Ghi đơn
 

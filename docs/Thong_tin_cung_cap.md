@@ -10,6 +10,7 @@ Sổ ghi thông tin gốc, theo quy tắc trong `CLAUDE.md` (Tùng 07/12/2026): 
 
 | Ngày | Ai | Nội dung |
 | --- | --- | --- |
+| 08/12/2026 17:31 | Tùng | Ngày nhân viên quên chấm vào hẳn: chủ có thể ghi công. Việc xóa ảnh chấm công quá 45 ngày để sau |
 | 08/12/2026 17:08 | Tùng | Mức gam tối thiểu của ngưỡng lệch khi cân nguyên liệu cuối ngày: để tạm 3 g, xác nhận lại với Hà sau. Làm tiếp tất cả các phần còn lại |
 | 08/12/2026 16:46 | Tùng | "Code xong tự lên production" (trả lời câu hỏi có được chạy migration ngay khi kiểm thử xanh không) |
 | 08/12/2026 16:41–16:42 | Tùng | Tân Phú có thể vài ngày nữa dùng bếp. Bắp và bí đỏ có qua bếp, thanh long thì không. Hộp bổ sung sau. Đồ nấu hôm nay bán hết ngày kia, tạm thời vậy. "Không có chuyện nhận thiếu đâu mà cần nút bù" |

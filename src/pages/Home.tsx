@@ -70,7 +70,7 @@ export default function Home() {
     const waiting = handovers.filter(isWaiting);
     return {
       editGrant: ((grants.data || [])[0] as { business_date: string; reason: string | null } | undefined) || null,
-      att: att && attSt ? { me: att.find((r) => r.user_id === profile?.id) || null, st: attSt, pending: pendingDay } : null,
+      att: att && attSt ? { me: att.find((r) => r.user_id === profile?.id && !!r.in_id) || null, st: attSt, pending: pendingDay } : null,
       cashHint,
       cashWaiting: { count: waiting.length, total: waiting.reduce((a, h) => a + h.declared_vnd, 0) },
       cashToday: handovers.find((h) => h.outlet_id === oid && h.business_date === today && h.state !== 'cancelled') || null,

@@ -54,7 +54,7 @@ export default function StartDay({ kind = 'in' }: { kind?: 'in' | 'out' }) {
     const end = lastEnd.data?.[0];
     const hint = kept && (!end || kept.business_date >= end.business_date) ? { amount: kept.keep_vnd, date: kept.business_date, kept: true }
       : end ? { amount: end.cash_counted_vnd || 0, date: end.business_date, kept: false } : null;
-    return { st, pending, me: rows.find((r) => r.user_id === profile?.id) || null, cashOpen: (open.data || [])[0]?.amount_vnd as number | undefined, hint };
+    return { st, pending, me: rows.find((r) => r.user_id === profile?.id && !!r.in_id) || null, cashOpen: (open.data || [])[0]?.amount_vnd as number | undefined, hint };
   }, [ver, profile?.id]);
   if (!outlet) return null;
   if (outlet.model === 'KITCHEN') {
@@ -145,7 +145,7 @@ export default function StartDay({ kind = 'in' }: { kind?: 'in' | 'out' }) {
                     <span className="strong num" style={{ color: (kind === 'in' ? me?.in_late : me?.out_late) ? 'var(--danger)' : 'var(--ink-brand)' }}>
                       {kind === 'in' ? me?.in_time : me?.out_time} · {(kind === 'in' ? me?.in_late : me?.out_late) ? 'trễ' : 'đúng giờ'}
                     </span></div>
-                  {kind === 'in' && me && <span className="xs muted">Công tính từ {workFrom(me.in_time, st.checkin_deadline, st.work_start)} tới {st.work_end}: {hoursLabel(me.work_minutes)}.</span>}
+                  {kind === 'in' && me && <span className="xs muted">Công tính từ {workFrom(me.in_time || st.work_start, st.checkin_deadline, st.work_start)} tới {st.work_end}: {hoursLabel(me.work_minutes)}.</span>}
                   {step > 2 && <div className="row between"><span>Ảnh cơ sở</span><span className="strong" style={{ color: 'var(--ink-brand)' }}>{photos.length} ảnh</span></div>}
                 </section>
 

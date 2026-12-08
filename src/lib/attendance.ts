@@ -7,7 +7,9 @@ export type AttSettings = {
 };
 export type AttRow = {
   user_id: string; name: string; business_date: string;
-  in_id: string; in_at: string; in_time: string; in_note: string | null; in_late: boolean; work_from: string; work_minutes: number; no_credit: boolean;
+  /** manual (0094): ngày quên chấm vào hẳn, chỉ có dòng chủ ghi công; khi đó in_id, in_at, in_time rỗng. */
+  manual?: boolean;
+  in_id: string | null; in_at: string | null; in_time: string | null; in_note: string | null; in_late: boolean; work_from: string; work_minutes: number; no_credit: boolean;
   /** Từ 0093: work_minutes là số có hiệu lực (đã tính lần chủ sửa mới nhất), orig_minutes là số app tự tính. */
   orig_minutes?: number; adjusted?: boolean; adjustments?: AttAdjustment[];
   out_id: string | null; out_at: string | null; out_time: string | null; out_late: boolean; out_missing: boolean; out_early: boolean;
@@ -106,10 +108,10 @@ export function timesheetCsvRows(rows: AttRow[]): (string | number)[][] {
   for (const p of sumByPerson(rows)) out.push([p.name, p.days, p.minutes, hoursLabel(p.minutes), p.inLate, p.outBad, p.endBad, p.adjusted]);
   out.push([], ['Theo ngày'], ['Ngày', 'Tên', 'Giờ vào', 'Giờ ra', 'Phút công', 'Phút app tự tính', 'Ghi chú', 'Lý do sửa công', 'Người sửa']);
   for (const r of [...rows].sort((a, b) => a.business_date.localeCompare(b.business_date) || a.name.localeCompare(b.name, 'vi'))) {
-    const notes = [r.in_late && 'vào trễ', r.out_late && 'ra trễ', r.out_missing && 'quên chấm ra', r.out_early && 'về sớm', r.no_credit && 'không tính công',
+    const notes = [r.manual && 'quên chấm công, chủ ghi', r.in_late && 'vào trễ', r.out_late && 'ra trễ', r.out_missing && 'quên chấm ra', r.out_early && 'về sớm', r.no_credit && 'không tính công',
       r.day_end_late && 'ghi cuối ngày trễ', r.day_end_missing && 'chưa ghi cuối ngày', r.in_note].filter(Boolean).join('; ');
     const a = r.adjustments?.[0];
-    out.push([r.business_date, r.name, r.in_time, r.out_time || '', r.work_minutes, r.orig_minutes ?? r.work_minutes, notes, a?.reason || '', a?.by || '']);
+    out.push([r.business_date, r.name, r.in_time || '', r.out_time || '', r.work_minutes, r.orig_minutes ?? r.work_minutes, notes, a?.reason || '', a?.by || '']);
   }
   return out;
 }

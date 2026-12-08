@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useApp } from '../lib/app';
 import { useLoad } from '../lib/data';
+import { supabase } from '../lib/supabase';
 import { ddmm, vnToday, weekdayLabel } from '../lib/format';
 import { Empty, Header, Loading, useToast } from '../components/ui';
 import { csvDownload } from '../lib/reports';
@@ -20,10 +21,13 @@ export default function Timesheet() {
   const [who, setWho] = useState<string | null>(null);
   const [edit, setEdit] = useState<{ key: string; from: string; to: string; reason: string; err: string | null } | null>(null);
   const [busy, setBusy] = useState(false);
+  const [add, setAdd] = useState<{ user: string; date: string; from: string; to: string; reason: string; err: string | null } | null>(null);
   const toast = useToast();
   const { data, loading, reload } = useLoad(async (oid) => {
-    const [rows, st] = await Promise.all([fetchAttendance(oid, `${month}-01`, monthEnd(month)), fetchAttSettings(oid)]);
-    return { rows, st };
+    const [rows, st, mem] = await Promise.all([fetchAttendance(oid, `${month}-01`, monthEnd(month)), fetchAttSettings(oid),
+      canManage ? supabase.rpc('fn_list_members', { p_outlet: oid }) : Promise.resolve({ data: [] as any[] })]);
+    const members = ((mem.data || []) as any[]).filter((m) => m.user_id && m.status === 'active').map((m) => ({ user_id: m.user_id as string, name: (m.full_name || '').trim() || String(m.email || '').split('@')[0] }));
+    return { rows, st, members };
   }, [month]);
   if (!outlet) return null;
   const rows = data?.rows || [];
@@ -58,6 +62,22 @@ export default function Timesheet() {
     } finally { setBusy(false); }
   }
 
+  async function saveAdd() {
+    if (!add || !outlet) return;
+    if (!add.user) return setAdd({ ...add, err: 'Chưa lưu: chưa chọn người được ghi công.' });
+    if (!add.reason.trim()) return setAdd({ ...add, err: 'Chưa lưu: cần ghi lý do để sau này xem lại.' });
+    if (add.to < add.from) return setAdd({ ...add, err: 'Chưa lưu: giờ kết thúc đang trước giờ bắt đầu. Sửa lại giờ rồi lưu.' });
+    setBusy(true);
+    try {
+      await adjustAttendance({ outlet_id: outlet.id, user_id: add.user, business_date: add.date, work_from: add.from, work_to: add.to, reason: add.reason.trim(), client_id: crypto.randomUUID() });
+      setAdd(null);
+      toast.show('Đã ghi công. Người đó nhận được thông báo.');
+      reload();
+    } catch (e) {
+      setAdd({ ...add, err: `Chưa ghi được công: ${(e as Error).message}. Kiểm tra lại rồi bấm Lưu lần nữa.` });
+    } finally { setBusy(false); }
+  }
+
   return (
     <div className="screen">
       <Header title={canManage ? 'Bảng công' : 'Công của tôi'} sub={outlet.name} back="/tai-khoan"
@@ -69,6 +89,30 @@ export default function Timesheet() {
           <span className="chip on">Tháng {Number(month.slice(5))}/{month.slice(0, 4)}</span>
           <button type="button" className="chip" aria-label="Tháng sau" disabled={month >= thisMonth} onClick={() => setMonth(shiftMonth(month, 1))}>›</button>
         </div>
+        {canManage && outlet.model !== 'KITCHEN' && data && !add && (
+          <button type="button" className="btn secondary block" onClick={() => setAdd({ user: data.members.length === 1 ? data.members[0].user_id : '', date: vnToday() < `${month}-01` ? `${month}-01` : month === thisMonth ? vnToday() : monthEnd(month), from: data.st.work_start, to: data.st.work_end, reason: '', err: null })}>Ghi công cho ngày quên chấm</button>
+        )}
+        {add && data && (
+          <section className="card" style={{ display: 'grid', gap: 8 }}>
+            <span className="strong">Ghi công cho ngày quên chấm</span>
+            <span className="xs muted">Dùng khi nhân viên có đi làm mà quên chấm công vào. Ngày đã có chấm vào thì bấm vào ngày đó rồi chọn Sửa công.</span>
+            <select className="input sm" value={add.user} onChange={(e) => setAdd({ ...add, user: e.target.value, err: null })}>
+              <option value="">Chọn người</option>
+              {data.members.map((m) => <option key={m.user_id} value={m.user_id}>{m.name}</option>)}
+            </select>
+            <input type="date" className="input sm" max={vnToday()} value={add.date} onChange={(e) => setAdd({ ...add, date: e.target.value, err: null })} />
+            <div className="row" style={{ gap: 8 }}>
+              <label className="xs muted" style={{ flex: 1 }}>Tính từ<input type="time" className="input sm" value={add.from} onChange={(e) => setAdd({ ...add, from: e.target.value, err: null })} /></label>
+              <label className="xs muted" style={{ flex: 1 }}>Tới<input type="time" className="input sm" value={add.to} onChange={(e) => setAdd({ ...add, to: e.target.value, err: null })} /></label>
+            </div>
+            <input className="input sm" placeholder="Lý do (bắt buộc)" value={add.reason} onChange={(e) => setAdd({ ...add, reason: e.target.value, err: null })} />
+            {add.err && <span className="xs" style={bad}>{add.err}</span>}
+            <div className="row" style={{ gap: 8 }}>
+              <button type="button" className="btn secondary" style={{ flex: 1 }} onClick={() => setAdd(null)}>Thôi</button>
+              <button type="button" className="btn" style={{ flex: 1 }} disabled={busy} onClick={saveAdd}>Lưu công</button>
+            </div>
+          </section>
+        )}
         {loading && !data ? <Loading /> : outlet.model === 'KITCHEN' ? (
           <Empty icon="history" title="Bếp chính chưa dùng chấm công" text="Chọn một chi nhánh để xem bảng công." />
         ) : !rows.length ? (
@@ -94,8 +138,8 @@ export default function Timesheet() {
                   <button type="button" onClick={() => toggle(r)} style={{ all: 'unset', display: 'block', width: '100%', cursor: 'pointer' }}>
                     <div className="row between"><span className="strong">{weekdayLabel(r.business_date)} {ddmm(r.business_date)}{canManage ? ` · ${r.name}` : ''}</span><span className="num strong" style={r.no_credit ? bad : undefined}>{r.no_credit ? 'không tính công' : hoursLabel(r.work_minutes)}{r.adjusted ? ' · đã sửa' : ''}</span></div>
                     <span className="xs muted" style={{ display: 'block' }}>
-                      Vào <span style={r.in_late ? bad : undefined}>{r.in_time}{r.in_late ? ' trễ' : ''}</span>
-                      {' · '}Ra {r.out_time ? <span style={r.out_late ? bad : undefined}>{r.out_time}{r.out_late ? ' trễ' : r.out_early ? ' về sớm' : ''}</span> : <span style={r.out_missing ? bad : undefined}>{r.out_missing ? 'quên chấm' : 'chưa chấm'}</span>}
+                      {r.manual ? <span style={bad}>Quên chấm công, chủ ghi</span> : <>Vào <span style={r.in_late ? bad : undefined}>{r.in_time}{r.in_late ? ' trễ' : ''}</span></>}
+                      {!r.manual && ' · '}{!r.manual && 'Ra '}{r.manual ? null : r.out_time ? <span style={r.out_late ? bad : undefined}>{r.out_time}{r.out_late ? ' trễ' : r.out_early ? ' về sớm' : ''}</span> : <span style={r.out_missing ? bad : undefined}>{r.out_missing ? 'quên chấm' : 'chưa chấm'}</span>}
                       {' · '}Cuối ngày {r.day_end_at ? <span style={r.day_end_late ? bad : undefined}>{r.day_end_late ? 'ghi trễ' : 'đã ghi'}</span> : <span style={r.day_end_missing ? bad : undefined}>chưa ghi</span>}
                       {' · '}{r.in_photos.length + r.out_photos.length} ảnh
                     </span>
