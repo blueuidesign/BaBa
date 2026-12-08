@@ -42,7 +42,7 @@ begin
   perform t.eq(r->>'kind', 'in', 'chấm vào');
   -- Bấm lại: vẫn là lần chấm đó, không tạo dòng mới, giờ không đổi
   perform t.eq((fn_check_attendance(jsonb_build_object('outlet_id', a, 'client_id', gen_random_uuid()))->>'id')::uuid, ev, 'chấm lại không tạo lần mới');
-  perform t.eq((select count(*)::int from attendance_events where outlet_id = a and kind = 'in'), 1, 'mỗi người mỗi ngày một lần chấm vào');
+  perform t.eq((select count(*)::int from attendance_events where outlet_id = a and kind = 'in' and business_date = vn_today()), 1, 'mỗi người mỗi ngày một lần chấm vào');
 
   -- Ảnh: đúng cơ sở mới nhận
   perform t.throws(format($q$select fn_add_attendance_photo('{"event_id":"%s","path":"%s/2026-12-09/x.jpg"}')$q$, ev, f->>'b'), 'ảnh sai cơ sở bị chặn', 'không đúng cơ sở');
