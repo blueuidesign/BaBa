@@ -6,7 +6,8 @@ import { dateVN, timeHM, vnToday } from '../lib/format';
 import { Empty, Header, Icon, Loading, Nav } from '../components/ui';
 import PushCard from '../components/PushCard';
 
-const ICON: Record<string, string> = { reorder: 'truck', expiry: 'warn', day_close_missing: 'scale', count_diff: 'scale', invite: 'mail', info: 'bell' };
+const ICON: Record<string, string> = { reorder: 'truck', expiry: 'warn', day_close_missing: 'scale', count_diff: 'scale', invite: 'mail', info: 'bell',
+  attendance_missing: 'history', attendance_late: 'history', checkout_missing: 'history', day_end_missing: 'scale', day_end_posted: 'chart', day_end_edit: 'scale', cash_handover: 'coin', cash_open: 'coin' };
 const ROUTE = (link: string | null) => {
   if (!link) return '/';
   if (link.startsWith('/kho/')) return link;
