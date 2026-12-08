@@ -34,6 +34,7 @@ Dựng một database trống từ **toàn bộ** file trong `supabase/migration
 | `t_40_bao_cao_bep.sql` | Báo cáo ngày của bếp đếm đúng mẻ nấu, phiếu giao, kho bếp cuối ngày; báo cáo bếp theo kỳ đếm phần nấu ra, phần đã bán ở chi nhánh, tỷ lệ nấu thật; nhân viên bếp và người lạ bị chặn đúng chỗ |
 | `t_41_hao_hut_gia_tri_ton.sql` | Kiểm kho thiếu thành hao hụt đúng tiền và đúng nơi chịu; giá trị hàng tồn giảm theo số đếm; nhân viên không xem được |
 | `t_42_bao_cao_nhan_vien.sql` | Báo cáo nhân viên đếm ca theo ngày chấm vào, chỉ đếm lần chính người đó bấm khi sổ hết; nhân viên chỉ xem của mình |
+| `t_43_tong_quan_chuoi.sql` | Tổng quan chuỗi đếm ly và doanh thu cùng nguồn với màn Doanh thu; nhân viên không thấy cơ sở nào |
 
 Các file phụ:
 
