@@ -154,7 +154,7 @@ export default function DeliveryPlan() {
   // ===== Bước 1/2 · BC02 =====
   return (
     <div className="screen">
-      <Header title="Kế hoạch giao" sub={subDays} back="/" />
+      <Header title="Kế hoạch giao" sub={subDays} back="/" right={<Link to="/bep/ke-hoach/lich-su" className="small strong" style={{ color: 'var(--ink-brand)', textDecoration: 'none' }}>Lịch sử</Link>} />
       <main className="main no-nav with-bar">
         {steps(1)}
         <div className="row" style={{ gap: 8, flexWrap: 'wrap' }}>

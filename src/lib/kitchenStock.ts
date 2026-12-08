@@ -1,0 +1,38 @@
+import { supabase } from './supabase';
+
+/** Kho bếp theo lô (migration 0105, thiết kế BC11) và số tóm tắt cho Trang chủ bếp (BC01). */
+export type Lot = { date: string; expires?: string | null; qty: number };
+export type LotItem = { ingredient_id: string; name: string; unit: string; qty: number; lots: Lot[] };
+export type KitchenStock = {
+  today: string;
+  cooked: LotItem[];
+  frozen: LotItem[];
+  in_transit: { id: string; code: string; to_name: string; grams: number; lines: number }[];
+  branches: { id: string; name: string; ended_at: string | null }[];
+};
+
+const nItem = (x: LotItem): LotItem => ({ ...x, qty: Number(x.qty), lots: (x.lots || []).map((l) => ({ ...l, qty: Number(l.qty) })) });
+export async function fetchKitchenStock(kitchenId: string): Promise<KitchenStock> {
+  const { data, error } = await supabase.rpc('fn_kitchen_stock', { p_kitchen: kitchenId });
+  if (error) throw error;
+  const d = data as KitchenStock;
+  return { ...d, cooked: (d.cooked || []).map(nItem), frozen: (d.frozen || []).map(nItem), branches: d.branches || [],
+    in_transit: (d.in_transit || []).map((t) => ({ ...t, grams: Number(t.grams), lines: Number(t.lines) })) };
+}
+
+/** Lô còn hạn bán: ngày bán cuối chưa qua (hôm nay vẫn bán được). Lô không có hạn coi như còn hạn. */
+export const lotFresh = (l: Lot, today: string) => !l.expires || l.expires >= today;
+/** Gam đồ đã nấu còn hạn trong bếp: chỉ cộng lô còn hạn, sổ âm không cộng. */
+export const freshGrams = (s: KitchenStock) => s.cooked.reduce((t, i) => t + i.lots.filter((l) => lotFresh(l, s.today)).reduce((a, l) => a + l.qty, 0), 0);
+export const frozenGrams = (s: KitchenStock) => s.frozen.reduce((t, i) => t + Math.max(0, i.qty), 0);
+/** Lô cấp đông cũ nhất còn trong kho (ngày cấp đông). */
+export const oldestFrozen = (s: KitchenStock) => s.frozen.flatMap((i) => i.lots.map((l) => l.date)).sort()[0] || null;
+
+/** Lịch sử kế hoạch giao (0105, thiết kế BC02 "Lịch sử"). */
+export type PlanHistory = { id: string; status: 'active' | 'replaced'; created_at: string; by: string; date: string; cups: number; outlets: { name: string; cups: number }[];
+  cook_g: number; cooked_g: number; transfers: { id: string; code: string; to_name: string; state: string }[] };
+export async function fetchPlanHistory(kitchenId: string): Promise<PlanHistory[]> {
+  const { data, error } = await supabase.rpc('fn_delivery_plans', { p_kitchen: kitchenId });
+  if (error) throw error;
+  return ((data as PlanHistory[]) || []).map((p) => ({ ...p, cups: Number(p.cups), cook_g: Number(p.cook_g), cooked_g: Number(p.cooked_g) }));
+}
