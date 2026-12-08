@@ -97,7 +97,10 @@ export default function WeighStep({ items, input, setInput, outletId, date, line
             return (
               <div key={it.ingredient_id} style={{ padding: '10px 0', borderBottom: '1px solid var(--border)' }}>
                 <div className="row between">
-                  <span className="strong">{it.name}</span>
+                  <span style={{ display: 'flex', flexDirection: 'column' }}>
+                    <span className="strong">{it.name}</span>
+                    {it.returns && <span className="xs" style={{ color: 'var(--danger)' }}>Nấu {it.cooked_on?.slice(8, 10)}/{it.cooked_on?.slice(5, 7)}, hết hạn bán hôm nay · lưu xong trả về {it.kitchen || 'bếp'}</span>}
+                  </span>
                   <span className="num strong" style={{ color: net == null ? 'var(--ink-muted)' : undefined }}>{net == null ? 'chưa cân' : `= ${g(net)}`}</span>
                 </div>
                 <div className="row" style={{ gap: 8, marginTop: 6 }}>

@@ -10,6 +10,8 @@ Sổ ghi thông tin gốc, theo quy tắc trong `CLAUDE.md` (Tùng 07/12/2026): 
 
 | Ngày | Ai | Nội dung |
 | --- | --- | --- |
+| 08/12/2026 21:59 | Tùng | "Nhớ là bếp chính ko có ghi đơn, ko có danh sách đơn" (ở cơ sở bếp: không có màn Bán, không có thẻ đã bán, đơn gần đây, hóa đơn ngày) |
+| 08/12/2026 21:56 | Tùng | "Làm tiếp các chức năng khác" (làm tiếp phần bếp theo thiết kế BC06–BC11) |
 | 08/12/2026 20:02 | Tùng | "Tôi chả hiểu bạn làm kiểu gì, hãy bám sát thiết kế, check lại với thiết kế sau khi làm" (làm theo đúng artboard; làm xong phải mở màn thật so từng mục với thiết kế rồi mới báo) |
 | 08/12/2026 19:54 | Tùng | Màn Mẻ nấu không đúng thiết kế: "thiết kế là chuẩn bị nấu theo số lượng chai cho từng món từng chi nhánh" (Mẻ nấu phải đi từ kế hoạch số ly đã chốt, không phải tự chọn nguyên liệu) |
 | 08/12/2026 19:50 | Tùng | Kiểm tra màn hình Mẻ nấu đúng chưa |

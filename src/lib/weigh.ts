@@ -1,7 +1,8 @@
 import { supabase } from './supabase';
 
 /** Cân nguyên liệu đã nấu lúc ghi cuối ngày và đối chiếu (migration 0099, thiết kế CN09, CN11). */
-export type WeighItem = { ingredient_id: string; name: string; unit: string };
+/** returns: lô mới nhất đã hết hạn bán hôm nay, số cân được sẽ trả về bếp lúc lưu (0104). */
+export type WeighItem = { ingredient_id: string; name: string; unit: string; cooked_on?: string | null; sell_until?: string | null; kitchen?: string | null; returns?: boolean };
 export type WeighInput = { gross: string; tare: string; empty?: boolean; reason?: string; note?: string };
 export type WeighCheck = { ingredient_id: string; name: string; unit: string; net_qty: number; expected_qty: number; diff_qty: number; used_qty: number; limit_qty: number; over: boolean };
 
@@ -44,3 +45,9 @@ export function buildWeighs(items: WeighItem[], input: Record<string, WeighInput
 }
 /** Lệch ghi bằng lời: "thiếu 28 g", "thừa 40 g", "khớp". */
 export const diffLabel = (d: number, unit = 'g') => (d === 0 ? 'khớp' : `${d < 0 ? 'thiếu' : 'thừa'} ${Math.abs(Math.round(d * 10) / 10).toLocaleString('vi-VN')} ${unit}`);
+
+/** Phần sẽ trả về bếp lúc lưu (thiết kế CN12): mặt hàng có lô đã hết hạn bán, lấy đúng số vừa cân. */
+export function returnSummary(items: WeighItem[], input: Record<string, WeighInput>) {
+  const rows = items.filter((i) => i.returns).map((i) => ({ name: i.name, qty: netOf(input[i.ingredient_id]) || 0, kitchen: i.kitchen || 'bếp' })).filter((r) => r.qty > 0);
+  return { rows, total: rows.reduce((t, r) => t + r.qty, 0), kitchen: rows[0]?.kitchen || null };
+}

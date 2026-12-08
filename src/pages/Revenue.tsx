@@ -481,6 +481,7 @@ export default function Revenue() {
               to={picked ? (byMonth ? addMonths(picked, 1) : addDays(picked, 1)) : to}
             />
 
+            {outlet?.model !== 'KITCHEN' && (
             <Link to={`/bao-cao/don?d=${listDay}`} className="list-row card tight" style={{ textDecoration: 'none', color: 'inherit' }}>
               <span className="ico-box"><Icon name="cart" size={20} /></span>
               <span className="grow" style={{ display: 'flex', flexDirection: 'column' }}>
@@ -489,6 +490,7 @@ export default function Revenue() {
               </span>
               <Icon name="chev" size={20} style={{ color: 'var(--ink-muted)' }} />
             </Link>
+            )}
 
             {canManage && (
               <Link to="/bao-cao/xuat" className="list-row card tight" style={{ textDecoration: 'none', color: 'inherit' }}>
