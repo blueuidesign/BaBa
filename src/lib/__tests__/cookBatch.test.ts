@@ -67,4 +67,9 @@ describe('chia hàng và việc của bếp', () => {
     const t = { id: 't', code: 'PG-0812-01', state: 'sent' };
     expect(now(plan({ outlets: plan().outlets.map((o) => ({ ...o, transfer: t })) }))).toBe('plan');
   });
+  it('dòng chi nhánh đã ghi cuối ngày chỉ để theo dõi: chưa ghi thì không chặn việc của bếp', () => {
+    const st = kitchenSteps({ plan: null, returns: [], returnTo: '/giao-hang', branches: [{ name: 'Tân Phú', ended_at: null }, { name: 'Phan Văn Hớn', ended_at: '2026-12-08T06:05:00Z' }] });
+    expect(st[0]).toMatchObject({ key: 'ended', state: 'wait', sub: 'Tân Phú chưa ghi · Phan Văn Hớn 13:05' });
+    expect(st.find((x) => x.state === 'now')?.key).toBe('plan');
+  });
 });

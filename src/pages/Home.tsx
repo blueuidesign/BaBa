@@ -8,6 +8,7 @@ import { fetchAttendance, fetchAttSettings, fetchPendingDay } from '../lib/atten
 import { todaySteps } from '../lib/today';
 import { fetchTransfers, qtyLabel, waitingToReceive, waitingToResolve } from '../lib/transfers';
 import { fetchCookBatches, kitchenSteps } from '../lib/cookBatch';
+import { fetchKitchenStock, freshGrams, frozenGrams } from '../lib/kitchenStock';
 import { ddmm, timeHM, uuid, vnd, vnToday, weekdayLabel } from '../lib/format';
 import { BellLink, Icon, Loading, MoneyInput, Nav, Header } from '../components/ui';
 
@@ -35,7 +36,7 @@ export default function Home() {
   const yesterday = vnToday(-1);
 
   const { data, loading } = useLoad(async (oid) => {
-    const [sales, stock, recent, closes, cashOpen, handovers, att, attSt, pendingDay, grants, transfers, kitchen] = await Promise.all([
+    const [sales, stock, recent, closes, cashOpen, handovers, att, attSt, pendingDay, grants, transfers, kitchen, kstock] = await Promise.all([
       fetchDaySales(oid, today),
       fetchStock(oid),
       supabase
@@ -60,7 +61,8 @@ export default function Home() {
       supabase.from('day_end_edit_grants').select('business_date,reason').eq('outlet_id', oid).is('used_at', null).order('business_date', { ascending: false }).limit(1),
       // Phiếu chuyển kho (0095). Lỗi thì coi như chưa có.
       fetchTransfers(oid).catch(() => []),
-      outlet?.model === 'KITCHEN' ? fetchCookBatches(oid).catch(() => null) : Promise.resolve(null)
+      outlet?.model === 'KITCHEN' ? fetchCookBatches(oid).catch(() => null) : Promise.resolve(null),
+      outlet?.model === 'KITCHEN' ? fetchKitchenStock(oid).catch(() => null) : Promise.resolve(null)
     ]);
     // Gợi ý tiền đầu ngày: số tiền mặt đếm được trong hộp ở lần ghi cuối ngày gần nhất
     let cashHint: { amount: number; date: string; kept?: boolean } | null = null;
@@ -74,7 +76,7 @@ export default function Home() {
     }
     const waiting = handovers.filter(isWaiting);
     return {
-      toReceive: waitingToReceive(transfers), toResolve: waitingToResolve(transfers), kitchen,
+      toReceive: waitingToReceive(transfers), toResolve: waitingToResolve(transfers), kitchen, kstock,
       editGrant: ((grants.data || [])[0] as { business_date: string; reason: string | null } | undefined) || null,
       att: att && attSt ? { me: att.find((r) => r.user_id === profile?.id && !!r.in_id) || null, st: attSt, pending: pendingDay } : null,
       cashHint,
@@ -180,7 +182,7 @@ export default function Home() {
 
         {outlet.model === 'KITCHEN' && (() => {
           // Thẻ Việc của bếp (thiết kế BC01): các việc theo đúng thứ tự làm, việc tới lượt có nút bấm
-          const steps = kitchenSteps({ plan: data.kitchen?.plan || null, returns: data.toReceive, returnTo: data.toReceive.length === 1 ? `/giao-hang/${data.toReceive[0].id}` : '/giao-hang' });
+          const steps = kitchenSteps({ plan: data.kitchen?.plan || null, returns: data.toReceive, returnTo: data.toReceive.length === 1 ? `/giao-hang/${data.toReceive[0].id}` : '/giao-hang', branches: data.kstock?.branches });
           const items = data.kitchen?.items || [];
           const low = data.stock.filter((r) => r.needs_order);
           return (
@@ -189,7 +191,7 @@ export default function Home() {
                 <div className="h2" style={{ padding: '12px 0 2px' }}>Việc của bếp</div>
                 {steps.map((x, i) => (
                   <Link key={x.key} to={x.to} className="list-row" style={{ textDecoration: 'none', color: 'inherit', opacity: x.state === 'todo' ? 0.55 : 1 }}>
-                    <span className="ico-box" style={{ fontWeight: 700, fontSize: 14, ...(x.state === 'done' ? { background: 'var(--brand)', color: '#fff' } : {}) }}>{x.state === 'done' ? '✓' : i + 1}</span>
+                    <span className="ico-box" style={{ fontWeight: 700, fontSize: 14, ...(x.state === 'done' ? { background: 'var(--brand)', color: '#fff' } : {}) }}>{x.state === 'done' ? '✓' : x.state === 'wait' ? '·' : i + (steps[0].key === 'ended' ? 0 : 1)}</span>
                     <span className="grow" style={{ display: 'flex', flexDirection: 'column' }}>
                       <span className="strong">{x.title}</span>
                       <span className="small muted">{x.sub}</span>
@@ -200,8 +202,10 @@ export default function Home() {
               </section>
               <Link to="/kho" className="card" style={{ textDecoration: 'none', color: 'inherit' }}>
                 <div className="row between" style={{ marginBottom: 4 }}><span className="strong">Kho bếp</span><span className="small" style={{ color: 'var(--ink-brand)' }}>Xem ›</span></div>
-                <div className="row between small" style={{ padding: '3px 0' }}><span>Hạt gốc</span><span>{items.filter((i) => i.raw_on_hand > 0).length} / {items.length} loại còn hàng</span></div>
-                <div className="row between small" style={{ padding: '3px 0' }}><span>Đồ đã nấu</span><span className="num">{Math.round(items.reduce((t, i) => t + Math.max(0, i.cooked_on_hand), 0)).toLocaleString('vi-VN')} g</span></div>
+                <div className="row between small" style={{ padding: '3px 0' }}><span>Hạt gốc</span><span>{data.stock.filter((r) => r.grp !== 'packaging' && r.qty_on_hand > 0 && !r.name.endsWith('(đã nấu)') && !r.name.endsWith('(cấp đông)')).length} loại</span></div>
+                <div className="row between small" style={{ padding: '3px 0' }}><span>Đồ đã nấu còn hạn</span><span className="num">{data.kstock ? `${Math.round(freshGrams(data.kstock)).toLocaleString('vi-VN')} g` : '–'}</span></div>
+                <div className="row between small" style={{ padding: '3px 0' }}><span>Đồ cấp đông</span><span className="num">{data.kstock ? `${Math.round(frozenGrams(data.kstock)).toLocaleString('vi-VN')} g` : '–'}</span></div>
+                <div className="row between small" style={{ padding: '3px 0' }}><span>Vật tư</span><span>{data.stock.filter((r) => r.grp === 'packaging' && r.qty_on_hand > 0).length} loại</span></div>
               </Link>
               {low.length > 0 && (
                 <Link to="/kho/nhap" className="card" style={{ textDecoration: 'none', color: 'inherit' }}>

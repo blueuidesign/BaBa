@@ -4,6 +4,7 @@ import { GROUPS, useApp } from '../lib/app';
 import { fetchStock, useLoad, type StockRow } from '../lib/data';
 import { ddmm, num, qty as fq } from '../lib/format';
 import { Header, Icon, Loading, Nav } from '../components/ui';
+import KitchenStock from './KitchenStock';
 
 export function StockLine({ s, countOnly = false }: { s: StockRow; countOnly?: boolean }) {
   const scale = Math.max(s.min_qty * 3, s.qty_on_hand, 1);
@@ -35,7 +36,13 @@ export function StockLine({ s, countOnly = false }: { s: StockRow; countOnly?: b
   );
 }
 
+/** Màn Kho: ở bếp chính là Kho bếp theo lô (BC11), ở chi nhánh là danh sách tồn như cũ. */
 export default function Stock() {
+  const { outlet } = useApp();
+  return outlet?.model === 'KITCHEN' ? <KitchenStock /> : <StockList />;
+}
+
+function StockList() {
   const { outlet, catalog, canManage } = useApp();
   const [params] = useSearchParams();
   const [filter, setFilter] = useState<string>(params.get('loc') === 'can-dat' ? 'need' : 'all');
