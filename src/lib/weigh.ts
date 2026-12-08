@@ -1,0 +1,46 @@
+import { supabase } from './supabase';
+
+/** Cân nguyên liệu đã nấu lúc ghi cuối ngày và đối chiếu (migration 0099, thiết kế CN09, CN11). */
+export type WeighItem = { ingredient_id: string; name: string; unit: string };
+export type WeighInput = { gross: string; tare: string; empty?: boolean; reason?: string; note?: string };
+export type WeighCheck = { ingredient_id: string; name: string; unit: string; net_qty: number; expected_qty: number; diff_qty: number; used_qty: number; limit_qty: number; over: boolean };
+
+export const WEIGH_REASONS = ['Đổ, rơi', 'Múc tay nhiều hơn công thức', 'Chưa ghi hủy', 'Chưa ghi đơn', 'Khác'] as const;
+
+export async function fetchWeighItems(outletId: string, date: string): Promise<WeighItem[]> {
+  const { data, error } = await supabase.rpc('fn_day_end_weigh_items', { p_outlet: outletId, p_date: date });
+  if (error) throw error;
+  return (data as WeighItem[]) || [];
+}
+export async function checkWeighs(p: { outlet_id: string; business_date: string; lines: unknown[]; weighs: unknown[] }): Promise<WeighCheck[]> {
+  const { data, error } = await supabase.rpc('fn_day_end_weigh_check', { p });
+  if (error) throw error;
+  return ((data as WeighCheck[]) || []).map((c) => ({ ...c, net_qty: Number(c.net_qty), expected_qty: Number(c.expected_qty), diff_qty: Number(c.diff_qty), used_qty: Number(c.used_qty), limit_qty: Number(c.limit_qty) }));
+}
+
+const num = (s: string | undefined) => { const n = Number((s || '').trim().replace(',', '.')); return Number.isFinite(n) ? n : NaN; };
+/** Số thực còn lại = tổng cân trừ khối lượng hộp. Bấm Hết thì bằng 0. Trả null khi chưa nhập hoặc nhập sai. */
+export function netOf(w: WeighInput | undefined): number | null {
+  if (!w) return null;
+  if (w.empty) return 0;
+  if ((w.gross || '').trim() === '') return null;
+  const g = num(w.gross), t = (w.tare || '').trim() === '' ? 0 : num(w.tare);
+  if (!(g >= 0) || !(t >= 0) || t > g) return null;
+  return Math.round((g - t) * 10) / 10;
+}
+/** Dòng gửi máy chủ. Trả lỗi bằng lời khi còn dòng chưa cân hoặc nhập sai. */
+export function buildWeighs(items: WeighItem[], input: Record<string, WeighInput>): { weighs: { ingredient_id: string; gross: number; tare: number; reason?: string; note?: string }[]; error: string | null } {
+  const weighs: { ingredient_id: string; gross: number; tare: number; reason?: string; note?: string }[] = [];
+  for (const it of items) {
+    const w = input[it.ingredient_id];
+    const net = netOf(w);
+    if (net == null) {
+      const typed = !!w && (w.gross || '').trim() !== '';
+      return { weighs: [], error: typed ? `Số cân của ${it.name} chưa đúng: phải là số dương và khối lượng hộp không lớn hơn tổng cân.` : `Chưa cân ${it.name}. Cân rồi nhập số, hoặc bấm Hết nếu đã dùng hết.` };
+    }
+    weighs.push({ ingredient_id: it.ingredient_id, gross: w!.empty ? 0 : num(w!.gross), tare: w!.empty ? 0 : (w!.tare || '').trim() === '' ? 0 : num(w!.tare), reason: w!.reason, note: w!.note });
+  }
+  return { weighs, error: null };
+}
+/** Lệch ghi bằng lời: "thiếu 28 g", "thừa 40 g", "khớp". */
+export const diffLabel = (d: number, unit = 'g') => (d === 0 ? 'khớp' : `${d < 0 ? 'thiếu' : 'thừa'} ${Math.abs(Math.round(d * 10) / 10).toLocaleString('vi-VN')} ${unit}`);
