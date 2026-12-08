@@ -23,6 +23,7 @@ begin
   select id into cooked from ingredients where cooked_of = raw;
   r := fn_sale_availability(a);
   perform t.ok((r->>'enabled')::boolean, 'chi nhánh dùng bếp: bật');
+  perform t.eq((r->>'low_cups')::int, 1, 'còn 1 ly mới gọi là sắp hết (Tùng 08/12 19:41)');
   perform t.eq(jsonb_array_length(r->'products'), 0, 'chưa từng nhận hàng đã nấu thì chưa gắn nhãn món nào');
 
   -- Cơ sở B giao đủ 2 ly rưỡi (trừ phần đã âm 1 ly) → còn làm được 2 ly

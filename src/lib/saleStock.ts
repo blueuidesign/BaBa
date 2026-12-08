@@ -12,7 +12,7 @@ export async function fetchSaleStock(outletId: string): Promise<SaleStock> {
   if (error) throw error;
   const d = data as Partial<SaleStock>;
   return {
-    enabled: !!d.enabled, low_cups: d.low_cups ?? 3, pending: d.pending || [], pending_acked: !!d.pending_acked, asked: d.asked || [],
+    enabled: !!d.enabled, low_cups: d.low_cups ?? 1, pending: d.pending || [], pending_acked: !!d.pending_acked, asked: d.asked || [],
     products: (d.products || []).map((p) => ({ ...p, cups: Number(p.cups), need: Number(p.need), on_hand: Number(p.on_hand) }))
   };
 }
