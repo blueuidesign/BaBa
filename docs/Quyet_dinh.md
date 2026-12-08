@@ -86,7 +86,7 @@ File này gom các quyết định **đang còn hiệu lực**, xếp theo chủ
 | Việc | Chờ ai |
 | --- | --- |
 | Tên chính thức các món Tân Phú đang đặt theo nguyên liệu | Hà |
-| Số gam 1 ly của 4 món Tân Phú chưa có công thức (Mầm Đen mè đen + điều, Đậu đen, Gạo lứt - Hạt điều - Hạnh nhân, Matcha - Hạt điều - Đậu phộng) | Tùng |
+| Số gam 1 ly của 2 món Tân Phú chưa có công thức (Đậu đen, Matcha - Hạt điều - Đậu phộng); Mầm Đen và Gạo lứt đã có từ 08/12 (0081) | Tùng |
 | Chia % lợi nhuận cho cổ đông cuối tháng 12: danh sách, tỷ lệ, chia trên lãi ròng hay doanh thu, theo cơ sở hay gộp | Hà |
 | Tách **Bếp chính**: kho bếp nhận toàn bộ chi mua (đi chợ, chai, ly, tem, card); chi nhánh chỉ tính giá vốn theo chai bán, hàng hủy, đầu tư và vận hành riêng; báo cáo kho đầu ca, tồn cuối ca theo chi nhánh (Hà 07/12) | Tùng trao đổi |
 | Chấm công nhân viên và bảng công tháng cho chủ cơ sở: cách chấm, ca, cách tính ngày công, lương | Tùng |
