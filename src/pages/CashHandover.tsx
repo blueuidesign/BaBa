@@ -3,6 +3,7 @@ import { useApp } from '../lib/app';
 import { errorText, supabase } from '../lib/supabase';
 import { useLoad } from '../lib/data';
 import { ddmm, timeHM, uuid, vnd, vnToday, weekdayLabel } from '../lib/format';
+import CashHistory from '../components/CashHistory';
 import { Empty, Header, Icon, Loading, MoneyInput, reasonDialog, useToast } from '../components/ui';
 import { fetchCashHandovers, isWaiting, receivedOf, splitBox, STATE_LABEL, type CashHandover as Row } from '../lib/cash';
 
@@ -51,7 +52,6 @@ export default function CashHandover() {
   const rows = data?.rows || [];
   const mine = rows.find((r) => r.outlet_id === outlet.id && r.business_date === today && r.state !== 'cancelled');
   const waiting = rows.filter((r) => isWaiting(r));
-  const history = rows.filter((r) => r.state !== 'cancelled' || r.events.length > 1);
   const box = data?.counted != null ? data.counted : boxIn === '' ? null : Number(boxIn);
   const keepWanted = keepIn == null ? data?.keepDefault ?? 200000 : Number(keepIn || 0);
   const { keep, give } = box == null ? { keep: 0, give: 0 } : splitBox(box, keepWanted);
@@ -85,7 +85,7 @@ export default function CashHandover() {
             <section className="card" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
               <div className="row between">
                 <span className="strong">{canManage ? 'Lấy tiền khỏi két' : 'Giao tiền cho chủ'}</span>
-                <span className="small muted">{outlet.name} · {weekdayLabel(today)} {ddmm(today)}</span>
+                <span className="small muted">{outlet.name} · {weekdayLabel(today)}</span>
               </div>
               {mine ? (
                 <>
@@ -159,10 +159,8 @@ export default function CashHandover() {
               </section>
             )))}
 
-            {tab === 'hist' && (history.length === 0 ? (
-              <Empty icon="history" title="Chưa có lần giao tiền nào" text="Mỗi lần báo giao, nhận tiền hay đổi trạng thái đều được ghi lại ở đây." />
-            ) : history.map((h) => (
-              <section key={h.id} className="card tight" style={{ padding: '10px 14px' }}>
+            {tab === 'hist' && <CashHistory outletId={canManage ? null : outlet.id} ver={ver} renderHandover={(h) => (
+              <section className="card tight" style={{ padding: '10px 14px' }}>
                 <div className="row between">
                   <span className="strong">{h.outlet_name} · {ddmm(h.business_date)}</span>
                   <span className="small" style={toneStyle(h.state)}>{STATE_LABEL[h.state]}</span>
@@ -175,8 +173,7 @@ export default function CashHandover() {
                   <button type="button" className="chip" style={{ marginTop: 8 }} disabled={busy} onClick={() => unreceive(h)}>Đổi thành chưa nhận</button>
                 )}
               </section>
-            )))}
-            <span className="xs muted">Hiện 45 ngày gần nhất. Mỗi lần bấm là một dòng mới, có giờ và tên người; không dòng nào bị sửa hay xóa.</span>
+            )} />}
           </>
         )}
       </main>

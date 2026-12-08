@@ -35,3 +35,34 @@ export function splitBox(box: number, keep: number) {
 export const STATE_LABEL: Record<CashState, string> = {
   pending: 'Chờ chủ nhận', skipped: 'Chưa giao', received: 'Đã nhận đủ', short: 'Nhận thiếu', over: 'Nhận thừa', unreceived: 'Chờ chủ nhận', cancelled: 'Đã hủy'
 };
+
+/** Tiền có sẵn trong két lúc ghi đầu ngày (bảng cash_opens). expected_vnd là số lẽ ra phải có (từ 0090). */
+export type CashOpen = { outlet_id: string; business_date: string; amount_vnd: number; expected_vnd: number | null; note: string | null; created_at: string };
+export async function fetchCashOpens(from: string, to: string): Promise<CashOpen[]> {
+  const { data, error } = await supabase.from('cash_opens').select('outlet_id, business_date, amount_vnd, expected_vnd, note, created_at')
+    .gte('business_date', from).lte('business_date', to).order('created_at');
+  if (error) throw error;
+  return (data as CashOpen[]) || [];
+}
+/** Lần ghi đầu ngày mới nhất của mỗi cơ sở mỗi ngày (ghi lại thì lần sau thay lần trước). */
+export function latestOpens(opens: CashOpen[]) {
+  const m = new Map<string, CashOpen>();
+  for (const o of opens) m.set(`${o.outlet_id}|${o.business_date}`, o);
+  return m;
+}
+export const openShort = (o: CashOpen | undefined) => !!o && o.expected_vnd != null && o.amount_vnd < o.expected_vnd;
+
+/** Tổng của tháng ở Lịch sử tiền mặt (thiết kế TM07). Thiếu khi bàn giao = báo giao trừ thực nhận, khi chủ nhận thiếu. */
+export function cashMonth(rows: CashHandover[], opens: CashOpen[]) {
+  let received = 0, shortCount = 0, shortVnd = 0, waiting = 0;
+  for (const h of rows) {
+    const r = receivedOf(h);
+    if (r != null) received += r;
+    if (h.state === 'short' && r != null) { shortCount += 1; shortVnd += h.declared_vnd - r; }
+    if (isWaiting(h)) waiting += h.declared_vnd;
+  }
+  const boxShort = [...latestOpens(opens).values()].filter(openShort).length;
+  return { received, shortCount, shortVnd, boxShort, waiting };
+}
+/** Ngày có thiếu: nhận thiếu, hoặc két đầu ngày không đủ */
+export const dayHasShort = (hs: CashHandover[], open: CashOpen | undefined) => hs.some((h) => h.state === 'short') || openShort(open);

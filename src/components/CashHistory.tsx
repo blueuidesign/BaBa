@@ -1,0 +1,79 @@
+import { useState } from 'react';
+import { useLoad } from '../lib/data';
+import { ddmm, timeHM, vnd, vnToday, weekdayLabel } from '../lib/format';
+import { Empty, Loading } from './ui';
+import { cashMonth, dayHasShort, fetchCashHandovers, fetchCashOpens, latestOpens, openShort, type CashHandover } from '../lib/cash';
+
+const monthEnd = (m: string) => { const [y, mo] = m.split('-').map(Number); return new Date(Date.UTC(y, mo, 0)).toISOString().slice(0, 10); };
+const shiftMonth = (m: string, n: number) => { const [y, mo] = m.split('-').map(Number); return new Date(Date.UTC(y, mo - 1 + n, 1)).toISOString().slice(0, 7); };
+
+/** Lịch sử tiền mặt theo tháng (thiết kế TM07): tổng tháng, lọc theo cơ sở và ngày có thiếu, mỗi ngày gồm két đầu ngày và các lần bàn giao. */
+export default function CashHistory({ outletId, ver, renderHandover }: { outletId: string | null; ver: number; renderHandover: (h: CashHandover) => React.ReactNode }) {
+  const [month, setMonth] = useState(vnToday().slice(0, 7));
+  const [only, setOnly] = useState<string | null>(null);
+  const [shortOnly, setShortOnly] = useState(false);
+  const { data, loading, error } = useLoad(async () => {
+    const from = `${month}-01`, to = monthEnd(month);
+    const [rows, opens] = await Promise.all([fetchCashHandovers(outletId, from, to), fetchCashOpens(from, to)]);
+    return { rows: rows.filter((r) => r.state !== 'cancelled' || r.events.length > 1), opens: outletId ? opens.filter((o) => o.outlet_id === outletId) : opens };
+  }, [month, outletId, ver]);
+  const thisMonth = vnToday().slice(0, 7);
+  const rows = (data?.rows || []).filter((r) => !only || r.outlet_id === only);
+  const openMap = latestOpens((data?.opens || []).filter((o) => !only || o.outlet_id === only));
+  const outlets = [...new Map((data?.rows || []).map((r) => [r.outlet_id, r.outlet_name])).entries()];
+  const nameOf = new Map(outlets);
+  // Gom theo ngày rồi theo cơ sở; ngày chỉ có két đầu ngày (chưa báo giao) vẫn hiện
+  const keys = new Set<string>([...rows.map((r) => `${r.business_date}|${r.outlet_id}`), ...[...openMap.keys()].map((k) => k.split('|').reverse().join('|'))]);
+  const days = [...new Set([...keys].map((k) => k.split('|')[0]))].sort().reverse()
+    .map((d) => ({ d, items: [...keys].filter((k) => k.startsWith(`${d}|`)).map((k) => k.split('|')[1])
+      .map((oid) => ({ oid, hs: rows.filter((r) => r.business_date === d && r.outlet_id === oid), open: openMap.get(`${oid}|${d}`) }))
+      .filter((x) => !shortOnly || dayHasShort(x.hs, x.open)) }))
+    .filter((x) => x.items.length);
+  const sum = cashMonth(rows, [...openMap.values()]);
+  return (
+    <>
+      <div className="row" style={{ gap: 8 }}>
+        <button type="button" className="chip" aria-label="Tháng trước" onClick={() => setMonth(shiftMonth(month, -1))}>‹</button>
+        <span className="chip on">Tháng {month.slice(5, 7)}/{month.slice(0, 4)}</span>
+        <button type="button" className="chip" aria-label="Tháng sau" disabled={month >= thisMonth} onClick={() => setMonth(shiftMonth(month, 1))}>›</button>
+      </div>
+      {outlets.length > 1 && (
+        <div className="row" style={{ gap: 6, flexWrap: 'wrap' }}>
+          <button type="button" className={`chip ${!only ? 'on' : ''}`} onClick={() => setOnly(null)}>Tất cả</button>
+          {outlets.map(([id, name]) => <button key={id} type="button" className={`chip ${only === id ? 'on' : ''}`} onClick={() => setOnly(id)}>{name}</button>)}
+        </div>
+      )}
+      <div className="row"><button type="button" className={`chip ${shortOnly ? 'on' : ''}`} onClick={() => setShortOnly(!shortOnly)}>Chỉ ngày có thiếu</button></div>
+      {loading && !data ? <Loading /> : error ? <Empty icon="warn" title="Chưa tải được lịch sử tiền mặt" text={`${error}. Kiểm tra mạng rồi mở lại.`} /> : (
+        <>
+          <section className="card">
+            <div className="row between small" style={{ padding: '3px 0' }}><span>Chủ đã nhận</span><span className="num strong">{vnd(sum.received)}</span></div>
+            <div className="row between small" style={{ padding: '3px 0' }}><span>Thiếu khi bàn giao · {sum.shortCount} lần</span><span className="num" style={sum.shortVnd ? { color: 'var(--danger)', fontWeight: 700 } : undefined}>{sum.shortVnd ? `− ${vnd(sum.shortVnd)}` : '0'}</span></div>
+            <div className="row between small" style={{ padding: '3px 0' }}><span>Két đầu ngày không đủ</span><span className="num" style={sum.boxShort ? { color: 'var(--danger)', fontWeight: 700 } : undefined}>{sum.boxShort} lần</span></div>
+            <div className="row between small" style={{ padding: '3px 0' }}><span>Chờ nhận</span><span className="num">{vnd(sum.waiting)}</span></div>
+          </section>
+          {days.length === 0 ? (
+            <Empty icon="history" title={shortOnly ? 'Tháng này không có ngày nào thiếu' : 'Tháng này chưa có lần giao tiền nào'} text={shortOnly ? 'Bỏ chọn "Chỉ ngày có thiếu" để xem mọi ngày.' : 'Mỗi lần báo giao, nhận tiền hay đổi trạng thái đều được ghi lại ở đây.'} />
+          ) : days.map(({ d, items }) => (
+            <div key={d} style={{ display: 'grid', gap: 8 }}>
+              <span className="small strong muted" style={{ paddingTop: 4 }}>{weekdayLabel(d)}</span>
+              {items.map(({ oid, hs, open }) => (
+                <div key={oid} style={{ display: 'grid', gap: 6 }}>
+                  {open && (
+                    <section className="card tight" style={{ padding: '10px 14px' }}>
+                      <div className="row between"><span className="strong">{nameOf.get(oid) || hs[0]?.outlet_name || 'Cơ sở'} · {ddmm(d)}</span>
+                        <span className="small" style={openShort(open) ? { color: 'var(--danger)', fontWeight: 700 } : { color: 'var(--ink-brand)' }}>{openShort(open) ? `Két thiếu ${vnd(open.expected_vnd! - open.amount_vnd)}` : 'Két đủ'}</span></div>
+                      <span className="xs muted" style={{ display: 'block' }}>{timeHM(open.created_at)} · xác nhận két có {vnd(open.amount_vnd)}{open.expected_vnd != null && openShort(open) ? `, lẽ ra ${vnd(open.expected_vnd)}` : ''}{open.note ? ` · "${open.note}"` : ''}</span>
+                    </section>
+                  )}
+                  {hs.map((h) => <div key={h.id}>{renderHandover(h)}</div>)}
+                </div>
+              ))}
+            </div>
+          ))}
+          <span className="xs muted">Mỗi lần bấm là một dòng mới, có giờ và tên người. Không dòng nào bị sửa hay xóa. Bấm "Đổi thành chưa nhận" ở lần nhận gần nhất để đổi trạng thái.</span>
+        </>
+      )}
+    </>
+  );
+}
