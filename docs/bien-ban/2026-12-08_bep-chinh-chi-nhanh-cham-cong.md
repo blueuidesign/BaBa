@@ -51,6 +51,19 @@ Chưa rõ, đã hỏi Tùng: cuối ngày giao hết tiền trong két hay chỉ
 
 Rà soát 15:13, còn thiếu chưa vẽ: màn nhân viên ghi lại sau khi được cấp quyền sửa và cách hiện bản cũ, bản mới; kiểm kho vật tư cuối tháng; kiểm kê ở bếp; báo cáo ngày của bếp; đánh dấu ngày nghỉ bán; chủ tự đứng bán; sửa công và xuất bảng công; nhân viên xem lại báo cáo ngày trước.
 
+## Tùng trả lời lúc 15:30 (đã vẽ, chờ duyệt; Tùng bảo code luôn sau khi vẽ)
+
+| # | Nội dung |
+|---|---|
+| 29 | Bàn giao tiền: nhân viên để lại 200.000 cho hôm sau (dùng chung mọi cơ sở), giao phần còn lại; không bắt giao mỗi ngày, hôm sau giao gộp được; chọn số giao phải tiện, mặc định để lại 200.000. Người nói trong tin nhắn thoại là Hà. Chủ tự đứng bán cũng bàn giao tiền. `TM01`–`TM09` vẽ lại (bản 2) |
+| 30 | Thông báo thiết kế lại, tập trung chủ và nhân viên, chưa có nhắc nhập hàng (`BK16`, `BK18`, `CN17`) |
+| 31 | Ngày nghỉ bán là ngày không ai chấm công đầu ngày: không báo chưa ghi cuối ngày, có báo chưa chấm công |
+| 32 | Ghi lại là ghi cuối ngày thêm một lần đủ các bước; chủ xem bản cuối, có dòng mở bản cũ (`CN16`, `BK17`) |
+| 33 | Bếp có báo cáo ngày; chỗ "N chi nhánh + bếp" là dropdown chọn một chi nhánh hoặc bếp (`BK19`, `BK20`, `BC12`) |
+| 34 | Bảng công xem ở Tài khoản của chủ cơ sở (`CC07`). Nhân viên xem lại báo cáo ngày trước (`CN15`). Kiểm kho vật tư cuối tháng và kiểm kê ở bếp (`BK21`, `BK22`) |
+
+Chưa rõ, đã hỏi Tùng: "sau 2h", "sau 3h" là 14:00 và 15:00 hay tính từ một mốc; bao lâu thì nhắc chủ chưa bấm nhận tiền; khoản thiếu có cần theo dõi đã bù; chủ tự bán một bước hay cần người xác nhận; ai được đổi trạng thái; hai nhắc việc cũ 06:00 và 21:00 tắt hay giữ; bếp có cần bấm Chốt ngày.
+
 ## Đã làm 08/12
 
 - Cơ sở **Bếp chính 01**, loại cơ sở mới `KITCHEN` (`0087`, PR #128). Chưa có thành viên; chỉ admin thấy.
