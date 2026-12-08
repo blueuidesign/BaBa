@@ -10,6 +10,7 @@ Sổ ghi thông tin gốc, theo quy tắc trong `CLAUDE.md` (Tùng 07/12/2026): 
 
 | Ngày | Ai | Nội dung |
 | --- | --- | --- |
+| 08/12/2026 18:53 | Tùng | Làm tiếp (màn Bán: nhãn sắp hết, hết nguyên liệu; rồi các màn còn lại) |
 | 08/12/2026 18:22 | Tùng | Sau phần trừ đồ đã nấu thì code tiếp các màn khác |
 | 08/12/2026 18:21 | Tùng | Tân Phú thì cứ trừ nguyên liệu đã nấu, kể cả khi bếp chưa hoạt động; sổ âm cũng được |
 | 08/12/2026 18:19 | Tùng | Mặt hàng đã nấu: dĩ nhiên sau khi nhân viên bếp thao tác thì mới có số liệu (không lập danh sách trước; app tự tạo khi bếp ghi mẻ nấu đầu tiên) |
