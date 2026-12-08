@@ -34,6 +34,8 @@ export type ExpenseRow = {
   replaces_id: string | null;
   import_ref: string | null;
   reversal_reason: string | null;
+  reversal_of?: string | null;
+  created_by?: string | null;
   created_at: string;
 };
 

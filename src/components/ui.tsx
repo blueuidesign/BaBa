@@ -7,6 +7,7 @@ const PATHS: Record<string, string> = {
   cart: '<path d="M3 9H21L19.5 13H4.5Z"/><path d="M5 13V20M19 13V20M5 17H19"/><path d="M6 9L8 4H16L18 9"/>',
   blender: '<path d="M7 3H17L15.5 14H8.5Z"/><path d="M8.5 14H15.5V17H8.5Z"/><path d="M6.5 17H17.5V21H6.5Z"/><path d="M12 7V10"/>',
   chart: '<path d="M3 3v18h18"/><path d="M7 15l4-5 4 3 5-7"/>',
+  filter: '<path d="M3 5h18l-7 8v6l-4 2v-8z"/>',
   user: '<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',
   ai: '<path d="M10 3l1.8 5.2L17 10l-5.2 1.8L10 17l-1.8-5.2L3 10l5.2-1.8Z"/><path d="M18 14l.9 2.1L21 17l-2.1.9L18 20l-.9-2.1L15 17l2.1-.9Z"/>',
   bell: '<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/>',

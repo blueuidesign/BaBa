@@ -19,12 +19,15 @@ export default function ExpenseSheet({
   cats,
   usedNames,
   existing,
+  recorder,
   onClose,
   onDone
 }: {
   cats: ExpCat[];
   usedNames: string[];
   existing: ExpenseRow | null;
+  /** Tên người ghi khoản đang sửa, hiện chữ nhỏ dưới tiêu đề */
+  recorder?: string;
   onClose: () => void;
   onDone: (msg: string) => void;
 }) {
@@ -248,7 +251,10 @@ export default function ExpenseSheet({
       <div className="fullpage" role="dialog" aria-modal="true" aria-labelledby="exp-t">
         <div className="fp-head">
           <button className="icon-btn" aria-label="Đóng" onClick={onClose}><Icon name="x" size={22} /></button>
-          <h2 id="exp-t" style={{ fontSize: 18, margin: 0 }}>{existing ? `Sửa khoản chi` : 'Thêm khoản chi'}</h2>
+          <span style={{ display: 'flex', flexDirection: 'column' }}>
+            <h2 id="exp-t" style={{ fontSize: 18, margin: 0 }}>{existing ? `Sửa khoản chi` : 'Thêm khoản chi'}</h2>
+            {existing && recorder && <span className="xs muted">{recorder} ghi · {new Date(existing.created_at).toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh', hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit' })}</span>}
+          </span>
         </div>
         <div className="fp-body">
         {items.length > 0 && (

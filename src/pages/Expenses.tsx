@@ -52,7 +52,9 @@ export default function Expenses({ openNew = false }: { openNew?: boolean }) {
   }, [canManage]);
   const [off, setOff] = useState<number>(saved?.off || 0);
   const [group, setGroup] = useState<string | null>(null); // bấm nhóm trên biểu đồ: xem theo loại
-  const [listGroup, setListGroup] = useState<string | null>(null); // chip trong Lịch sử chi: chỉ lọc danh sách
+  // Bộ lọc (Tùng 08/12): người ghi, nhóm chi, nguồn, hiện khoản đã sửa/hủy. Áp cho cả biểu đồ và Lịch sử chi.
+  const [flt, setFlt] = useState<Filter>(() => saved?.flt || NO_FILTER);
+  const [fltOpen, setFltOpen] = useState(false);
   const [sheet, setSheet] = useState<{ row: ExpenseRow | null } | null>(openNew ? { row: null } : null);
   const [cats, setCats] = useState<ExpCat[]>([]);
   const [showAll, setShowAll] = useState(false);
@@ -73,8 +75,8 @@ export default function Expenses({ openNew = false }: { openNew?: boolean }) {
   // Toàn bộ: lọc từ ngày đến ngày (cả hai đầu đều tính)
   const [cust, setCust] = useState<{ f: string; t: string } | null>(saved?.cust || null);
   useEffect(() => {
-    try { sessionStorage.setItem('chi-phi-ky', JSON.stringify({ range, off, cust })); } catch { /* bỏ qua */ }
-  }, [range, off, cust]);
+    try { sessionStorage.setItem('chi-phi-ky', JSON.stringify({ range, off, cust, flt })); } catch { /* bỏ qua */ }
+  }, [range, off, cust, flt]);
   const base = rangeOf(range, off, (firstDay || thisMonth).slice(0, 7) + '-01');
   const custOn = range === 'all' && !!cust && cust.f <= cust.t;
   const from = custOn ? cust!.f : base[0];
@@ -96,6 +98,12 @@ export default function Expenses({ openNew = false }: { openNew?: boolean }) {
     [range, from, to, dataVersion]
   );
 
+  const { data: people } = useLoad(async (oid) => {
+    const { data } = await supabase.rpc('fn_expense_people', { p_outlet: oid });
+    return ((data || []) as { user_id: string; name: string }[]);
+  }, [dataVersion]);
+  const nameOf = useMemo(() => Object.fromEntries((people || []).map((p) => [p.user_id, p.name])), [people]);
+
   const catById = useMemo(() => Object.fromEntries(cats.map((c) => [c.id, c])), [cats]);
   const groupOf = (r: ExpenseRow) => (r.category_id && catById[r.category_id]?.group_code) || 'van_hanh';
   const catLabel = (r: ExpenseRow) => {
@@ -107,20 +115,33 @@ export default function Expenses({ openNew = false }: { openNew?: boolean }) {
 
   if (!outlet) return null;
 
-  const all = data?.rows || [];
+  const loaded = data?.rows || [];
+  // Khoản đảo (status reversal) đi theo người ghi và nguồn của khoản gốc, để gốc và đảo luôn cùng lọt hoặc cùng bị lọc
+  const origOf = new Map(loaded.map((r) => [r.id, r]));
+  const pass = (r: ExpenseRow) => {
+    const o = (r.status === 'reversal' && r.reversal_of && origOf.get(r.reversal_of)) || r;
+    if (flt.by && o.created_by !== flt.by) return false;
+    if (flt.src && o.source !== flt.src) return false;
+    if (flt.grp && groupOf(o) !== flt.grp) return false;
+    return true;
+  };
+  const fCount = (flt.by ? 1 : 0) + (flt.grp ? 1 : 0) + (flt.src ? 1 : 0) + (flt.gone ? 1 : 0);
+  const all = fCount ? loaded.filter(pass) : loaded;
+  const viewGroup = group || flt.grp;
   // Tổng theo nhóm: gồm cả bản gốc đã hủy và bản đảo (tự triệt tiêu), như báo cáo
   const sumBy = (keyFn: (r: ExpenseRow) => string, rows: ExpenseRow[]) => {
     const m = new Map<string, number>();
     rows.forEach((r) => m.set(keyFn(r), (m.get(keyFn(r)) || 0) + r.amount_vnd));
     return m;
   };
-  const inGroup = group ? all.filter((r) => groupOf(r) === group) : all;
-  const parts = group
-    ? [...sumBy(typeOf, inGroup).entries()].filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1]).map(([id, value], i) => ({ id, value, color: GROUP_COLOR[group], opacity: SHADES[Math.min(i, SHADES.length - 1)] }))
+  const inGroup = viewGroup ? all.filter((r) => groupOf(r) === viewGroup) : all;
+  const parts = viewGroup
+    ? [...sumBy(typeOf, inGroup).entries()].filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1]).map(([id, value], i) => ({ id, value, color: GROUP_COLOR[viewGroup], opacity: SHADES[Math.min(i, SHADES.length - 1)] }))
     : GROUP_ORDER.map((g) => ({ id: g, value: sumBy(groupOf, all).get(g) || 0, color: GROUP_COLOR[g], opacity: '1' }));
   const total = parts.reduce((s, p) => s + p.value, 0);
   // Danh sách: chỉ khoản đang có hiệu lực và khoản đã hủy (không hiện dòng đảo)
-  const list = all.filter((r) => r.status !== 'reversal' && (!listGroup || groupOf(r) === listGroup));
+  // Mặc định ẩn khoản đã sửa, đã hủy cho gọn; bật trong bộ lọc khi cần soát lại
+  const list = all.filter((r) => r.status === 'active' || (flt.gone && r.status === 'reversed'));
   const shown = showAll ? list : list.slice(0, 40);
   const byDay = new Map<string, ExpenseRow[]>();
   shown.forEach((r) => byDay.set(r.spent_on, [...(byDay.get(r.spent_on) || []), r]));
@@ -149,12 +170,26 @@ export default function Expenses({ openNew = false }: { openNew?: boolean }) {
         title="Chi phí"
         sub={outlet.name}
         right={
-          <button className="icon-btn" aria-label="Thêm khoản chi" style={{ color: 'var(--ink-brand)' }} onClick={() => setSheet({ row: null })}>
-            <Icon name="plus" size={26} sw={2.2} />
-          </button>
+          <div className="row" style={{ gap: 2 }}>
+            <button className="txt-btn" aria-label="Thêm khoản chi" onClick={() => setSheet({ row: null })}>
+              <Icon name="plus" size={20} sw={2.2} /> Thêm
+            </button>
+            <button className={`icon-btn flt-btn ${fCount ? 'on' : ''}`} aria-label={fCount ? `Lọc, đang có ${fCount} điều kiện` : 'Lọc chi phí'} onClick={() => setFltOpen(true)}>
+              <Icon name="filter" size={20} sw={2} />
+              {fCount > 0 && <em>{fCount}</em>}
+            </button>
+          </div>
         }
       />
       <main className="main">
+        {fCount > 0 && (
+          <div className="chips wrap flt-on">
+            {flt.by && <button className="chip sm" onClick={() => setFlt({ ...flt, by: null })}>Người ghi: {nameOf[flt.by] || '…'} <Icon name="x" size={14} sw={2.2} /></button>}
+            {flt.grp && <button className="chip sm" onClick={() => setFlt({ ...flt, grp: null })}>{GROUP_NAME[flt.grp]} <Icon name="x" size={14} sw={2.2} /></button>}
+            {flt.src && <button className="chip sm" onClick={() => setFlt({ ...flt, src: null })}>{SRC_NAME[flt.src]} <Icon name="x" size={14} sw={2.2} /></button>}
+            {flt.gone && <button className="chip sm" onClick={() => setFlt({ ...flt, gone: false })}>Có khoản đã sửa, đã hủy <Icon name="x" size={14} sw={2.2} /></button>}
+          </div>
+        )}
         {/* Nhân viên: Ngày, Tuần (lùi được về các kỳ trước); Tháng và Toàn bộ chỉ chủ cơ sở (Tùng 17/11) */}
         <div className="chips fit4" style={canManage ? undefined : { gridTemplateColumns: 'repeat(2, minmax(0, 1fr))' }}>
           {(
@@ -185,6 +220,10 @@ export default function Expenses({ openNew = false }: { openNew?: boolean }) {
 
         {loading && !data ? (
           <Loading />
+        ) : loaded.length > 0 && all.length === 0 ? (
+          <Empty icon="filter" title="Không có khoản chi nào khớp bộ lọc" text="Kỳ này có khoản chi, nhưng không khoản nào khớp điều kiện đang lọc.">
+            <button className="btn secondary" onClick={() => setFlt(NO_FILTER)}>Bỏ lọc</button>
+          </Empty>
         ) : all.length === 0 ? (
           <Empty icon="coin" title={range === 'day' ? 'Ngày này chưa có khoản chi nào' : 'Kỳ này chưa có khoản chi nào'}
             text="Ghi tiền mua nguyên liệu, ly, tiền mặt bằng, lương… để báo cáo tính đúng lãi lỗ. Nhập kho có ghi giá thì app tự thêm vào đây.">
@@ -195,46 +234,40 @@ export default function Expenses({ openNew = false }: { openNew?: boolean }) {
           <>
             <section className="card">
               <div className="row between" style={{ gap: 8 }}>
-                <span className="h2" style={{ margin: 0 }}>{group ? `${GROUP_NAME[group]} · theo loại` : 'Chi theo nhóm'}</span>
+                <span className="h2" style={{ margin: 0 }}>{viewGroup ? `${GROUP_NAME[viewGroup]} · theo loại` : 'Chi theo nhóm'}{flt.by && <span className="xs muted" style={{ fontWeight: 400 }}> · {nameOf[flt.by]} ghi</span>}</span>
                 <Link className="small strong" style={{ color: 'var(--ink-brand)', textDecoration: 'none', minHeight: 32, display: 'flex', alignItems: 'center', gap: 2 }}
                   to={`/chi-phi/chi-tiet?${new URLSearchParams({
                     ...(range !== 'all' || custOn ? { tu: from, den: addDays(to, -1) } : {}),
                     nhan: range === 'all' && !custOn ? 'Toàn bộ' : label,
-                    ...(group ? { nhom: group } : {})
+                    ...(viewGroup ? { nhom: viewGroup } : {})
                   }).toString()}`}>
                   Chi tiết <Icon name="chev" size={16} sw={2.2} />
                 </Link>
               </div>
               <div className="row" style={{ gap: 12, alignItems: 'center' }}>
-                <Donut parts={parts.map((p) => ({ ...p, color: p.opacity === '1' ? p.color : `color-mix(in srgb, ${p.color} ${Math.round(Number(p.opacity) * 100)}%, white)` }))} total={total} caption={group ? GROUP_NAME[group] : 'Tổng chi'} />
+                <Donut parts={parts.map((p) => ({ ...p, color: p.opacity === '1' ? p.color : `color-mix(in srgb, ${p.color} ${Math.round(Number(p.opacity) * 100)}%, white)` }))} total={total} caption={viewGroup ? GROUP_NAME[viewGroup] : 'Tổng chi'} />
                 <div className="grow" style={{ display: 'flex', flexDirection: 'column', minWidth: 0 }}>
                   {parts.map((p) => (
-                    <button key={p.id} type="button" className="row" disabled={!!group}
-                      style={{ border: 0, background: 'transparent', padding: '6px 0', cursor: group ? 'default' : 'pointer', fontSize: 14, gap: 8, color: 'var(--ink)' }}
-                      onClick={() => !group && setGroup(p.id)}>
+                    <button key={p.id} type="button" className="row" disabled={!!viewGroup}
+                      style={{ border: 0, background: 'transparent', padding: '6px 0', cursor: viewGroup ? 'default' : 'pointer', fontSize: 14, gap: 8, color: 'var(--ink)' }}
+                      onClick={() => !viewGroup && setGroup(p.id)}>
                       <span className="sw" style={{ width: 10, height: 10, borderRadius: 3, flexShrink: 0, background: p.opacity === '1' ? p.color : `color-mix(in srgb, ${p.color} ${Math.round(Number(p.opacity) * 100)}%, white)` }} />
-                      <span className="grow" style={{ textAlign: 'left', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{group ? p.id : GROUP_NAME[p.id]}</span>
+                      <span className="grow" style={{ textAlign: 'left', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{viewGroup ? p.id : GROUP_NAME[p.id]}</span>
                       <span className="xs muted">{total ? Math.round((p.value / total) * 100) : 0}%</span>
                       <span className="num strong" style={{ minWidth: 48, textAlign: 'right' }}>{vndShort(p.value)}</span>
                     </button>
                   ))}
                 </div>
               </div>
-              {!group && <p className="xs muted">Bấm một nhóm để xem chi tiết theo loại. Đầu tư thiết bị không trừ vào lãi tháng, chỉ trừ ở báo cáo Toàn bộ.</p>}
-              {group && <button className="btn quiet" style={{ alignSelf: 'flex-start' }} onClick={() => setGroup(null)}><Icon name="back" size={16} sw={2} /> Cả 4 nhóm</button>}
+              {!viewGroup && <p className="xs muted">Bấm một nhóm để xem chi tiết theo loại. Đầu tư thiết bị không trừ vào lãi tháng, chỉ trừ ở báo cáo Toàn bộ.</p>}
+              {group && !flt.grp && <button className="btn quiet" style={{ alignSelf: 'flex-start' }} onClick={() => setGroup(null)}><Icon name="back" size={16} sw={2} /> Cả 4 nhóm</button>}
             </section>
 
             <section className="card tight">
               <div className="row between" style={{ padding: '12px 0 2px' }}>
                 <span className="h2">Lịch sử chi</span>
               </div>
-              <div className="chips" style={{ gap: 6 }}>
-                <button className={`chip ${!listGroup ? 'on' : ''}`} style={{ minHeight: 32, fontSize: 13 }} onClick={() => setListGroup(null)}>Tất cả</button>
-                {GROUP_ORDER.map((g) => (
-                  <button key={g} className={`chip ${listGroup === g ? 'on' : ''}`} style={{ minHeight: 32, fontSize: 13 }} onClick={() => setListGroup(listGroup === g ? null : g)}>{GROUP_NAME[g]}</button>
-                ))}
-              </div>
-              {list.length === 0 && <p className="small muted" style={{ padding: '12px 0' }}>Nhóm này chưa có khoản chi nào trong kỳ.</p>}
+              {list.length === 0 && <p className="small muted" style={{ padding: '12px 0' }}>Kỳ này chỉ có khoản đã sửa hoặc đã hủy. Bật "Hiện khoản đã sửa, đã hủy" trong bộ lọc để xem.</p>}
               {[...byDay.entries()].map(([d, rows]) => (
                 <div key={d}>
                   <div className="row between xs muted strong" style={{ padding: '10px 0 2px', textTransform: 'uppercase', letterSpacing: '.04em' }}>
@@ -252,7 +285,7 @@ export default function Expenses({ openNew = false }: { openNew?: boolean }) {
                         <span className="grow" style={{ display: 'flex', flexDirection: 'column', minWidth: 0, gap: 2 }}>
                           <span className="strong" style={r.status !== 'active' ? { textDecoration: 'line-through', color: 'var(--ink-muted)' } : undefined}>{r.item_name || catLabel(r)}</span>
                           <span className="xs muted row" style={{ gap: 6, flexWrap: 'wrap' }}>
-                            <span>{catLabel(r)}{r.qty && r.purchase_id ? ` · ${r.qty}` : ''}</span>
+                            <span>{catLabel(r)}{r.qty && r.purchase_id ? ` · ${r.qty}` : ''}{r.source !== 'import' && r.created_by && nameOf[r.created_by] ? ` · ${nameOf[r.created_by]}` : ''}</span>
                             {tag(r)}
                           </span>
                         </span>
@@ -273,9 +306,61 @@ export default function Expenses({ openNew = false }: { openNew?: boolean }) {
       <Nav />
       {sheet && cats.length > 0 && (
         <ExpenseSheet cats={cats} usedNames={data?.names || []} existing={sheet.row}
+          recorder={sheet.row && sheet.row.source !== 'import' && sheet.row.created_by ? nameOf[sheet.row.created_by] : undefined}
           onClose={() => { setSheet(null); if (openNew) nav('/chi-phi', { replace: true }); }} onDone={done} />
       )}
+      {fltOpen && <FilterSheet value={flt} people={people || []} onClose={() => setFltOpen(false)} onApply={(v) => { setFlt(v); setGroup(null); setFltOpen(false); setShowAll(false); }} />}
       {toast.node}
     </div>
+  );
+}
+
+type Filter = { by: string | null; grp: string | null; src: 'manual' | 'purchase' | null; gone: boolean };
+const NO_FILTER: Filter = { by: null, grp: null, src: null, gone: false };
+const SRC_NAME: Record<string, string> = { manual: 'Ghi tay', purchase: 'Từ nhập kho' };
+
+/** Bảng lọc chi phí (CP02). Chọn xong bấm Áp dụng; Đặt lại về không lọc. */
+function FilterSheet({ value, people, onClose, onApply }: { value: Filter; people: { user_id: string; name: string }[]; onClose: () => void; onApply: (v: Filter) => void }) {
+  const [v, setV] = useState<Filter>(value);
+  const opt = (on: boolean, label: string, click: () => void, key?: string) => (
+    <button key={key ?? label} type="button" className={`chip sm ${on ? 'on' : ''}`} aria-pressed={on} onClick={click}>{label}</button>
+  );
+  return (
+    <>
+      <div className="sheet-back" onClick={onClose} />
+      <div className="sheet" role="dialog" aria-labelledby="flt-t">
+        <div className="row between">
+          <h2 id="flt-t" className="h2" style={{ margin: 0 }}>Lọc chi phí</h2>
+          <button className="btn quiet" onClick={() => setV(NO_FILTER)}>Đặt lại</button>
+        </div>
+        <div className="flt-sec">
+          <span className="label strong small">Người ghi</span>
+          <div className="chips wrap">
+            {opt(!v.by, 'Tất cả', () => setV({ ...v, by: null }))}
+            {people.map((p) => opt(v.by === p.user_id, p.name, () => setV({ ...v, by: p.user_id }), p.user_id))}
+          </div>
+        </div>
+        <div className="flt-sec">
+          <span className="label strong small">Nhóm chi</span>
+          <div className="chips wrap">
+            {opt(!v.grp, 'Tất cả', () => setV({ ...v, grp: null }))}
+            {GROUP_ORDER.map((g) => opt(v.grp === g, GROUP_NAME[g], () => setV({ ...v, grp: g }), g))}
+          </div>
+        </div>
+        <div className="flt-sec">
+          <span className="label strong small">Nguồn</span>
+          <div className="chips wrap">
+            {opt(!v.src, 'Tất cả', () => setV({ ...v, src: null }))}
+            {opt(v.src === 'manual', SRC_NAME.manual, () => setV({ ...v, src: 'manual' }))}
+            {opt(v.src === 'purchase', SRC_NAME.purchase, () => setV({ ...v, src: 'purchase' }))}
+          </div>
+        </div>
+        <div className="row between small" style={{ minHeight: 40 }}>
+          <span id="flt-gone">Hiện khoản đã sửa, đã hủy</span>
+          <button type="button" role="switch" aria-checked={v.gone} aria-labelledby="flt-gone" className={`switch ${v.gone ? 'on' : ''}`} onClick={() => setV({ ...v, gone: !v.gone })} />
+        </div>
+        <button className="btn block" onClick={() => onApply(v)}>Áp dụng</button>
+      </div>
+    </>
   );
 }
