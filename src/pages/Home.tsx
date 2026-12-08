@@ -5,6 +5,7 @@ import { errorText, supabase } from '../lib/supabase';
 import { fetchBottles, fetchDaySales, fetchStock, useLoad } from '../lib/data';
 import { fetchCashHandovers, isWaiting } from '../lib/cash';
 import { fetchAttendance, fetchAttSettings, fetchPendingDay } from '../lib/attendance';
+import { todaySteps } from '../lib/today';
 import { ddmm, timeHM, uuid, vnd, vnToday, weekdayLabel } from '../lib/format';
 import { BellLink, Icon, Loading, MoneyInput, Nav, Header } from '../components/ui';
 
@@ -165,13 +166,25 @@ export default function Home() {
         )}
 
         {data.att && outlet.model !== 'KITCHEN' && (() => {
-          const { me, st, pending } = data.att;
-          // Thứ tự việc (Tùng 08/12 16:16): ghi cuối ngày hôm trước xong mới chấm công hôm nay
-          if (!me && pending) return <section className="card tight"><Task icon="scale" title={`Ghi cuối ngày ${ddmm(pending)} trước`} sub={`Ngày ${ddmm(pending)} chưa ghi cuối ngày nên hôm nay chưa chấm công được`} to={`/cuoi-ngay?ngay=${pending}`} kind="warn" /></section>;
-          const startDone = !!me && me.in_photos.length >= st.photos_per_check && data.cashOpen != null;
-          if (!startDone) return <section className="card tight"><Task icon="history" title="Ghi đầu ngày" sub={!me ? `Chấm công trước ${st.checkin_deadline}, 2 ảnh, tiền có sẵn trong két` : `Đã chấm công ${me.in_time}. Còn ${me.in_photos.length < st.photos_per_check ? 'ảnh cơ sở' : 'tiền có sẵn trong két'}.`} to="/dau-ngay" kind={!me ? 'warn' : ''} /></section>;
-          if (!me.out_id || me.out_photos.length < st.photos_per_check) return <section className="card tight"><Task icon="history" title="Chấm công cuối ngày" sub={me.out_id ? `Đã chấm ra ${me.out_time}. Còn thiếu ảnh.` : `Chấm ra trước ${st.checkout_deadline} · vào ${me.in_time}`} to="/cham-ra" /></section>;
-          return null;
+          // Thẻ Hôm nay (thiết kế CN01): các việc trong ngày theo thứ tự, việc tới lượt có nút bấm
+          const nowHM = data.att.st.server_now || new Date(Date.now() + 7 * 3600000).toISOString().slice(11, 16); // giờ máy chủ, dạng HH:MM
+          const steps = todaySteps({ me: data.att.me, st: data.att.st, pending: data.att.pending, cashOpen: data.cashOpen ?? null, ended: data.ended, nowHM });
+          if (steps.every((x) => x.state === 'done')) return null;
+          return (
+            <section className="card tight">
+              <div className="h2" style={{ padding: '12px 0 2px' }}>Hôm nay</div>
+              {steps.map((x, i) => (
+                <div key={x.key} className="list-row" style={{ opacity: x.state === 'todo' ? 0.55 : 1 }}>
+                  <span className="ico-box" style={{ fontWeight: 700, fontSize: 14, ...(x.state === 'done' ? { background: 'var(--brand)', color: '#fff' } : x.late ? { color: 'var(--danger)' } : {}) }}>{x.state === 'done' ? '✓' : i + 1}</span>
+                  <span className="grow" style={{ display: 'flex', flexDirection: 'column' }}>
+                    <span className="strong">{x.title}</span>
+                    <span className="small muted" style={x.late ? { color: 'var(--danger)' } : undefined}>{x.sub}</span>
+                  </span>
+                  {x.state === 'now' && x.to && <Link to={x.to} className="btn" style={{ minHeight: 36, padding: '0 12px', fontSize: 14, textDecoration: 'none', whiteSpace: 'nowrap' }}>{x.action}</Link>}
+                </div>
+              ))}
+            </section>
+          );
         })()}
 
         {!data.ended && (data.cashOpen != null || !data.att || outlet.model === 'KITCHEN') && (
