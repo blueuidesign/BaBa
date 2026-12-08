@@ -25,6 +25,7 @@ import Timesheet from './pages/Timesheet';
 import DayReports from './pages/DayReports';
 import CookBatches from './pages/CookBatches';
 import DeliveryPlan from './pages/DeliveryPlan';
+import SharePlan from './pages/SharePlan';
 import { TransferDetail, TransferList, TransferNew } from './pages/Transfers';
 import OrderDetail from './pages/OrderDetail';
 import DayOrders from './pages/DayOrders';
@@ -86,6 +87,7 @@ export default function App() {
       <Route path="/bao-cao-ngay" element={<DayReports />} />
       <Route path="/bep/me-nau" element={<CookBatches />} />
       <Route path="/bep/ke-hoach" element={<DeliveryPlan />} />
+      <Route path="/bep/chia-hang" element={<SharePlan />} />
       <Route path="/giao-hang" element={<TransferList />} />
       <Route path="/giao-hang/moi" element={<TransferNew />} />
       <Route path="/giao-hang/:id" element={<TransferDetail />} />
