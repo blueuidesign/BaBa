@@ -1,0 +1,74 @@
+import { supabase } from './supabase';
+
+/** Báo cáo cho chủ (migration 0108): Đối chiếu kho (BK04, BK05), Cần xử lý (BK02), Hạn dùng (BK10). */
+export type CheckRow = { date: string; ingredient_id: string; name: string; unit: string; expected: number; net: number; diff: number; used: number; limit: number;
+  over: boolean; reason: string | null; note: string | null; by: string; money: number };
+export type StockCheck = { rows: CheckRow[]; sell_days: number; end_days: number; late_end_days: number; cogs: number;
+  returns: { id: string; code: string; state: string; grams: number }[]; incoming: { id: string; code: string; from_name: string }[] };
+const N = (x: unknown) => Number(x ?? 0);
+
+export async function fetchStockCheck(outletId: string, from: string, to: string): Promise<StockCheck> {
+  const { data, error } = await supabase.rpc('fn_stock_check', { p_outlet: outletId, p_from: from, p_to: to });
+  if (error) throw error;
+  const d = data as StockCheck;
+  return { ...d, sell_days: N(d.sell_days), end_days: N(d.end_days), late_end_days: N(d.late_end_days), cogs: N(d.cogs),
+    rows: (d.rows || []).map((r) => ({ ...r, expected: N(r.expected), net: N(r.net), diff: N(r.diff), used: N(r.used), limit: N(r.limit), money: N(r.money) })),
+    returns: (d.returns || []).map((r) => ({ ...r, grams: N(r.grams) })), incoming: d.incoming || [] };
+}
+
+/** Phần trăm lệch trên lượng dùng; không dùng gì thì không có phần trăm. */
+export const pctOfUse = (diff: number, used: number) => (used > 0 ? Math.round((Math.abs(diff) / used) * 1000) / 10 : null);
+
+/** Cộng dồn theo mặt hàng (BK05): đã dùng, lệch dồn, tiền, số lần vượt mức. Xếp theo tiền lệch lớn nhất trước. */
+export function byItem(rows: CheckRow[]) {
+  const m = new Map<string, { ingredient_id: string; name: string; unit: string; used: number; diff: number; money: number; overs: number }>();
+  for (const r of rows) {
+    const x = m.get(r.ingredient_id) || { ingredient_id: r.ingredient_id, name: r.name, unit: r.unit, used: 0, diff: 0, money: 0, overs: 0 };
+    x.used += r.used; x.diff += r.diff; x.money += r.money; x.overs += r.over ? 1 : 0;
+    m.set(r.ingredient_id, x);
+  }
+  return [...m.values()].sort((a, b) => Math.abs(b.money) - Math.abs(a.money) || Math.abs(b.diff) - Math.abs(a.diff));
+}
+/** Theo ngày (BK05): tiền lệch của từng ngày và ngày đó có dòng vượt mức không. Ngày cũ trước. */
+export function byDay(rows: CheckRow[]) {
+  const m = new Map<string, { date: string; money: number; over: boolean }>();
+  for (const r of rows) {
+    const x = m.get(r.date) || { date: r.date, money: 0, over: false };
+    x.money += r.money; x.over = x.over || r.over;
+    m.set(r.date, x);
+  }
+  return [...m.values()].sort((a, b) => a.date.localeCompare(b.date));
+}
+/** Tiền thiếu, thừa và chênh lệch cả kỳ (BK04). */
+export function moneyTotals(rows: CheckRow[]) {
+  const short = rows.filter((r) => r.money < 0).reduce((t, r) => t + r.money, 0);
+  const extra = rows.filter((r) => r.money > 0).reduce((t, r) => t + r.money, 0);
+  return { short, extra, net: short + extra };
+}
+
+export type AttentionKind = 'tien' | 'kho' | 'cong' | 'van_de';
+export type AttentionItem = { kind: AttentionKind; level: number; outlet_id: string; outlet: string; title: string; sub: string; link: string; at: string };
+export const KIND_LABEL: Record<AttentionKind, string> = { tien: 'Tiền', kho: 'Kho', cong: 'Công', van_de: 'Vấn đề' };
+export async function fetchAttention(date?: string): Promise<{ date: string; items: AttentionItem[] }> {
+  const { data, error } = await supabase.rpc('fn_attention', { p_date: date ?? null });
+  if (error) throw error;
+  const d = data as { date: string; items: AttentionItem[] };
+  return { date: d.date, items: (d.items || []).map((i) => ({ ...i, level: N(i.level) })) };
+}
+
+export type ExpiryBoard = {
+  date: string;
+  due: { outlet_id: string; name: string; cooked_on: string; sell_until: string; items: number; grams: number }[];
+  frozen: { outlet_id: string; name: string; grams: number; oldest: string | null }[];
+  return_rates: { outlet_id: string; name: string; rates: { code: string; delivered: number; returned: number; pct: number | null }[] }[];
+};
+export async function fetchExpiry(date?: string): Promise<ExpiryBoard> {
+  const { data, error } = await supabase.rpc('fn_expiry_board', { p_date: date ?? null });
+  if (error) throw error;
+  const d = data as ExpiryBoard;
+  return { date: d.date, due: (d.due || []).map((x) => ({ ...x, items: N(x.items), grams: N(x.grams) })),
+    frozen: (d.frozen || []).map((x) => ({ ...x, grams: N(x.grams) })),
+    return_rates: (d.return_rates || []).map((o) => ({ ...o, rates: (o.rates || []).map((r) => ({ ...r, delivered: N(r.delivered), returned: N(r.returned), pct: r.pct == null ? null : N(r.pct) })) })) };
+}
+/** Số ngày giữa hai ngày dạng YYYY-MM-DD. */
+export const daysBetween = (a: string, b: string) => Math.round((Date.parse(`${b}T00:00:00Z`) - Date.parse(`${a}T00:00:00Z`)) / 86400000);

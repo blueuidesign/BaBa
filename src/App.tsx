@@ -28,6 +28,7 @@ import DeliveryPlan from './pages/DeliveryPlan';
 import SharePlan from './pages/SharePlan';
 import PlanHistory from './pages/PlanHistory';
 import Settings from './pages/Settings';
+import { Attention, ExpiryReport, StockCheckReport } from './pages/OwnerReports';
 import { TransferDetail, TransferList, TransferNew } from './pages/Transfers';
 import OrderDetail from './pages/OrderDetail';
 import DayOrders from './pages/DayOrders';
@@ -104,6 +105,9 @@ export default function App() {
       <Route path="/lich-su" element={<History />} />
       <Route path="/tai-khoan" element={<Account />} />
       <Route path="/bao-cao/xuat" element={<Export />} />
+      <Route path="/bao-cao/can-xu-ly" element={<Attention />} />
+      <Route path="/bao-cao/doi-chieu-kho" element={<StockCheckReport />} />
+      <Route path="/bao-cao/han-dung" element={<ExpiryReport />} />
       <Route path="/bao-cao/don" element={<DayOrders />} />
       <Route path="/bao-cao/hoi" element={<Assistant />} />
       <Route path="/bao-cao/lai-gop" element={<ProfitByProduct />} />

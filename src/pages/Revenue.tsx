@@ -1,5 +1,6 @@
 import { useMemo, useState, useEffect } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
+import { OwnerReportLinks } from './OwnerReports';
 import { useApp } from '../lib/app';
 import { GROUP_COLOR, monthLabel } from '../lib/reports';
 import { addDays, addMonths, rangeOf, type Range } from '../lib/period';
@@ -492,6 +493,7 @@ export default function Revenue() {
             </Link>
             )}
 
+            {canManage && <OwnerReportLinks />}
             {canManage && (
               <Link to="/bao-cao/xuat" className="list-row card tight" style={{ textDecoration: 'none', color: 'inherit' }}>
                 <span className="ico-box"><Icon name="box" size={20} /></span>
