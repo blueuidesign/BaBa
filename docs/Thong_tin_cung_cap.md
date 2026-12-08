@@ -10,6 +10,7 @@ Sổ ghi thông tin gốc, theo quy tắc trong `CLAUDE.md` (Tùng 07/12/2026): 
 
 | Ngày | Ai | Nội dung |
 | --- | --- | --- |
+| 08/12/2026 19:41–19:43 | Tùng | Sau khi đổi mốc sắp hết thì làm tiếp các chức năng khác |
 | 08/12/2026 19:41 | Tùng | Màn Bán: còn 1 ly thì mới gọi là sắp hết |
 | 08/12/2026 18:53 | Tùng | Làm tiếp (màn Bán: nhãn sắp hết, hết nguyên liệu; rồi các màn còn lại) |
 | 08/12/2026 18:22 | Tùng | Sau phần trừ đồ đã nấu thì code tiếp các màn khác |

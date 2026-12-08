@@ -179,6 +179,7 @@ export default function Home() {
         {outlet.model === 'KITCHEN' && (
           <section className="card tight">
             <div className="h2" style={{ padding: '12px 0 2px' }}>Việc của bếp</div>
+            <Task icon="scale" title="Kế hoạch giao" sub="Nhập số ly cho từng chi nhánh, xem cần giao và cần nấu bao nhiêu" to="/bep/ke-hoach" />
             <Task icon="blender" title="Mẻ nấu" sub="Ghi cân trước, cân sau cho từng loại vừa nấu" to="/bep/me-nau" />
             <Task icon="truck" title="Giao hàng" sub="Lập phiếu giao cho chi nhánh, xem phiếu đang giao, nhận hàng trả về" to="/giao-hang" />
             <Task icon="box" title="Kho bếp" sub="Hàng gốc, hàng đã nấu, vật tư; nhập hàng" to="/kho" />
