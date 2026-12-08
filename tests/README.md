@@ -45,7 +45,7 @@ Quy ước: mỗi migration đổi hành vi một hàm `fn_*` thì thêm hoặc 
 
 ## 2. App (`src/lib/__tests__`)
 
-Unit test bằng Vitest cho các hàm tính toán thuần (giảm giá, kỳ báo cáo). Chạy: `npm test`.
+Unit test bằng Vitest cho các hàm tính toán thuần (giảm giá, kỳ báo cáo, bàn giao tiền, giờ công, báo cáo cuối ngày). Chạy: `npm test`.
 
 Con số trong `discount.test.ts` trùng với `t_01_ghi_don.sql` để phép tính ở app và ở máy chủ không lệch nhau.
 

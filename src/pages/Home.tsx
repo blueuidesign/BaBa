@@ -186,6 +186,10 @@ export default function Home() {
           </button>
         )}
 
+        {canManage && outlet.model !== 'KITCHEN' && (
+          <section className="card tight"><Task icon="chart" title="Báo cáo cuối ngày" sub="Xem báo cáo từng chi nhánh, đổi ngày, danh sách theo ngày" to="/bao-cao-ngay" /></section>
+        )}
+
         {(data.ended || data.cashToday || data.cashWaiting.count > 0) && (
           <Link to="/tien-mat" className="list-row card tight">
             <span className="ico-box"><Icon name="coin" size={20} /></span>
