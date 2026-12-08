@@ -32,6 +32,7 @@ import Settings from './pages/Settings';
 import { Attention, ExpiryReport, StockCheckReport } from './pages/OwnerReports';
 import { KitchenReport } from './pages/KitchenReports';
 import { ShrinkageReport, StockValueReport } from './pages/ShrinkageReports';
+import ChainOverview from './pages/ChainOverview';
 import { TransferDetail, TransferList, TransferNew } from './pages/Transfers';
 import OrderDetail from './pages/OrderDetail';
 import DayOrders from './pages/DayOrders';
@@ -114,6 +115,7 @@ export default function App() {
       <Route path="/bao-cao/han-dung" element={<ExpiryReport />} />
       <Route path="/bao-cao/bep" element={<KitchenReport />} />
       <Route path="/bao-cao/hao-hut" element={<ShrinkageReport />} />
+      <Route path="/tong-quan" element={<ChainOverview />} />
       <Route path="/bao-cao/gia-tri-ton" element={<StockValueReport />} />
       <Route path="/bao-cao/don" element={<DayOrders />} />
       <Route path="/bao-cao/hoi" element={<Assistant />} />
