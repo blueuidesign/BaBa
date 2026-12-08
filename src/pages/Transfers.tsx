@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { useApp } from '../lib/app';
 import { fetchStock, useLoad } from '../lib/data';
 import { ddmm, timeHM, uuid, vnToday } from '../lib/format';
@@ -63,9 +63,11 @@ export function TransferList() {
 export function TransferNew() {
   const { outlet } = useApp();
   const nav = useNavigate();
-  const [to, setTo] = useState('');
-  const [qty, setQty] = useState<Record<string, string>>({});
-  const [cooked, setCooked] = useState<Record<string, string>>({});
+  // Mở từ Kế hoạch giao thì điền sẵn nơi nhận, số lượng và ngày nấu; người lập vẫn sửa được trước khi gửi
+  const pre = (useLocation().state || null) as { to?: string; qty?: Record<string, string>; cookedOn?: string } | null;
+  const [to, setTo] = useState(pre?.to || '');
+  const [qty, setQty] = useState<Record<string, string>>(pre?.qty || {});
+  const [cooked, setCooked] = useState<Record<string, string>>(pre?.qty && pre.cookedOn ? Object.fromEntries(Object.keys(pre.qty).map((k) => [k, pre.cookedOn!])) : {});
   const [note, setNote] = useState('');
   const [find, setFind] = useState('');
   const [err, setErr] = useState<string | null>(null);
@@ -110,6 +112,7 @@ export function TransferNew() {
               </div>
               <input className="input sm" placeholder="Ghi chú cho phiếu (không bắt buộc)" value={note} maxLength={200} onChange={(e) => setNote(e.target.value)} />
             </section>
+            {pre?.qty && <div className="alert warn small" role="note"><span>Số lượng điền sẵn từ Kế hoạch giao. Cân từng túi rồi sửa thành số cân thật trước khi gửi.</span></div>}
             <input className="input sm" placeholder="Tìm mặt hàng" value={find} onChange={(e) => setFind(e.target.value)} />
             {GROUPS.map(([g, label]) => {
               const rows = items.filter((s) => s.grp === g);
