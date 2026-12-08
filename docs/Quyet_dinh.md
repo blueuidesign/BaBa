@@ -33,6 +33,8 @@ File này gom các quyết định **đang còn hiệu lực**, xếp theo chủ
 | Nhân viên sửa, hủy **mọi đơn** có ngày bán trong 7 ngày gần nhất, có lịch sử. Đổi ngày bán chỉ chủ cơ sở, admin | 21/11 | Chỉ chủ cơ sở sửa đơn (15/11) |
 | **Chấm công** (chưa làm; thiết kế CC01–CC06 chờ duyệt): chấm công đầu ngày trước 06:10, tính giờ làm từ 06:00; bán đến 11:00; chấm công cuối ngày không quá 11:30; ghi cuối ngày không quá 14:00. Mỗi lần chấm chụp 2 ảnh cơ sở. Chưa ghi cuối ngày: thông báo tới app và tới chủ, lưu làm báo cáo nhân viên cuối tháng; bắt buộc ghi cuối ngày trước khi chấm công ngày tiếp theo | 08/12 | Ghi cuối ngày không bắt buộc (17/11) |
 | **Chấm công, chốt chi tiết**: chấm trước 06:10 thì tính công từ 06:00, chấm sau 06:10 thì tính từ giờ chấm; giờ công kết thúc 11:00; mỗi lần chấm 2 ảnh cơ sở, không cần ảnh mặt; ảnh giữ 45 ngày; các mốc giờ dùng chung mọi cơ sở; bếp tạm thời không chấm công; Ghi đầu ngày là một chức năng chia 3 bước: chấm công, ảnh, tiền có sẵn trong két | 08/12 | — |
+| **Chấm công, chốt 16:16**: hôm trước chưa ghi cuối ngày thì chưa chấm công hôm nay được, nhân viên ghi bù đúng ngày đó; chấm ra sau 11:30 vẫn chỉ tính tới 11:00; về sớm trước 11:00 thì tính tới giờ chấm ra; hạn chấm công cuối cùng 15:00, quá giờ đó chưa chấm ra thì ngày đó không tính công; chủ đứng bán chọn chi nhánh mình bán và làm như nhân viên | 08/12 | "Ghi cuối ngày không bắt buộc" (với ngày có chấm công) |
+| Tạm thời **Tân Phú dùng bếp chính**, Phan Văn Hớn chưa. Hà là chủ cơ sở Bếp chính 01 (đã thêm 08/12). Chưa cần nhắc chủ khi chưa bấm nhận tiền | 08/12 | — |
 
 ## 3. Ghi đơn
 
@@ -81,6 +83,7 @@ File này gom các quyết định **đang còn hiệu lực**, xếp theo chủ
 | Tháng chưa hết vẫn tính đủ chi phí cả tháng | 16/11 | — |
 | Chi phí: nút **Chi tiết** ở biểu đồ tròn mở trang số đầy đủ theo nhóm, loại | 06/12 | — |
 | Báo cáo: bấm dòng "Giá vốn hàng đã bán" mở **Chi tiết giá vốn** (theo món, theo nguyên liệu; nhiều mức giá tách theo khoảng ngày, có bình quân) | 06/12 | — |
+| **Bàn giao tiền mặt** (Hà, Tùng 08/12): cuối ngày nhân viên báo giao tiền cho chủ, mặc định để lại 200.000 trong két cho hôm sau (dùng chung mọi cơ sở, admin đổi được); không bắt giao mỗi ngày, tiền chưa giao nằm lại két và giao gộp hôm sau; chủ bấm đã nhận đủ hoặc ghi số thực nhận kèm ghi chú; đổi đã nhận thành chưa nhận phải có lý do; mọi lần bấm vào lịch sử; chủ tự đứng bán cũng ghi, nhận luôn một bước. Màn `/tien-mat`, migration `0088` | 08/12 | — |
 
 ## 6. Vận hành hệ thống
 

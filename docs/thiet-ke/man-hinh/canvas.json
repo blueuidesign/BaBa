@@ -1559,7 +1559,7 @@
    "x": 5170,
    "y": 39431,
    "w": 390,
-   "h": 1123,
+   "h": 1153,
    "title": "BK12 · Thiết lập bếp và chi nhánh"
   },
   "BK13.dc.html": {
@@ -2181,7 +2181,7 @@
    "w": 460,
    "fill": "orange",
    "size": "s",
-   "text": "Cần Tùng chốt (bếp)\n1. Chi nhánh nào dùng bếp, từ ngày nào?\n2. Bếp nấu lúc nào: chiều hôm trước hay sáng ngày giao? Đồ nấu 08/12 bán đến hết ngày nào? (đang hỏi Hà)\n3. Bắp, bí đỏ, thanh long đỏ, cà rốt, khoai có qua bếp không?\n4. Bếp nhận hàng trả về mà cân ra khác số chi nhánh thì phần lệch tính cho bếp, đúng không?\n5. Ai dùng app ở bếp: chỉ Hà, hay có nhân viên bếp?\n6. Mức 9 ly mỗi món có giữ không khi sức bán đang dưới 1 ly mỗi món mỗi ngày?"
+   "text": "Cần Tùng chốt (bếp)\n1. Đã chốt 16:25: tạm thời Tân Phú dùng bếp, Phan Văn Hớn chưa; Hà là chủ Bếp chính 01. Còn hỏi: từ ngày nào?\n2. Bếp nấu lúc nào: chiều hôm trước hay sáng ngày giao? Đồ nấu 08/12 bán đến hết ngày nào? (đang hỏi Hà)\n3. Bắp, bí đỏ, thanh long đỏ, cà rốt, khoai có qua bếp không?\n4. Bếp nhận hàng trả về mà cân ra khác số chi nhánh thì phần lệch tính cho bếp, đúng không?\n5. Ai dùng app ở bếp: chỉ Hà, hay có nhân viên bếp?\n6. Mức 9 ly mỗi món có giữ không khi sức bán đang dưới 1 ly mỗi món mỗi ngày?"
   },
   "row28": {
    "x": 0,
@@ -2209,7 +2209,7 @@
   "row29": {
    "x": 0,
    "y": 37947,
-   "text": "CC01–CC07 · ĐỀ XUẤT 08/12 (chờ duyệt, chưa code): Chấm công: ghi đầu ngày, chấm công cuối ngày, bảng công tháng, báo cáo nhân viên; CC07 lối vào Bảng công ở Tài khoản (thêm 15:30)",
+   "text": "CC01–CC07 · ĐÃ LÀM 08/12 phần chính (migration 0090 đã chạy; chưa làm: sửa công, xuất file, báo cáo một nhân viên CC05, xóa ảnh quá 45 ngày): Chấm công: ghi đầu ngày, chấm công cuối ngày, bảng công tháng, báo cáo nhân viên; CC07 lối vào Bảng công ở Tài khoản (thêm 15:30)",
    "kind": "title1",
    "maxW": 4150
   },
@@ -2225,9 +2225,9 @@
    "x": 4730,
    "y": 38187,
    "w": 460,
-   "fill": "orange",
+   "fill": "green",
    "size": "s",
-   "text": "Cần Tùng chốt (chấm công)\n1. Chấm ra sau 11:30 hoặc quên chấm ra: chỉ ghi nhận là trễ, quên, hay có xử lý gì thêm?\n2. Chấm vào trễ có bắt ghi lý do không?\n3. Chủ tự đứng bán có phải chấm công không?\n4. Về sớm trước 11:00 thì giờ công tính tới 11:00 hay tới giờ chấm ra?"
+   "text": "Tùng chốt 08/12 16:16 (đã làm trong app)\n• Hôm trước chưa ghi cuối ngày thì chưa chấm công hôm nay được; nhân viên ghi bù đúng ngày đó (CC02).\n• Chấm ra sau 11:30 vẫn tính tới 11:00.\n• Về sớm trước 11:00 thì tính tới giờ chấm ra.\n• Hạn chấm công cuối cùng 15:00; quá giờ đó chưa chấm ra thì ngày đó không tính công.\n• Chủ đứng bán chọn chi nhánh mình bán và làm như nhân viên."
   },
   "row30": {
    "x": 0,
@@ -2263,7 +2263,7 @@
   "row31": {
    "x": 0,
    "y": 40838,
-   "text": "TM01–TM09 · ĐỀ XUẤT 08/12 bản 2 (chờ duyệt, chưa code): Bàn giao tiền mặt: xác nhận tiền có sẵn đầu ngày, nhân viên giao tiền và để lại 200.000, giao gộp nhiều ngày, chủ nhận tiền, ghi thiếu, lịch sử, đổi trạng thái phải có lý do, chủ tự đứng bán",
+   "text": "TM01–TM09 · ĐÃ LÀM 08/12 (migration 0088, 0090 đã chạy; chưa làm: tab Đang ở các két): Bàn giao tiền mặt: xác nhận tiền có sẵn đầu ngày, nhân viên giao tiền và để lại 200.000, giao gộp nhiều ngày, chủ nhận tiền, ghi thiếu, lịch sử, đổi trạng thái phải có lý do, chủ tự đứng bán",
    "kind": "title1",
    "maxW": 4150
   },
@@ -2279,9 +2279,9 @@
    "x": 4730,
    "y": 41078,
    "w": 460,
-   "fill": "orange",
+   "fill": "green",
    "size": "s",
-   "text": "Cần Tùng chốt (tiền mặt)\n1. Chủ chưa bấm nhận tiền thì bao lâu app nhắc chủ? Em tạm vẽ 2 giờ.\n2. Chủ đếm thiếu so với số nhân viên báo: app chỉ ghi lại, hay cần theo dõi nhân viên đã bù chưa?\n3. Chủ tự đứng bán: một bước như TM09, hay cần người khác xác nhận?\n4. Ai được đổi đã nhận thành chưa nhận: em đang cho chủ cơ sở và admin.\nĐã chốt 15:56: 14:00 nhắc nhân viên, 15:00 báo chủ; tắt nhắc 06:00 và 21:00; bếp không bấm chốt ngày."
+   "text": "Tùng chốt 08/12 15:56–16:25\n• 14:00 nhắc nhân viên chưa ghi cuối ngày, 15:00 báo thêm cho chủ.\n• Tắt nhắc 06:00 đặt hàng và 21:00 đối chiếu.\n• Chưa cần nhắc chủ khi chưa bấm nhận tiền.\n• Chủ đứng bán làm như nhân viên.\nCòn mở: có cần nút Đã bù không (đang giải thích với Tùng); chủ tự bán lấy tiền một bước như TM09 có ổn không."
   }
  },
  "designSystems": [
