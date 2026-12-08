@@ -1,4 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+import { OUT_REASONS, fetchSaleStock, logStockOutSale, mustAskReason, stockMark, type ProductStock } from '../lib/saleStock';
 import { LINES, useApp } from '../lib/app';
 import { fetchBottles, fetchCustomers, fetchDaySales, useLoad } from '../lib/data';
 import { callOrQueue, enqueue, type QueuedCall } from '../lib/queue';
@@ -37,10 +39,17 @@ export default function Order() {
   const [cust, setCust] = useState('');
   const [saved, setSaved] = useState<null | { seq?: number; at: string; parts: string; total: number; queued: boolean; cust: string; pay: string | null; disc: number; discText: string }>(null);
   const today = vnToday();
+  const nav = useNavigate();
+  // Bán khi sổ hết nguyên liệu, khi chưa nhận hàng (thiết kế CN04–CN06)
+  const [askOut, setAskOut] = useState<{ pid: string; s: ProductStock; reason: number; note: string } | null>(null);
+  const [askPending, setAskPending] = useState<string | null>(null);
+  const [askedNow, setAskedNow] = useState<string[]>([]);
+  const [ackNow, setAckNow] = useState(false);
 
   const { data } = useLoad(async (oid) => {
-    const [bottles, sales, customers] = await Promise.all([fetchBottles(oid, today), fetchDaySales(oid, today), fetchCustomers(oid).catch(() => [])]);
-    return { bottles, sales, customers };
+    // Sổ đồ đã nấu và phiếu giao chưa nhận (0098): chỉ có ở chi nhánh dùng bếp. Lỗi thì màn Bán vẫn chạy như cũ.
+    const [bottles, sales, customers, stock] = await Promise.all([fetchBottles(oid, today), fetchDaySales(oid, today), fetchCustomers(oid).catch(() => []), fetchSaleStock(oid).catch(() => null)]);
+    return { bottles, sales, customers, stock };
   });
 
   // Popup "đã lưu đơn" tự đóng sau 5 giây
@@ -109,6 +118,35 @@ export default function Order() {
     ? custList.slice(0, 6)
     : custList.filter((c) => c.name.toLowerCase().includes(custKey) && c.name.toLowerCase() !== custKey)
         .sort((a, b) => Number(b.name.toLowerCase().startsWith(custKey)) - Number(a.name.toLowerCase().startsWith(custKey))).slice(0, 5);
+
+  const stk = data?.stock?.enabled ? data.stock : null;
+  const stockOf = (pid: string) => stk?.products.find((x) => x.product_id === pid);
+  const pendingMode = !!stk && stk.pending.length > 0;
+  /** Thêm 1 món, có hỏi trước khi cần: còn phiếu giao chưa nhận (hỏi một lần trong ngày), hoặc sổ không đủ nguyên liệu (mỗi nguyên liệu một lần trong ngày). Không chặn bán. */
+  function tryInc(pid: string) {
+    if (stk && pendingMode && !stk.pending_acked && !ackNow) return setAskPending(pid);
+    const st = stockOf(pid);
+    if (stk && st && mustAskReason(st, allOf(pid), [...stk.asked, ...askedNow], pendingMode)) return setAskOut({ pid, s: st, reason: 0, note: '' });
+    inc(pid);
+  }
+  async function confirmOut() {
+    if (!askOut || !outlet) return;
+    const a = askOut;
+    if (a.reason === OUT_REASONS.length - 1 && !a.note.trim()) return setErr('Chọn "Lý do khác" thì ghi rõ lý do rồi bấm Vẫn bán.');
+    setAskOut(null);
+    setAskedNow((l) => [...l, a.s.ingredient_id]);
+    inc(a.pid);
+    // Ghi nhận không chặn việc bán: gửi không được thì đơn vẫn ghi bình thường
+    logStockOutSale({ outlet_id: outlet.id, kind: 'out_of_stock', ingredient_id: a.s.ingredient_id, product_id: a.pid, on_hand: a.s.on_hand, reason: OUT_REASONS[a.reason], note: a.note.trim(), client_id: uuid() }).catch(() => undefined);
+  }
+  function sellBeforeReceive() {
+    if (!askPending || !outlet || !stk) return;
+    const pid = askPending;
+    setAskPending(null);
+    setAckNow(true);
+    inc(pid);
+    logStockOutSale({ outlet_id: outlet.id, kind: 'not_received', transfer_id: stk.pending[0]?.id, reason: 'Bán trước khi nhận hàng', client_id: uuid() }).catch(() => undefined);
+  }
 
   function inc(pid: string) {
     setErr(null);
@@ -436,6 +474,12 @@ export default function Order() {
           </span>
         } />
       <main className="main with-bar">
+        {pendingMode && stk && (
+          <Link to={`/giao-hang/${stk.pending[0].id}`} className="alert warn small" role="note" style={{ textDecoration: 'none', color: 'inherit' }}>
+            <Icon name="warn" size={18} sw={2} />
+            <span><b>Có {stk.pending.length} phiếu giao chưa nhận.</b> Kho chi nhánh chưa có số hàng này. Bấm để nhận hàng.</span>
+          </Link>
+        )}
         {!catalog ? (
           <Loading />
         ) : (
@@ -473,7 +517,7 @@ export default function Order() {
                           onClick={() => {
                             if (hold.current.fired) { hold.current.fired = false; return; } // vừa giữ để chạy số thì không cộng thêm lần chạm
                             if (rmMode) dec(p.id);
-                            else if (allowNegative || left > 0) inc(p.id);
+                            else if (allowNegative || left > 0) tryInc(p.id);
                             else setErr(`${p.short_name} đã hết chai trên quầy.`);
                           }}
                         >
@@ -490,6 +534,7 @@ export default function Order() {
                             <Bottle color={p.color} size={40} />
                           )}
                           <span className="name">{p.short_name}</span>
+                          {(() => { const mk = isBf || !stk ? null : stockMark(stockOf(p.id), n, stk.low_cups); return mk ? <span className="xs strong" style={{ color: mk.kind === 'out' ? 'var(--danger)' : 'var(--warn)' }}>{mk.text}</span> : null; })()}
                           {!bulkMode && (
                             nl > 0 ? <span className="less-tag">{nl} ít đường</span> : (
                             <span className="meta">
@@ -571,6 +616,45 @@ export default function Order() {
       {bfSheet}
 
       {stuckSheet}
+
+      {askPending && stk && stk.pending[0] && (
+        <>
+          <div className="sheet-back" onClick={() => setAskPending(null)} />
+          <div className="sheet" role="alertdialog" aria-label="Có phiếu giao chưa nhận">
+            <strong style={{ fontSize: 17 }}>Có phiếu giao chưa nhận</strong>
+            <span className="small">{stk.pending[0].from_name} gửi phiếu {stk.pending[0].code} lúc {timeHM(stk.pending[0].created_at)}, gồm {stk.pending[0].lines} dòng. Chưa nhận thì kho chi nhánh chưa có số hàng này, và sổ sẽ âm khi bán.</span>
+            <span className="xs muted">Chọn bán trước sẽ được ghi vào lịch sử, kèm tên bạn và giờ, rồi báo cho chủ.</span>
+            <div className="row" style={{ gap: 8 }}>
+              <button className="btn secondary" style={{ flex: 1 }} onClick={sellBeforeReceive}>Bán trước</button>
+              <button className="btn" style={{ flex: 1 }} onClick={() => nav(`/giao-hang/${stk.pending[0].id}`)}>Nhận hàng ngay</button>
+            </div>
+          </div>
+        </>
+      )}
+
+      {askOut && (
+        <>
+          <div className="sheet-back" onClick={() => setAskOut(null)} />
+          <div className="sheet" role="alertdialog" aria-label="Sổ không còn đủ nguyên liệu">
+            <strong style={{ fontSize: 17 }}>Sổ không còn đủ {askOut.s.name.toLowerCase()}</strong>
+            <span className="small">Một ly cần {askOut.s.need.toLocaleString('vi-VN')} g {askOut.s.name.toLowerCase()} đã nấu. Theo sổ, chi nhánh còn {Math.round(askOut.s.on_hand).toLocaleString('vi-VN')} g.</span>
+            <span className="strong">Vẫn bán? Chọn lý do</span>
+            {OUT_REASONS.map((r, i) => (
+              <label key={r} className="row" style={{ gap: 8, minHeight: 40 }}>
+                <input type="radio" name="out-reason" checked={askOut.reason === i} onChange={() => { setErr(null); setAskOut({ ...askOut, reason: i }); }} />
+                <span>{r}</span>
+              </label>
+            ))}
+            {askOut.reason === OUT_REASONS.length - 1 && <input className="input sm" autoFocus placeholder="Ghi rõ lý do" maxLength={200} value={askOut.note} onChange={(e) => { setErr(null); setAskOut({ ...askOut, note: e.target.value }); }} />}
+            {err && <span className="err">{err}</span>}
+            <span className="xs muted">App ghi lại lần bán này kèm tên bạn, giờ và lý do, rồi báo cho chủ. Hôm nay app không hỏi lại nguyên liệu này.</span>
+            <div className="row" style={{ gap: 8 }}>
+              <button className="btn secondary" style={{ flex: 1 }} onClick={() => { setErr(null); setAskOut(null); }}>Bỏ món này</button>
+              <button className="btn" style={{ flex: 1 }} onClick={confirmOut}>Vẫn bán</button>
+            </div>
+          </div>
+        </>
+      )}
 
       {saved && (
         <>
