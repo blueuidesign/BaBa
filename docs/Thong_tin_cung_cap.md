@@ -11,6 +11,7 @@ Sổ ghi thông tin gốc, theo quy tắc trong `CLAUDE.md` (Tùng 07/12/2026): 
 | Ngày | Ai | Nội dung |
 | --- | --- | --- |
 | 08/12/2026 09:03 | Tùng | Card đổi tên rõ thành "Card thẻ Bạn có biết", 2.600 chiếc giá 630.000 đ. Tem dán ly (chính là nhãn dán, tem) đổi tên thành "Tem dán ly", giá 650.000 đ cho 2.000 chiếc |
+| 08/12/2026 09:26 | Tùng | Công thức 1 ly: Đậu đen: 50 g đậu đen, 50 ml đường. Đậu phộng - Điều - Matcha: 20 g đậu phộng, 12 g điều, 3 g matcha, 50 ml đường. Mè đen - Hạt điều: 20 g điều, 15 g mè đen, 30 ml đường. "Những thay đổi về menu chỉ áp dụng cho Tân Phú, sau này copy sang Phan Văn Hớn sau. Phan Văn Hớn vẫn là menu từ tháng 11" |
 | 08/12/2026 09:24 | Tùng | "Đồng ý chạy nhé" (chạy 0083 và 0084 trên production, đưa lên app) |
 | 08/12/2026 09:22 | Tùng | "Không chuyển hàng chip vào bộ lọc nhé. Đã hủy đã sửa mặc định vẫn hiện" (giữ hàng chip nhóm trong Lịch sử chi; khoản đã sửa, đã hủy mặc định vẫn hiện) |
 | 08/12/2026 09:13 | Tùng | Chốt thiết kế CP01–CP04: "không cần từ file cũ" (bỏ nhãn "Từ file cũ" ở người ghi và ở bộ lọc Nguồn), đồng ý các đề xuất khác (bộ lọc Nhóm chi, Nguồn, Hiện khoản đã sửa/hủy; khoản tự sinh từ nhập kho lấy người nhập kho làm người ghi). Nhân viên cũng xem được bộ lọc. Nút Lọc không có viền; nút Thêm cũng không viền vì giống chip bên dưới |
@@ -66,7 +67,6 @@ Sổ ghi thông tin gốc, theo quy tắc trong `CLAUDE.md` (Tùng 07/12/2026): 
 | Tên nhóm "Đầu tư thiết bị" | App gọi nhóm là "Đầu tư thiết bị"; Tùng gọi "Đầu tư ban đầu" | Tùng | Có đổi tên nhóm thành "Đầu tư ban đầu" không? |
 | Nhận lại cọc | Chưa có thao tác ghi khi chủ nhà trả cọc | Tùng | Khi nào cần làm? |
 | Cọc xe | 630.000 đ (Tân Phú 01/12), loại đầu tư "Xe, quầy, kệ, bàn" | Tùng | Cọc xe có được trả lại không? |
-| Syrup 2 món Tân Phú chưa có công thức (Đậu đen, Matcha - Hạt điều - Đậu phộng) | Trừ syrup theo món cũ: Đậu đen 30 ml, Matcha - Hạt điều - Đậu phộng 40 ml (Claude chọn, 0079) | Tùng | Lượng đường mỗi ly của 4 món này? Có trừ syrup trong lúc chờ không? |
 | Hệ số quy đổi gam đã nấu ↔ gam gốc | Chưa có | Hà | Hệ số từng loại sau khi cân thử |
 | Hàng hỏng: bước gam | Nguyên liệu bấm Thêm = 100 g, ±50 g (Claude tự chọn) | Tùng | Giữ hay đổi? |
 | Công thức Tân Phú | Số Hà gửi chia 5 ra 1 ly (dựa trên 3 món cũ khớp khi chia 5) | Tùng | Xác nhận số Hà gửi là cho 5 ly |
