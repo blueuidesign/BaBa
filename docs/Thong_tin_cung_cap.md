@@ -11,6 +11,7 @@ Sổ ghi thông tin gốc, theo quy tắc trong `CLAUDE.md` (Tùng 07/12/2026): 
 | Ngày | Ai | Nội dung |
 | --- | --- | --- |
 | 08/12/2026 09:03 | Tùng | Card đổi tên rõ thành "Card thẻ Bạn có biết", 2.600 chiếc giá 630.000 đ. Tem dán ly (chính là nhãn dán, tem) đổi tên thành "Tem dán ly", giá 650.000 đ cho 2.000 chiếc |
+| 08/12/2026 10:06 | Tùng | "Đậu đen và đậu đen xanh lòng là một loại nguyên liệu". Tên sau khi gộp: "Đậu đen". Chạy luôn (0086) |
 | 08/12/2026 09:29 | Tùng | Đồng ý chạy 0085. "Buffet chuyển sang Mầm Trẻ cho cả Phan Văn Hớn. Còn lại menu của Phan Văn Hớn vẫn giữ nguyên" |
 | 08/12/2026 09:26 | Tùng | Công thức 1 ly: Đậu đen: 50 g đậu đen, 50 ml đường. Đậu phộng - Điều - Matcha: 20 g đậu phộng, 12 g điều, 3 g matcha, 50 ml đường. Mè đen - Hạt điều: 20 g điều, 15 g mè đen, 30 ml đường. "Những thay đổi về menu chỉ áp dụng cho Tân Phú, sau này copy sang Phan Văn Hớn sau. Phan Văn Hớn vẫn là menu từ tháng 11" |
 | 08/12/2026 09:24 | Tùng | "Đồng ý chạy nhé" (chạy 0083 và 0084 trên production, đưa lên app) |
