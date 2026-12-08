@@ -6,6 +6,8 @@ import { useLoad, fetchStock } from '../lib/data';
 import { ddmm, num, timeHM, unitLabel, uuid, vnd, vnToday } from '../lib/format';
 import { Bottle, Header, Icon, Loading, MoneyInput, Nav, confirmDialog, useToast } from '../components/ui';
 import DamageStep, { damageCount, damageKey, damageReasonLabel, parseDamageKey, type Damage } from '../components/DamageStep';
+import WhoFields from '../components/WhoFields';
+import { damageLines, damageTotal, defaultWho, usePeople, useWasteCosts } from '../lib/waste';
 
 const QUICK = [500000, 200000, 100000, 50000, 20000, 10000];
 type Step = 1 | 2 | 3 | 4 | 5;
@@ -13,12 +15,12 @@ type Saved = { id: string; waste: number; left: number; diff: number | null; at:
 
 /**
  * Ghi cuối ngày (bản 17/11, thiết kế Z06–Z11). Không bắt buộc và không khóa ngày.
- * 5 bước: CHAI HỦY → CHAI TỒN → Kiểm tiền (tùy chọn) → Hàng hỏng (tùy chọn, 0074) → Xác nhận rồi mới lưu.
+ * 5 bước: CHAI HỦY → CHAI TỒN → Hủy hàng hỏng (tùy chọn, 0074, 0082) → Kiểm tiền (tùy chọn) → Xác nhận rồi mới lưu (thứ tự Tùng 08/12).
  * Chai hủy trừ nguyên liệu, bao bì trong kho; chai tồn chỉ để thống kê (ngày mai bán mới trừ).
  * Ngày đã ghi thì hiện bản đã lưu, có Hoàn tác.
  */
 export default function DayEnd() {
-  const { outlet, catalog, bump, canManage } = useApp();
+  const { outlet, catalog, bump, canManage, session } = useApp();
   const nav = useNavigate();
   const toast = useToast();
   const today = vnToday();
@@ -33,6 +35,7 @@ export default function DayEnd() {
   const [waste, setWaste] = useState<Record<string, number>>({});
   const [left, setLeft] = useState<Record<string, number>>({});
   const [damage, setDamage] = useState<Damage>({});
+  const [who, setWho] = useState<{ by: string | null; resp: string | null } | null>(null);
   const [rm, setRm] = useState(false); // chạm món để bớt 1
   const [typing, setTyping] = useState(false); // gõ thẳng số
   const [cash, setCash] = useState('');
@@ -51,7 +54,7 @@ export default function DayEnd() {
       supabase.from('v_sales_by_product').select('product_id,qty').eq('outlet_id', oid).eq('business_date', date),
       supabase.from('orders').select('total_vnd,payment_method').eq('outlet_id', oid).eq('business_date', date).eq('status', 'active').eq('is_gift', false),
       supabase.from('cash_opens').select('amount_vnd').eq('outlet_id', oid).eq('business_date', date).order('created_at', { ascending: false }).limit(1),
-      supabase.from('waste_records').select('day_end_id,total_vnd,waste_record_lines(ingredient_id,qty,reason_code,cooked,note)')
+      supabase.from('waste_records').select('day_end_id,total_vnd,destroyed_by,responsible_id,waste_record_lines(ingredient_id,qty,reason_code,cooked,note)')
         .eq('outlet_id', oid).eq('business_date', date).eq('status', 'active').not('day_end_id', 'is', null)
     ]);
     const ps = (pays.data || []) as any[];
@@ -64,6 +67,7 @@ export default function DayEnd() {
         .flatMap((w) => (w.waste_record_lines || []).map((l: any) => ({ ingredient_id: l.ingredient_id as string, qty: Number(l.qty), reason: l.reason_code as string | null,
           cooked: !!l.cooked, note: (l.note as string | null) || '' }))),
       damageVnd: ((dmg.data || []) as any[]).filter((w) => w.day_end_id === (ex.data as any)?.id).reduce((a, w) => a + (w.total_vnd || 0), 0),
+      damageWho: ((dmg.data || []) as any[]).find((w) => w.day_end_id === (ex.data as any)?.id) as { destroyed_by: string | null; responsible_id: string | null } | undefined,
       eCash: sum('cash'), eTransfer: sum('transfer'), unpaid: sum(null), nUnpaid: ps.filter((o) => !o.payment_method && o.total_vnd > 0).length,
       open: ((open.data || [])[0]?.amount_vnd as number | undefined) || 0
     };
@@ -71,6 +75,12 @@ export default function DayEnd() {
   // Tồn kho hiện tại để bước Hàng hỏng hiện "tồn … g"
   const { data: stockRows } = useLoad((oid) => fetchStock(oid), [ver]);
   const onHand = useMemo(() => Object.fromEntries((stockRows || []).map((r) => [r.ingredient_id, Number(r.qty_on_hand)])), [stockRows]);
+  // Hủy hàng hỏng (0082): người hủy mặc định người đang dùng máy, người phụ trách mặc định chủ cơ sở; tiền ước tính
+  const people = usePeople(outlet?.id);
+  const costs = useWasteCosts(outlet?.id, date);
+  const me = session?.user.id;
+  const whoNow = who ?? defaultWho(people, me);
+  const pName = (id: string | null | undefined) => (id && people.find((p) => p.user_id === id)?.name) || null;
 
   if (!outlet) return null;
   const products = catalog?.products || [];
@@ -106,7 +116,7 @@ export default function DayEnd() {
   }
 
   function reset() {
-    setStep(1); setWaste({}); setLeft({}); setDamage({}); setCash(''); setCashMode(null); setTransfer(''); setNote(''); setEditId(null); setErr(null); setRm(false); setTyping(false); setFillPast(false);
+    setStep(1); setWaste({}); setLeft({}); setDamage({}); setWho(null); setCash(''); setCashMode(null); setTransfer(''); setNote(''); setEditId(null); setErr(null); setRm(false); setTyping(false); setFillPast(false);
   }
   function go(d: string) {
     reset();
@@ -137,6 +147,7 @@ export default function DayEnd() {
       d[k] = d[k] ? { ...d[k], qty: d[k].qty + x.qty } : { qty: x.qty, reason: x.reason, note: x.note };
     });
     setDamage(d);
+    if (data?.damageWho) setWho({ by: data.damageWho.destroyed_by, resp: data.damageWho.responsible_id });
     setCash(ex.cash_counted_vnd != null ? String(ex.cash_counted_vnd) : '');
     setCashMode('box'); // số đã lưu là tổng trong hộp
     setTransfer(ex.transfer_counted_vnd != null ? String(ex.transfer_counted_vnd) : '');
@@ -156,10 +167,7 @@ export default function DayEnd() {
         lines: [...ids].map((pid) => ({ product_id: pid, waste_qty: waste[pid] || 0, left_qty: left[pid] || 0 })),
         ...(cash !== '' ? { cash_counted_vnd: cashBox } : {}), ...(transfer !== '' ? { transfer_counted_vnd: Number(transfer) || 0 } : {}),
         money_note: note,
-        damage: Object.entries(damage).filter(([, x]) => x.qty > 0).map(([k, x]) => {
-          const { kind, id } = parseDamageKey(k);
-          return { ingredient_id: id, qty: x.qty, reason_code: x.reason, cooked: kind === 'cooked', note: x.note?.trim() || null };
-        })
+        damage: damageLines(damage), damage_by: whoNow.by, damage_resp: whoNow.resp
       }
     });
     setBusy(false);
@@ -229,13 +237,16 @@ export default function DayEnd() {
             )}
           </section>
           <section className="card">
-            <div className="row between"><span className="h2">Hàng hỏng</span>{(data?.damage || []).length > 0 && <strong style={{ color: 'var(--danger)' }}>{vnd(data?.damageVnd || 0)}</strong>}</div>
+            <div className="row between"><span className="h2">Hủy hàng hỏng</span>{(data?.damage || []).length > 0 && <strong style={{ color: 'var(--danger)' }}>{vnd(data?.damageVnd || 0)}</strong>}</div>
             {(data?.damage || []).length === 0 ? <span className="small muted">Không có.</span> : (data?.damage || []).map((x, k) => (
               <div key={k} className="row between small">
                 <span>{damageName(x.ingredient_id, x.cooked)} <span className="xs muted">· {damageReasonLabel(x.reason)}{x.note ? ` · ${x.note}` : ''}</span></span>
                 <span className="num">{qtyText(x.ingredient_id, x.qty)}</span>
               </div>
             ))}
+            {(data?.damage || []).length > 0 && data?.damageWho && (
+              <span className="xs muted">Hủy: {pName(data.damageWho.destroyed_by) || '—'} · Phụ trách: {pName(data.damageWho.responsible_id) || '—'}</span>
+            )}
           </section>
           {err && <span className="err">{err}</span>}
           {canWrite ? (
@@ -361,12 +372,12 @@ export default function DayEnd() {
     );
   }
 
-  if (step === 3)
+  if (step === 4)
     return (
       <div className="screen">
-        <Header title="Kiểm tiền" sub={`Ghi cuối ngày · bước 3/5 · ${ddmm(date)}`} back={() => setStep(2)} right={xBtn} />
+        <Header title="Kiểm tiền" sub={`Ghi cuối ngày · bước 4/5 · ${ddmm(date)}`} back={() => setStep(3)} right={xBtn} />
         <main className="main with-bar">
-          {stepsBar(3)}
+          {stepsBar(4)}
           <section className="card">
             <div className="h2">Kiểm tiền</div>
             <span className="small muted">Không bắt buộc. Để trống cả hai ô rồi bấm Tiếp theo nếu không kiểm.</span>
@@ -407,28 +418,34 @@ export default function DayEnd() {
           </section>
         </main>
         <div className="bar" style={{ bottom: 0, paddingBottom: 'calc(12px + var(--safe-b))' }}>
-          <button className="btn lg block" onClick={() => setStep(4)}>Tiếp theo <Icon name="chev" size={20} sw={2.4} /></button>
+          <button className="btn lg block" onClick={() => setStep(5)}>Tiếp theo <Icon name="chev" size={20} sw={2.4} /></button>
         </div>
       </div>
     );
 
-  // Bước 4 Hàng hỏng (Z12, Z13): không bắt buộc; không có thì một chạm "Không có hàng hỏng · Tiếp"
-  if (step === 4)
+  // Bước 3 Hủy hàng hỏng (Z12, Z13, HH05): không bắt buộc; có người hủy, người phụ trách và tiền ước tính
+  if (step === 3)
     return (
       <div className="screen">
-        <Header title="HÀNG HỎNG" sub={`Ghi cuối ngày · bước 4/5 · ${ddmm(date)}`} back={() => setStep(3)} right={xBtn} />
+        <Header title="HỦY HÀNG HỎNG" sub={`Ghi cuối ngày · bước 3/5 · ${ddmm(date)}`} back={() => setStep(2)} right={xBtn} />
         <main className="main with-bar">
-          {stepsBar(4)}
-          {!catalog ? <Loading /> : <DamageStep ingredients={catalog.ingredients} onHand={onHand} value={damage} onChange={(d) => { setErr(null); setDamage(d); }} />}
+          {stepsBar(3)}
+          {!catalog ? <Loading /> : (
+            <>
+              <DamageStep ingredients={catalog.ingredients} onHand={onHand} value={damage} costs={costs} onChange={(d) => { setErr(null); setDamage(d); }} />
+              {nDamage > 0 && <WhoFields people={people} by={whoNow.by} resp={whoNow.resp} onChange={setWho} />}
+            </>
+          )}
         </main>
         <div className="bar" style={{ bottom: 0, paddingBottom: 'calc(12px + var(--safe-b))' }}>
           {err && <span className="err">{err}</span>}
+          {nDamage > 0 && <div className="row between small"><span className="muted">{damageLabel}</span><strong className="num">≈ {vnd(damageTotal(damage, costs))}</strong></div>}
           {nDamage === 0
-            ? <button className="btn secondary lg block" onClick={() => setStep(5)}>Không có hàng hỏng · Tiếp</button>
+            ? <button className="btn secondary lg block" onClick={() => setStep(4)}>Không có hàng hỏng · Tiếp</button>
             : <button className="btn lg block" onClick={() => {
                 if (dc.missing) return setErr(`Còn ${dc.missing} dòng chưa chọn lý do. Chạm một lý do dưới mỗi dòng.`);
-                setErr(null); setStep(5);
-              }}>Tiếp · {damageLabel} <Icon name="chev" size={20} sw={2.4} /></button>}
+                setErr(null); setStep(4);
+              }}>Tiếp · Kiểm tiền <Icon name="chev" size={20} sw={2.4} /></button>}
         </div>
       </div>
     );
@@ -458,18 +475,7 @@ export default function DayEnd() {
           {!nLeft && <span className="xs muted">Không còn chai nào.</span>}
         </section>
         <section className="card">
-          <div className="row"><span className="h2 grow">Kiểm tiền</span>{editBtn(3)}</div>
-          {diff == null ? <span className="small muted">Không kiểm tiền.</span> : (
-            <>
-              <div className="row between small"><span>Thu được</span><span className="num">{vnd(got)}</span></div>
-              {cash !== '' && <div className="row between small"><span>Tổng tiền mặt trong hộp</span><span className="num">{vnd(cashBox)}</span></div>}
-              <div className="row between small"><span>Lệch so với đơn</span><strong className="num" style={{ color: diff ? 'var(--danger)' : 'var(--ink-brand)' }}>{money(diff)}</strong></div>
-            </>
-          )}
-        {cash !== '' && <span className="xs muted">Tổng tiền mặt trong hộp sẽ được điền sẵn vào Tiền đầu ngày của hôm sau, bạn bấm Lưu thì mới ghi.</span>}
-        </section>
-        <section className="card">
-          <div className="row"><span className="h2 grow">Hàng hỏng</span>{nDamage > 0 && <strong style={{ color: 'var(--danger)' }}>{damageLabel}</strong>}{editBtn(4)}</div>
+          <div className="row"><span className="h2 grow">Hủy hàng hỏng</span>{nDamage > 0 && <strong style={{ color: 'var(--danger)' }}>≈ {vnd(damageTotal(damage, costs))}</strong>}{editBtn(3)}</div>
           {nDamage === 0 ? <span className="small muted">Không có.</span> : (
             <>
               {Object.entries(damage).map(([k, x]) => { const { kind, id } = parseDamageKey(k); return (
@@ -478,9 +484,21 @@ export default function DayEnd() {
                   <strong className="num" style={{ color: 'var(--danger)' }}>{qtyText(id, x.qty)}</strong>
                 </div>
               ); })}
+              <span className="xs muted">Hủy: {pName(whoNow.by) || 'chưa chọn'} · Phụ trách: {pName(whoNow.resp) || 'chưa chọn'}</span>
               <span className="xs muted">Lưu xong, kho trừ đúng số trên; tiền tính vào Hao hụt của báo cáo lãi.</span>
             </>
           )}
+        </section>
+        <section className="card">
+          <div className="row"><span className="h2 grow">Kiểm tiền</span>{editBtn(4)}</div>
+          {diff == null ? <span className="small muted">Không kiểm tiền.</span> : (
+            <>
+              <div className="row between small"><span>Thu được</span><span className="num">{vnd(got)}</span></div>
+              {cash !== '' && <div className="row between small"><span>Tổng tiền mặt trong hộp</span><span className="num">{vnd(cashBox)}</span></div>}
+              <div className="row between small"><span>Lệch so với đơn</span><strong className="num" style={{ color: diff ? 'var(--danger)' : 'var(--ink-brand)' }}>{money(diff)}</strong></div>
+            </>
+          )}
+        {cash !== '' && <span className="xs muted">Tổng tiền mặt trong hộp sẽ được điền sẵn vào Tiền đầu ngày của hôm sau, bạn bấm Lưu thì mới ghi.</span>}
         </section>
       </main>
       <div className="bar" style={{ bottom: 0, paddingBottom: 'calc(12px + var(--safe-b))' }}>
@@ -497,7 +515,7 @@ export default function DayEnd() {
             <div style={{ alignSelf: 'stretch', display: 'flex', flexDirection: 'column', gap: 2, padding: '10px 12px', background: 'var(--bg-200)', borderRadius: 'var(--radius-md)' }}>
               <div className="row between small"><span className="muted">Hủy{saved.waste ? ' · đã trừ kho' : ''}</span><strong style={{ color: saved.waste ? 'var(--danger)' : undefined }}>{saved.waste} chai</strong></div>
               <div className="row between small"><span className="muted">Tồn sang ngày mai</span><strong>{saved.left} chai</strong></div>
-              {saved.damage > 0 && <div className="row between small"><span className="muted">Hàng hỏng · đã trừ kho</span><strong style={{ color: 'var(--danger)' }}>{saved.damage} dòng</strong></div>}
+              {saved.damage > 0 && <div className="row between small"><span className="muted">Hủy hàng hỏng · đã trừ kho</span><strong style={{ color: 'var(--danger)' }}>{saved.damage} dòng</strong></div>}
               <div className="row between small"><span className="muted">Kiểm tiền</span><strong className="num" style={{ color: saved.diff ? 'var(--danger)' : undefined }}>{saved.diff == null ? 'không kiểm' : `lệch ${money(saved.diff)}`}</strong></div>
             </div>
             {err && <span className="err">{err}</span>}

@@ -1541,7 +1541,7 @@
   "row25": {
    "x": 0,
    "y": 32620,
-   "text": "HH01–HH06 · ĐỀ XUẤT 08/12 (chờ duyệt, chưa code): Hủy hàng hỏng cho chủ cơ sở; người hủy, người phụ trách, tiền; Ghi cuối ngày đưa hủy lên trước kiểm tiền",
+   "text": "HH01–HH06 · Hủy hàng hỏng (Tùng duyệt 08/12, đã code, migration 0082): chủ cơ sở ghi bù trong 7 ngày; người hủy, người phụ trách, tiền; Ghi cuối ngày đưa hủy lên trước kiểm tiền",
    "kind": "title1",
    "maxW": 2740
   },
@@ -1549,9 +1549,9 @@
    "x": 2820,
    "y": 32860,
    "w": 440,
-   "fill": "orange",
+   "fill": "green",
    "size": "s",
-   "text": "Cần Tùng chốt (HH01–HH06)\n1. Người hủy = người làm hỏng hoặc phát hiện; Người phụ trách = người chịu trách nhiệm ca/cơ sở. Đúng chưa?\n2. Điền sẵn: người hủy = người đang dùng máy; người phụ trách = chủ cơ sở?\n3. Danh sách lấy từ người có tài khoản ở cơ sở; có cần \"Gõ tên người khác\"?\n4. Hủy ngày thuộc tháng đã qua: có cần cảnh báo đổi báo cáo lãi tháng đó?\nTên người, số gam, tiền trong hình là ví dụ."
+   "text": "Tùng chốt 08/12\n• Người hủy = người làm hỏng hoặc phát hiện; mặc định người đang dùng máy.\n• Người phụ trách = người chịu trách nhiệm ca/cơ sở; mặc định chủ cơ sở.\n• Danh sách: nhân viên và chủ cơ sở (không có ô gõ tên khác).\n• Chọn ngày thuộc tháng trước thì cảnh báo đổi báo cáo lãi tháng đó.\n• Chỉ hủy trong 7 ngày gần nhất."
   }
  },
  "designSystems": [

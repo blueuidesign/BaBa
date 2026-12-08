@@ -44,7 +44,7 @@ App bán hàng và quản lý kho cho sữa hạt **Sữa lành từ BaBa**: PWA
 - `npm run dev` · `npm run typecheck` · `npm run build`. Chạy typecheck và build trước mỗi commit.
 - Kiểm thử tự động (xem `tests/README.md`): `npm test` (unit test app) và `npm run test:db` (dựng database từ migration rồi chạy `tests/db/t_*.sql`). GitHub Actions chạy cả hai ở mỗi PR. Đổi hành vi một hàm `fn_*` thì thêm hoặc sửa kiểm thử trong cùng PR.
 - Biến môi trường: `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` (xem `.env.example`; key là publishable key, để lộ được).
-- Supabase project ref `fsqpajvjjmpyrgllrhgz` (Singapore). Migration ở `supabase/migrations/`, đã chạy tới `0077` (07/12/2026) và `0079`–`0081` (08/12, menu Tân Phú, tên dạng công thức, Buffet sang Mầm Trẻ, công thức Gạo lứt, Mầm Đen); `0078` (cọc nhóm Khác) chờ duyệt. Edge Function `send-push` đã deploy. Migration mới đánh số từ `0035`. Dữ liệu cũ Excel + Knote của cơ sở Phan Văn Hớn đã nhập ở `0019`, `0020` (sinh bằng `scripts/import/build_import_sql.py`).
+- Supabase project ref `fsqpajvjjmpyrgllrhgz` (Singapore). Migration ở `supabase/migrations/`, đã chạy tới `0077` (07/12/2026) và `0079`–`0081` (08/12, menu Tân Phú, tên dạng công thức, Buffet sang Mầm Trẻ, công thức Gạo lứt, Mầm Đen), `0082` (08/12, Hủy hàng hỏng, người hủy, người phụ trách); `0078` (cọc nhóm Khác) chờ duyệt.  Edge Function `send-push` đã deploy. Migration mới đánh số từ `0035`. Dữ liệu cũ Excel + Knote của cơ sở Phan Văn Hớn đã nhập ở `0019`, `0020` (sinh bằng `scripts/import/build_import_sql.py`).
 - Địa chỉ app chính thức: https://khobaba.vxlab.vn (dùng trong email mời, hướng dẫn). `baba-wine.vercel.app` chỉ là tên miền mặc định của Vercel.
 
 ## Ràng buộc kỹ thuật bắt buộc
@@ -57,7 +57,7 @@ App bán hàng và quản lý kho cho sữa hạt **Sữa lành từ BaBa**: PWA
 - Tiền là số nguyên VND. `business_date` theo Asia/Ho_Chi_Minh (dùng `vn_today()` ở DB, `vnToday()` ở client).
 - **Phân quyền bằng RLS**; giao diện chỉ ẩn hoặc làm mờ. Ba tầng: `org_memberships` (admin thấy mọi cơ sở), `memberships.role = 'owner'` (chủ một hoặc nhiều cơ sở), `memberships.role = 'staff'` (nhân viên một cơ sở).
 - Migration chỉ thêm, không đổi nghĩa cột cũ. View dùng `security_invoker = true`.
-- Từ 17/11/2026 (migration 0057): nguyên liệu, syrup và bao bì bị trừ **lúc bán** (theo công thức của từng dòng đơn), không còn ghi nấu. Màn Nấu chỉ là tiện ích "Tính nguyên liệu để nấu" (Tài khoản → Tiện ích), không trừ kho. "Ghi cuối ngày" (`/cuoi-ngay`, bảng `day_ends`) không bắt buộc, không khóa ngày: chai hủy trừ kho, chai tồn chỉ để thống kê.
+- Từ 17/11/2026 (migration 0057): nguyên liệu, syrup và bao bì bị trừ **lúc bán** (theo công thức của từng dòng đơn), không còn ghi nấu. Màn Nấu chỉ là tiện ích "Tính nguyên liệu để nấu" (Tài khoản → Tiện ích), không trừ kho. "Ghi cuối ngày" (`/cuoi-ngay`, bảng `day_ends`) không bắt buộc, không khóa ngày: chai hủy trừ kho, chai tồn chỉ để thống kê. Thứ tự bước: Chai hủy → Chai tồn → Hủy hàng hỏng → Kiểm tiền → Xác nhận. Màn "Hủy hàng hỏng" riêng (`/kho/huy`) chỉ chủ cơ sở, ghi bù trong 7 ngày.
 
 ## Giao diện
 

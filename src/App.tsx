@@ -5,6 +5,7 @@ import Login from './pages/Login';
 import Outlets from './pages/Outlets';
 import AdminMenu from './pages/AdminMenu';
 import IngredientWaste from './pages/IngredientWaste';
+import WasteRecords from './pages/WasteRecords';
 import ExpenseDetail from './pages/ExpenseDetail';
 import CostDetail from './pages/CostDetail';
 import Home from './pages/Home';
@@ -66,6 +67,7 @@ export default function App() {
       <Route path="/kho/nhap" element={<Purchase />} />
       <Route path="/kho/kiem-ke" element={<StockCount />} />
       <Route path="/kho/huy" element={<IngredientWaste />} />
+      <Route path="/kho/huy/phieu" element={<WasteRecords />} />
       <Route path="/kho/chai" element={<Bottles />} />
       <Route path="/kho/:id" element={<StockItem />} />
       <Route path="/cuoi-ngay" element={<DayEnd />} />

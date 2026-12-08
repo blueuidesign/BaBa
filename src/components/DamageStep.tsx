@@ -1,10 +1,10 @@
 import { useMemo, useState } from 'react';
 import type { Ingredient } from '../lib/app';
-import { num, unitLabel } from '../lib/format';
+import { num, unitLabel, vnd } from '../lib/format';
 import { Icon } from './ui';
 
 /**
- * Bước 4 "Hàng hỏng" của Ghi cuối ngày (thiết kế Z16 bản 2, Tùng duyệt 07/12/2026).
+ * Bảng "Hủy hàng hỏng": bước 3 của Ghi cuối ngày và màn Hủy hàng hỏng của chủ cơ sở (Z16 bản 2 07/12, HH01–HH06 08/12/2026).
  * Ba tab trong một trang: Đã nấu · Gốc · Vật tư. Lý do chọn theo từng dòng, ô chi tiết tùy chọn mở bằng nút nhỏ.
  * Đã nấu nhập gam đã nấu, kho trừ tạm 1 g nấu = 1 g gốc (0077). Lưu cùng bản cuối ngày (fn_post_day_end, khóa "damage").
  */
@@ -71,8 +71,8 @@ export function useNote(note: string | undefined, setNote: (v: string) => void, 
   return [btn, body] as const;
 }
 
-function Row({ i, kind, line, stock, onSet }: {
-  i: Ingredient; kind: DamageKind; line: DamageLine | undefined; stock: number | undefined; onSet: (l: DamageLine | null) => void;
+function Row({ i, kind, line, stock, cost, onSet }: {
+  i: Ingredient; kind: DamageKind; line: DamageLine | undefined; stock: number | undefined; cost: number | undefined; onSet: (l: DamageLine | null) => void;
 }) {
   const p = kind === 'pack';
   const step = p ? 1 : GRAM_STEP;
@@ -116,17 +116,22 @@ function Row({ i, kind, line, stock, onSet }: {
             {noteBtn}
           </div>
           {noteBody}
+          {cost != null && line.qty > 0 && <div className="dm-cost">≈ {vnd(Math.round(line.qty * cost))}</div>}
         </>
       )}
     </div>
   );
 }
 
-export default function DamageStep({ ingredients, onHand, value, onChange }: {
+export default function DamageStep({ ingredients, onHand, value, onChange, costs, banner = true }: {
   ingredients: Ingredient[];
   onHand: Record<string, number>;
   value: Damage;
   onChange: (d: Damage) => void;
+  /** Giá chuẩn mỗi đơn vị gốc ở ngày hủy (0082): có thì mỗi dòng hiện tiền ước tính */
+  costs?: Record<string, number>;
+  /** Khung đỏ HỦY HÀNG HỎNG ở đầu (bước trong Ghi cuối ngày) */
+  banner?: boolean;
 }) {
   const [tab, setTab] = useState<DamageKind>('cooked');
   const [morePack, setMorePack] = useState(false);
@@ -144,22 +149,22 @@ export default function DamageStep({ ingredients, onHand, value, onChange }: {
   };
   const row = (kind: DamageKind) => (i: Ingredient) => {
     const k = damageKey(kind, i.id);
-    return <Row key={k} i={i} kind={kind} line={value[k]} stock={onHand[i.id]} onSet={(l) => set(k, l)} />;
+    return <Row key={k} i={i} kind={kind} line={value[k]} stock={onHand[i.id]} cost={costs?.[i.id]} onSet={(l) => set(k, l)} />;
   };
   const nRest = packRest.filter((i) => value[damageKey('pack', i.id)]).length;
   const tabs: [DamageKind, string, number][] = [['cooked', 'Đã nấu', c.cooked], ['raw', 'Gốc', c.raw], ['pack', 'Vật tư', c.pack]];
 
   return (
     <>
-      <div className="row" style={{ gap: 12, padding: '12px 14px', borderRadius: 'var(--radius-lg)', background: 'var(--danger-bg)' }}>
+      {banner && <div className="row" style={{ gap: 12, padding: '12px 14px', borderRadius: 'var(--radius-lg)', background: 'var(--danger-bg)' }}>
         <span style={{ width: 40, height: 40, borderRadius: 20, background: 'var(--danger)', color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
           <Icon name="warn" size={20} sw={2} />
         </span>
         <span style={{ display: 'flex', flexDirection: 'column' }}>
-          <strong style={{ fontSize: 18, color: 'var(--danger)' }}>HÀNG HỎNG</strong>
+          <strong style={{ fontSize: 18, color: 'var(--danger)' }}>HỦY HÀNG HỎNG</strong>
           <span className="small">Thứ bỏ đi hôm nay. Không có thì bấm Tiếp.</span>
         </span>
-      </div>
+      </div>}
       <div className="seg dm-tabs" role="tablist" aria-label="Loại hàng hỏng">
         {tabs.map(([k, l, n]) => (
           <button key={k} type="button" role="tab" aria-selected={tab === k} className={tab === k ? 'on' : ''} onClick={() => setTab(k)}>
@@ -169,7 +174,7 @@ export default function DamageStep({ ingredients, onHand, value, onChange }: {
       </div>
       {tab === 'cooked' && <span className="xs muted">Nhập số gam đã nấu. Trừ kho theo gam gốc, tạm tính 1 g nấu = 1 g gốc.</span>}
       {tab === 'raw' && <span className="xs muted">Nguyên liệu chưa nấu: hạt, đậu, trái cây, bột, đường…</span>}
-      {tab === 'pack' && <span className="xs muted">Vật tư hỏng khi chưa đựng sữa. Chai có sữa phải đổ đã ghi ở bước 1.</span>}
+      {tab === 'pack' && <span className="xs muted">Vật tư hỏng khi chưa đựng sữa. Chai có sữa phải đổ ghi ở Chai hủy của Ghi cuối ngày.</span>}
       <section className="card tight">
         {tab !== 'pack' ? ings.map(row(tab)) : (
           <>
