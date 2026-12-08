@@ -1,0 +1,178 @@
+import { useState } from 'react';
+import { useApp } from '../lib/app';
+import { useLoad } from '../lib/data';
+import { ddmm, timeHM, vnd } from '../lib/format';
+import { Header, Loading, useToast } from '../components/ui';
+import { fetchOrgSettings, saveBox, setOrgSetting, settingLabel, type Box } from '../lib/settings';
+
+const errMsg = (e: unknown) => (e as Error).message || 'lỗi không rõ';
+
+/**
+ * Thiết lập bếp và chi nhánh (thiết kế BK12): các số đã chốt nằm ở đây, không viết cứng trong code.
+ * Bấm một dòng để sửa. Mỗi lần sửa ghi vào lịch sử thay đổi; bản ghi cũ giữ số lúc ghi.
+ */
+export default function Settings() {
+  const { outlet } = useApp();
+  const toast = useToast();
+  const [edit, setEdit] = useState<{ key: string; label: string; value: string; hint?: string; kind: 'num' | 'time' } | null>(null);
+  const [box, setBox] = useState<{ id?: string; name: string; tare: string } | null>(null);
+  const [err, setErr] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const { data: s, loading, reload } = useLoad((oid) => fetchOrgSettings(oid), []);
+  if (!outlet) return null;
+
+  async function save() {
+    if (!edit) return;
+    setBusy(true); setErr(null);
+    try { await setOrgSetting(outlet!.id, edit.key, edit.value); toast.show(`Đã đổi ${edit.label.toLowerCase()}. Áp dụng từ bây giờ, bản ghi cũ giữ nguyên.`); setEdit(null); reload(); }
+    catch (e) { setErr(`Chưa lưu: ${errMsg(e)}.`); }
+    finally { setBusy(false); }
+  }
+  async function toggle(id: string, on: boolean, name: string) {
+    try { await setOrgSetting(outlet!.id, `sells_cooked:${id}`, on ? 'true' : 'false'); toast.show(on ? `${name} dùng bếp: bán sẽ trừ đồ đã nấu.` : `${name} thôi dùng bếp: bán trừ hàng gốc như trước.`); reload(); }
+    catch (e) { toast.show(`Chưa đổi được: ${errMsg(e)}`); }
+  }
+  async function saveBoxNow(retire = false) {
+    if (!box) return;
+    setBusy(true); setErr(null);
+    try { await saveBox(outlet!.id, { id: box.id, name: box.name, tare_g: box.tare, retire }); toast.show(retire ? `Đã bỏ ${box.name}.` : `Đã lưu ${box.name}.`); setBox(null); reload(); }
+    catch (e) { setErr(`Chưa lưu: ${errMsg(e)}.`); }
+    finally { setBusy(false); }
+  }
+
+  const row = (key: string, label: string, value: string, shown: string, sub?: string, kind: 'num' | 'time' = 'num') => (
+    <button key={key} type="button" disabled={!s?.can_edit} onClick={() => { setErr(null); setEdit({ key, label, value, hint: sub, kind }); }}
+      className="row between" style={{ all: 'unset', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, width: '100%', minHeight: 44, padding: '6px 0', borderBottom: '1px solid var(--border)', cursor: s?.can_edit ? 'pointer' : 'default', boxSizing: 'border-box' }}>
+      <span style={{ display: 'flex', flexDirection: 'column' }}><span className="small">{label}</span>{sub && <span className="xs muted">{sub}</span>}</span>
+      <strong className="small num" style={{ whiteSpace: 'nowrap' }}>{shown}{s?.can_edit ? ' ›' : ''}</strong>
+    </button>
+  );
+  const branches = (s?.outlets || []).filter((o) => o.model !== 'KITCHEN');
+  const kitchenName = (s?.outlets || []).find((o) => o.model === 'KITCHEN')?.name || 'bếp';
+
+  return (
+    <div className="screen">
+      <Header title="Bếp và chi nhánh" sub={s?.can_edit ? 'Thiết lập · admin và chủ cơ sở' : 'Thiết lập · chỉ xem'} back="/tai-khoan" />
+      {toast.node}
+      <main className="main no-nav">
+        {loading && !s ? <Loading /> : !s ? null : (
+          <>
+            <section className="card tight">
+              <div className="strong" style={{ padding: '12px 0 2px' }}>Chi nhánh nào dùng bếp</div>
+              {branches.map((o) => (
+                <div key={o.id} className="row between" style={{ minHeight: 48, borderBottom: '1px solid var(--border)' }}>
+                  <span style={{ display: 'flex', flexDirection: 'column' }}><span className="small">{o.name}</span>
+                    <span className="xs muted">{o.sells_cooked ? kitchenName : 'Chưa dùng bếp, chạy như hiện nay'}</span></span>
+                  <button type="button" role="switch" aria-checked={o.sells_cooked} aria-label={`${o.name} dùng bếp`} disabled={!s.is_admin}
+                    onClick={() => toggle(o.id, !o.sells_cooked, o.name)}
+                    style={{ width: 44, height: 26, borderRadius: 13, border: 0, padding: 3, background: o.sells_cooked ? 'var(--brand)' : 'var(--border)', cursor: s.is_admin ? 'pointer' : 'default', opacity: s.is_admin ? 1 : 0.6 }}>
+                    <span style={{ display: 'block', width: 20, height: 20, borderRadius: 10, background: '#fff', transform: o.sells_cooked ? 'translateX(18px)' : 'none', transition: 'transform .15s' }} />
+                  </button>
+                </div>
+              ))}
+              {!s.is_admin && <span className="xs muted" style={{ display: 'block', padding: '6px 0' }}>Chỉ admin bật, tắt được, vì việc này đổi cách trừ kho lúc bán.</span>}
+            </section>
+
+            <section className="card tight">
+              <div className="strong" style={{ padding: '12px 0 2px' }}>Giao hàng và hạn dùng</div>
+              {row('kitchen.plan_days', 'Giao mấy ngày một lần', String(s.kitchen.plan_days), `${s.kitchen.plan_days} ngày`)}
+              {row('kitchen.plan_cups_per_day', 'Số ly mỗi món mỗi ngày', String(s.kitchen.plan_cups_per_day), `${s.kitchen.plan_cups_per_day} ly`)}
+              {row('kitchen.cooked_sell_days', 'Đồ đã nấu bán trong', String(s.kitchen.cooked_sell_days), `${s.kitchen.cooked_sell_days} ngày`, 'Tính sau ngày nấu: 2 là nấu hôm nay bán hết ngày kia')}
+              {row('kitchen.low_cups', 'Mốc sắp hết ở màn Bán', String(s.kitchen.low_cups), `${s.kitchen.low_cups} ly`)}
+            </section>
+
+            <section className="card tight">
+              <div className="strong" style={{ padding: '12px 0 2px' }}>Đối chiếu</div>
+              {row('kitchen.diff_pct', 'Ngưỡng lệch', String(s.kitchen.diff_pct), `${s.kitchen.diff_pct}%`, 'Tính trên lượng dùng trong ngày')}
+              {row('kitchen.diff_min_g', 'Mức gam tối thiểu', String(s.kitchen.diff_min_g), `${s.kitchen.diff_min_g} g`, 'Lệch dưới mức này thì cho qua')}
+            </section>
+
+            <section className="card tight">
+              <div className="strong" style={{ padding: '12px 0 2px' }}>Chấm công</div>
+              {row('attendance.checkin_deadline', 'Chấm vào trước', s.attendance.checkin_deadline, s.attendance.checkin_deadline, `Tính công từ ${s.attendance.work_start}`, 'time')}
+              {row('attendance.work_start', 'Tính công từ', s.attendance.work_start, s.attendance.work_start, undefined, 'time')}
+              {row('attendance.work_end', 'Bán đến', s.attendance.work_end, s.attendance.work_end, undefined, 'time')}
+              {row('attendance.checkout_deadline', 'Chấm ra trước', s.attendance.checkout_deadline, s.attendance.checkout_deadline, `Sau giờ này vẫn tính công tới ${s.attendance.work_end}; về sớm thì tính tới giờ chấm ra`, 'time')}
+              {row('attendance.checkout_last', 'Hạn chấm công cuối cùng', s.attendance.checkout_last, s.attendance.checkout_last, 'Quá giờ này chưa chấm ra thì ngày đó không tính công', 'time')}
+              {row('attendance.day_end_deadline', 'Ghi cuối ngày trước', s.attendance.day_end_deadline, s.attendance.day_end_deadline, undefined, 'time')}
+              {row('attendance.owner_alert_time', 'Báo chủ nếu chưa ghi cuối ngày lúc', s.attendance.owner_alert_time, s.attendance.owner_alert_time, undefined, 'time')}
+              {row('attendance.photos_per_check', 'Ảnh mỗi lần chấm', String(s.attendance.photos_per_check), `${s.attendance.photos_per_check} ảnh`, `Giữ ${s.attendance.photo_keep_days} ngày`)}
+            </section>
+
+            <section className="card tight">
+              <div className="strong" style={{ padding: '12px 0 2px' }}>Tiền mặt</div>
+              {row('cash.keep_vnd', 'Tiền để lại trong két cho hôm sau', String(s.cash.keep_vnd), vnd(s.cash.keep_vnd), 'Dùng chung mọi cơ sở')}
+            </section>
+
+            <section className="card tight">
+              <div className="row between" style={{ padding: '12px 0 2px' }}><span className="strong">Danh sách hộp</span>
+                {s.can_edit && <button type="button" className="small strong" style={{ border: 0, background: 'none', color: 'var(--ink-brand)', cursor: 'pointer' }} onClick={() => { setErr(null); setBox({ name: '', tare: '' }); }}>+ Thêm hộp</button>}</div>
+              {s.boxes.map((b: Box) => (
+                <button key={b.id} type="button" disabled={!s.can_edit} onClick={() => { setErr(null); setBox({ id: b.id, name: b.name, tare: String(b.tare_g) }); }}
+                  style={{ all: 'unset', display: 'flex', justifyContent: 'space-between', width: '100%', minHeight: 40, alignItems: 'center', borderBottom: '1px solid var(--border)', cursor: s.can_edit ? 'pointer' : 'default', boxSizing: 'border-box' }}>
+                  <span className="small">{b.name}</span><strong className="small num">{b.tare_g.toLocaleString('vi-VN')} g{s.can_edit ? ' ›' : ''}</strong>
+                </button>
+              ))}
+              {!s.boxes.length && <span className="small muted" style={{ display: 'block', padding: '8px 0' }}>Chưa có hộp nào. Nhân viên đang gõ khối lượng hộp bằng tay.</span>}
+              <span className="xs muted" style={{ display: 'block', padding: '6px 0' }}>Khối lượng hộp rỗng, không có nguyên liệu. Nhân viên chọn hộp lúc cân cuối ngày và lúc cân lại hàng nhận.</span>
+            </section>
+
+            <section className="card">
+              <div className="strong" style={{ marginBottom: 4 }}>Tỷ lệ nấu</div>
+              <div className="row between small"><span>Đang đặt</span><span>1:1 cho mọi loại</span></div>
+              {s.ratios.length ? s.ratios.map((r) => (
+                <div key={r.name} className="row between small" style={{ padding: '2px 0' }}><span className="muted">{r.name} · {r.batches} mẻ</span><span>100 g gốc ra {Math.round(r.ratio * 100)} g</span></div>
+              )) : <span className="xs muted">Chưa có mẻ nào cân trước, cân sau.</span>}
+              <span className="xs muted" style={{ display: 'block', marginTop: 4 }}>Tỷ lệ thật chỉ để xem. Giá vốn vẫn tính 1 g gốc cho 1 g đã nấu cho tới khi anh chốt.</span>
+            </section>
+
+            {s.log.length > 0 && (
+              <section className="card">
+                <div className="strong" style={{ marginBottom: 4 }}>Lịch sử thay đổi</div>
+                {s.log.map((l, i) => (
+                  <span key={i} className="xs muted" style={{ display: 'block', padding: '2px 0' }}>
+                    {timeHM(l.at)} {ddmm(l.at.slice(0, 10))} · {l.by}: {settingLabel(l.key, s.outlets)} {l.old ?? '—'} → {l.new ?? 'bỏ'}
+                  </span>
+                ))}
+              </section>
+            )}
+          </>
+        )}
+      </main>
+
+      {edit && (
+        <>
+          <div className="sheet-back" onClick={() => setEdit(null)} />
+          <div className="sheet" role="dialog" aria-label={edit.label}>
+            <strong style={{ fontSize: 17 }}>{edit.label}</strong>
+            {edit.hint && <span className="small muted">{edit.hint}</span>}
+            <input className="input" autoFocus type={edit.kind === 'time' ? 'time' : 'text'} inputMode={edit.kind === 'time' ? undefined : 'decimal'} value={edit.value}
+              onChange={(e) => { setErr(null); setEdit({ ...edit, value: e.target.value }); }} />
+            <span className="xs muted">Áp dụng từ bây giờ. Những gì đã ghi trước đó giữ số cũ.</span>
+            {err && <span className="err">{err}</span>}
+            <div className="row" style={{ gap: 8 }}>
+              <button type="button" className="btn secondary lg" style={{ flex: 1 }} onClick={() => setEdit(null)}>Thôi</button>
+              <button type="button" className="btn lg" style={{ flex: 1 }} disabled={busy} onClick={save}>Lưu</button>
+            </div>
+          </div>
+        </>
+      )}
+      {box && (
+        <>
+          <div className="sheet-back" onClick={() => setBox(null)} />
+          <div className="sheet" role="dialog" aria-label="Hộp">
+            <strong style={{ fontSize: 17 }}>{box.id ? 'Sửa hộp' : 'Thêm hộp'}</strong>
+            <label className="small">Tên hộp<input className="input" autoFocus placeholder="Ví dụ: Hộp vuông lớn" maxLength={60} value={box.name} onChange={(e) => { setErr(null); setBox({ ...box, name: e.target.value }); }} /></label>
+            <label className="small">Khối lượng hộp rỗng (g)<input className="input num" inputMode="decimal" placeholder="Ví dụ: 110" value={box.tare} onChange={(e) => { setErr(null); setBox({ ...box, tare: e.target.value }); }} /></label>
+            {err && <span className="err">{err}</span>}
+            <div className="row" style={{ gap: 8 }}>
+              {box.id ? <button type="button" className="btn secondary lg" style={{ flex: 1 }} disabled={busy} onClick={() => saveBoxNow(true)}>Bỏ hộp này</button>
+                : <button type="button" className="btn secondary lg" style={{ flex: 1 }} onClick={() => setBox(null)}>Thôi</button>}
+              <button type="button" className="btn lg" style={{ flex: 1 }} disabled={busy} onClick={() => saveBoxNow(false)}>Lưu</button>
+            </div>
+          </div>
+        </>
+      )}
+    </div>
+  );
+}

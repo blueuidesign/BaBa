@@ -1,0 +1,45 @@
+import { supabase } from './supabase';
+
+/** Thiết lập của chuỗi (migration 0106, thiết kế BK12): mọi con số đã chốt sửa được ở một chỗ. */
+export type Box = { id: string; name: string; tare_g: number };
+export type OrgSettings = {
+  can_edit: boolean; is_admin: boolean;
+  kitchen: { cooked_sell_days: number; low_cups: number; diff_pct: number; diff_min_g: number; plan_cups_per_day: number; plan_days: number };
+  attendance: { checkin_deadline: string; work_start: string; work_end: string; checkout_deadline: string; checkout_last: string; day_end_deadline: string; owner_alert_time: string; photos_per_check: number; photo_keep_days: number };
+  cash: { keep_vnd: number };
+  outlets: { id: string; name: string; model: string; sells_cooked: boolean }[];
+  boxes: Box[];
+  ratios: { name: string; batches: number; ratio: number }[];
+  log: { key: string; old: string | null; new: string | null; by: string; at: string }[];
+};
+export async function fetchOrgSettings(outletId: string): Promise<OrgSettings> {
+  const { data, error } = await supabase.rpc('fn_org_settings', { p_outlet: outletId });
+  if (error) throw error;
+  const d = data as OrgSettings;
+  return { ...d, boxes: (d.boxes || []).map((b) => ({ ...b, tare_g: Number(b.tare_g) })), ratios: (d.ratios || []).map((r) => ({ ...r, ratio: Number(r.ratio), batches: Number(r.batches) })),
+    kitchen: Object.fromEntries(Object.entries(d.kitchen).map(([k, v]) => [k, Number(v)])) as OrgSettings['kitchen'] };
+}
+export async function setOrgSetting(outletId: string, key: string, value: string) {
+  const { error } = await supabase.rpc('fn_set_org_setting', { p: { outlet_id: outletId, key, value } });
+  if (error) throw error;
+}
+export async function saveBox(outletId: string, p: { id?: string; name?: string; tare_g?: string; retire?: boolean }) {
+  const { error } = await supabase.rpc('fn_save_box', { p: { outlet_id: outletId, ...p } });
+  if (error) throw error;
+}
+/** Danh sách hộp cho bước cân (CN10). Ai ở cơ sở cũng đọc được; chưa có thì trả rỗng để nhân viên gõ tay. */
+export async function fetchBoxes(): Promise<Box[]> {
+  const { data } = await supabase.from('org_boxes').select('id,name,tare_g').eq('status', 'active').order('sort_order').order('tare_g', { ascending: false });
+  return ((data || []) as Box[]).map((b) => ({ ...b, tare_g: Number(b.tare_g) }));
+}
+
+/** Tên dễ đọc của một mục trong lịch sử thay đổi. */
+export const SETTING_LABEL: Record<string, string> = {
+  'kitchen.cooked_sell_days': 'Đồ đã nấu bán trong (ngày sau ngày nấu)', 'kitchen.low_cups': 'Mốc sắp hết (ly)', 'kitchen.diff_pct': 'Ngưỡng lệch (%)',
+  'kitchen.diff_min_g': 'Mức gam tối thiểu', 'kitchen.plan_cups_per_day': 'Số ly mỗi món mỗi ngày', 'kitchen.plan_days': 'Giao mấy ngày một lần',
+  'attendance.checkin_deadline': 'Chấm vào trước', 'attendance.work_start': 'Tính công từ', 'attendance.work_end': 'Bán đến', 'attendance.checkout_deadline': 'Chấm ra trước',
+  'attendance.checkout_last': 'Hạn chấm công cuối cùng', 'attendance.day_end_deadline': 'Ghi cuối ngày trước', 'attendance.owner_alert_time': 'Báo chủ lúc',
+  'attendance.photos_per_check': 'Ảnh mỗi lần chấm', 'cash.keep_vnd': 'Tiền để lại trong két', box: 'Danh sách hộp'
+};
+export const settingLabel = (key: string, outlets: { id: string; name: string }[]) =>
+  key.startsWith('sells_cooked:') ? `Dùng bếp: ${outlets.find((o) => o.id === key.slice(13))?.name || 'chi nhánh'}` : SETTING_LABEL[key] || key;

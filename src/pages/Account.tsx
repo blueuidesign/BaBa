@@ -103,6 +103,7 @@ export default function Account() {
           <section className="card tight">
             <div className="h2" style={{ padding: '12px 0 2px' }}>Thiết lập</div>
             <Item icon="bell" title="Thông báo và nhắc nhở" sub="Đặt hàng, hết hạn, chốt ngày" to="/thong-bao" />
+            {canManage && <Item icon="scale" title="Bếp và chi nhánh" sub="Số đã chốt: ngày bán đồ nấu, ngưỡng lệch, giờ chấm công, tiền để lại két, danh sách hộp" to="/thiet-lap" />}
           </section>
         )}
 

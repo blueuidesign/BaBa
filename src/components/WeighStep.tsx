@@ -1,4 +1,6 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import BoxPicker, { boxLabel } from './BoxPicker';
+import { fetchBoxes, type Box } from '../lib/settings';
 import { Header, Icon } from './ui';
 import { WEIGH_REASONS, buildWeighs, checkWeighs, diffLabel, netOf, type WeighCheck, type WeighInput, type WeighItem } from '../lib/weigh';
 
@@ -19,6 +21,9 @@ export default function WeighStep({ items, input, setInput, outletId, date, line
   const [err, setErr] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [tares] = useState(loadTare);
+  const [boxes, setBoxes] = useState<Box[]>([]);
+  const [picking, setPicking] = useState<string | null>(null);
+  useEffect(() => { fetchBoxes().then(setBoxes).catch(() => setBoxes([])); }, []);
   const set = (id: string, patch: Partial<WeighInput>) => { setErr(null); const base: WeighInput = input[id] || { gross: '', tare: tares[id] || '' }; setInput({ ...input, [id]: { ...base, ...patch } }); };
   const done = items.filter((it) => netOf(input[it.ingredient_id]) != null).length;
 
@@ -106,14 +111,22 @@ export default function WeighStep({ items, input, setInput, outletId, date, line
                 <div className="row" style={{ gap: 8, marginTop: 6 }}>
                   <label className="xs muted" style={{ flex: 1 }}>Tổng cân (g)
                     <input className="input sm" inputMode="decimal" placeholder="Tổng cân" disabled={!!w.empty} value={w.empty ? '' : w.gross} onChange={(e) => set(it.ingredient_id, { gross: e.target.value, empty: false })} /></label>
-                  <label className="xs muted" style={{ flex: 1 }}>Hộp (g)
-                    <input className="input sm" inputMode="decimal" placeholder="0" disabled={!!w.empty} value={w.empty ? '' : w.tare} onChange={(e) => { saveTare(it.ingredient_id, e.target.value); set(it.ingredient_id, { tare: e.target.value, empty: false }); }} /></label>
+                  {boxes.length > 0 ? (
+                    <label className="xs muted" style={{ flex: 1 }}>Đựng trong
+                      <button type="button" className="input sm" disabled={!!w.empty} onClick={() => setPicking(it.ingredient_id)} style={{ textAlign: 'left', cursor: 'pointer', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{boxLabel(boxes, w.tare)} ▾</button></label>
+                  ) : (
+                    <label className="xs muted" style={{ flex: 1 }}>Hộp (g)
+                      <input className="input sm" inputMode="decimal" placeholder="0" disabled={!!w.empty} value={w.empty ? '' : w.tare} onChange={(e) => { saveTare(it.ingredient_id, e.target.value); set(it.ingredient_id, { tare: e.target.value, empty: false }); }} /></label>
+                  )}
                   <button type="button" className={`btn ${w.empty ? '' : 'secondary'}`} style={{ alignSelf: 'flex-end', minHeight: 44 }} onClick={() => set(it.ingredient_id, { empty: !w.empty, gross: '' })}>Hết</button>
                 </div>
               </div>
             );
           })}
         </section>
+        {picking && (() => { const it = items.find((x) => x.ingredient_id === picking)!; const w = input[picking] || { gross: '', tare: tares[picking] || '' };
+          return <BoxPicker title={`Hộp đựng ${it.name}`} boxes={boxes} tare={w.tare} onClose={() => setPicking(null)}
+            onPick={(t) => { saveTare(picking, t); set(picking, { tare: t, empty: false }); setPicking(null); }} />; })()}
         <span className="xs muted">Bột, syrup, vật tư hôm nay không phải cân. App nhớ khối lượng hộp của từng nguyên liệu trên máy này cho lần sau.</span>
       </main>
       <div className="bar" style={{ bottom: 0, paddingBottom: 'calc(12px + var(--safe-b))' }}>

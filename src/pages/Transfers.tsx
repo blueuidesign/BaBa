@@ -5,6 +5,7 @@ import { fetchStock, useLoad } from '../lib/data';
 import { ddmm, timeHM, uuid, vnToday } from '../lib/format';
 import { Empty, Header, Icon, Loading, Nav, reasonDialog, useToast } from '../components/ui';
 import { supabase } from '../lib/supabase';
+import { fetchBoxes, type Box } from '../lib/settings';
 import {
   buildLines, fetchTransfers, fetchTransferTargets, groupLines, KIND_COLOR, lineDiff, qtyLabel, rpcTransfer, stateLabel, totalGrams, unitLabel,
   waitingToResolve, type Transfer, type TransferEvent, type TransferLine
@@ -224,7 +225,7 @@ function planRange(p: NonNullable<Transfer['plan']>) {
 }
 
 /** Ô cân lại một dòng lúc nhận (thiết kế CN03): túi thì không trừ bì, hộp thì trừ khối lượng hộp. */
-function ReweighSheet({ line, value, from, onSave, onKeep, onClose }: { line: TransferLine; value: string; from: string; onSave: (v: string) => void; onKeep: () => void; onClose: () => void }) {
+function ReweighSheet({ line, value, from, boxes, onSave, onKeep, onClose }: { line: TransferLine; value: string; from: string; boxes: Box[]; onSave: (v: string) => void; onKeep: () => void; onClose: () => void }) {
   const [box, setBox] = useState(false);
   const [gross, setGross] = useState(value);
   const [tare, setTare] = useState(() => { try { return localStorage.getItem('baba-box-tare') || ''; } catch { return ''; } });
@@ -245,6 +246,9 @@ function ReweighSheet({ line, value, from, onSave, onKeep, onClose }: { line: Tr
         </div>
         <label className="row between small" style={{ gap: 8 }}><span className="strong">Cân được</span>
           <span className="row" style={{ gap: 4 }}><input className="input sm num" inputMode="decimal" autoFocus style={{ width: 110, textAlign: 'right' }} value={gross} onChange={(e) => setGross(e.target.value)} /><span className="xs muted">{unitLabel(line.unit)}</span></span></label>
+        {box && boxes.length > 0 && (
+          <div className="chips wrap">{boxes.map((b) => <button key={b.id} type="button" className={`chip ${tare === String(b.tare_g) ? 'on' : ''}`} onClick={() => setTare(String(b.tare_g))}>{b.name} · {b.tare_g} g</button>)}</div>
+        )}
         {box && <label className="row between small" style={{ gap: 8 }}><span>Khối lượng hộp</span>
           <span className="row" style={{ gap: 4 }}><input className="input sm num" inputMode="decimal" style={{ width: 110, textAlign: 'right' }} value={tare} onChange={(e) => setTare(e.target.value)} /><span className="xs muted">{unitLabel(line.unit)}</span></span></label>}
         {ok && <div className="row between small"><span>Lệch so với {from.toLowerCase()}</span><strong className="num" style={diff ? { color: 'var(--warn)' } : undefined}>{diff > 0 ? '+' : ''}{g(diff)} {unitLabel(line.unit)}{line.qty ? ` · ${diff > 0 ? '+' : ''}${(Math.round((diff / line.qty) * 1000) / 10).toLocaleString('vi-VN')}%` : ''}</strong></div>}
@@ -275,8 +279,8 @@ export function TransferDetail() {
   const [err, setErr] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const { data, loading, reload } = useLoad(async (oid) => {
-    const [list, sellDays] = await Promise.all([fetchTransfers(oid, id), fetchSellDays()]);
-    return { t: list[0] || null, sellDays };
+    const [list, sellDays, boxes] = await Promise.all([fetchTransfers(oid, id), fetchSellDays(), fetchBoxes().catch(() => [] as Box[])]);
+    return { t: list[0] || null, sellDays, boxes };
   }, [id]);
   if (!outlet) return null;
   const t = data?.t || null;
@@ -482,7 +486,7 @@ export function TransferDetail() {
       )}
       {t && receiving && openLine && (() => {
         const l = t.lines.find((x) => x.id === openLine)!;
-        return <ReweighSheet line={l} value={weigh[l.id] || ''} from={t.from_model === 'KITCHEN' ? 'Bếp' : t.from_name} onClose={() => setOpenLine(null)}
+        return <ReweighSheet line={l} value={weigh[l.id] || ''} from={t.from_model === 'KITCHEN' ? 'Bếp' : t.from_name} boxes={data?.boxes || []} onClose={() => setOpenLine(null)}
           onKeep={() => { const w = { ...weigh }; delete w[l.id]; setWeigh(w); setOpenLine(null); }}
           onSave={(v) => { setWeigh({ ...weigh, [l.id]: v }); setOpenLine(null); setErr(null); }} />;
       })()}
