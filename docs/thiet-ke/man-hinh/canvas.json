@@ -1440,7 +1440,7 @@
    "x": 0,
    "y": 39431,
    "w": 390,
-   "h": 1150,
+   "h": 1216,
    "title": "BK01 · Tổng quan chuỗi · Ngày (bản mới của Z21)"
   },
   "BK02.dc.html": {
@@ -1517,8 +1517,85 @@
    "x": 5170,
    "y": 39431,
    "w": 390,
-   "h": 998,
+   "h": 1123,
    "title": "BK12 · Thiết lập bếp và chi nhánh"
+  },
+  "BK13.dc.html": {
+   "x": 5640,
+   "y": 39431,
+   "w": 390,
+   "h": 1247,
+   "title": "BK13 · Chủ xem báo cáo cuối ngày"
+  },
+  "BK14.dc.html": {
+   "x": 6110,
+   "y": 39431,
+   "w": 390,
+   "h": 844,
+   "title": "BK14 · Chủ xem báo cáo: ngày chưa có báo cáo"
+  },
+  "BK15.dc.html": {
+   "x": 6580,
+   "y": 39431,
+   "w": 390,
+   "h": 844,
+   "title": "BK15 · Danh sách báo cáo theo ngày"
+  },
+  "BK16.dc.html": {
+   "x": 7050,
+   "y": 39431,
+   "w": 390,
+   "h": 844,
+   "title": "BK16 · Thông báo cho chủ khi có báo cáo"
+  },
+  "TM01.dc.html": {
+   "x": 0,
+   "y": 41078,
+   "w": 390,
+   "h": 844,
+   "title": "TM01 · Nhân viên nhận tiền đầu ca"
+  },
+  "TM02.dc.html": {
+   "x": 470,
+   "y": 41078,
+   "w": 390,
+   "h": 844,
+   "title": "TM02 · Nhân viên: chưa nhận đủ tiền đầu ca"
+  },
+  "TM03.dc.html": {
+   "x": 940,
+   "y": 41078,
+   "w": 390,
+   "h": 844,
+   "title": "TM03 · Nhân viên: tiền mặt giao cho chủ"
+  },
+  "TM04.dc.html": {
+   "x": 1410,
+   "y": 41078,
+   "w": 390,
+   "h": 844,
+   "title": "TM04 · Chủ nhận tiền mặt từ nhân viên"
+  },
+  "TM05.dc.html": {
+   "x": 1880,
+   "y": 41078,
+   "w": 390,
+   "h": 844,
+   "title": "TM05 · Chủ ghi nhận thiếu"
+  },
+  "TM06.dc.html": {
+   "x": 2350,
+   "y": 41078,
+   "w": 390,
+   "h": 844,
+   "title": "TM06 · Lịch sử tiền mặt"
+  },
+  "TM07.dc.html": {
+   "x": 2820,
+   "y": 41078,
+   "w": 390,
+   "h": 844,
+   "title": "TM07 · Đổi đã nhận thành chưa nhận: bắt buộc lý do"
   }
  },
  "order": [
@@ -1720,7 +1797,18 @@
   "BK09.dc.html",
   "BK10.dc.html",
   "BK11.dc.html",
-  "BK12.dc.html"
+  "BK12.dc.html",
+  "BK13.dc.html",
+  "BK14.dc.html",
+  "BK15.dc.html",
+  "BK16.dc.html",
+  "TM01.dc.html",
+  "TM02.dc.html",
+  "TM03.dc.html",
+  "TM04.dc.html",
+  "TM05.dc.html",
+  "TM06.dc.html",
+  "TM07.dc.html"
  ],
  "notes": {
   "row0": {
@@ -2024,25 +2112,56 @@
   "row30": {
    "x": 0,
    "y": 39191,
-   "text": "BK01–BK12 · ĐỀ XUẤT 08/12 (chờ duyệt, chưa code): Báo cáo và đối chiếu cho chủ: tổng quan chuỗi có bếp, cần xử lý, đối chiếu kho, hao hụt chênh lệch, báo cáo bếp, giá trị tồn, hạn dùng, thiết lập",
+   "text": "BK01–BK16 · ĐỀ XUẤT 08/12 (chờ duyệt, chưa code): Báo cáo và đối chiếu cho chủ: tổng quan chuỗi có bếp, cần xử lý, đối chiếu kho, hao hụt chênh lệch, báo cáo bếp, giá trị tồn, hạn dùng, thiết lập; BK13–BK16 chủ xem báo cáo cuối ngày, danh sách theo ngày, thông báo (thêm 15:13)",
    "kind": "title1",
-   "maxW": 5560
+   "maxW": 7440
   },
   "bkgoiy": {
-   "x": 5640,
+   "x": 7520,
    "y": 39431,
    "w": 460,
    "fill": "green",
    "size": "s",
    "text": "Cách đọc bộ báo cáo\n• Hàng ngày: BK01 xem cả chuỗi, BK02 xem việc bất thường, BK11 xem một chi nhánh, BK04 xem kho lệch ở đâu.\n• Hàng tuần, tháng: BK03 lãi ròng cả chuỗi, BK05 lệch cộng dồn, BK07 hao hụt ba loại, BK08 đồ bếp nấu đi đâu, BK09 hàng tồn trị giá bao nhiêu, BK10 hạn dùng và tỷ lệ trả về.\n• Hao hụt = Tặng + Hủy + Chênh lệch khi cân. Lệch tiền két và chênh tỷ lệ nấu xem riêng.\n• Bếp là một cột riêng, không chia chi phí về chi nhánh."
   },
+  "bkrasoat": {
+   "x": 8020,
+   "y": 39431,
+   "w": 460,
+   "fill": "orange",
+   "size": "s",
+   "text": "Rà soát 08/12 15:13: còn thiếu, chưa vẽ\n1. Sau khi chủ bấm Cho sửa báo cáo: nhân viên thấy gì, ghi lại ra sao, bản cũ và bản mới hiện thế nào.\n2. Kiểm kho vật tư cuối tháng ở chi nhánh (BK05 có nút Kiểm kho nhưng chưa có màn).\n3. Kiểm kê ở bếp.\n4. Bếp chưa có báo cáo ngày kiểu chi nhánh; mới có Báo cáo bếp theo kỳ (BK08).\n5. Ngày chi nhánh nghỉ bán: chưa có cách đánh dấu, nên app sẽ báo nhầm là chưa ghi cuối ngày.\n6. Chủ tự đứng bán: chấm công, bàn giao tiền có áp dụng không.\n7. Sửa công và xuất bảng công (CC06 có nút, chưa có màn).\n8. Nhân viên xem lại báo cáo các ngày trước của mình."
+  },
   "bkhoi": {
-   "x": 6140,
+   "x": 8520,
    "y": 39431,
    "w": 460,
    "fill": "orange",
    "size": "s",
    "text": "Cần Tùng chốt (báo cáo)\n1. Khi còn tỷ lệ 1:1, chênh tỷ lệ nấu chỉ để xem ở báo cáo bếp, không cộng vào lãi ròng. Đúng không?\n2. Thẻ Cần xử lý: việc nào chủ phải bấm Đã xem, việc nào tự hết?\n3. Trả về bao nhiêu % thì app nhắc xem lại số ly ở kế hoạch?\n4. Năm câu của Z17–Z23 còn mở: tiền chi từ két, lý do chai hủy, ô Vấn đề trong ca, trang chủ của chủ 1 cơ sở, ngưỡng hủy cao."
+  },
+  "row31": {
+   "x": 0,
+   "y": 40838,
+   "text": "TM01–TM07 · ĐỀ XUẤT 08/12 (chờ duyệt, chưa code): Bàn giao tiền mặt: nhân viên nhận tiền đầu ca, chủ nhận tiền cuối ngày, ghi thiếu, lịch sử, đổi trạng thái phải có lý do",
+   "kind": "title1",
+   "maxW": 3210
+  },
+  "tmchot": {
+   "x": 3290,
+   "y": 41078,
+   "w": 460,
+   "fill": "green",
+   "size": "s",
+   "text": "Theo tin nhắn thoại Tùng chuyển 08/12 15:13 (đã vẽ)\n• Nhân viên đưa tiền mặt cho chủ hằng ngày; chủ có mục đã nhận tiền.\n• Đếm đủ thì bấm Đã nhận đủ. Thiếu thì ghi thiếu bao nhiêu và ghi chú, để nhân viên bù.\n• Đầu mỗi ca chủ gửi lại nhân viên 200.000; nhân viên bấm Đã nhận đủ để làm bằng chứng.\n• Có mục lịch sử.\n• Đã bấm đã nhận mà đổi thành chưa nhận thì phải có lý do.\n• Tiền bạc cần rõ ràng trong ngày."
+  },
+  "tmhoi": {
+   "x": 3790,
+   "y": 41078,
+   "w": 460,
+   "fill": "orange",
+   "size": "s",
+   "text": "Cần Tùng chốt (tiền mặt)\n1. Cuối ngày nhân viên giao hết tiền trong két (431.000, gồm cả 200.000 đầu ca), hay chỉ giao tiền bán (231.000) và giữ 200.000 lại cho hôm sau? Em đang vẽ giao hết.\n2. 200.000 dùng chung mọi cơ sở hay đặt riêng? \"Mỗi ca\": một ngày có mấy ca?\n3. Người nói trong tin nhắn thoại là ai? Ở mỗi chi nhánh ai là người nhận tiền?\n4. Khoản thiếu thì nhân viên bù bằng cách nào? App có cần nút Đã bù không?\n5. Chủ đếm thừa so với số nhân viên báo thì ghi thế nào?\n6. Chủ không gặp nhân viên trong ngày thì sao? Sau mấy giờ chưa nhận thì app nhắc?\n7. Ai được đổi đã nhận thành chưa nhận: chỉ người đã bấm, hay chủ đổi được cả phần của nhân viên?\n8. Đầu ca chủ có cần bấm Đã giao không, hay chỉ nhân viên bấm Đã nhận đủ?\n9. Hôm chủ tự đứng bán thì bỏ qua bước này?"
   }
  },
  "designSystems": [
