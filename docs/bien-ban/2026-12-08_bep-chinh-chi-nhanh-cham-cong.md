@@ -64,6 +64,24 @@ Rà soát 15:13, còn thiếu chưa vẽ: màn nhân viên ghi lại sau khi đ�
 
 Chưa rõ, đã hỏi Tùng: "sau 2h", "sau 3h" là 14:00 và 15:00 hay tính từ một mốc; bao lâu thì nhắc chủ chưa bấm nhận tiền; khoản thiếu có cần theo dõi đã bù; chủ tự bán một bước hay cần người xác nhận; ai được đổi trạng thái; hai nhắc việc cũ 06:00 và 21:00 tắt hay giữ; bếp có cần bấm Chốt ngày.
 
+## Tùng chốt lúc 15:56
+
+| # | Nội dung |
+|---|---|
+| 35 | 14:00 app nhắc nhân viên chưa ghi cuối ngày, 15:00 báo thêm cho chủ |
+| 36 | Tắt hai nhắc việc cũ: 06:00 nhắc đặt hàng, 21:00 nhắc đối chiếu (migration `0089`, chờ duyệt chạy) |
+| 37 | Bếp không bấm chốt ngày; báo cáo ngày của bếp do app tự tạo. Bỏ màn `BC12` |
+
+## Tùng chốt lúc 16:05 (chấm công)
+
+| # | Nội dung |
+|---|---|
+| 38 | Chấm trước 06:10 thì tính công từ 06:00; chấm sau 06:10 thì tính từ giờ chấm. Giờ công kết thúc lúc 11:00 |
+| 39 | Không cần ảnh mặt nhân viên. Ảnh giữ 45 ngày. Các mốc giờ dùng chung mọi cơ sở. Bếp tạm thời không chấm công |
+| 40 | Dùng chung chức năng Ghi đầu ngày, chia thành bước (`CC01`, `CC01b`, `CC01c`) |
+
+Chưa rõ, đã hỏi Tùng: chấm ra sau 11:30 hoặc quên chấm ra; chấm trễ có bắt ghi lý do; chủ tự bán có chấm công; về sớm trước 11:00 thì tính công thế nào.
+
 ## Đã làm 08/12
 
 - Cơ sở **Bếp chính 01**, loại cơ sở mới `KITCHEN` (`0087`, PR #128). Chưa có thành viên; chỉ admin thấy.

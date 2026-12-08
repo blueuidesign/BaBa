@@ -32,6 +32,7 @@ File này gom các quyết định **đang còn hiệu lực**, xếp theo chủ
 | Nhân viên: Báo cáo, Hóa đơn, Chi phí chỉ xem Ngày và Tuần (lùi được kỳ trước); xem và thêm chi phí, không sửa, hủy; không xem Lịch sử bản ghi, không thấy Quản trị hệ thống. Lựa chọn không dùng được thì ẩn, không làm mờ | 17/11 | — |
 | Nhân viên sửa, hủy **mọi đơn** có ngày bán trong 7 ngày gần nhất, có lịch sử. Đổi ngày bán chỉ chủ cơ sở, admin | 21/11 | Chỉ chủ cơ sở sửa đơn (15/11) |
 | **Chấm công** (chưa làm; thiết kế CC01–CC06 chờ duyệt): chấm công đầu ngày trước 06:10, tính giờ làm từ 06:00; bán đến 11:00; chấm công cuối ngày không quá 11:30; ghi cuối ngày không quá 14:00. Mỗi lần chấm chụp 2 ảnh cơ sở. Chưa ghi cuối ngày: thông báo tới app và tới chủ, lưu làm báo cáo nhân viên cuối tháng; bắt buộc ghi cuối ngày trước khi chấm công ngày tiếp theo | 08/12 | Ghi cuối ngày không bắt buộc (17/11) |
+| **Chấm công, chốt chi tiết**: chấm trước 06:10 thì tính công từ 06:00, chấm sau 06:10 thì tính từ giờ chấm; giờ công kết thúc 11:00; mỗi lần chấm 2 ảnh cơ sở, không cần ảnh mặt; ảnh giữ 45 ngày; các mốc giờ dùng chung mọi cơ sở; bếp tạm thời không chấm công; Ghi đầu ngày là một chức năng chia 3 bước: chấm công, ảnh, tiền có sẵn trong két | 08/12 | — |
 
 ## 3. Ghi đơn
 
@@ -88,6 +89,7 @@ File này gom các quyết định **đang còn hiệu lực**, xếp theo chủ
 | --- | --- | --- |
 | Sao lưu dữ liệu tự động mỗi ngày 02:00 (giờ VN) lên Google Drive, không cần máy Tùng bật | 17/11 | Apps Script |
 | Địa chỉ app chính thức: https://khobaba.vxlab.vn | 13/11 | — |
+| Thông báo tập trung việc giữa chủ và nhân viên: 14:00 nhắc nhân viên chưa ghi cuối ngày, 15:00 báo thêm cho chủ. **Tắt** hai nhắc việc cũ 06:00 đặt hàng và 21:00 đối chiếu (migration `0089`); nhắc nhập hàng đưa vào sau. Ngày không ai chấm công đầu ngày là ngày nghỉ bán: chỉ báo chưa chấm công. Bếp không có bước chốt ngày, báo cáo ngày của bếp do app tự tạo | 08/12 | Nhắc 06:00 và 21:00 |
 
 ## 7. Đang chờ chốt
 
