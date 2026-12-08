@@ -1,6 +1,6 @@
 # Biên bản 08/12/2026 · Bếp chính và chi nhánh, chấm công, báo cáo
 
-**Trạng thái: chưa code.** Mới có cơ sở "Bếp chính 01" trong app (migration `0087_bep_chinh_01.sql`, đã chạy 08/12). Phương án và 44 màn thiết kế đang chờ Tùng duyệt. Phiên code không làm các chức năng dưới đây cho tới khi Tùng duyệt.
+**Trạng thái: đang code theo đợt (Tùng 08/12 16:41, 17:33 bảo code hết).** Đã làm: bàn giao tiền, chấm công, báo cáo cuối ngày, thông báo (`0088`–`0094`), phiếu chuyển kho (`0095`). Chưa làm: mặt hàng đã nấu, mẻ nấu, kế hoạch giao, bán trừ đồ đã nấu, cân cuối ngày và đối chiếu, báo cáo kho. Phần dưới là ghi chép lúc họp: Mới có cơ sở "Bếp chính 01" trong app (migration `0087_bep_chinh_01.sql`, đã chạy 08/12). Phương án và 44 màn thiết kế đang chờ Tùng duyệt. Phiên code không làm các chức năng dưới đây cho tới khi Tùng duyệt.
 
 Nguồn: Tùng 08/12 lúc 10:38 (sau khi trao đổi với Hà) và 13:49. Nguyên văn ý ở `docs/Thong_tin_cung_cap.md`.
 
