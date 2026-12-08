@@ -1,0 +1,61 @@
+# Biên bản 08/12/2026 · Bếp chính và chi nhánh, chấm công, báo cáo
+
+**Trạng thái: chưa code.** Mới có cơ sở "Bếp chính 01" trong app (migration `0087_bep_chinh_01.sql`, đã chạy 08/12). Phương án và 43 màn thiết kế đang chờ Tùng duyệt. Phiên code không làm các chức năng dưới đây cho tới khi Tùng duyệt.
+
+Nguồn: Tùng 08/12 lúc 10:38 (sau khi trao đổi với Hà) và 13:49. Nguyên văn ý ở `docs/Thong_tin_cung_cap.md`.
+
+## Tùng và Hà chốt
+
+| # | Nội dung |
+| --- | --- |
+| 1 | Bếp nấu, đóng túi (mỗi túi một loại nguyên liệu), cân, lập phiếu giao. Chi nhánh xác nhận trên phiếu thì hàng vào kho chi nhánh; chi nhánh xay khi bán |
+| 2 | Mức giao ban đầu: mỗi món 3 ly một ngày, bếp giao 3 ngày một lần, tức 9 ly một món; sửa được. Bếp ghi số ly cho từng chi nhánh, app cộng ra lượng phải nấu rồi chia; phiếu giao ghi gam từng nguyên liệu và số ly từng món tương ứng |
+| 3 | Các loại hạt đều nấu ở bếp. Tỷ lệ gốc và đã nấu tạm 1:1, cập nhật sau; công thức ghi theo gam đã nấu (công thức Phan Văn Hớn cũng tạm coi như vậy) |
+| 4 | Chi nhánh cân lại khi nhận hàng được (túi không trừ bì, hộp trừ khối lượng hộp) và chọn số nào là chuẩn; khác số bếp giao thì chủ xác nhận lại |
+| 5 | Chưa xác nhận nhận hàng mà bán: cảnh báo nhân viên, có hộp thoại xác nhận, lưu lịch sử. Mọi bước nghiệp vụ đều lưu lịch sử |
+| 6 | Bán trừ đồ đã nấu của chi nhánh. Sổ hết nguyên liệu vẫn cho bán, màn Bán cảnh báo và phải có cách xử lý |
+| 7 | Cuối ngày chi nhánh cân nguyên liệu còn lại (tổng cân trừ khối lượng hộp; danh sách hộp sẽ cung cấp sau), ghi chai tồn và sữa lẻ. Lệch dưới 5% cho qua, hơn thì cảnh báo và ghi lý do |
+| 8 | Sữa lẻ: theo dõi lượng sữa theo ml, không theo dõi cái chai đang đựng. Đổ thêm cho đầy rồi bán thì thành một chai và trừ một vỏ chai. Phải xem được sữa dư bao nhiêu, đổ thêm thế nào |
+| 9 | Syrup tính và nhập theo ml, đựng trong bình có vạch. Vật tư không đếm hằng ngày, tạm thời kiểm cuối tháng |
+| 10 | Đồ đã nấu đi kèm ngày nấu (sau này có thể dán tem ngày nấu), giữ 4 ngày, hết 3 ngày thu hồi về bếp cấp đông. Đồ cấp đông để được cả tháng |
+| 11 | Thêm mục **Hao hụt chênh lệch**, không gộp vào Hủy. Bếp cân thiếu mà lấy số của chi nhánh thì bếp chịu; lệch khi cân cuối ngày thì chi nhánh chịu |
+| 12 | Bếp không tính lãi lỗ khi nấu; chỉ hủy ở bếp mới tính hao hụt. Chi nhánh tính lãi gộp trên giá vốn |
+| 13 | Chuyển ngược từ chi nhánh về bếp (hạt, vật tư) có thể có nhưng là việc phụ, chưa ưu tiên |
+| 14 | **Chấm công:** chấm công đầu ngày trước 06:10, tính giờ làm từ 06:00. Bán đến 11:00, chấm công cuối ngày không quá 11:30. Ghi cuối ngày không quá 14:00. Mỗi lần chấm chụp 2 ảnh cơ sở (đầu ngày: đã chuẩn bị đầy đủ; cuối ngày cũng vậy) |
+| 15 | Chưa ghi cuối ngày: thông báo tới app và tới chủ, lưu làm báo cáo nhân viên cuối tháng. Bắt buộc ghi cuối ngày trước khi chấm công ngày tiếp theo |
+| 16 | Cần đối chiếu trong báo cáo ngày, tuần, tháng; báo cáo chung bếp và chi nhánh; giá trị hàng tồn ở từng kho |
+| 17 | Một chai dán một tem, một ly dán một tem |
+
+## Đã làm 08/12
+
+- Cơ sở **Bếp chính 01**, loại cơ sở mới `KITCHEN` (`0087`, PR #128). Chưa có thành viên; chỉ admin thấy.
+- Phương án thiết kế: tài liệu "Bếp chính và chi nhánh" (https://claude.ai/artifact/8MHqGMridddrwur9VCANa9), tab Phương án thiết kế.
+- 43 màn thiết kế trong bản thiết kế chung (https://claude.ai/artifact/QDSx5rJbUM9aM1qw8muHot) và `docs/thiet-ke/man-hinh/`, bốn hàng, đều **chờ duyệt**:
+  - `BC01`–`BC11` Bếp chính: trang chủ bếp, kế hoạch giao, cần nấu, mẻ nấu, chia hàng, phiếu giao, danh sách phiếu, phiếu vật tư, chốt khối lượng, nhận hàng trả về, kho bếp.
+  - `CN01`–`CN14` Chi nhánh: thẻ Hôm nay, nhận hàng, cân lại, bán khi chưa nhận hàng, nhãn hết nguyên liệu, hộp thoại khi sổ hết, Ghi cuối ngày 7 bước (sữa lẻ, cân, đối chiếu, xác nhận), báo cáo gửi chủ, kho chi nhánh và sổ sữa lẻ.
+  - `CC01`–`CC06` Chấm công: ghi đầu ngày, bị chặn khi chưa ghi cuối ngày hôm qua, chấm công cuối ngày, bảng công tháng, báo cáo một nhân viên, chi tiết một ngày.
+  - `BK01`–`BK12` Báo cáo cho chủ: tổng quan chuỗi ngày và tháng, cần xử lý, đối chiếu kho ngày và tháng, thẻ kho, hao hụt ba loại, báo cáo bếp, giá trị hàng tồn, hạn dùng, báo cáo ngày của chi nhánh, thiết lập.
+- `CN12`, `CN13`, `BK01`, `BK03`, `BK11` là bản mới của `Z17`, `Z18`, `Z21`, `Z22`, `Z19` (đề xuất 07/12, cũng chờ duyệt).
+
+## Đề xuất của Claude trong thiết kế (chưa phải quyết định)
+
+- Ghi cuối ngày thành 7 bước: Chai hủy và sữa lẻ hôm qua · Chai tồn và sữa lẻ hôm nay · Hủy hàng hỏng · Cân nguyên liệu · Đối chiếu · Kiểm tiền · Xác nhận.
+- Ngưỡng 5% tính trên lượng dùng trong ngày theo công thức, kèm một mức gam tối thiểu (Tùng 08/12: tạm như vậy, cập nhật sau).
+- Sữa lẻ hôm qua phải đổ thêm để bán hoặc hủy trong hôm nay (suy từ quy định chai thành phẩm giữ 2 ngày, Tùng 07/12).
+- Khi chi nhánh cân lại khác phiếu, kho tạm ghi theo số bếp cho tới khi chủ chốt.
+- Lệch khi bếp nhận hàng trả về tính cho bếp. Chênh tỷ lệ nấu chỉ để xem ở báo cáo bếp khi còn 1:1.
+- Gộp chấm công, 2 ảnh và tiền đầu ngày vào một màn "Ghi đầu ngày". Giờ chấm lấy theo máy chủ; ảnh chụp trong app.
+- Thứ tự làm: (1) kho bếp và phiếu giao; (2) chấm công và thẻ Hôm nay; (3) Ghi cuối ngày 7 bước và đối chiếu kho; (4) kế hoạch giao, mẻ nấu, chia hàng; (5) hạn dùng, báo cáo bếp, tổng quan chuỗi.
+
+## Điều cần lưu ý
+
+Số bán ghi trong app: Tân Phú 8 ly ngày 07/12 và 9 ly ngày 08/12; Phan Văn Hớn 6 đến 19 ly một ngày (03–08/12). Mức giao 9 ly mỗi món là 90 ly cho 3 ngày ở Tân Phú. Giao 3 ngày một lần và thu hồi sau 3 ngày nghĩa là phần chưa bán đều quay về bếp cấp đông. Cần Tùng và Hà chốt có giữ mức 9 ly không.
+
+## Câu hỏi còn mở
+
+Danh sách đầy đủ (16 câu) ở tab Phương án thiết kế, mục Câu hỏi cần chốt. Bốn câu đổi cách tính hoặc phạm vi:
+
+1. Bếp nấu lúc nào, và đồ nấu 08/12 bán đến hết ngày nào? (đang hỏi Hà; thiết kế tạm vẽ: nấu chiều hôm trước, bán 3 ngày kế tiếp)
+2. Chi nhánh nào dùng bếp, từ ngày nào?
+3. Bắp, bí đỏ, thanh long đỏ, cà rốt, khoai có qua bếp không?
+4. Có giữ mức 9 ly mỗi món không?
