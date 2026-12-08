@@ -1296,6 +1296,13 @@
    "h": 844,
    "title": "BC11 · Kho bếp: gốc, đã nấu, cấp đông, vật tư"
   },
+  "BC12.dc.html": {
+   "x": 5640,
+   "y": 35348,
+   "w": 390,
+   "h": 844,
+   "title": "BC12 · Chốt ngày ở bếp"
+  },
   "CN01.dc.html": {
    "x": 0,
    "y": 36615,
@@ -1394,6 +1401,27 @@
    "h": 844,
    "title": "CN14 · Kho chi nhánh: sữa đã xay và sổ sữa lẻ"
   },
+  "CN15.dc.html": {
+   "x": 6580,
+   "y": 36615,
+   "w": 390,
+   "h": 844,
+   "title": "CN15 · Nhân viên xem lại báo cáo các ngày trước"
+  },
+  "CN16.dc.html": {
+   "x": 7050,
+   "y": 36615,
+   "w": 390,
+   "h": 844,
+   "title": "CN16 · Nhân viên được chủ cho ghi lại cuối ngày"
+  },
+  "CN17.dc.html": {
+   "x": 7520,
+   "y": 36615,
+   "w": 390,
+   "h": 844,
+   "title": "CN17 · Thông báo của nhân viên"
+  },
   "CC01.dc.html": {
    "x": 0,
    "y": 38187,
@@ -1435,6 +1463,13 @@
    "w": 390,
    "h": 844,
    "title": "CC06 · Chi tiết một ngày: ảnh, giờ, lịch sử"
+  },
+  "CC07.dc.html": {
+   "x": 2820,
+   "y": 38187,
+   "w": 390,
+   "h": 844,
+   "title": "CC07 · Tài khoản của chủ cơ sở: lối vào Bảng công"
   },
   "BK01.dc.html": {
    "x": 0,
@@ -1538,7 +1573,7 @@
    "x": 6580,
    "y": 39431,
    "w": 390,
-   "h": 844,
+   "h": 968,
    "title": "BK15 · Danh sách báo cáo theo ngày"
   },
   "BK16.dc.html": {
@@ -1546,56 +1581,112 @@
    "y": 39431,
    "w": 390,
    "h": 844,
-   "title": "BK16 · Thông báo cho chủ khi có báo cáo"
+   "title": "BK16 · Thông báo của chủ"
+  },
+  "BK17.dc.html": {
+   "x": 7520,
+   "y": 39431,
+   "w": 390,
+   "h": 844,
+   "title": "BK17 · Chủ xem báo cáo đã được ghi lại"
+  },
+  "BK18.dc.html": {
+   "x": 7990,
+   "y": 39431,
+   "w": 390,
+   "h": 844,
+   "title": "BK18 · Bảng thông báo: ai nhận gì, lúc nào"
+  },
+  "BK19.dc.html": {
+   "x": 8460,
+   "y": 39431,
+   "w": 390,
+   "h": 844,
+   "title": "BK19 · Chọn cơ sở: cả chuỗi, một chi nhánh, hoặc bếp"
+  },
+  "BK20.dc.html": {
+   "x": 8930,
+   "y": 39431,
+   "w": 390,
+   "h": 915,
+   "title": "BK20 · Báo cáo ngày của bếp chính"
+  },
+  "BK21.dc.html": {
+   "x": 9400,
+   "y": 39431,
+   "w": 390,
+   "h": 844,
+   "title": "BK21 · Kiểm kho: đếm vật tư cuối tháng"
+  },
+  "BK22.dc.html": {
+   "x": 9870,
+   "y": 39431,
+   "w": 390,
+   "h": 844,
+   "title": "BK22 · Kiểm kho: xem lệch, ghi lý do, lưu"
   },
   "TM01.dc.html": {
    "x": 0,
    "y": 41078,
    "w": 390,
    "h": 844,
-   "title": "TM01 · Nhân viên nhận tiền đầu ca"
+   "title": "TM01 · Đầu ngày: xác nhận tiền có sẵn trong két"
   },
   "TM02.dc.html": {
    "x": 470,
    "y": 41078,
    "w": 390,
    "h": 844,
-   "title": "TM02 · Nhân viên: chưa nhận đủ tiền đầu ca"
+   "title": "TM02 · Đầu ngày: tiền trong két không đủ"
   },
   "TM03.dc.html": {
    "x": 940,
    "y": 41078,
    "w": 390,
    "h": 844,
-   "title": "TM03 · Nhân viên: tiền mặt giao cho chủ"
+   "title": "TM03 · Nhân viên giao tiền cho chủ"
   },
   "TM04.dc.html": {
    "x": 1410,
    "y": 41078,
    "w": 390,
    "h": 844,
-   "title": "TM04 · Chủ nhận tiền mặt từ nhân viên"
+   "title": "TM04 · Hôm trước chưa giao thì hôm nay giao gộp"
   },
   "TM05.dc.html": {
    "x": 1880,
    "y": 41078,
    "w": 390,
    "h": 844,
-   "title": "TM05 · Chủ ghi nhận thiếu"
+   "title": "TM05 · Chủ nhận tiền mặt"
   },
   "TM06.dc.html": {
    "x": 2350,
    "y": 41078,
    "w": 390,
    "h": 844,
-   "title": "TM06 · Lịch sử tiền mặt"
+   "title": "TM06 · Chủ ghi nhận thiếu"
   },
   "TM07.dc.html": {
    "x": 2820,
    "y": 41078,
    "w": 390,
    "h": 844,
-   "title": "TM07 · Đổi đã nhận thành chưa nhận: bắt buộc lý do"
+   "title": "TM07 · Lịch sử tiền mặt"
+  },
+  "TM08.dc.html": {
+   "x": 3290,
+   "y": 41078,
+   "w": 390,
+   "h": 844,
+   "title": "TM08 · Đổi đã nhận thành chưa nhận: bắt buộc lý do"
+  },
+  "TM09.dc.html": {
+   "x": 3760,
+   "y": 41078,
+   "w": 390,
+   "h": 844,
+   "title": "TM09 · Chủ tự đứng bán cũng ghi bàn giao"
   }
  },
  "order": [
@@ -1766,6 +1857,7 @@
   "BC09.dc.html",
   "BC10.dc.html",
   "BC11.dc.html",
+  "BC12.dc.html",
   "CN01.dc.html",
   "CN02.dc.html",
   "CN03.dc.html",
@@ -1780,12 +1872,16 @@
   "CN12.dc.html",
   "CN13.dc.html",
   "CN14.dc.html",
+  "CN15.dc.html",
+  "CN16.dc.html",
+  "CN17.dc.html",
   "CC01.dc.html",
   "CC02.dc.html",
   "CC03.dc.html",
   "CC04.dc.html",
   "CC05.dc.html",
   "CC06.dc.html",
+  "CC07.dc.html",
   "BK01.dc.html",
   "BK02.dc.html",
   "BK03.dc.html",
@@ -1802,13 +1898,21 @@
   "BK14.dc.html",
   "BK15.dc.html",
   "BK16.dc.html",
+  "BK17.dc.html",
+  "BK18.dc.html",
+  "BK19.dc.html",
+  "BK20.dc.html",
+  "BK21.dc.html",
+  "BK22.dc.html",
   "TM01.dc.html",
   "TM02.dc.html",
   "TM03.dc.html",
   "TM04.dc.html",
   "TM05.dc.html",
   "TM06.dc.html",
-  "TM07.dc.html"
+  "TM07.dc.html",
+  "TM08.dc.html",
+  "TM09.dc.html"
  ],
  "notes": {
   "row0": {
@@ -2043,12 +2147,12 @@
   "row27": {
    "x": 0,
    "y": 35108,
-   "text": "BC01–BC11 · ĐỀ XUẤT 08/12 (chờ duyệt, chưa code): Bếp chính: kế hoạch giao, mẻ nấu, chia hàng, phiếu giao, chốt khối lượng, nhận hàng trả về, kho bếp",
+   "text": "BC01–BC12 · ĐỀ XUẤT 08/12 (chờ duyệt, chưa code): Bếp chính: kế hoạch giao, mẻ nấu, chia hàng, phiếu giao, chốt khối lượng, nhận hàng trả về, kho bếp; BC12 chốt ngày ở bếp (thêm 15:30)",
    "kind": "title1",
-   "maxW": 5560
+   "maxW": 6030
   },
   "bcvidu": {
-   "x": 5640,
+   "x": 6110,
    "y": 35348,
    "w": 460,
    "fill": "gray",
@@ -2056,7 +2160,7 @@
    "text": "Ví dụ dùng chung cho BC, CN, BK\n• Bếp nấu chiều 08/12, giao sáng 09/12, chi nhánh bán 09–11/12, cuối ngày 11/12 trả phần còn lại về bếp. Cách đếm ngày này chờ Hà chốt.\n• Số gam cần nấu = công thức thật trong app × 9 ly mỗi món (Tân Phú 10 món, Phan Văn Hớn 16 món).\n• Số tồn, số cân, tỷ lệ nấu, số bán là ví dụ.\n• Bắp, bí đỏ, thanh long đỏ chưa có trong ví dụ vì chưa chốt có qua bếp không.\n• Số thật trong app: Tân Phú bán 8 ly ngày 07/12 và 9 ly ngày 08/12; Phan Văn Hớn 6–19 ly một ngày (03–08/12). Mức 9 ly mỗi món là 90 ly cho 3 ngày ở Tân Phú."
   },
   "bcchot": {
-   "x": 6140,
+   "x": 6610,
    "y": 35348,
    "w": 460,
    "fill": "green",
@@ -2064,7 +2168,7 @@
    "text": "Tùng chốt 08/12 14:57 (đã sửa vào màn)\n• Kế hoạch giao: mỗi món hiện chi nhánh còn bao nhiêu.\n• Hạt gốc lấy theo tỷ lệ 1:1, có ghi chú tỷ lệ bổ sung sau.\n• Phiếu giao là phiếu chuyển kho: đồ đã nấu, hạt gốc, bột, syrup, vật tư.\n• Mẻ nấu: đánh dấu từng mẻ xong chưa.\n• Chia hàng: thêm cách xem theo chi nhánh (BC05b).\n• Danh sách phiếu: tên chi nhánh đứng đầu, mã nhỏ; mũi tên xanh dương giao đi, đỏ trả về vì hết hạn, xanh lá trả về lý do khác.\n• Hộp thoại 2 nút: cùng hàng, nút đậm bên phải.\n• Cân: bắt buộc đồ đã nấu; thứ khác sau nút \"Cân nguyên liệu khác & vật tư\"; không điền sẵn số.\n• Báo cáo gửi chủ: tiền gióng thẳng bên phải; chỉ tạo một lần; chủ cấp quyền mới sửa được, trong 3 ngày."
   },
   "bchoi": {
-   "x": 6640,
+   "x": 7110,
    "y": 35348,
    "w": 460,
    "fill": "orange",
@@ -2074,12 +2178,12 @@
   "row28": {
    "x": 0,
    "y": 36375,
-   "text": "CN01–CN14 · ĐỀ XUẤT 08/12 (chờ duyệt, chưa code): Chi nhánh dùng bếp: thẻ Hôm nay, nhận hàng, bán khi sổ hết nguyên liệu, Ghi cuối ngày 7 bước có sữa lẻ, cân và đối chiếu",
+   "text": "CN01–CN17 · ĐỀ XUẤT 08/12 (chờ duyệt, chưa code): Chi nhánh dùng bếp: thẻ Hôm nay, nhận hàng, bán khi sổ hết nguyên liệu, Ghi cuối ngày 7 bước có sữa lẻ, cân và đối chiếu; CN15–CN17 xem lại báo cáo, ghi lại cuối ngày, thông báo của nhân viên (thêm 15:30)",
    "kind": "title1",
-   "maxW": 6500
+   "maxW": 7910
   },
   "cnchot": {
-   "x": 6580,
+   "x": 7990,
    "y": 36615,
    "w": 460,
    "fill": "green",
@@ -2087,7 +2191,7 @@
    "text": "Tùng chốt 08/12 (đã vẽ vào CN01–CN14)\n• Sổ hết nguyên liệu vẫn cho bán, có cảnh báo và lý do, lưu lịch sử.\n• Chưa xác nhận nhận hàng mà bán: cảnh báo, hộp thoại xác nhận, lưu lịch sử.\n• Chi nhánh cân lại khác số bếp thì chủ chốt số nào là chuẩn.\n• Theo dõi lượng sữa lẻ (ml); không theo dõi cái chai đựng. Đổ thêm cho đầy rồi bán thì trừ một vỏ chai.\n• Syrup nhập theo ml. Vật tư không đếm hằng ngày, kiểm cuối tháng.\n• Lệch khi cân cuối ngày là hao hụt chênh lệch của chi nhánh.\n• Ghi cuối ngày không quá 14:00."
   },
   "cnhoi": {
-   "x": 7080,
+   "x": 8490,
    "y": 36615,
    "w": 460,
    "fill": "orange",
@@ -2097,12 +2201,12 @@
   "row29": {
    "x": 0,
    "y": 37947,
-   "text": "CC01–CC06 · ĐỀ XUẤT 08/12 (chờ duyệt, chưa code): Chấm công: ghi đầu ngày, chấm công cuối ngày, bảng công tháng, báo cáo nhân viên",
+   "text": "CC01–CC07 · ĐỀ XUẤT 08/12 (chờ duyệt, chưa code): Chấm công: ghi đầu ngày, chấm công cuối ngày, bảng công tháng, báo cáo nhân viên; CC07 lối vào Bảng công ở Tài khoản (thêm 15:30)",
    "kind": "title1",
-   "maxW": 2740
+   "maxW": 3210
   },
   "cchoi": {
-   "x": 2820,
+   "x": 3290,
    "y": 38187,
    "w": 460,
    "fill": "orange",
@@ -2112,12 +2216,12 @@
   "row30": {
    "x": 0,
    "y": 39191,
-   "text": "BK01–BK16 · ĐỀ XUẤT 08/12 (chờ duyệt, chưa code): Báo cáo và đối chiếu cho chủ: tổng quan chuỗi có bếp, cần xử lý, đối chiếu kho, hao hụt chênh lệch, báo cáo bếp, giá trị tồn, hạn dùng, thiết lập; BK13–BK16 chủ xem báo cáo cuối ngày, danh sách theo ngày, thông báo (thêm 15:13)",
+   "text": "BK01–BK22 · ĐỀ XUẤT 08/12 (chờ duyệt, chưa code): Báo cáo và đối chiếu cho chủ: tổng quan chuỗi có bếp, cần xử lý, đối chiếu kho, hao hụt chênh lệch, báo cáo bếp, giá trị tồn, hạn dùng, thiết lập; BK13–BK16 chủ xem báo cáo cuối ngày, danh sách theo ngày, thông báo (thêm 15:13); BK17–BK22 báo cáo đã ghi lại, bảng thông báo, chọn cơ sở, báo cáo ngày của bếp, kiểm kho (thêm 15:30)",
    "kind": "title1",
-   "maxW": 7440
+   "maxW": 10260
   },
   "bkgoiy": {
-   "x": 7520,
+   "x": 10340,
    "y": 39431,
    "w": 460,
    "fill": "green",
@@ -2125,15 +2229,15 @@
    "text": "Cách đọc bộ báo cáo\n• Hàng ngày: BK01 xem cả chuỗi, BK02 xem việc bất thường, BK11 xem một chi nhánh, BK04 xem kho lệch ở đâu.\n• Hàng tuần, tháng: BK03 lãi ròng cả chuỗi, BK05 lệch cộng dồn, BK07 hao hụt ba loại, BK08 đồ bếp nấu đi đâu, BK09 hàng tồn trị giá bao nhiêu, BK10 hạn dùng và tỷ lệ trả về.\n• Hao hụt = Tặng + Hủy + Chênh lệch khi cân. Lệch tiền két và chênh tỷ lệ nấu xem riêng.\n• Bếp là một cột riêng, không chia chi phí về chi nhánh."
   },
   "bkrasoat": {
-   "x": 8020,
+   "x": 10840,
    "y": 39431,
    "w": 460,
-   "fill": "orange",
+   "fill": "green",
    "size": "s",
-   "text": "Rà soát 08/12 15:13: còn thiếu, chưa vẽ\n1. Sau khi chủ bấm Cho sửa báo cáo: nhân viên thấy gì, ghi lại ra sao, bản cũ và bản mới hiện thế nào.\n2. Kiểm kho vật tư cuối tháng ở chi nhánh (BK05 có nút Kiểm kho nhưng chưa có màn).\n3. Kiểm kê ở bếp.\n4. Bếp chưa có báo cáo ngày kiểu chi nhánh; mới có Báo cáo bếp theo kỳ (BK08).\n5. Ngày chi nhánh nghỉ bán: chưa có cách đánh dấu, nên app sẽ báo nhầm là chưa ghi cuối ngày.\n6. Chủ tự đứng bán: chấm công, bàn giao tiền có áp dụng không.\n7. Sửa công và xuất bảng công (CC06 có nút, chưa có màn).\n8. Nhân viên xem lại báo cáo các ngày trước của mình."
+   "text": "Rà soát 15:13, Tùng trả lời 15:30 (đã vẽ)\n• Ngày nghỉ bán = ngày không ai chấm công đầu ngày: chỉ báo chưa chấm công, không báo chưa ghi cuối ngày (BK15, BK18).\n• Ghi lại = ghi cuối ngày thêm một lần đủ các bước; chủ xem bản cuối, có dòng mở bản cũ (CN16, BK17).\n• Bếp có báo cáo ngày; chỗ \"N chi nhánh + bếp\" là dropdown chọn một cơ sở (BK19, BK20, BC12).\n• Bảng công mở từ Tài khoản của chủ cơ sở (CC07).\n• Nhân viên xem lại báo cáo ngày trước (CN15).\n• Kiểm kho vật tư cuối tháng, kiểm kê ở bếp (BK21, BK22).\n• Thông báo thiết kế lại, chưa có nhắc nhập hàng (BK16, BK18, CN17).\nCòn thiếu: màn sửa công (CC06 có nút), xuất file bảng công."
   },
   "bkhoi": {
-   "x": 8520,
+   "x": 11340,
    "y": 39431,
    "w": 460,
    "fill": "orange",
@@ -2143,25 +2247,25 @@
   "row31": {
    "x": 0,
    "y": 40838,
-   "text": "TM01–TM07 · ĐỀ XUẤT 08/12 (chờ duyệt, chưa code): Bàn giao tiền mặt: nhân viên nhận tiền đầu ca, chủ nhận tiền cuối ngày, ghi thiếu, lịch sử, đổi trạng thái phải có lý do",
+   "text": "TM01–TM09 · ĐỀ XUẤT 08/12 bản 2 (chờ duyệt, chưa code): Bàn giao tiền mặt: xác nhận tiền có sẵn đầu ngày, nhân viên giao tiền và để lại 200.000, giao gộp nhiều ngày, chủ nhận tiền, ghi thiếu, lịch sử, đổi trạng thái phải có lý do, chủ tự đứng bán",
    "kind": "title1",
-   "maxW": 3210
+   "maxW": 4150
   },
   "tmchot": {
-   "x": 3290,
+   "x": 4230,
    "y": 41078,
    "w": 460,
    "fill": "green",
    "size": "s",
-   "text": "Theo tin nhắn thoại Tùng chuyển 08/12 15:13 (đã vẽ)\n• Nhân viên đưa tiền mặt cho chủ hằng ngày; chủ có mục đã nhận tiền.\n• Đếm đủ thì bấm Đã nhận đủ. Thiếu thì ghi thiếu bao nhiêu và ghi chú, để nhân viên bù.\n• Đầu mỗi ca chủ gửi lại nhân viên 200.000; nhân viên bấm Đã nhận đủ để làm bằng chứng.\n• Có mục lịch sử.\n• Đã bấm đã nhận mà đổi thành chưa nhận thì phải có lý do.\n• Tiền bạc cần rõ ràng trong ngày."
+   "text": "Nguồn (đã vẽ)\nHà, tin nhắn thoại 15:13:\n• Nhân viên đưa tiền cho chủ; chủ có mục đã nhận tiền; đủ thì bấm đã nhận đủ, thiếu thì ghi thiếu bao nhiêu và ghi chú.\n• Nhân viên cũng bấm xác nhận phần 200.000 để làm bằng chứng.\n• Có lịch sử. Đổi đã nhận thành chưa nhận phải có lý do.\nTùng 15:30:\n• Nhân viên để lại 200.000 cho hôm sau, giao phần còn lại. 200.000 dùng chung mọi cơ sở.\n• Không bắt giao mỗi ngày; hôm sau giao cũng được.\n• Chọn số tiền giao phải tiện, mặc định để lại 200.000.\n• Chủ tự đứng bán cũng bàn giao tiền."
   },
   "tmhoi": {
-   "x": 3790,
+   "x": 4730,
    "y": 41078,
    "w": 460,
    "fill": "orange",
    "size": "s",
-   "text": "Cần Tùng chốt (tiền mặt)\n1. Cuối ngày nhân viên giao hết tiền trong két (431.000, gồm cả 200.000 đầu ca), hay chỉ giao tiền bán (231.000) và giữ 200.000 lại cho hôm sau? Em đang vẽ giao hết.\n2. 200.000 dùng chung mọi cơ sở hay đặt riêng? \"Mỗi ca\": một ngày có mấy ca?\n3. Người nói trong tin nhắn thoại là ai? Ở mỗi chi nhánh ai là người nhận tiền?\n4. Khoản thiếu thì nhân viên bù bằng cách nào? App có cần nút Đã bù không?\n5. Chủ đếm thừa so với số nhân viên báo thì ghi thế nào?\n6. Chủ không gặp nhân viên trong ngày thì sao? Sau mấy giờ chưa nhận thì app nhắc?\n7. Ai được đổi đã nhận thành chưa nhận: chỉ người đã bấm, hay chủ đổi được cả phần của nhân viên?\n8. Đầu ca chủ có cần bấm Đã giao không, hay chỉ nhân viên bấm Đã nhận đủ?\n9. Hôm chủ tự đứng bán thì bỏ qua bước này?"
+   "text": "Cần Tùng chốt (tiền mặt, thông báo)\n1. \"Sau 2h\", \"sau 3h\": em hiểu là 14:00 app nhắc nhân viên chưa ghi cuối ngày, 15:00 báo thêm cho chủ. Đúng không, hay là 2 giờ và 3 giờ tính từ một mốc nào?\n2. Chủ chưa bấm nhận tiền thì bao lâu app nhắc chủ? Em tạm vẽ 2 giờ.\n3. Chủ đếm thiếu so với số nhân viên báo: app chỉ ghi lại, hay cần theo dõi nhân viên đã bù chưa?\n4. Chủ tự đứng bán: một bước như TM09, hay cần người khác xác nhận?\n5. Ai được đổi đã nhận thành chưa nhận: chỉ người đã bấm?\n6. Hai nhắc việc cũ (06:00 nhắc đặt hàng, 21:00 nhắc đối chiếu) tắt luôn hay giữ?\n7. Bếp có cần bấm Chốt ngày (BC12) không, hay app tự tạo báo cáo bếp lúc cuối ngày?"
   }
  },
  "designSystems": [
