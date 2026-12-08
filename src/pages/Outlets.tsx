@@ -60,7 +60,7 @@ export default function Outlets() {
                 }}
               >
                 <span className="ico-box" style={{ width: 40, height: 40 }}>
-                  <Icon name={o.model === 'M1_cart' ? 'bike' : 'cart'} size={22} />
+                  <Icon name={o.model === 'M1_cart' ? 'bike' : o.model === 'KITCHEN' ? 'blender' : 'cart'} size={22} />
                 </span>
                 <span className="grow" style={{ display: 'flex', flexDirection: 'column' }}>
                   <span style={{ fontSize: 17, fontWeight: 700 }}>{o.name}</span>
