@@ -1,5 +1,6 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
+import { fetchPendingDay } from '../lib/attendance';
 import { LINES, useApp } from '../lib/app';
 import { supabase, errorText } from '../lib/supabase';
 import { useLoad, fetchStock } from '../lib/data';
@@ -28,7 +29,16 @@ export default function DayEnd() {
   // Nhân viên chỉ ghi và sửa trong ngày; chủ cơ sở mở được mọi ngày (DB cũng chặn như vậy)
   const q = sp.get('ngay') || '';
   const date = /^\d{4}-\d{2}-\d{2}$/.test(q) && q <= today ? q : today;
-  const canWrite = canManage || date === today; // nhân viên chỉ ghi, sửa trong ngày; ngày cũ chỉ xem
+  // Ngày làm gần nhất còn thiếu ghi cuối ngày: nhân viên được ghi bù đúng ngày đó (0090), vì thiếu thì chưa chấm công hôm nay được
+  const [pendingDay, setPendingDay] = useState<string | null>(null);
+  useEffect(() => {
+    if (!outlet) return;
+    let live = true;
+    fetchPendingDay(outlet.id).then((d) => { if (live) setPendingDay(d); }).catch(() => {});
+    return () => { live = false; };
+  }, [outlet?.id]);
+  const canFill = canManage || (!!pendingDay && date === pendingDay);
+  const canWrite = canFill || date === today; // nhân viên chỉ ghi, sửa trong ngày; ngày cũ chỉ xem
   const [fillPast, setFillPast] = useState(false); // chủ cơ sở bấm ghi bù cho ngày cũ
   const [editId, setEditId] = useState<string | null>(null);
   const [step, setStep] = useState<Step>(1);
@@ -273,9 +283,9 @@ export default function DayEnd() {
             <div className="empty" style={{ padding: '8px 0 4px' }}>
               <span className="circle"><Icon name="scale" size={26} /></span>
               <strong>Ngày {ddmm(date)} chưa ghi cuối ngày</strong>
-              <span className="small muted">{canManage ? 'Có thể ghi bù số hủy, số tồn và tiền của ngày này.' : 'Bấm mũi tên để xem ngày khác.'}</span>
+              <span className="small muted">{canFill ? 'Có thể ghi bù số hủy, số tồn và tiền của ngày này.' : 'Bấm mũi tên để xem ngày khác.'}</span>
             </div>
-            {canManage
+            {canFill
               ? <button className="btn block" onClick={() => setFillPast(true)}>Ghi cuối ngày cho {ddmm(date)}</button>
               : <button className="btn secondary block" onClick={() => go(today)}>Về hôm nay</button>}
           </section>

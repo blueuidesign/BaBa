@@ -11,9 +11,13 @@ describe('giờ công', () => {
     expect(workFrom('06:21', '06:10', '06:00')).toBe('06:21');
   });
   it('giờ công kết thúc 11:00', () => {
-    expect(workMinutes('05:52', '06:10', '06:00', '11:00')).toBe(300);
-    expect(workMinutes('06:21', '06:10', '06:00', '11:00')).toBe(279);
-    expect(workMinutes('11:30', '06:10', '06:00', '11:00')).toBe(0);
+    expect(workMinutes('05:52', null, '06:10', '06:00', '11:00')).toBe(300);
+    expect(workMinutes('06:21', '11:24', '06:10', '06:00', '11:00')).toBe(279);
+    expect(workMinutes('11:30', null, '06:10', '06:00', '11:00')).toBe(0);
+  });
+  it('chấm ra sau 11:30 vẫn chỉ tính tới 11:00; về sớm thì tính tới giờ chấm ra', () => {
+    expect(workMinutes('05:52', '11:45', '06:10', '06:00', '11:00')).toBe(300);
+    expect(workMinutes('05:52', '10:30', '06:10', '06:00', '11:00')).toBe(270);
   });
   it('ghi giờ công cho dễ đọc', () => {
     expect(hoursLabel(300)).toBe('5 giờ');

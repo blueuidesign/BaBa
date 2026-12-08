@@ -61,16 +61,16 @@ export default function Timesheet() {
                     <td className="num" style={p.inLate ? bad : undefined}>{p.inLate}</td><td className="num" style={p.outBad ? bad : undefined}>{p.outBad}</td><td className="num" style={p.endBad ? bad : undefined}>{p.endBad}</td>
                   </tr>))}</tbody>
               </table>
-              <span className="xs muted" style={{ display: 'block', marginTop: 6 }}>Chấm trước {data?.st.checkin_deadline} thì công tính từ {data?.st.work_start}; sau đó thì tính từ giờ chấm. Giờ công kết thúc {data?.st.work_end}. App chỉ ghi giờ và các lần trễ, không tính lương.</span>
+              <span className="xs muted" style={{ display: 'block', marginTop: 6 }}>Chấm trước {data?.st.checkin_deadline} thì công tính từ {data?.st.work_start}; sau đó thì tính từ giờ chấm. Giờ công kết thúc {data?.st.work_end}; về sớm thì tính tới giờ chấm ra. Quá {data?.st.checkout_last} chưa chấm ra thì ngày đó không tính công. App chỉ ghi giờ và các lần trễ, không tính lương.</span>
             </section>
             <section className="card tight">
               {rows.map((r) => (
                 <div key={key(r)} style={{ padding: '10px 0', borderBottom: '1px solid var(--border)' }}>
                   <button type="button" onClick={() => toggle(r)} style={{ all: 'unset', display: 'block', width: '100%', cursor: 'pointer' }}>
-                    <div className="row between"><span className="strong">{weekdayLabel(r.business_date)} {ddmm(r.business_date)}{canManage ? ` · ${r.name}` : ''}</span><span className="num strong">{hoursLabel(r.work_minutes)}</span></div>
+                    <div className="row between"><span className="strong">{weekdayLabel(r.business_date)} {ddmm(r.business_date)}{canManage ? ` · ${r.name}` : ''}</span><span className="num strong" style={r.no_credit ? bad : undefined}>{r.no_credit ? 'không tính công' : hoursLabel(r.work_minutes)}</span></div>
                     <span className="xs muted" style={{ display: 'block' }}>
                       Vào <span style={r.in_late ? bad : undefined}>{r.in_time}{r.in_late ? ' trễ' : ''}</span>
-                      {' · '}Ra {r.out_time ? <span style={r.out_late ? bad : undefined}>{r.out_time}{r.out_late ? ' trễ' : ''}</span> : <span style={r.out_missing ? bad : undefined}>{r.out_missing ? 'quên chấm' : 'chưa chấm'}</span>}
+                      {' · '}Ra {r.out_time ? <span style={r.out_late ? bad : undefined}>{r.out_time}{r.out_late ? ' trễ' : r.out_early ? ' về sớm' : ''}</span> : <span style={r.out_missing ? bad : undefined}>{r.out_missing ? 'quên chấm' : 'chưa chấm'}</span>}
                       {' · '}Cuối ngày {r.day_end_at ? <span style={r.day_end_late ? bad : undefined}>{r.day_end_late ? 'ghi trễ' : 'đã ghi'}</span> : <span style={r.day_end_missing ? bad : undefined}>chưa ghi</span>}
                       {' · '}{r.in_photos.length + r.out_photos.length} ảnh
                     </span>

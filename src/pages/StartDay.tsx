@@ -6,7 +6,7 @@ import { useLoad } from '../lib/data';
 import { ddmm, uuid, vnd, vnToday, weekdayLabel } from '../lib/format';
 import { Header, Loading, MoneyInput, useToast } from '../components/ui';
 import { AttendancePhotos } from '../components/AttendancePhotos';
-import { fetchAttendance, fetchAttSettings, hoursLabel, minutesBetween, workFrom } from '../lib/attendance';
+import { fetchAttendance, fetchAttSettings, fetchPendingDay, hoursLabel, minutesBetween, workFrom } from '../lib/attendance';
 import { fetchCashHandovers } from '../lib/cash';
 
 const nowHM = () => new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Ho_Chi_Minh', hour: '2-digit', minute: '2-digit', hour12: false }).format(new Date());
@@ -40,20 +40,21 @@ export default function StartDay({ kind = 'in' }: { kind?: 'in' | 'out' }) {
   useEffect(() => { const t = setInterval(() => setClock(nowHM()), 15000); return () => clearInterval(t); }, []);
 
   const { data, loading } = useLoad(async (oid) => {
-    const [st, rows, open, hand, lastEnd] = await Promise.all([
+    const [st, rows, open, hand, lastEnd, pending] = await Promise.all([
       fetchAttSettings(oid),
       fetchAttendance(oid, today, today),
       supabase.from('cash_opens').select('amount_vnd').eq('outlet_id', oid).eq('business_date', today).order('created_at', { ascending: false }).limit(1),
       fetchCashHandovers(oid, vnToday(-45)).catch(() => []),
       supabase.from('day_ends').select('business_date,cash_counted_vnd').eq('outlet_id', oid).eq('status', 'active').lt('business_date', today)
-        .not('cash_counted_vnd', 'is', null).order('business_date', { ascending: false }).limit(1)
+        .not('cash_counted_vnd', 'is', null).order('business_date', { ascending: false }).limit(1),
+      fetchPendingDay(oid)
     ]);
     // Số có sẵn trong két: phần để lại ở lần giao tiền gần nhất; chưa có giao tiền thì số đếm lúc ghi cuối ngày gần nhất
     const kept = hand.find((h) => h.outlet_id === oid && h.business_date < today && h.state !== 'cancelled');
     const end = lastEnd.data?.[0];
     const hint = kept && (!end || kept.business_date >= end.business_date) ? { amount: kept.keep_vnd, date: kept.business_date, kept: true }
       : end ? { amount: end.cash_counted_vnd || 0, date: end.business_date, kept: false } : null;
-    return { st, me: rows.find((r) => r.user_id === profile?.id) || null, cashOpen: (open.data || [])[0]?.amount_vnd as number | undefined, hint };
+    return { st, pending, me: rows.find((r) => r.user_id === profile?.id) || null, cashOpen: (open.data || [])[0]?.amount_vnd as number | undefined, hint };
   }, [ver, profile?.id]);
   if (!outlet) return null;
   if (outlet.model === 'KITCHEN') {
@@ -93,7 +94,19 @@ export default function StartDay({ kind = 'in' }: { kind?: 'in' | 'out' }) {
             <StepBar step={Math.min(step, total)} total={total} />
             {err && <p role="alert" className="err" style={{ margin: 0 }}>{err}</p>}
 
-            {step === 1 && kind === 'out' && !me ? (
+            {kind === 'in' && !me && data?.pending ? (
+              <section className="card" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+                <span className="strong">Ghi cuối ngày {ddmm(data.pending)} trước</span>
+                <span className="small muted">Ngày {ddmm(data.pending)} chưa ghi cuối ngày nên hôm nay chưa chấm công được. Ghi xong thì quay lại Ghi đầu ngày. Nên cân và đếm trước khi bán, để số vẫn là số cuối ngày hôm đó.</span>
+                <span className="small">Hạn chấm công hôm nay: <b>{st.checkin_deadline}</b> · bây giờ <b className="num">{clock}</b></span>
+                <button className="btn lg block" onClick={() => nav(`/cuoi-ngay?ngay=${data.pending}`)}>Ghi cuối ngày {ddmm(data.pending)}</button>
+              </section>
+            ) : kind === 'out' && !me?.out_id && me && minutesBetween(clock, st.checkout_last) < 0 ? (
+              <section className="card" style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+                <span className="strong" style={{ color: 'var(--danger)' }}>Đã quá hạn chấm công cuối cùng {st.checkout_last}</span>
+                <span className="small muted">Hôm nay bạn chưa chấm ra trước {st.checkout_last} nên ngày này không được tính công. Báo chủ cơ sở nếu có lý do.</span>
+              </section>
+            ) : step === 1 && kind === 'out' && !me ? (
               <section className="card"><span className="strong">Hôm nay bạn chưa chấm công đầu ngày</span>
                 <span className="small muted" style={{ display: 'block', marginTop: 4 }}>Chưa chấm vào thì chưa chấm ra được.</span>
                 <button className="btn block" style={{ marginTop: 10 }} onClick={() => nav('/dau-ngay')}>Ghi đầu ngày</button></section>
@@ -118,7 +131,7 @@ export default function StartDay({ kind = 'in' }: { kind?: 'in' | 'out' }) {
                   <section className="card" style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
                     <div className="row between"><span>Chấm vào</span><span className="strong num">{me?.in_time}{me?.in_late ? ' · trễ' : ''}</span></div>
                     <div className="row between"><span>Giờ công hôm nay</span><span className="strong">{hoursLabel(me?.work_minutes || 0)}</span></div>
-                    <span className="xs muted">Công tính từ {me?.work_from} tới {st.work_end}.</span>
+                    <span className="xs muted">Công tính từ {me?.work_from} tới {st.work_end}. Chấm ra trước {st.work_end} thì tính tới giờ chấm ra. Hạn cuối {st.checkout_last}: quá giờ đó chưa chấm ra thì ngày này không tính công.</span>
                   </section>
                 )}
                 <button className="btn lg block" disabled={busy} onClick={() => rpc('fn_check_attendance', { outlet_id: outlet.id, kind })}>

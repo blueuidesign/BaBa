@@ -4,7 +4,7 @@ import { useApp } from '../lib/app';
 import { errorText, supabase } from '../lib/supabase';
 import { fetchBottles, fetchDaySales, fetchStock, useLoad } from '../lib/data';
 import { fetchCashHandovers, isWaiting } from '../lib/cash';
-import { fetchAttendance, fetchAttSettings } from '../lib/attendance';
+import { fetchAttendance, fetchAttSettings, fetchPendingDay } from '../lib/attendance';
 import { ddmm, timeHM, uuid, vnd, vnToday, weekdayLabel } from '../lib/format';
 import { BellLink, Icon, Loading, MoneyInput, Nav, Header } from '../components/ui';
 
@@ -32,7 +32,7 @@ export default function Home() {
   const yesterday = vnToday(-1);
 
   const { data, loading } = useLoad(async (oid) => {
-    const [sales, stock, recent, closes, cashOpen, handovers, att, attSt] = await Promise.all([
+    const [sales, stock, recent, closes, cashOpen, handovers, att, attSt, pendingDay] = await Promise.all([
       fetchDaySales(oid, today),
       fetchStock(oid),
       supabase
@@ -51,7 +51,8 @@ export default function Home() {
       fetchCashHandovers(canManage ? null : oid, vnToday(-45)).catch(() => []),
       // Chấm công (0090). Lỗi thì coi như chưa có, Trang chủ vẫn chạy.
       fetchAttendance(oid, today, today).catch(() => null),
-      fetchAttSettings(oid).catch(() => null)
+      fetchAttSettings(oid).catch(() => null),
+      fetchPendingDay(oid).catch(() => null)
     ]);
     // Gợi ý tiền đầu ngày: số tiền mặt đếm được trong hộp ở lần ghi cuối ngày gần nhất
     let cashHint: { amount: number; date: string; kept?: boolean } | null = null;
@@ -65,7 +66,7 @@ export default function Home() {
     }
     const waiting = handovers.filter(isWaiting);
     return {
-      att: att && attSt ? { me: att.find((r) => r.user_id === profile?.id) || null, st: attSt } : null,
+      att: att && attSt ? { me: att.find((r) => r.user_id === profile?.id) || null, st: attSt, pending: pendingDay } : null,
       cashHint,
       cashWaiting: { count: waiting.length, total: waiting.reduce((a, h) => a + h.declared_vnd, 0) },
       cashToday: handovers.find((h) => h.outlet_id === oid && h.business_date === today && h.state !== 'cancelled') || null,
@@ -157,14 +158,16 @@ export default function Home() {
         )}
 
         {data.att && outlet.model !== 'KITCHEN' && (() => {
-          const { me, st } = data.att;
+          const { me, st, pending } = data.att;
+          // Thứ tự việc (Tùng 08/12 16:16): ghi cuối ngày hôm trước xong mới chấm công hôm nay
+          if (!me && pending) return <section className="card tight"><Task icon="scale" title={`Ghi cuối ngày ${ddmm(pending)} trước`} sub={`Ngày ${ddmm(pending)} chưa ghi cuối ngày nên hôm nay chưa chấm công được`} to={`/cuoi-ngay?ngay=${pending}`} kind="warn" /></section>;
           const startDone = !!me && me.in_photos.length >= st.photos_per_check && data.cashOpen != null;
           if (!startDone) return <section className="card tight"><Task icon="history" title="Ghi đầu ngày" sub={!me ? `Chấm công trước ${st.checkin_deadline}, 2 ảnh, tiền có sẵn trong két` : `Đã chấm công ${me.in_time}. Còn ${me.in_photos.length < st.photos_per_check ? 'ảnh cơ sở' : 'tiền có sẵn trong két'}.`} to="/dau-ngay" kind={!me ? 'warn' : ''} /></section>;
           if (!me.out_id || me.out_photos.length < st.photos_per_check) return <section className="card tight"><Task icon="history" title="Chấm công cuối ngày" sub={me.out_id ? `Đã chấm ra ${me.out_time}. Còn thiếu ảnh.` : `Chấm ra trước ${st.checkout_deadline} · vào ${me.in_time}`} to="/cham-ra" /></section>;
           return null;
         })()}
 
-        {!data.ended && (data.cashOpen != null || !data.att || canManage || outlet.model === 'KITCHEN') && (
+        {!data.ended && (data.cashOpen != null || !data.att || outlet.model === 'KITCHEN') && (
           <button
             className="list-row card tight"
             style={{ border: 0, width: '100%', textAlign: 'left', cursor: 'pointer' }}
