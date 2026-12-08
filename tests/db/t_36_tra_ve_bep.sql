@@ -58,7 +58,7 @@ begin
          'weighs', jsonb_build_array(jsonb_build_object('ingredient_id', cooked, 'gross', 100, 'tare', 0, 'reason', 'Khác'))));
   select id into ret from stock_transfers where day_end_id = (r->>'id')::uuid;
   perform t.login(st);
-  perform fn_receive_transfer(jsonb_build_object('transfer_id', ret, 'checks', jsonb_build_array(jsonb_build_object('line_id', (select id from stock_transfer_lines where transfer_id = ret), 'qty', 95)))));
+  perform fn_receive_transfer(jsonb_build_object('transfer_id', ret, 'checks', jsonb_build_array(jsonb_build_object('line_id', (select id from stock_transfer_lines where transfer_id = ret), 'qty', 95))));
   select id into frozen from ingredients where frozen_of = cooked;
   perform t.ok(frozen is not null, 'bếp nhận đồ trả về: app tạo mặt hàng cấp đông');
   perform t.eq((select coalesce(sum(qty_delta), 0) from stock_movements where outlet_id = k and ingredient_id = frozen), 100::numeric, 'kho bếp cộng 100 g vào cấp đông');
