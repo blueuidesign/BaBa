@@ -52,8 +52,10 @@ export default function Expenses({ openNew = false }: { openNew?: boolean }) {
   }, [canManage]);
   const [off, setOff] = useState<number>(saved?.off || 0);
   const [group, setGroup] = useState<string | null>(null); // bấm nhóm trên biểu đồ: xem theo loại
-  // Bộ lọc (Tùng 08/12): người ghi, nhóm chi, nguồn, hiện khoản đã sửa/hủy. Áp cho cả biểu đồ và Lịch sử chi.
-  const [flt, setFlt] = useState<Filter>(() => saved?.flt || NO_FILTER);
+  const [listGroup, setListGroup] = useState<string | null>(null); // chip trong Lịch sử chi: chỉ lọc danh sách
+  // Bộ lọc (Tùng 08/12): người ghi, nguồn, hiện khoản đã sửa/hủy (mặc định hiện). Áp cho cả biểu đồ và Lịch sử chi.
+  // Hàng chip nhóm vẫn nằm trong Lịch sử chi, không chuyển vào bộ lọc (Tùng 08/12 09:22).
+  const [flt, setFlt] = useState<Filter>(() => ({ ...NO_FILTER, ...(saved?.flt || {}) }));
   const [fltOpen, setFltOpen] = useState(false);
   const [sheet, setSheet] = useState<{ row: ExpenseRow | null } | null>(openNew ? { row: null } : null);
   const [cats, setCats] = useState<ExpCat[]>([]);
@@ -122,12 +124,11 @@ export default function Expenses({ openNew = false }: { openNew?: boolean }) {
     const o = (r.status === 'reversal' && r.reversal_of && origOf.get(r.reversal_of)) || r;
     if (flt.by && o.created_by !== flt.by) return false;
     if (flt.src && o.source !== flt.src) return false;
-    if (flt.grp && groupOf(o) !== flt.grp) return false;
     return true;
   };
-  const fCount = (flt.by ? 1 : 0) + (flt.grp ? 1 : 0) + (flt.src ? 1 : 0) + (flt.gone ? 1 : 0);
+  const fCount = (flt.by ? 1 : 0) + (flt.src ? 1 : 0) + (flt.gone ? 0 : 1);
   const all = fCount ? loaded.filter(pass) : loaded;
-  const viewGroup = group || flt.grp;
+  const viewGroup = group;
   // Tổng theo nhóm: gồm cả bản gốc đã hủy và bản đảo (tự triệt tiêu), như báo cáo
   const sumBy = (keyFn: (r: ExpenseRow) => string, rows: ExpenseRow[]) => {
     const m = new Map<string, number>();
@@ -140,8 +141,8 @@ export default function Expenses({ openNew = false }: { openNew?: boolean }) {
     : GROUP_ORDER.map((g) => ({ id: g, value: sumBy(groupOf, all).get(g) || 0, color: GROUP_COLOR[g], opacity: '1' }));
   const total = parts.reduce((s, p) => s + p.value, 0);
   // Danh sách: chỉ khoản đang có hiệu lực và khoản đã hủy (không hiện dòng đảo)
-  // Mặc định ẩn khoản đã sửa, đã hủy cho gọn; bật trong bộ lọc khi cần soát lại
-  const list = all.filter((r) => r.status === 'active' || (flt.gone && r.status === 'reversed'));
+  // Khoản đã sửa, đã hủy mặc định vẫn hiện (gạch ngang); tắt trong bộ lọc khi muốn gọn
+  const list = all.filter((r) => (r.status === 'active' || (flt.gone && r.status === 'reversed')) && (!listGroup || groupOf(r) === listGroup));
   const shown = showAll ? list : list.slice(0, 40);
   const byDay = new Map<string, ExpenseRow[]>();
   shown.forEach((r) => byDay.set(r.spent_on, [...(byDay.get(r.spent_on) || []), r]));
@@ -185,9 +186,8 @@ export default function Expenses({ openNew = false }: { openNew?: boolean }) {
         {fCount > 0 && (
           <div className="chips wrap flt-on">
             {flt.by && <button className="chip sm" onClick={() => setFlt({ ...flt, by: null })}>Người ghi: {nameOf[flt.by] || '…'} <Icon name="x" size={14} sw={2.2} /></button>}
-            {flt.grp && <button className="chip sm" onClick={() => setFlt({ ...flt, grp: null })}>{GROUP_NAME[flt.grp]} <Icon name="x" size={14} sw={2.2} /></button>}
             {flt.src && <button className="chip sm" onClick={() => setFlt({ ...flt, src: null })}>{SRC_NAME[flt.src]} <Icon name="x" size={14} sw={2.2} /></button>}
-            {flt.gone && <button className="chip sm" onClick={() => setFlt({ ...flt, gone: false })}>Có khoản đã sửa, đã hủy <Icon name="x" size={14} sw={2.2} /></button>}
+            {!flt.gone && <button className="chip sm" onClick={() => setFlt({ ...flt, gone: true })}>Ẩn khoản đã sửa, đã hủy <Icon name="x" size={14} sw={2.2} /></button>}
           </div>
         )}
         {/* Nhân viên: Ngày, Tuần (lùi được về các kỳ trước); Tháng và Toàn bộ chỉ chủ cơ sở (Tùng 17/11) */}
@@ -260,14 +260,20 @@ export default function Expenses({ openNew = false }: { openNew?: boolean }) {
                 </div>
               </div>
               {!viewGroup && <p className="xs muted">Bấm một nhóm để xem chi tiết theo loại. Đầu tư thiết bị không trừ vào lãi tháng, chỉ trừ ở báo cáo Toàn bộ.</p>}
-              {group && !flt.grp && <button className="btn quiet" style={{ alignSelf: 'flex-start' }} onClick={() => setGroup(null)}><Icon name="back" size={16} sw={2} /> Cả 4 nhóm</button>}
+              {group && <button className="btn quiet" style={{ alignSelf: 'flex-start' }} onClick={() => setGroup(null)}><Icon name="back" size={16} sw={2} /> Cả 4 nhóm</button>}
             </section>
 
             <section className="card tight">
               <div className="row between" style={{ padding: '12px 0 2px' }}>
                 <span className="h2">Lịch sử chi</span>
               </div>
-              {list.length === 0 && <p className="small muted" style={{ padding: '12px 0' }}>Kỳ này chỉ có khoản đã sửa hoặc đã hủy. Bật "Hiện khoản đã sửa, đã hủy" trong bộ lọc để xem.</p>}
+              <div className="chips" style={{ gap: 6 }}>
+                <button className={`chip ${!listGroup ? 'on' : ''}`} style={{ minHeight: 32, fontSize: 13 }} onClick={() => setListGroup(null)}>Tất cả</button>
+                {GROUP_ORDER.map((g) => (
+                  <button key={g} className={`chip ${listGroup === g ? 'on' : ''}`} style={{ minHeight: 32, fontSize: 13 }} onClick={() => setListGroup(listGroup === g ? null : g)}>{GROUP_NAME[g]}</button>
+                ))}
+              </div>
+              {list.length === 0 && <p className="small muted" style={{ padding: '12px 0' }}>{listGroup ? 'Nhóm này chưa có khoản chi nào trong kỳ.' : 'Kỳ này chỉ có khoản đã sửa hoặc đã hủy. Bật "Hiện khoản đã sửa, đã hủy" trong bộ lọc để xem.'}</p>}
               {[...byDay.entries()].map(([d, rows]) => (
                 <div key={d}>
                   <div className="row between xs muted strong" style={{ padding: '10px 0 2px', textTransform: 'uppercase', letterSpacing: '.04em' }}>
@@ -315,8 +321,8 @@ export default function Expenses({ openNew = false }: { openNew?: boolean }) {
   );
 }
 
-type Filter = { by: string | null; grp: string | null; src: 'manual' | 'purchase' | null; gone: boolean };
-const NO_FILTER: Filter = { by: null, grp: null, src: null, gone: false };
+type Filter = { by: string | null; src: 'manual' | 'purchase' | null; gone: boolean };
+const NO_FILTER: Filter = { by: null, src: null, gone: true };
 const SRC_NAME: Record<string, string> = { manual: 'Ghi tay', purchase: 'Từ nhập kho' };
 
 /** Bảng lọc chi phí (CP02). Chọn xong bấm Áp dụng; Đặt lại về không lọc. */
@@ -338,13 +344,6 @@ function FilterSheet({ value, people, onClose, onApply }: { value: Filter; peopl
           <div className="chips wrap">
             {opt(!v.by, 'Tất cả', () => setV({ ...v, by: null }))}
             {people.map((p) => opt(v.by === p.user_id, p.name, () => setV({ ...v, by: p.user_id }), p.user_id))}
-          </div>
-        </div>
-        <div className="flt-sec">
-          <span className="label strong small">Nhóm chi</span>
-          <div className="chips wrap">
-            {opt(!v.grp, 'Tất cả', () => setV({ ...v, grp: null }))}
-            {GROUP_ORDER.map((g) => opt(v.grp === g, GROUP_NAME[g], () => setV({ ...v, grp: g }), g))}
           </div>
         </div>
         <div className="flt-sec">

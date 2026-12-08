@@ -1598,7 +1598,7 @@
    "w": 440,
    "fill": "green",
    "size": "s",
-   "text": "Tùng chốt 08/12 (CP01–CP04)\n1. Lấy cả 3 bộ lọc: Nhóm chi (hàng chip nhóm chuyển vào bộ lọc), Nguồn (Ghi tay · Từ nhập kho), Hiện khoản đã sửa/hủy (mặc định ẩn).\n2. Khoản tự sinh từ nhập kho: người ghi = người nhập kho. Không cần nhãn \"Từ file cũ\" ở người ghi và bộ lọc.\n3. Nhân viên dùng được bộ lọc.\n4. Nút Thêm và Lọc không viền."
+   "text": "Tùng chốt 08/12 (CP01–CP04)\n1. Bộ lọc: Người ghi, Nguồn (Ghi tay · Từ nhập kho), Hiện khoản đã sửa/hủy (mặc định vẫn hiện).\n2. Hàng chip nhóm giữ ở Lịch sử chi, không chuyển vào bộ lọc (09:22).\n3. Khoản tự sinh từ nhập kho: người ghi = người nhập kho. Không cần nhãn \"Từ file cũ\" ở người ghi và bộ lọc.\n4. Nhân viên dùng được bộ lọc.\n5. Nút Thêm và Lọc không viền."
   }
  },
  "designSystems": [
