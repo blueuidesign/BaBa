@@ -1120,6 +1120,27 @@
    "w": 390,
    "h": 844,
    "title": "Z23 · Bấm một chi nhánh: báo cáo chi nhánh"
+  },
+  "M01.dc.html": {
+   "x": 0,
+   "y": 31100,
+   "w": 390,
+   "h": 1159,
+   "title": "M01 · Ghi đơn Tân Phú: thành phần dưới tên"
+  },
+  "M02.dc.html": {
+   "x": 470,
+   "y": 31100,
+   "w": 390,
+   "h": 1355,
+   "title": "M02 · Ghi đơn Tân Phú: đã chọn, Bán nhiều"
+  },
+  "M03.dc.html": {
+   "x": 940,
+   "y": 31100,
+   "w": 390,
+   "h": 1171,
+   "title": "M03 · Ghi đơn Phan Văn Hớn: thành phần từ công thức"
   }
  },
  "order": [
@@ -1264,7 +1285,10 @@
   "Z20.dc.html",
   "Z21.dc.html",
   "Z22.dc.html",
-  "Z23.dc.html"
+  "Z23.dc.html",
+  "M01.dc.html",
+  "M02.dc.html",
+  "M03.dc.html"
  ],
  "notes": {
   "row0": {
@@ -1450,6 +1474,29 @@
    "fill": "orange",
    "size": "s",
    "text": "Cần Tùng chốt (Z17–Z23)\n1. Tiền chi từ két gồm khoản nào? Đề xuất ô \"Trả từ két\": nhân viên ghi thì bật, chủ ghi thì tắt.\n2. Lý do chai hủy: Hư · Ruồi · Khác, chọn ở bước 1?\n3. Ô Vấn đề trong ca ở bước Xác nhận, không bắt buộc?\n4. Chủ 1 cơ sở giữ trang chủ cũ? Admin dùng trang tổng thay \"Báo cáo tất cả cơ sở\"?\n5. Ngưỡng \"hủy cao\" bao nhiêu %?\nSố của Tân Phú theo mẫu chị Hà 7/12; các số khác là ví dụ."
+  },
+  "row24": {
+   "x": 0,
+   "y": 30860,
+   "text": "M01–M03 · ĐỀ XUẤT 08/12 (chờ duyệt, chưa code): thành phần chữ nhỏ dưới tên món ở màn Ghi đơn",
+   "kind": "title1",
+   "maxW": 2330
+  },
+  "m01goiy": {
+   "x": 1410,
+   "y": 31100,
+   "w": 440,
+   "fill": "green",
+   "size": "s",
+   "text": "Cách hiển thị\n• Thành phần cỡ 11 px, màu chữ phụ, tối đa 2 dòng, giữa tên và giá.\n• Chỉ món có tên chính thức mới có dòng này. Món chưa có tên chỉ hiện tên, vì tên đã là thành phần.\n• Tân Phú: chữ đúng menu chị Hà chốt 07/12. Phan Văn Hớn: tự ghép từ công thức (nguyên liệu nhiều gam trước).\n• Chỉ thêm ở màn Ghi đơn."
+  },
+  "m01hoi": {
+   "x": 1930,
+   "y": 31100,
+   "w": 440,
+   "fill": "orange",
+   "size": "s",
+   "text": "Cần Tùng chốt (M01–M03)\n1. Thêm ô \"Thành phần hiển thị\" cho mỗi món, admin sửa được; món chưa điền thì tự ghép từ công thức?\n2. Tân Phú Mầm Đen ghi \"Mè đen + Hạt điều\" dù chưa có số gam?\n3. Phan Văn Hớn có hiện thành phần không, hay chỉ Tân Phú?"
   }
  },
  "designSystems": [
