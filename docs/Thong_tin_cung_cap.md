@@ -10,6 +10,7 @@ Sổ ghi thông tin gốc, theo quy tắc trong `CLAUDE.md` (Tùng 07/12/2026): 
 
 | Ngày | Ai | Nội dung |
 | --- | --- | --- |
+| 08/12/2026 08:31 | Tùng | "Không cần như vậy, tạm thời trên menu chỉ cần hiển thị tên dạng công thức, sau khi chốt được tên chính thức sẽ hiển thị toàn bộ tên chính thức sau. Làm luôn. Đổi buffet xuống group Mầm Trẻ" (bỏ thiết kế M01–M03) |
 | 08/12/2026 | Tùng | Menu (màn Ghi đơn): hiện thêm công thức nguyên liệu bên dưới tên chính thức, chữ nhỏ. Món chưa có tên chính thức thì hiển thị tên theo dạng công thức. Thiết kế trước để xem |
 | 08/12/2026 | Tùng | Đưa menu chị Hà chốt 07/12 lên app luôn, có Buffet; nguyên liệu (số gam) thiếu Tùng cung cấp sau. Chỉ áp dụng Tân Phú. 4 món chưa có số gam (Mầm Đen mè đen + điều, Đậu đen, Gạo lứt - Điều - Hạnh nhân, Matcha - Điều - Đậu phộng): vẫn bán, chỉ trừ chai, nhãn. Tên: món đã có tên thì dùng tên, chưa có thì đặt đúng theo nguyên liệu |
 | 07/12/2026 | Tùng | Mọi thiết kế phải đưa đầy đủ vào artifact thiết kế chung; ảnh gửi trong chat chỉ là bản chụp để xem nhanh |
