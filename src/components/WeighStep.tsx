@@ -1,0 +1,123 @@
+import { useState } from 'react';
+import { Header, Icon } from './ui';
+import { WEIGH_REASONS, buildWeighs, checkWeighs, diffLabel, netOf, type WeighCheck, type WeighInput, type WeighItem } from '../lib/weigh';
+
+const TARE_KEY = 'baba.weigh.tare';
+const loadTare = (): Record<string, string> => { try { return JSON.parse(localStorage.getItem(TARE_KEY) || '{}'); } catch { return {}; } };
+const saveTare = (id: string, v: string) => { try { localStorage.setItem(TARE_KEY, JSON.stringify({ ...loadTare(), [id]: v })); } catch { /* máy không cho lưu thì thôi, lần sau gõ lại */ } };
+const g = (n: number) => `${(Math.round(n * 10) / 10).toLocaleString('vi-VN')} g`;
+
+/**
+ * Bước Cân nguyên liệu và Đối chiếu trong Ghi cuối ngày (thiết kế CN09, CN11), chỉ có ở chi nhánh dùng bếp.
+ * Cân đủ mọi dòng rồi mới thấy số lẽ ra còn. Dòng lệch vượt mức phải có lý do mới đi tiếp.
+ */
+export default function WeighStep({ items, input, setInput, outletId, date, lines, sub, right, onBack, onNext }: {
+  items: WeighItem[]; input: Record<string, WeighInput>; setInput: (v: Record<string, WeighInput>) => void;
+  outletId: string; date: string; lines: unknown[]; sub: string; right?: React.ReactNode; onBack: () => void; onNext: () => void;
+}) {
+  const [check, setCheck] = useState<WeighCheck[] | null>(null);
+  const [err, setErr] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [tares] = useState(loadTare);
+  const set = (id: string, patch: Partial<WeighInput>) => { setErr(null); const base: WeighInput = input[id] || { gross: '', tare: tares[id] || '' }; setInput({ ...input, [id]: { ...base, ...patch } }); };
+  const done = items.filter((it) => netOf(input[it.ingredient_id]) != null).length;
+
+  async function compare() {
+    const b = buildWeighs(items, input);
+    if (b.error) return setErr(b.error);
+    setBusy(true); setErr(null);
+    try { setCheck(await checkWeighs({ outlet_id: outletId, business_date: date, lines, weighs: b.weighs })); }
+    catch (e) { setErr(`Chưa đối chiếu được: ${(e as Error).message}. Kiểm tra mạng rồi bấm lại.`); }
+    finally { setBusy(false); }
+  }
+
+  if (check) {
+    const over = check.filter((c) => c.over);
+    const missing = over.filter((c) => !(input[c.ingredient_id]?.reason || '').trim() || (input[c.ingredient_id]?.reason === 'Khác' && !(input[c.ingredient_id]?.note || '').trim())).length;
+    return (
+      <div className="screen">
+        <Header title="ĐỐI CHIẾU" sub={sub} back={() => { setCheck(null); setErr(null); }} right={right} />
+        <main className="main with-bar">
+          <div className="row" style={{ gap: 8 }}>
+            <span className="badge ok">{check.length - over.length} trong mức</span>
+            {over.length > 0 && <span className="badge danger">{over.length} vượt mức</span>}
+          </div>
+          {over.map((c) => {
+            const w = input[c.ingredient_id] || { gross: '', tare: '' };
+            return (
+              <section key={c.ingredient_id} className="card" style={{ border: '1.5px solid var(--danger)', display: 'grid', gap: 4 }}>
+                <div className="row between"><span className="strong">{c.name}</span><span className="badge danger">{c.diff_qty < 0 ? 'Thiếu' : 'Thừa'}, vượt mức</span></div>
+                <div className="row between small"><span>Cân được</span><strong className="num">{g(c.net_qty)}</strong></div>
+                <div className="row between small"><span>{c.expected_qty < 0 ? 'Sổ đang âm' : 'Lẽ ra còn'}</span><strong className="num">{g(c.expected_qty)}</strong></div>
+                <div className="row between small"><span>Lệch</span><strong className="num" style={{ color: 'var(--danger)' }}>{diffLabel(c.diff_qty)}{c.used_qty > 0 ? ` · ${Math.round((Math.abs(c.diff_qty) / c.used_qty) * 100)}% lượng dùng` : ''}</strong></div>
+                <span className="xs muted">Mức cho qua hôm nay: {g(c.limit_qty)} (hôm nay dùng {g(c.used_qty)}).</span>
+                <span className="strong small" style={{ marginTop: 6 }}>Lý do (bắt buộc)</span>
+                <div className="row" style={{ gap: 6, flexWrap: 'wrap' }}>
+                  {WEIGH_REASONS.map((r) => <button key={r} type="button" className={`chip ${w.reason === r ? 'on' : ''}`} onClick={() => set(c.ingredient_id, { reason: r })}>{r}</button>)}
+                </div>
+                <input className="input sm" placeholder={w.reason === 'Khác' ? 'Ghi rõ lý do (bắt buộc)' : 'Ghi thêm (không bắt buộc)'} maxLength={200} value={w.note || ''} onChange={(e) => set(c.ingredient_id, { note: e.target.value })} />
+              </section>
+            );
+          })}
+          <section className="card tight">
+            {check.filter((c) => !c.over).map((c) => (
+              <div key={c.ingredient_id} className="list-row">
+                <span className="grow" style={{ display: 'flex', flexDirection: 'column' }}>
+                  <span className="strong">{c.name}</span>
+                  <span className="xs muted">Cân {g(c.net_qty)} · lẽ ra còn {g(c.expected_qty)}</span>
+                </span>
+                <strong className="num" style={{ color: 'var(--ok)' }}>{diffLabel(c.diff_qty)}</strong>
+              </div>
+            ))}
+            {check.every((c) => c.over) && <span className="small muted" style={{ display: 'block', padding: '12px 0' }}>Không có dòng nào trong mức.</span>}
+          </section>
+          <span className="xs muted">Lẽ ra còn đã trừ phần nằm trong chai tồn và chai hủy vừa ghi. Lưu xong, sổ kho được chỉnh về đúng số cân; phần lệch ghi vào hao hụt chênh lệch của chi nhánh.</span>
+        </main>
+        <div className="bar" style={{ bottom: 0, paddingBottom: 'calc(12px + var(--safe-b))' }}>
+          {err && <span className="err">{err}</span>}
+          <div className="row" style={{ gap: 8 }}>
+            <button className="btn secondary lg" style={{ flex: 1 }} onClick={() => { setCheck(null); setErr(null); }}>Cân lại</button>
+            <button className="btn lg" style={{ flex: 1 }} onClick={() => (missing ? setErr(`Còn ${missing} dòng vượt mức chưa có lý do. Chọn lý do rồi bấm Tiếp.`) : onNext())}>Tiếp <Icon name="chev" size={20} sw={2.4} /></button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="screen">
+      <Header title="CÂN NGUYÊN LIỆU" sub={sub} back={onBack} right={right} />
+      <main className="main with-bar">
+        <span className="small muted">Cân cả hộp rồi nhập tổng cân và khối lượng hộp, app tự trừ. Đựng trong túi thì để trống ô hộp. Hết thì bấm Hết. Cân đủ mọi dòng rồi app mới cho xem số lẽ ra còn.</span>
+        <section className="card tight">
+          <div className="h2" style={{ padding: '12px 0 2px' }}>Đồ đã nấu</div>
+          {items.map((it) => {
+            const w = input[it.ingredient_id] || { gross: '', tare: tares[it.ingredient_id] || '' };
+            const net = netOf(input[it.ingredient_id]);
+            return (
+              <div key={it.ingredient_id} style={{ padding: '10px 0', borderBottom: '1px solid var(--border)' }}>
+                <div className="row between">
+                  <span className="strong">{it.name}</span>
+                  <span className="num strong" style={{ color: net == null ? 'var(--ink-muted)' : undefined }}>{net == null ? 'chưa cân' : `= ${g(net)}`}</span>
+                </div>
+                <div className="row" style={{ gap: 8, marginTop: 6 }}>
+                  <label className="xs muted" style={{ flex: 1 }}>Tổng cân (g)
+                    <input className="input sm" inputMode="decimal" placeholder="Tổng cân" disabled={!!w.empty} value={w.empty ? '' : w.gross} onChange={(e) => set(it.ingredient_id, { gross: e.target.value, empty: false })} /></label>
+                  <label className="xs muted" style={{ flex: 1 }}>Hộp (g)
+                    <input className="input sm" inputMode="decimal" placeholder="0" disabled={!!w.empty} value={w.empty ? '' : w.tare} onChange={(e) => { saveTare(it.ingredient_id, e.target.value); set(it.ingredient_id, { tare: e.target.value, empty: false }); }} /></label>
+                  <button type="button" className={`btn ${w.empty ? '' : 'secondary'}`} style={{ alignSelf: 'flex-end', minHeight: 44 }} onClick={() => set(it.ingredient_id, { empty: !w.empty, gross: '' })}>Hết</button>
+                </div>
+              </div>
+            );
+          })}
+        </section>
+        <span className="xs muted">Bột, syrup, vật tư hôm nay không phải cân. App nhớ khối lượng hộp của từng nguyên liệu trên máy này cho lần sau.</span>
+      </main>
+      <div className="bar" style={{ bottom: 0, paddingBottom: 'calc(12px + var(--safe-b))' }}>
+        {err && <span className="err">{err}</span>}
+        <div className="row between small"><span className="muted">Đã cân {done} / {items.length} loại đã nấu</span></div>
+        <button className="btn lg block" disabled={busy} onClick={compare}>Đối chiếu <Icon name="chev" size={20} sw={2.4} /></button>
+      </div>
+    </div>
+  );
+}

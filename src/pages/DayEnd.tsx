@@ -8,10 +8,12 @@ import { ddmm, num, timeHM, unitLabel, uuid, vnd, vnToday } from '../lib/format'
 import { Bottle, Header, Icon, Loading, MoneyInput, Nav, confirmDialog, useToast } from '../components/ui';
 import DamageStep, { damageCount, damageKey, damageReasonLabel, parseDamageKey, type Damage } from '../components/DamageStep';
 import WhoFields from '../components/WhoFields';
+import WeighStep from '../components/WeighStep';
+import { buildWeighs, fetchWeighItems, type WeighInput } from '../lib/weigh';
 import { damageLines, damageTotal, defaultWho, usePeople, useWasteCosts } from '../lib/waste';
 
 const QUICK = [500000, 200000, 100000, 50000, 20000, 10000];
-type Step = 1 | 2 | 3 | 4 | 5;
+type Step = 1 | 2 | 3 | 4 | 5 | 6; // 6: Cân nguyên liệu và Đối chiếu (0099), chỉ ở chi nhánh dùng bếp, nằm giữa bước 3 và 4
 type Saved = { id: string; waste: number; left: number; diff: number | null; at: string; damage: number };
 
 /**
@@ -66,6 +68,11 @@ export default function DayEnd() {
   const [err, setErr] = useState<string | null>(null);
   const [saved, setSaved] = useState<Saved | null>(null);
   const [ver, setVer] = useState(0);
+  const [weighIn, setWeighIn] = useState<Record<string, WeighInput>>({});
+  // Mặt hàng đã nấu phải cân hôm nay; rỗng thì không có bước cân. Lỗi tải thì để rỗng, máy chủ vẫn chặn khi lưu thiếu số cân.
+  const weighLoad = useLoad((oid) => fetchWeighItems(oid, date).catch(() => []), [date, ver]);
+  const weighItems = weighLoad.data || [];
+  const needWeigh = weighItems.length > 0;
 
   const { data, loading } = useLoad(async (oid) => {
     const [ex, sold, pays, open, dmg] = await Promise.all([
@@ -136,7 +143,7 @@ export default function DayEnd() {
   }
 
   function reset() {
-    setStep(1); setWaste({}); setLeft({}); setDamage({}); setWho(null); setCash(''); setCashMode(null); setTransfer(''); setNote(''); setEditId(null); setErr(null); setRm(false); setTyping(false); setFillPast(false);
+    setWeighIn({}); setStep(1); setWaste({}); setLeft({}); setDamage({}); setWho(null); setCash(''); setCashMode(null); setTransfer(''); setNote(''); setEditId(null); setErr(null); setRm(false); setTyping(false); setFillPast(false);
   }
   function go(d: string) {
     reset();
@@ -187,7 +194,8 @@ export default function DayEnd() {
         lines: [...ids].map((pid) => ({ product_id: pid, waste_qty: waste[pid] || 0, left_qty: left[pid] || 0 })),
         ...(cash !== '' ? { cash_counted_vnd: cashBox } : {}), ...(transfer !== '' ? { transfer_counted_vnd: Number(transfer) || 0 } : {}),
         money_note: note,
-        damage: damageLines(damage), damage_by: whoNow.by, damage_resp: whoNow.resp
+        damage: damageLines(damage), damage_by: whoNow.by, damage_resp: whoNow.resp,
+        weighs: needWeigh ? buildWeighs(weighItems, weighIn).weighs : []
       }
     });
     setBusy(false);
@@ -393,10 +401,17 @@ export default function DayEnd() {
     );
   }
 
+  if (step === 6 && needWeigh)
+    return (
+      <WeighStep items={weighItems} input={weighIn} setInput={setWeighIn} outletId={outlet!.id} date={date}
+        lines={[...new Set([...Object.keys(waste), ...Object.keys(left)])].map((pid) => ({ product_id: pid, waste_qty: waste[pid] || 0, left_qty: left[pid] || 0 }))}
+        sub={`Ghi cuối ngày · sau bước 3 · ${ddmm(date)}`} right={xBtn} onBack={() => setStep(3)} onNext={() => { setErr(null); setStep(4); }} />
+    );
+
   if (step === 4)
     return (
       <div className="screen">
-        <Header title="Kiểm tiền" sub={`Ghi cuối ngày · bước 4/5 · ${ddmm(date)}`} back={() => setStep(3)} right={xBtn} />
+        <Header title="Kiểm tiền" sub={`Ghi cuối ngày · bước 4/5 · ${ddmm(date)}`} back={() => setStep(needWeigh ? 6 : 3)} right={xBtn} />
         <main className="main with-bar">
           {stepsBar(4)}
           <section className="card">
@@ -462,10 +477,10 @@ export default function DayEnd() {
           {err && <span className="err">{err}</span>}
           {nDamage > 0 && <div className="row between small"><span className="muted">{damageLabel}</span><strong className="num">≈ {vnd(damageTotal(damage, costs))}</strong></div>}
           {nDamage === 0
-            ? <button className="btn secondary lg block" onClick={() => setStep(4)}>Không có hàng hỏng · Tiếp</button>
+            ? <button className="btn secondary lg block" onClick={() => setStep(needWeigh ? 6 : 4)}>Không có hàng hỏng · Tiếp</button>
             : <button className="btn lg block" onClick={() => {
                 if (dc.missing) return setErr(`Còn ${dc.missing} dòng chưa chọn lý do. Chạm một lý do dưới mỗi dòng.`);
-                setErr(null); setStep(4);
+                setErr(null); setStep(needWeigh ? 6 : 4);
               }}>Tiếp · Kiểm tiền <Icon name="chev" size={20} sw={2.4} /></button>}
         </div>
       </div>

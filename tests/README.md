@@ -24,6 +24,7 @@ Dựng một database trống từ **toàn bộ** file trong `supabase/migration
 | `t_30_me_nau.sql` | Mẻ nấu: chỉ ghi ở bếp, tự tạo mặt hàng đã nấu, trừ hàng gốc cộng hàng đã nấu kèm hạn bán, hoàn tác bằng dòng đảo |
 | `t_31_ban_tru_do_da_nau.sql` | Chi nhánh dùng bếp: bán và hủy chai trừ mặt hàng đã nấu, sổ âm được; chi nhánh khác giữ như cũ; hủy đơn trả đúng mặt hàng |
 | `t_32_ban_khi_so_het.sql` | Màn Bán ở chi nhánh dùng bếp: số ly còn làm được theo sổ, chỉ tính hàng đã từng nhận; ghi lại lần bán khi sổ hết, khi chưa nhận hàng |
+| `t_33_can_cuoi_ngay.sql` | Cân nguyên liệu đã nấu lúc ghi cuối ngày: bắt buộc cân, lẽ ra còn đã trừ chai tồn, vượt mức phải có lý do, sổ chỉnh theo số cân, hoàn tác thì chỉnh ngược |
 
 Các file phụ:
 
