@@ -38,6 +38,16 @@ export default function DayEnd() {
     return () => { live = false; };
   }, [outlet?.id]);
   const canFill = canManage || (!!pendingDay && date === pendingDay);
+  // Báo cáo chỉ sinh một lần (0091): nhân viên sửa, hoàn tác được khi chủ đã bấm Cho sửa báo cáo cho ngày này
+  const [grant, setGrant] = useState<{ reason: string | null } | null>(null);
+  useEffect(() => {
+    if (!outlet) return;
+    let live = true;
+    supabase.from('day_end_edit_grants').select('reason').eq('outlet_id', outlet.id).eq('business_date', date).is('used_at', null).limit(1)
+      .then(({ data }) => { if (live) setGrant(((data || [])[0] as { reason: string | null }) || null); });
+    return () => { live = false; };
+  }, [outlet?.id, date]);
+  const canEditEx = canManage || !!grant;
   const canWrite = canFill || date === today; // nhân viên chỉ ghi, sửa trong ngày; ngày cũ chỉ xem
   const [fillPast, setFillPast] = useState(false); // chủ cơ sở bấm ghi bù cho ngày cũ
   const [editId, setEditId] = useState<string | null>(null);
@@ -225,7 +235,7 @@ export default function DayEnd() {
         <Header title="Báo cáo cuối ngày" back="/" sub={`${outlet.name} · ${ddmm(date)}`} />
         <main className="main">
           {dateNav}
-          <span className="xs muted">Ghi lúc {timeHM(ex.created_at)}{ex.created_at.slice(0, 10) !== date ? ` ngày ${ddmm(ex.created_at.slice(0, 10))}` : ''}.{canWrite ? ' Bấm Sửa để đổi số; bản cũ được giữ trong lịch sử.' : ''}</span>
+          <span className="xs muted">Ghi lúc {timeHM(ex.created_at)}{ex.created_at.slice(0, 10) !== date ? ` ngày ${ddmm(ex.created_at.slice(0, 10))}` : ''}.{canEditEx ? ' Bấm Sửa để đổi số; bản cũ được giữ trong lịch sử.' : ''}</span>
           <section className="card">
             <div className="row between"><span className="h2">Chai hủy (có sữa)</span><strong style={{ color: ex.waste_total ? 'var(--danger)' : undefined }}>{ex.waste_total} chai</strong></div>
             {ls.filter((l) => l.waste_qty > 0).map((l) => <div key={l.product_id} className="row between small"><span>{nameOf(l.product_id)}</span><span className="num">{l.waste_qty} chai</span></div>)}
@@ -259,12 +269,13 @@ export default function DayEnd() {
             )}
           </section>
           {err && <span className="err">{err}</span>}
-          {canWrite ? (
+          {!canManage && grant && <div className="alert warn small" role="status"><Icon name="warn" size={18} sw={2} /><span><b>Chủ cho ghi lại cuối ngày {ddmm(date)}.</b>{grant.reason ? ` Lý do: "${grant.reason}".` : ''} Bấm Sửa, đi lại đủ các bước rồi lưu. Quyền này dùng được một lần.</span></div>}
+          {canEditEx ? (
             <div className="row" style={{ gap: 8 }}>
               <button className="btn secondary" disabled={busy} style={{ flex: 1, color: 'var(--danger)', borderColor: 'var(--danger)' }} onClick={() => undo(ex.id)}>Hoàn tác</button>
               <button className="btn" disabled={busy} style={{ flex: 1 }} onClick={() => startEdit(ex)}>Sửa</button>
             </div>
-          ) : <span className="xs muted">Bản ghi của ngày đã qua chỉ chủ cơ sở sửa được.</span>}
+          ) : <span className="xs muted">Báo cáo cuối ngày đã gửi chủ nên không sửa được. Cần sửa thì nhờ chủ cơ sở bấm "Cho sửa báo cáo" ở màn Báo cáo cuối ngày.</span>}
         </main>
         <Nav />
         {toast.node}

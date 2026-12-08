@@ -3,7 +3,9 @@ import { Link } from 'react-router-dom';
 import { useApp } from '../lib/app';
 import { useLoad } from '../lib/data';
 import { ddmm, vnd, vnToday, weekdayLabel } from '../lib/format';
-import { Empty, Header, Icon, Loading, useToast } from '../components/ui';
+import { Empty, Header, Icon, Loading, reasonDialog, useToast } from '../components/ui';
+import { errorText, supabase } from '../lib/supabase';
+import { uuid } from '../lib/format';
 import { usePeople } from '../lib/waste';
 import { fetchAttSettings, hoursLabel } from '../lib/attendance';
 import { isWaiting } from '../lib/cash';
@@ -38,6 +40,7 @@ export default function DayReports() {
   const [date, setDate] = useState(today);
   const [tab, setTab] = useState<'one' | 'list'>('one');
   const [month, setMonth] = useState(today.slice(0, 7));
+  const [ver, setVer] = useState(0);
   const cur = shops.find((o) => o.id === (oid || outlet?.id)) || shops[0] || null;
   const people = usePeople(cur?.id);
   const pname = (id: string | null) => (id && people.find((p) => p.user_id === id)?.name) || null;
@@ -45,9 +48,12 @@ export default function DayReports() {
 
   const { data, loading } = useLoad(async () => {
     if (!cur) return null;
-    const [rep, st] = await Promise.all([fetchDayReport(cur.id, date), fetchAttSettings(cur.id).catch(() => null)]);
-    return { rep, st };
-  }, [cur?.id, date]);
+    const [rep, st, grants, olds] = await Promise.all([fetchDayReport(cur.id, date), fetchAttSettings(cur.id).catch(() => null),
+      supabase.from('day_end_edit_grants').select('id,reason,created_at,used_at,granted_by').eq('outlet_id', cur.id).eq('business_date', date).order('created_at', { ascending: false }),
+      supabase.from('day_ends').select('id,created_at,created_by,cash_counted_vnd,transfer_counted_vnd,left_total,waste_total').eq('outlet_id', cur.id).eq('business_date', date).eq('status', 'reversed').order('created_at')]);
+    return { rep, st, grants: (grants.data || []) as { id: string; reason: string | null; created_at: string; used_at: string | null; granted_by: string | null }[],
+      olds: (olds.data || []) as { id: string; created_at: string; created_by: string | null; cash_counted_vnd: number | null; transfer_counted_vnd: number | null; left_total: number; waste_total: number }[] };
+  }, [cur?.id, date, ver]);
   const { data: list, loading: listLoading } = useLoad(async () => (tab === 'list' ? fetchMonthSummaries(shops.map((o) => o.id), `${month}-01`, monthEnd(month)) : null), [tab, month, shops.length]);
   if (!outlet) return null;
 
@@ -58,6 +64,21 @@ export default function DayReports() {
     if (!r || !cur) return;
     try { await navigator.clipboard.writeText(reportText(r, cur.name, prod, pname)); toast.show('Đã sao chép báo cáo'); } catch { toast.show('Máy không cho sao chép. Bấm giữ vào báo cáo để chọn chữ.'); }
   };
+  const openGrant = (data?.grants || []).find((g) => !g.used_at) || null;
+  const lastGrant = (data?.grants || [])[0] || null;
+  const olds = data?.olds || [];
+  const daysOld = Math.round((Date.parse(`${today}T00:00:00Z`) - Date.parse(`${date}T00:00:00Z`)) / 86400000);
+  const iManage = !!cur && (cur.role === 'owner' || cur.role === 'admin');
+  async function allowEdit() {
+    if (!cur) return;
+    const reason = await reasonDialog({ title: `Cho sửa báo cáo ${ddmm(date)}?`, text: 'Nhân viên sẽ ghi cuối ngày lại một lần, đủ các bước. Bản hiện tại vẫn được giữ để xem. Quyền này dùng được một lần.',
+      ok: 'Cho sửa', cancel: 'Hủy', tone: 'info', reason: { label: 'Lý do (không bắt buộc)', placeholder: 'Ví dụ: cân nhầm hộp hạt điều' } });
+    if (reason == null) return;
+    const { error } = await supabase.rpc('fn_grant_day_end_edit', { p: { outlet_id: cur.id, business_date: date, reason, client_id: uuid() } });
+    if (error) return toast.show(errorText(error));
+    toast.show('Đã cho sửa. Nhân viên mở Ghi cuối ngày để ghi lại.');
+    setVer((v) => v + 1);
+  }
   const chips = (
     <div className="row" style={{ gap: 6, flexWrap: 'wrap' }}>
       {shops.map((o) => <button key={o.id} type="button" className={`chip ${cur?.id === o.id ? 'on' : ''}`} onClick={() => setOid(o.id)}>{o.name}</button>)}
@@ -131,6 +152,20 @@ export default function DayReports() {
                   )}
                   <Sec t="GIAO TIỀN CHO CHỦ"><div>{handoverLine(r.handover)}</div></Sec>
                 </section>
+                {r.end && (olds.length > 0 || lastGrant) && (
+                  <section className="card" style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+                    <span className="strong">Bản {olds.length + 1}{olds.length > 0 ? ' · đã ghi lại' : ''}</span>
+                    {olds.map((o, i) => (
+                      <span key={o.id} className="small muted">Bản {i + 1} · {pname(o.created_by) || 'Nhân viên'} ghi {localHM(o.created_at)}{localDate(o.created_at) !== date ? ` ngày ${ddmm(localDate(o.created_at))}` : ''} · két đếm {o.cash_counted_vnd != null ? vnd(o.cash_counted_vnd) : 'chưa đếm'} · hủy {o.waste_total} · tồn {o.left_total}</span>
+                    ))}
+                    {lastGrant && <span className="small" style={openGrant ? warn : undefined}>{openGrant ? 'Đã cho sửa' : 'Lần cho sửa gần nhất'} lúc {localHM(lastGrant.created_at)} ngày {ddmm(localDate(lastGrant.created_at))}{lastGrant.reason ? ` · "${lastGrant.reason}"` : ''}{openGrant ? ' · chờ nhân viên ghi lại' : ' · đã dùng'}</span>}
+                  </section>
+                )}
+                {iManage && r.end && !openGrant && (
+                  daysOld <= 3
+                    ? <button className="btn secondary block" onClick={allowEdit}>Cho sửa báo cáo</button>
+                    : <span className="xs muted">Đã quá 3 ngày kể từ ngày của báo cáo nên không cho nhân viên sửa được nữa. Chủ cơ sở vẫn tự sửa được ở Ghi cuối ngày.</span>
+                )}
                 <div className="row" style={{ gap: 8 }}>
                   <Link className="btn secondary" style={{ flex: 1 }} to={`/cuoi-ngay${date === today ? '' : `?ngay=${date}`}`}>{r.end ? 'Mở bản ghi cuối ngày' : canManage ? 'Ghi cuối ngày' : 'Xem ngày này'}</Link>
                   <button className="btn" style={{ flex: 1 }} onClick={copy}>Sao chép</button>

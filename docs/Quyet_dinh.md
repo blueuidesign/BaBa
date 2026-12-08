@@ -35,6 +35,8 @@ File này gom các quyết định **đang còn hiệu lực**, xếp theo chủ
 | **Chấm công, chốt chi tiết**: chấm trước 06:10 thì tính công từ 06:00, chấm sau 06:10 thì tính từ giờ chấm; giờ công kết thúc 11:00; mỗi lần chấm 2 ảnh cơ sở, không cần ảnh mặt; ảnh giữ 45 ngày; các mốc giờ dùng chung mọi cơ sở; bếp tạm thời không chấm công; Ghi đầu ngày là một chức năng chia 3 bước: chấm công, ảnh, tiền có sẵn trong két | 08/12 | — |
 | **Chấm công, chốt 16:16**: hôm trước chưa ghi cuối ngày thì chưa chấm công hôm nay được, nhân viên ghi bù đúng ngày đó; chấm ra sau 11:30 vẫn chỉ tính tới 11:00; về sớm trước 11:00 thì tính tới giờ chấm ra; hạn chấm công cuối cùng 15:00, quá giờ đó chưa chấm ra thì ngày đó không tính công; chủ đứng bán chọn chi nhánh mình bán và làm như nhân viên | 08/12 | "Ghi cuối ngày không bắt buộc" (với ngày có chấm công) |
 | Tạm thời **Tân Phú dùng bếp chính**, Phan Văn Hớn chưa. Hà là chủ cơ sở Bếp chính 01 (đã thêm 08/12). Chưa cần nhắc chủ khi chưa bấm nhận tiền | 08/12 | — |
+| Bếp: **bắp và bí đỏ có qua bếp, thanh long đỏ thì không**. Đồ nấu hôm nay bán tới hết ngày kia (ngày nấu + 2), tạm thời. Danh sách hộp bổ sung sau. Không làm nút "Đã bù" cho tiền giao thiếu | 08/12 | — |
+| **Báo cáo cuối ngày chỉ sinh một lần**: nhân viên không tự sửa, hoàn tác bản ghi cuối ngày, kể cả trong ngày; chủ bấm "Cho sửa báo cáo" (trong 3 ngày kể từ ngày của báo cáo) thì nhân viên ghi lại một lần; bản cũ giữ trong sổ; chủ cơ sở tự sửa như trước. Migration `0091` | 08/12 | Nhân viên sửa được trong ngày (0058) |
 
 ## 3. Ghi đơn
 
