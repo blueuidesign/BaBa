@@ -2,7 +2,7 @@
 //
 // Ba cách gọi (0: body { action: 'public_key' } trả khóa công khai VAPID cho app):
 // 1. Từ DB (trigger notifications_push, qua pg_net): header x-push-secret = khóa 'push_hook_secret' trong Vault,
-//    body { notification_id }. Gửi tới mọi máy của người được gán vào cơ sở đó.
+//    body { notification_id }. Gửi tới máy của người được gán vào cơ sở đó, lọc theo cột audience của thông báo (0092).
 // 2. Từ app (nút "Gửi thử"): header Authorization: Bearer <JWT người dùng>, body { action: 'test' }.
 //    Gửi tới các máy của chính người đó.
 //
@@ -76,14 +76,17 @@ Deno.serve(async (req) => {
   const hook = req.headers.get('x-push-secret');
   if (hook) {
     if (!cfg.push_hook_secret || hook !== cfg.push_hook_secret) return json({ error: 'forbidden' }, 403);
-    const { data: n, error } = await admin.from('notifications').select('id,outlet_id,title,body,link,kind').eq('id', body.notification_id).maybeSingle();
+    const { data: n, error } = await admin.from('notifications').select('id,outlet_id,title,body,link,kind,audience,target_user').eq('id', body.notification_id).maybeSingle();
     if (error || !n) return json({ error: 'notification not found' }, 404);
     const [{ data: members }, { data: outlet }] = await Promise.all([
-      admin.from('memberships').select('user_id').eq('outlet_id', n.outlet_id).eq('status', 'active').not('user_id', 'is', null),
+      admin.from('memberships').select('user_id,role').eq('outlet_id', n.outlet_id).eq('status', 'active').not('user_id', 'is', null),
       admin.from('outlets').select('org_id,name').eq('id', n.outlet_id).maybeSingle()
     ]);
     // Chỉ gửi cho người được gán vào cơ sở (chủ, nhân viên). Admin không tự nhận push của mọi cơ sở để khỏi bị dồn tin.
-    const users = [...new Set((members || []).map((m: { user_id: string }) => m.user_id))];
+    // Người nhận theo audience (0092): all = mọi người ở cơ sở; managers = chỉ chủ cơ sở; user = đúng một người, phải đang ở cơ sở đó.
+    const ms = (members || []) as { user_id: string; role: string }[];
+    const picked = n.audience === 'managers' ? ms.filter((m) => m.role === 'owner') : n.audience === 'user' ? ms.filter((m) => m.user_id === n.target_user) : ms;
+    const users = [...new Set(picked.map((m) => m.user_id))];
     const r = await sendTo(users, { title: n.title, body: [outlet?.name, n.body].filter(Boolean).join(' · '), link: n.link || '/thong-bao', tag: n.id });
     return json(r);
   }
@@ -93,6 +96,6 @@ Deno.serve(async (req) => {
   const { data: u } = await admin.auth.getUser(token);
   if (!u?.user) return json({ error: 'Cần đăng nhập' }, 401);
   if (body.action !== 'test') return json({ error: 'unknown action' }, 400);
-  const r = await sendTo([u.user.id], { title: 'Kho BaBa', body: 'Thông báo đã bật. Nhắc đặt hàng và nhắc đối chiếu sẽ hiện như thế này.', link: '/thong-bao', tag: `test-${Date.now()}` }); // mã riêng mỗi lần để lần sau vẫn kêu
+  const r = await sendTo([u.user.id], { title: 'Kho BaBa', body: 'Thông báo đã bật. Nhắc chấm công, ghi cuối ngày và giao tiền sẽ hiện như thế này.', link: '/thong-bao', tag: `test-${Date.now()}` }); // mã riêng mỗi lần để lần sau vẫn kêu
   return json(r);
 });

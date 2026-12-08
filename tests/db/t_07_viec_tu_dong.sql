@@ -6,6 +6,7 @@ begin
   -- Từ 0089 (Tùng 08/12): tắt lịch nhắc đặt hàng 06:00 và nhắc đối chiếu 21:00; còn lịch dọn audit_log. Hai hàm vẫn giữ, gọi tay vẫn chạy.
   perform t.eq((select count(*)::int from cron.job where jobname in ('baba-morning-alerts', 'baba-close-reminder')), 0, 'đã tắt 2 lịch nhắc việc cũ');
   perform t.eq((select count(*)::int from cron.job where jobname = 'baba-audit-retention'), 1, 'còn lịch dọn lịch sử sửa, hủy');
+  perform t.eq((select schedule from cron.job where jobname = 'baba-ops-reminders'), '*/10 * * * *', 'lịch nhắc vận hành chạy 10 phút một lần (0092)');
 
   -- Nhắc sáng chạy không lỗi (lỗi "column reference is ambiguous" từng lọt vào repo)
   perform fn_job_morning_alerts();

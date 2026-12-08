@@ -10,6 +10,7 @@ Sổ ghi thông tin gốc, theo quy tắc trong `CLAUDE.md` (Tùng 07/12/2026): 
 
 | Ngày | Ai | Nội dung |
 | --- | --- | --- |
+| 08/12/2026 17:08 | Tùng | Mức gam tối thiểu của ngưỡng lệch khi cân nguyên liệu cuối ngày: để tạm 3 g, xác nhận lại với Hà sau. Làm tiếp tất cả các phần còn lại |
 | 08/12/2026 16:46 | Tùng | "Code xong tự lên production" (trả lời câu hỏi có được chạy migration ngay khi kiểm thử xanh không) |
 | 08/12/2026 16:41–16:42 | Tùng | Tân Phú có thể vài ngày nữa dùng bếp. Bắp và bí đỏ có qua bếp, thanh long thì không. Hộp bổ sung sau. Đồ nấu hôm nay bán hết ngày kia, tạm thời vậy. "Không có chuyện nhận thiếu đâu mà cần nút bù" |
 | 08/12/2026 16:25–16:29 | Tùng | Tạm thời Tân Phú dùng bếp chính, Phan Văn Hớn thì chưa. Hà làm chủ Bếp chính 01. Chưa cần nhắc nhận tiền. "Duyệt tất cả các migration đã làm" (16:26). "Làm tất cả những tính năng có thể làm được" (16:29) |
@@ -102,7 +103,7 @@ Sổ ghi thông tin gốc, theo quy tắc trong `CLAUDE.md` (Tùng 07/12/2026): 
 | Hàng hỏng: bước gam | Nguyên liệu bấm Thêm = 100 g, ±50 g (Claude tự chọn) | Tùng | Giữ hay đổi? |
 | Công thức Tân Phú | Số Hà gửi chia 5 ra 1 ly (dựa trên 3 món cũ khớp khi chia 5) | Tùng | Xác nhận số Hà gửi là cho 5 ly |
 | Tân Phú | Tên 4 món mới đặt theo nguyên liệu | Hà | Tên chính thức |
-| Bếp chính | Cơ sở "Bếp chính 01" đã tạo (0087, 08/12). Chức năng chưa làm; 43 màn BC, CN, CC, BK chờ duyệt; phương án ở tài liệu "Bếp chính và chi nhánh", tab Phương án thiết kế | Tùng, Hà | Bếp nấu lúc nào và đồ nấu 08/12 bán đến hết ngày nào (đang hỏi Hà); chi nhánh nào dùng bếp, từ ngày nào; bắp, bí đỏ, thanh long đỏ có qua bếp không; có giữ mức 9 ly mỗi món không; mức gam tối thiểu của ngưỡng lệch; danh sách hộp; ai dùng app ở bếp |
+| Bếp chính | Cơ sở "Bếp chính 01" đã tạo (0087, 08/12). Chức năng chưa làm; 43 màn BC, CN, CC, BK chờ duyệt; phương án ở tài liệu "Bếp chính và chi nhánh", tab Phương án thiết kế | Tùng, Hà | Bếp nấu lúc nào và đồ nấu 08/12 bán đến hết ngày nào (đang hỏi Hà); chi nhánh nào dùng bếp, từ ngày nào; bắp, bí đỏ, thanh long đỏ có qua bếp không; có giữ mức 9 ly mỗi món không; mức gam tối thiểu của ngưỡng lệch đang tạm 3 g (Tùng 08/12 17:08), cần Hà xác nhận; danh sách hộp; ai dùng app ở bếp |
 | Sữa lẻ để sang hôm sau | Thiết kế tạm: hôm sau phải đổ thêm để bán hoặc hủy (Claude suy từ quy định chai thành phẩm giữ 2 ngày, Tùng 07/12) | Tùng | Đúng không? |
 | Lệch khi bếp nhận hàng trả về | Thiết kế tạm tính vào Hao hụt chênh lệch của bếp (Claude đề xuất) | Tùng | Đúng không? |
 | Chênh tỷ lệ nấu khi còn 1:1 | Thiết kế tạm: chỉ hiện ở báo cáo bếp để xem, không cộng vào lãi ròng (Claude đề xuất) | Tùng | Đúng không? |
