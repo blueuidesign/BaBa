@@ -75,7 +75,7 @@ export default function DayReports() {
   const lateEnd = (ts: string, d: string) => !!st && (localDate(ts) > d || localHM(ts) > st.day_end_deadline);
   const copy = async () => {
     if (!r || !cur) return;
-    try { await navigator.clipboard.writeText(reportText(r, cur.name, prod, pname)); toast.show('Đã sao chép báo cáo. Dán vào tin nhắn gửi chủ.'); } catch { toast.show('Máy không cho sao chép. Bấm giữ vào báo cáo để chọn chữ.'); return; }
+    try { await navigator.clipboard.writeText(reportText(r, cur.name, prod, pname)); toast.show('Đã sao chép nội dung'); } catch { toast.show('Máy không cho sao chép. Bấm giữ vào báo cáo để chọn chữ.'); return; }
     // Bấm Sao chép là xong bước Báo cáo cuối ngày ở thẻ Hôm nay (0123, Tùng 09/12 16:36). Lỗi ghi thì bỏ qua, không chặn việc sao chép.
     if (r.end) void supabase.rpc('fn_mark_report_copied', { p: { day_end_id: r.end.id, client_id: uuid() } }).then(() => bump());
   };
@@ -117,6 +117,7 @@ export default function DayReports() {
     <div className="screen">
       <Header title="Báo cáo cuối ngày" sub={tab === 'one' ? `${(kid && kitchens.find((k) => k.id === kid)?.name) || cur?.name || ''} · ${weekdayLabel(date).replace(',', '')}` : 'Danh sách theo ngày'} back="/"
         right={<button type="button" onClick={() => setTab(tab === 'one' ? 'list' : 'one')} style={{ all: 'unset', cursor: 'pointer', fontSize: 12.5, fontWeight: 700, color: 'var(--ink-brand)' }}>{tab === 'one' ? 'Danh sách' : 'Một ngày'}</button>} />
+      {toast.node}
       <main className={`main no-nav${kid && tab === 'one' ? ' with-bar' : ''}`}>
         {kid && tab === 'one' ? <KitchenDayPanel kitchenId={kid} date={date} chips={chips} dayNav={dayNav} />
           : !cur ? <Empty icon="chart" title="Chưa có chi nhánh nào" text="Báo cáo cuối ngày dành cho chi nhánh bán hàng." /> : tab === 'one' ? (
@@ -174,6 +175,10 @@ export default function DayReports() {
                       <Row a="Hàng hỏng" b={r.damageCount ? vnd(r.damageVnd) : 'không có'} />
                     </Sec>
                   )}
+                  {/* Chi trong ngày (Tùng 09/12 17:04) */}
+                  <Sec t="CHI TRONG NGÀY">
+                    {r.expenses.length ? <>{r.expenses.map((e, i) => <Row key={i} a={e.name} b={vnd(e.amount)} />)}<Row total a="Tổng chi" b={vnd(r.expenses.reduce((a, e) => a + e.amount, 0))} /></> : <div className="small muted">Không có khoản chi</div>}
+                  </Sec>
                   <Sec t="GIAO TIỀN CHO CHỦ"><div>{handoverLine(r.handover)}</div></Sec>
                 </section>
                 {r.end && (olds.length > 0 || lastGrant) && (

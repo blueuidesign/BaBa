@@ -35,4 +35,10 @@ describe('thẻ Hôm nay', () => {
     const s = todaySteps({ me: me({ out_id: 'o', out_time: '11:10', out_photos: ['c', 'd'] }), st, pending: null, cashOpen: 200000, ended: false, nowHM: '14:20' });
     expect(s.find((x) => x.key === 'end')!.late).toBe(true);
   });
+  it('nấu nước đường: dưới Bán, không bắt buộc, bên phải ghi còn bao nhiêu ml (Tùng 09/12 16:56)', () => {
+    const s = todaySteps({ me: me({}), st, pending: null, cashOpen: 200000, ended: false, nowHM: '08:00', photosDone: true, syrupMl: 1250.4 });
+    const i = s.findIndex((x) => x.key === 'syrup');
+    expect(s[i - 1].key).toBe('sell');
+    expect(s[i]).toMatchObject({ state: 'optional', right: 'còn 1.250 ml', to: '/nuoc-duong' });
+  });
 });

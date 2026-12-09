@@ -214,12 +214,23 @@ export default function Home() {
         {data.att && outlet.model !== 'KITCHEN' && (() => {
           // Thẻ Hôm nay (thiết kế CN01): các việc trong ngày theo thứ tự, việc tới lượt có nút bấm
           const nowHM = data.att.st.server_now || new Date(Date.now() + 7 * 3600000).toISOString().slice(11, 16); // giờ máy chủ, dạng HH:MM
-          const steps = todaySteps({ me: data.att.me, st: data.att.st, pending: data.att.pending, cashOpen: data.cashOpen ?? null, ended: data.ended, reportCopiedAt: data.reportCopiedAt, reportTo: `/bao-cao-ngay?o=${outlet.id}&d=${today}`, nowHM, photosDone: data.att.photosDone, photosCount: data.att.photosCount });
-          if (steps.every((x) => x.state === 'done')) return null;
+          const steps = todaySteps({ me: data.att.me, st: data.att.st, pending: data.att.pending, cashOpen: data.cashOpen ?? null, ended: data.ended, reportCopiedAt: data.reportCopiedAt, reportTo: `/bao-cao-ngay?o=${outlet.id}&d=${today}`, nowHM, photosDone: data.att.photosDone, photosCount: data.att.photosCount,
+            syrupMl: (() => { const sid = catalog?.ingredients.find((i) => i.code === 'syrup')?.id; return sid ? Number(data.stock.find((r) => r.ingredient_id === sid)?.qty_on_hand ?? 0) : null; })() });
+          if (steps.every((x) => x.state === 'done' || x.state === 'optional')) return null;
           return (
             <section className="card tight">
               <div className="h2" style={{ padding: '12px 0 2px' }}>Hôm nay</div>
-              {steps.map((x, i) => (
+              {steps.map((x, i) => x.state === 'optional' ? (
+                <Link key={x.key} to={x.to || '/'} className="list-row" style={{ textDecoration: 'none', color: 'inherit' }}>
+                  <span className="ico-box" style={{ fontWeight: 700, fontSize: 14 }}>·</span>
+                  <span className="grow" style={{ display: 'flex', flexDirection: 'column' }}>
+                    <span className="strong">{x.title}</span>
+                    <span className="small muted">{x.sub}</span>
+                  </span>
+                  {x.right && <span className="small strong num" style={{ color: 'var(--ink-brand)', whiteSpace: 'nowrap' }}>{x.right}</span>}
+                  <Icon name="chev" size={18} style={{ color: 'var(--ink-muted)' }} />
+                </Link>
+              ) : (
                 <div key={x.key} className="list-row" style={{ opacity: x.state === 'todo' ? 0.55 : 1 }}>
                   <span className="ico-box" style={{ fontWeight: 700, fontSize: 14, ...(x.state === 'done' ? { background: 'var(--brand)', color: '#fff' } : x.late ? { color: 'var(--danger)' } : {}) }}>{x.state === 'done' ? '✓' : i + 1}</span>
                   <span className="grow" style={{ display: 'flex', flexDirection: 'column' }}>
@@ -253,7 +264,7 @@ export default function Home() {
         )}
 
         {/* Nấu nước đường (0120, Tùng 09/12 15:57): chi nhánh và bếp ghi số ml nấu ra */}
-        <section className="card tight"><Task icon="blender" title="Nấu nước đường" sub="Gõ số ml syrup nấu ra, kho tự trừ đường thốt nốt và hoa nhài" to="/nuoc-duong" /></section>
+        {outlet.model === 'KITCHEN' && <section className="card tight"><Task icon="blender" title="Nấu nước đường" sub="Gõ số ml syrup nấu ra, kho tự trừ đường thốt nốt và hoa nhài" to="/nuoc-duong" /></section>}
 
         {canManage && outlet.model !== 'KITCHEN' && (
           <section className="card tight"><Task icon="chart" title="Báo cáo cuối ngày" sub="Xem báo cáo từng chi nhánh, đổi ngày, danh sách theo ngày" to="/bao-cao-ngay" /></section>
