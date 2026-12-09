@@ -20,6 +20,7 @@ create table if not exists public.outlet_photo_checks (
 );
 create table if not exists public.outlet_photos (
   id uuid primary key default gen_random_uuid(),
+  seq bigint generated always as identity,
   check_id uuid not null references public.outlet_photo_checks(id),
   kind text not null check (kind in ('quay', 'bang_hieu', 'card')),
   path text not null,
@@ -27,7 +28,7 @@ create table if not exists public.outlet_photos (
   created_at timestamptz not null default now(),
   client_id uuid unique
 );
-create index if not exists outlet_photos_check on public.outlet_photos (check_id, kind, created_at desc);
+create index if not exists outlet_photos_check on public.outlet_photos (check_id, kind, seq desc);
 alter table public.outlet_photo_checks enable row level security;
 alter table public.outlet_photos enable row level security;
 create policy outlet_photo_checks_read on public.outlet_photo_checks for select to authenticated using (public.can_access_outlet(outlet_id));
@@ -75,7 +76,7 @@ begin
   select * into c from outlet_photo_checks where outlet_id = p_outlet and business_date = v_date;
   return jsonb_build_object('date', v_date, 'done_at', c.done_at, 'by', case when c.id is not null then public._person_label(c.created_by) end,
     'photos', coalesce((select jsonb_object_agg(x.kind, jsonb_build_object('path', x.path, 'at', x.created_at, 'by', public._person_label(x.created_by)))
-       from (select distinct on (kind) kind, path, created_at, created_by from outlet_photos where check_id = c.id order by kind, created_at desc) x), '{}'::jsonb));
+       from (select distinct on (kind) kind, path, created_at, created_by from outlet_photos where check_id = c.id order by kind, seq desc) x), '{}'::jsonb));
 end $$;
 revoke all on function public.fn_outlet_photos(uuid, date) from public, anon;
 grant execute on function public.fn_outlet_photos(uuid, date) to authenticated;
