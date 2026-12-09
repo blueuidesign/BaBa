@@ -51,5 +51,10 @@ begin
   perform t.ok((select status from delivery_plans where id = p2) = 'deleted', 'kế hoạch đã xóa');
   perform t.ok(not exists (select 1 from jsonb_array_elements(fn_delivery_plans(k)) e where (e->>'id')::uuid = p2), 'lịch sử không còn kế hoạch đã xóa');
   perform t.eq((select count(*) from cook_batches where plan_id = p2 and status = 'active')::int, 1, 'mẻ nấu vẫn giữ');
+  -- 0133: chốt kế hoạch mới sau khi xóa thì mẻ nấu của kế hoạch đã xóa gắn sang kế hoạch mới
+  r := fn_lock_delivery_plan(jsonb_build_object('kitchen_id', k, 'client_id', gen_random_uuid(),
+        'cups', jsonb_build_array(jsonb_build_object('outlet_id', a, 'product_id', prod, 'cups', 9))));
+  p3 := (r->>'id')::uuid;
+  perform t.eq((select count(*) from cook_batches where plan_id = p3 and status = 'active')::int, 1, 'mẻ nấu của kế hoạch đã xóa sang kế hoạch mới');
 end $$;
 rollback;
