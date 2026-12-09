@@ -38,6 +38,8 @@ export default function Home() {
   const yesterday = vnToday(-1);
 
   const { data, loading } = useLoad(async (oid) => {
+    // Bước Báo cáo cuối ngày xong khi đã bấm Sao chép báo cáo (0123, Tùng 09/12 16:36)
+    const copiedP = supabase.from('day_end_copies').select('at').eq('outlet_id', oid).eq('business_date', today).order('at').limit(1);
     const [sales, stock, recent, closes, cashOpen, handovers, att, attSt, pendingDay, grants, transfers, kitchen, kstock, photos, attn] = await Promise.all([
       fetchDaySales(oid, today),
       fetchStock(oid),
@@ -88,7 +90,8 @@ export default function Home() {
       cashToday: handovers.find((h) => h.outlet_id === oid && h.business_date === today && h.state !== 'cancelled') || null,
       sales, stock, recent: recent.data || [],
       ended: (closes.data || [])[0]?.business_date === today, lastEnd: ((closes.data || [])[0] as any) || null,
-      cashOpen: (cashOpen.data || [])[0]?.amount_vnd as number | undefined
+      cashOpen: (cashOpen.data || [])[0]?.amount_vnd as number | undefined,
+      reportCopiedAt: (((await copiedP).data || [])[0] as { at: string } | undefined)?.at || null
     };
   });
 
@@ -210,7 +213,7 @@ export default function Home() {
         {data.att && outlet.model !== 'KITCHEN' && (() => {
           // Thẻ Hôm nay (thiết kế CN01): các việc trong ngày theo thứ tự, việc tới lượt có nút bấm
           const nowHM = data.att.st.server_now || new Date(Date.now() + 7 * 3600000).toISOString().slice(11, 16); // giờ máy chủ, dạng HH:MM
-          const steps = todaySteps({ me: data.att.me, st: data.att.st, pending: data.att.pending, cashOpen: data.cashOpen ?? null, ended: data.ended, nowHM, photosDone: data.att.photosDone, photosCount: data.att.photosCount });
+          const steps = todaySteps({ me: data.att.me, st: data.att.st, pending: data.att.pending, cashOpen: data.cashOpen ?? null, ended: data.ended, reportCopiedAt: data.reportCopiedAt, reportTo: `/bao-cao-ngay?o=${outlet.id}&d=${today}`, nowHM, photosDone: data.att.photosDone, photosCount: data.att.photosCount });
           if (steps.every((x) => x.state === 'done')) return null;
           return (
             <section className="card tight">

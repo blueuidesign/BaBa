@@ -1,0 +1,95 @@
+# Ma trận phân quyền · Kho BaBa
+
+Phiên bản 1.0 · 09/12/2026 · Tùng yêu cầu 09/12 16:36 ("Cần tạo ra ma trận phân quyền để check lại").
+
+Bảng này ghi **app đang làm gì** (đọc từ hàm `fn_*` bản mới nhất trong `supabase/migrations/` và màn hình), để Tùng soát. Chỗ nào Tùng muốn khác thì ghi vào cột Ghi chú, em sửa theo.
+
+**Ba vai trò** (CLAUDE.md, phần Phân quyền):
+
+- **Admin** (`org_memberships`): thấy và làm được ở mọi cơ sở trong chuỗi.
+- **Chủ cơ sở** (`memberships.role = 'owner'`): chủ một hoặc nhiều cơ sở. Chủ của cơ sở bếp gọi là chủ bếp.
+- **Nhân viên** (`memberships.role = 'staff'`): nhân viên một cơ sở.
+
+**Cách đọc:** ✓ làm được; – không làm được; "mình" là chỉ của chính người đó. Mọi quyền chỉ áp dụng ở cơ sở người đó có tên. Từ 09/12 (Tùng 16:26, 16:38), màn nào cũng chỉ hiện số của **cơ sở đang chọn**: chọn chi nhánh thì thấy chi nhánh đó; chọn bếp thì thấy cả cụm (bếp và các chi nhánh của bếp); chọn "Cả chuỗi" (thiết kế BK19) thì thấy mọi cơ sở mình có quyền.
+
+## Bán hàng và đơn
+
+| Việc | Admin | Chủ cơ sở | Nhân viên | Hàm | Ghi chú |
+|---|---|---|---|---|---|
+| Ghi đơn | ✓ | ✓ | ✓ | `fn_post_order` | Bếp không ghi đơn (Tùng 08/12) |
+| Sửa thông tin đơn, đánh dấu tặng | ✓ | ✓ | ✓ | `fn_set_order_info`, `fn_set_order_gift` | |
+| Hủy đơn (bản ghi đảo) | ✓ | ✓ | ✓ đơn trong 7 ngày | `fn_reverse_order` | 0064 |
+| Xem doanh thu | ✓ | ✓ | ✓ | | |
+| Xem giá vốn, lãi, chi tiết giá vốn | ✓ | ✓ | – | | Tùng 09/12 14:39, 14:42 |
+
+## Đầu ngày, cuối ngày, tiền
+
+| Việc | Admin | Chủ cơ sở | Nhân viên | Hàm | Ghi chú |
+|---|---|---|---|---|---|
+| Chấm công, chụp ảnh chấm công | ✓ | ✓ | ✓ | `fn_check_attendance` | Mỗi cơ sở mỗi ngày một người (0123) |
+| Ghi tiền đầu ngày | ✓ | ✓ | ✓ | `fn_set_cash_open` | |
+| Chụp ảnh cơ sở | ✓ | ✓ | ✓ | `fn_add_outlet_photo` | |
+| Ghi cuối ngày | ✓ | ✓ | ✓ một lần | `fn_post_day_end` | Nhân viên ghi lại phải được chủ cho |
+| Cho sửa báo cáo cuối ngày | ✓ | ✓ | – | `fn_grant_day_end_edit` | |
+| Hoàn tác bản ghi cuối ngày | ✓ | ✓ | ✓ khi được cho sửa | `fn_reverse_day_end` | |
+| Báo giao tiền | ✓ | ✓ | ✓ | `fn_declare_cash_handover` | |
+| Chủ nhận tiền, đổi thành chưa nhận | ✓ | ✓ | – | `fn_confirm_cash_handover`, `fn_unreceive_cash_handover` | |
+| Ghi chi phí, hoàn tác chi phí | ✓ | ✓ | – | `fn_post_expense`, `fn_reverse_expense` | |
+
+## Chấm công và lương
+
+| Việc | Admin | Chủ cơ sở | Nhân viên | Hàm | Ghi chú |
+|---|---|---|---|---|---|
+| Xem Bảng công | ✓ mọi người | ✓ mọi người | ✓ mình | `fn_attendance` | |
+| Duyệt công, sửa giờ công, ghi công ngày quên chấm | ✓ | ✓ | – | `fn_adjust_attendance` | |
+| Xem lương tạm tính | ✓ | ✓ | ✓ mình | | 30.000 đ/giờ (0123) |
+| Báo cáo nhân viên trong tháng | ✓ | ✓ | – | `fn_staff_month` | |
+
+## Kho
+
+| Việc | Admin | Chủ cơ sở | Nhân viên | Hàm | Ghi chú |
+|---|---|---|---|---|---|
+| Nhập hàng, kiểm kho | ✓ | ✓ | ✓ | `fn_post_purchase`, `fn_post_count` | |
+| Hủy hàng hỏng (màn riêng) | ✓ | ✓ | – | | Nhân viên hủy ở bước Ghi cuối ngày |
+| Thẻ kho | ✓ | ✓ | – | `fn_stock_card` | |
+| Nấu nước đường | ✓ | ✓ | ✓ | `fn_post_syrup` | |
+| Hoàn tác mẻ nước đường | ✓ | ✓ | – | `fn_reverse_syrup` | |
+
+## Bếp và giao hàng
+
+| Việc | Admin | Chủ bếp | Nhân viên | Hàm | Ghi chú |
+|---|---|---|---|---|---|
+| Lên kế hoạch giao, chốt | ✓ | ✓ | ✓ người ở bếp | `fn_lock_delivery_plan` | Hiện bếp chỉ có chủ (Tùng 09/12) |
+| Ghi mẻ nấu, nấu xong | ✓ | ✓ | ✓ người ở bếp | `fn_post_cook_batch`, `fn_finish_cook_batch` | |
+| Hoàn tác mẻ nấu | ✓ | ✓ | – | `fn_reverse_cook_batch` | |
+| Chia hàng, gửi phiếu | ✓ | ✓ | ✓ người ở nơi gửi | `fn_share_plan`, `fn_send_transfer` | |
+| Nhận phiếu | ✓ | ✓ | ✓ người ở nơi nhận | `fn_receive_transfer` | |
+| Chốt dòng cân lệch | ✓ | ✓ chủ nơi gửi hoặc nơi nhận | – | `fn_resolve_transfer_line` | |
+| Hủy phiếu chưa nhận | ✓ | ✓ | – | `fn_cancel_transfer` | |
+
+## Báo cáo
+
+| Việc | Admin | Chủ cơ sở | Nhân viên | Hàm | Ghi chú |
+|---|---|---|---|---|---|
+| Cần xử lý: xem danh sách | ✓ | ✓ | ✓ cơ sở mình | `fn_attention` | Nhân viên không mở chi tiết (0121) |
+| Báo cáo cuối ngày | ✓ | ✓ | ✓ các ngày mình ghi | | |
+| Đối chiếu kho, Hạn dùng, Hao hụt, Giá trị hàng tồn | ✓ | ✓ | – | `fn_expiry_board`, `fn_shrinkage`, `fn_stock_value` | |
+| Báo cáo bếp | ✓ | ✓ chủ bếp | – | `fn_kitchen_report` | |
+| Tổng quan cụm, cả chuỗi | ✓ | ✓ | – | `fn_chain_overview` | |
+| Xuất file tất cả cơ sở | ✓ | – | – | | |
+
+## Thiết lập và người dùng
+
+| Việc | Admin | Chủ cơ sở | Nhân viên | Hàm | Ghi chú |
+|---|---|---|---|---|---|
+| Sửa các số ở Thiết lập (giờ, ngưỡng, tiền để lại, lương giờ…) | ✓ | ✓ | – | `fn_set_org_setting` | Tùng 09/12 16:36 giữ |
+| Tỷ lệ nấu từng loại hạt | ✓ | – | – | `fn_set_org_setting` | Tùng 09/12 16:36 |
+| Bật chi nhánh dùng bếp, gắn chi nhánh với bếp | ✓ | – | – | `fn_set_org_setting` | |
+| Danh sách hộp | ✓ | ✓ | – | `fn_save_box` | |
+| Tạo cơ sở | ✓ | – | – | `fn_create_outlet` | |
+| Mời, bỏ người trong cơ sở | ✓ | ✓ cơ sở mình | – | `fn_invite_member`, `fn_remove_member` | |
+
+## Lưu ý
+
+- Mọi quyền trên được kiểm ở database (RLS và các hàm `fn_*`); giao diện chỉ ẩn hoặc làm mờ.
+- Thiết lập dùng chung cả chuỗi: chủ của một cơ sở sửa số thì mọi cơ sở đổi theo. Đây là chỗ Tùng nên soát lại.

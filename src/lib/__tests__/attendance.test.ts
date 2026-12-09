@@ -25,7 +25,7 @@ describe('giờ công', () => {
   });
 });
 
-import { sumByPerson, timesheetCsvRows, type AttRow } from '../attendance';
+import { sumByPerson, payOf, timesheetCsvRows, type AttRow } from '../attendance';
 describe('bảng công: cộng theo người và xuất file', () => {
   const base: AttRow = { user_id: 'u1', name: 'Lan', business_date: '2026-12-08', in_id: 'i', in_at: '', in_time: '05:52', in_note: null, in_late: false, work_from: '06:00', work_minutes: 300, no_credit: false,
     out_id: 'o', out_at: '', out_time: '11:05', out_late: false, out_missing: false, out_early: false, day_end_at: 'x', day_end_late: false, day_end_missing: false, in_photos: [], out_photos: [] };
@@ -47,5 +47,10 @@ describe('bảng công: cộng theo người và xuất file', () => {
     const day = c.find((r) => r[0] === '2026-12-07')!;
     expect(day).toEqual(['2026-12-07', 'Lan', '06:21', '', 240, 0, 0, 'vào trễ; quên chấm ra', 'Quên chấm ra', 'Hà']);
     expect(c.findIndex((r) => r[0] === '2026-12-07')).toBeLessThan(c.findIndex((r) => r[0] === '2026-12-08'));
+  });
+  it('lương tạm tính = giờ công × lương giờ − tiền trừ (Tùng 09/12 16:36)', () => {
+    expect(payOf(540, 0, 30000)).toBe(270000);
+    expect(payOf(300, 30000, 30000)).toBe(120000);
+    expect(timesheetCsvRows(rows, 30000)[2]).toEqual(['Lan', 2, 540, '9 giờ', 0, 30000, 270000, 1, 1, 0, 1]);
   });
 });

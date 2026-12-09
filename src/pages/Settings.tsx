@@ -46,13 +46,16 @@ export default function Settings() {
     finally { setBusy(false); }
   }
 
-  const row = (key: string, label: string, value: string, shown: string, sub?: string, kind: 'num' | 'time' = 'num') => (
-    <button key={key} type="button" disabled={!s?.can_edit} onClick={() => { setErr(null); setEdit({ key, label, value, hint: sub, kind }); }}
-      className="row between" style={{ all: 'unset', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, width: '100%', minHeight: 44, padding: '6px 0', borderBottom: '1px solid var(--border)', cursor: s?.can_edit ? 'pointer' : 'default', boxSizing: 'border-box' }}>
-      <span style={{ display: 'flex', flexDirection: 'column' }}><span className="small">{label}</span>{sub && <span className="xs muted">{sub}</span>}</span>
-      <strong className="small num" style={{ whiteSpace: 'nowrap' }}>{shown}{s?.can_edit ? ' ›' : ''}</strong>
-    </button>
-  );
+  const row = (key: string, label: string, value: string, shown: string, sub?: string, kind: 'num' | 'time' = 'num', adminOnly = false) => {
+    const can = !!s?.can_edit && (!adminOnly || !!s?.is_admin);
+    return (
+      <button key={key} type="button" disabled={!can} onClick={() => { setErr(null); setEdit({ key, label, value, hint: sub, kind }); }}
+        className="row between" style={{ all: 'unset', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, width: '100%', minHeight: 44, padding: '6px 0', borderBottom: '1px solid var(--border)', cursor: can ? 'pointer' : 'default', boxSizing: 'border-box' }}>
+        <span style={{ display: 'flex', flexDirection: 'column' }}><span className="small">{label}</span>{sub && <span className="xs muted">{sub}</span>}</span>
+        <strong className="small num" style={{ whiteSpace: 'nowrap' }}>{shown}{can ? ' ›' : ''}</strong>
+      </button>
+    );
+  };
   const branches = (s?.outlets || []).filter((o) => o.model !== 'KITCHEN');
   const kitchens = (s?.outlets || []).filter((o) => o.model === 'KITCHEN');
   const kitchenName = (id?: string | null) => kitchens.find((k) => k.id === id)?.name || 'Chưa gắn bếp';
@@ -91,6 +94,7 @@ export default function Settings() {
               {row('kitchen.plan_cups_per_day', 'Số ly mỗi món mỗi ngày', String(s.kitchen.plan_cups_per_day), `${s.kitchen.plan_cups_per_day} ly`)}
               {row('kitchen.cooked_sell_days', 'Đồ đã nấu bán trong', String(s.kitchen.cooked_sell_days), `${s.kitchen.cooked_sell_days} ngày`, 'Tính sau ngày nấu: 2 là nấu hôm nay bán hết ngày kia')}
               {row('kitchen.low_cups', 'Mốc sắp hết ở màn Bán', String(s.kitchen.low_cups), `${s.kitchen.low_cups} ly`)}
+              {s.kitchen.frozen_alert_days != null && row('kitchen.frozen_alert_days', 'Báo đồ cấp đông để quá', String(s.kitchen.frozen_alert_days), `${s.kitchen.frozen_alert_days} ngày`, 'Báo chủ bếp, hiện ở Cần xử lý')}
             </section>
 
             <section className="card tight">
@@ -108,6 +112,7 @@ export default function Settings() {
               {row('attendance.checkin_deadline', 'Chấm vào trước', s.attendance.checkin_deadline, s.attendance.checkin_deadline, `Tính công từ ${s.attendance.work_start}`, 'time')}
               {s.attendance.late_cutoff && row('attendance.late_cutoff', 'Chấm vào sau giờ này không tính công', s.attendance.late_cutoff, s.attendance.late_cutoff, 'Chờ chủ duyệt ở Bảng công', 'time')}
               {s.attendance.late_penalty_vnd != null && row('attendance.late_penalty_vnd', 'Trừ tiền khi chấm vào muộn', String(s.attendance.late_penalty_vnd), vnd(s.attendance.late_penalty_vnd), `Chấm sau ${s.attendance.checkin_deadline}`)}
+              {s.attendance.hourly_wage_vnd != null && row('attendance.hourly_wage_vnd', 'Lương một giờ', String(s.attendance.hourly_wage_vnd), vnd(s.attendance.hourly_wage_vnd), 'Bảng công tính lương = giờ công × số này − tiền trừ')}
               {row('attendance.work_start', 'Tính công từ', s.attendance.work_start, s.attendance.work_start, undefined, 'time')}
               {row('attendance.work_end', 'Bán đến', s.attendance.work_end, s.attendance.work_end, undefined, 'time')}
               {row('attendance.checkout_deadline', 'Chấm ra trước', s.attendance.checkout_deadline, s.attendance.checkout_deadline, `Sau giờ này vẫn tính công tới ${s.attendance.work_end}; về sớm thì tính tới giờ chấm ra`, 'time')}
@@ -140,9 +145,9 @@ export default function Settings() {
               {/* Tỷ lệ từng loại hạt (0122, Tùng 09/12 16:11): gam đã nấu ra từ 1 g gốc; Kế hoạch giao và Mẻ nấu dùng số này */}
               {(s.cook_items || []).map((c) => {
                 const real = s.ratios.find((r) => r.name === c.name);
-                return row(`cook_ratio:${c.id}`, c.name, String(c.cook_ratio), `1 g gốc ra ${c.cook_ratio.toLocaleString('vi-VN')} g`, real ? `Tỷ lệ thật ${real.batches} mẻ: 100 g gốc ra ${Math.round(real.ratio * 100)} g` : 'Chưa có mẻ cân trước, cân sau');
+                return row(`cook_ratio:${c.id}`, c.name, String(c.cook_ratio), `1 g gốc ra ${c.cook_ratio.toLocaleString('vi-VN')} g`, real ? `Tỷ lệ thật ${real.batches} mẻ: 100 g gốc ra ${Math.round(real.ratio * 100)} g` : 'Chưa có mẻ cân trước, cân sau', 'num', true);
               })}
-              <span className="xs muted" style={{ display: 'block', padding: '6px 0' }}>Kế hoạch giao tính hạt gốc cần lấy = cần nấu ÷ tỷ lệ; Mẻ nấu điền sẵn số theo tỷ lệ. Giá vốn vẫn tính 1 g gốc cho 1 g đã nấu.</span>
+              <span className="xs muted" style={{ display: 'block', padding: '6px 0' }}>Chỉ admin sửa tỷ lệ. Kế hoạch giao tính hạt gốc cần lấy = cần nấu ÷ tỷ lệ; Mẻ nấu điền sẵn hạt gốc theo tỷ lệ, số cân sau để trống cho bếp cân thật. Giá vốn vẫn tính 1 g gốc cho 1 g đã nấu.</span>
             </section>
 
             {s.log.length > 0 && (
