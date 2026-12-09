@@ -417,14 +417,15 @@ export default function DayEnd() {
           {stepsBar(4)}
           <section className="card">
             <div className="h2">Kiểm tiền</div>
-            <span className="small muted">Không bắt buộc. Để trống cả hai ô rồi bấm Tiếp theo nếu không kiểm.</span>
+            {/* Tiền mặt bắt buộc; Tổng tiền trong hộp đứng trước (Tùng 09/12 17:02). Chuyển khoản vẫn không bắt buộc. */}
+            <span className="small muted">Bắt buộc đếm tiền mặt. Không có đồng nào thì gõ 0. Chuyển khoản để trống nếu không kiểm.</span>
             <div className="seg" role="tablist" aria-label="Cách nhập tiền mặt">
-              <button type="button" className={mode === 'collected' ? 'on' : ''} onClick={() => setCashMode('collected')}>Số tiền thu được</button>
               <button type="button" className={mode === 'box' ? 'on' : ''} onClick={() => setCashMode('box')}>Tổng tiền trong hộp</button>
+              <button type="button" className={mode === 'collected' ? 'on' : ''} onClick={() => setCashMode('collected')}>Số tiền thu được</button>
             </div>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
               <span className="small strong">{mode === 'box' ? 'Tổng tiền mặt trong hộp' : 'Tiền mặt thu được hôm nay'}</span>
-              <MoneyInput label={mode === 'box' ? 'Tổng tiền mặt trong hộp' : 'Tiền mặt thu được hôm nay'} value={cash} onChange={setCash} placeholder="Để trống nếu không đếm" />
+              <MoneyInput label={mode === 'box' ? 'Tổng tiền mặt trong hộp' : 'Tiền mặt thu được hôm nay'} value={cash} onChange={(v) => { setCash(v); setErr(null); }} placeholder="Bắt buộc" />
               <span className="xs muted">
                 {mode === 'box'
                   ? open > 0 ? `App trừ tiền đầu ngày ${vnd(open)} → thu được ${vnd(cashGot)}.` : 'Hôm nay chưa ghi tiền đầu ngày nên app không trừ gì. Nếu trong hộp có tiền lẻ sẵn, chọn "Số tiền thu được".'
@@ -455,7 +456,8 @@ export default function DayEnd() {
           </section>
         </main>
         <div className="bar" style={{ bottom: 0, paddingBottom: 'calc(12px + var(--safe-b))' }}>
-          <button className="btn lg block" onClick={() => setStep(5)}>Tiếp theo <Icon name="chev" size={20} sw={2.4} /></button>
+          {err && <span className="err">{err}</span>}
+          <button className="btn lg block" onClick={() => (cash.trim() === '' ? setErr(`Chưa sang bước sau: chưa ghi ${mode === 'box' ? 'tổng tiền mặt trong hộp' : 'tiền mặt thu được'}. Đếm rồi gõ số, không có đồng nào thì gõ 0.`) : (setErr(null), setStep(5)))}>Tiếp theo <Icon name="chev" size={20} sw={2.4} /></button>
         </div>
       </div>
     );

@@ -14,10 +14,12 @@ export type DayReport = {
   att: AttRow[];
   handover: CashHandover | null;
   damageVnd: number; damageCount: number;
+  /** Chi trong ngày (Tùng 09/12 17:04): các khoản chi ghi ngày này, không tính khoản đã hoàn tác */
+  expenses: { name: string; amount: number }[];
 };
 
 export async function fetchDayReport(outletId: string, date: string): Promise<DayReport> {
-  const [end, sales, orders, byProduct, att, hand, dmg] = await Promise.all([
+  const [end, sales, orders, byProduct, att, hand, dmg, exps, cats] = await Promise.all([
     supabase.from('day_ends').select('id,created_at,created_by,cash_counted_vnd,transfer_counted_vnd,cash_open_vnd,expected_cash_vnd,expected_transfer_vnd,money_note,left_total,waste_total,day_end_lines(product_id,left_qty,waste_qty)')
       .eq('outlet_id', outletId).eq('business_date', date).eq('status', 'active').maybeSingle(),
     supabase.from('v_daily_sales').select('*').eq('outlet_id', outletId).eq('business_date', date).maybeSingle(),
@@ -25,8 +27,11 @@ export async function fetchDayReport(outletId: string, date: string): Promise<Da
     supabase.from('v_sales_by_product').select('product_id,qty').eq('outlet_id', outletId).eq('business_date', date),
     fetchAttendance(outletId, date, date).catch(() => [] as AttRow[]),
     fetchCashHandovers(outletId, date, date).catch(() => [] as CashHandover[]),
-    supabase.from('waste_records').select('total_vnd').eq('outlet_id', outletId).eq('business_date', date).eq('status', 'active').not('day_end_id', 'is', null)
+    supabase.from('waste_records').select('total_vnd').eq('outlet_id', outletId).eq('business_date', date).eq('status', 'active').not('day_end_id', 'is', null),
+    supabase.from('expenses').select('amount_vnd,item_name,note,category,category_id,created_at').eq('outlet_id', outletId).eq('spent_on', date).eq('status', 'active').order('created_at'),
+    supabase.from('expense_categories').select('id,name')
   ]);
+  const catName = new Map(((cats.data || []) as { id: string; name: string }[]).map((c) => [c.id, c.name]));
   const os = (orders.data || []) as { total_vnd: number; payment_method: string }[];
   return {
     outletId, date,
@@ -38,7 +43,9 @@ export async function fetchDayReport(outletId: string, date: string): Promise<Da
     att,
     handover: hand.find((h) => h.state !== 'cancelled') || null,
     damageVnd: ((dmg.data || []) as { total_vnd: number }[]).reduce((a, r) => a + r.total_vnd, 0),
-    damageCount: (dmg.data || []).length
+    damageCount: (dmg.data || []).length,
+    expenses: ((exps.data || []) as { amount_vnd: number; item_name: string | null; note: string | null; category_id: string | null }[])
+      .map((e) => ({ name: e.item_name || (e.category_id && catName.get(e.category_id)) || e.note || 'Khoản chi', amount: e.amount_vnd }))
   };
 }
 
@@ -98,6 +105,8 @@ export function reportText(r: DayReport, outletName: string, productName: (id: s
       `Tồn ${r.end.left_total}${left.length ? `: ${left.map((l) => `${productName(l.product_id)} ${l.left_qty}`).join(', ')}` : ''}`);
     L.push('', 'HÀNG HỎNG', r.damageCount ? `${money(r.damageVnd)} đ` : 'Không có');
   }
+  const spent = (r.expenses || []).reduce((a, e) => a + e.amount, 0);
+  L.push('', 'CHI TRONG NGÀY', ...(r.expenses?.length ? [...r.expenses.map((e) => row(e.name, money(e.amount))), row('Tổng chi', money(spent))] : ['Không có khoản chi']));
   L.push('', 'GIAO TIỀN CHO CHỦ', handoverLine(r.handover));
   return L.join('\n');
 }

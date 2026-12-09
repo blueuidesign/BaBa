@@ -33,7 +33,7 @@ export function KitchenDayPanel({ kitchenId, date, chips, dayNav }: { kitchenId:
   const { data, loading, error } = useLoad(() => fetchKitchenDay(kitchenId, date), [kitchenId, date]);
   async function copy() {
     if (!data) return;
-    try { await navigator.clipboard.writeText(kitchenDayText(data)); toast.show('Đã sao chép báo cáo bếp'); } catch { toast.show('Máy không cho sao chép. Bấm giữ vào báo cáo để chọn chữ.'); }
+    try { await navigator.clipboard.writeText(kitchenDayText(data)); toast.show('Đã sao chép nội dung'); } catch { toast.show('Máy không cho sao chép. Bấm giữ vào báo cáo để chọn chữ.'); }
   }
   const head = (t: string) => <div className="strong" style={{ fontSize: 13, marginTop: 12 }}>{t}</div>;
   const line = (a: React.ReactNode, b?: React.ReactNode) => (

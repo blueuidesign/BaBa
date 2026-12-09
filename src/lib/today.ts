@@ -1,7 +1,8 @@
 import type { AttRow, AttSettings } from './attendance';
 
 /** Thẻ "Hôm nay" ở Trang chủ (thiết kế CN01): các việc trong ngày theo đúng thứ tự và giờ hạn. Việc tới lượt có nút bấm. */
-export type TodayStep = { key: string; title: string; sub: string; state: 'done' | 'now' | 'todo'; to?: string; action?: string; late?: boolean };
+/** optional: việc không bắt buộc (Nấu nước đường), luôn bấm được, không tính vào việc phải làm; right: chữ bên phải dòng. */
+export type TodayStep = { key: string; title: string; sub: string; state: 'done' | 'now' | 'todo' | 'optional'; to?: string; action?: string; late?: boolean; right?: string };
 
 const ddmm = (d: string) => `${d.slice(8, 10)}/${d.slice(5, 7)}`;
 /** Giờ HH:MM theo giờ Việt Nam của một mốc thời gian */
@@ -11,7 +12,7 @@ const hm = (ts: string) => new Date(Date.parse(ts) + 7 * 3600000).toISOString().
  * me: dòng chấm công hôm nay của người đang dùng; pending: ngày làm gần nhất chưa ghi cuối ngày; nowHM: giờ máy chủ dạng HH:MM.
  * Thứ tự (Tùng 08/12 16:16): ghi cuối ngày hôm trước xong mới chấm công hôm nay.
  */
-export function todaySteps(a: { me: AttRow | null; st: AttSettings; pending: string | null; cashOpen: number | null; ended: boolean; reportCopiedAt?: string | null; reportTo?: string; nowHM: string; photosDone?: boolean; photosCount?: number }): TodayStep[] {
+export function todaySteps(a: { me: AttRow | null; st: AttSettings; pending: string | null; cashOpen: number | null; ended: boolean; reportCopiedAt?: string | null; reportTo?: string; nowHM: string; photosDone?: boolean; photosCount?: number ; syrupMl?: number | null}): TodayStep[] {
   const { me, st, pending, cashOpen, ended, nowHM } = a;
   const photosDone = !!a.photosDone;
   const steps: TodayStep[] = [];
@@ -41,6 +42,10 @@ export function todaySteps(a: { me: AttRow | null; st: AttSettings; pending: str
   const outDone = !!me?.out_id && me.out_photos.length >= st.photos_per_check;
   const selling = startDone && !outDone && !me?.out_id;
   steps.push({ key: 'sell', title: 'Bán', sub: `Đến ${st.work_end}`, to: '/ban', action: 'Ghi đơn', state: !startDone ? 'todo' : selling && nowHM < st.work_end ? 'now' : 'done' });
+
+  // Nấu nước đường (Tùng 09/12 16:56): dưới Bán, không bắt buộc, bên phải ghi syrup còn bao nhiêu ml
+  if (a.syrupMl != null) steps.push({ key: 'syrup', title: 'Nấu nước đường', sub: 'Không bắt buộc. Lúc vắng khách thì nấu, gõ số ml nấu ra', to: '/nuoc-duong', state: 'optional',
+    right: `còn ${Math.round(a.syrupMl).toLocaleString('vi-VN')} ml` });
 
   steps.push({
     key: 'out', title: 'Chấm công cuối ngày', to: '/cham-ra', action: me?.out_id ? 'Thêm ảnh' : 'Chấm ra',
