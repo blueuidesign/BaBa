@@ -47,13 +47,20 @@ export function moneyTotals(rows: CheckRow[]) {
 }
 
 export type AttentionKind = 'tien' | 'kho' | 'cong' | 'anh' | 'han' | 'van_de';
-export type AttentionItem = { kind: AttentionKind; level: number; outlet_id: string; outlet: string; title: string; sub: string; link: string; at: string };
+/** key: khóa ổn định của việc (0125); seen: chủ đã bấm Đã xem */
+export type AttentionItem = { kind: AttentionKind; level: number; outlet_id: string; outlet: string; title: string; sub: string; link: string; at: string;
+  key?: string; seen?: boolean; seen_by?: string | null; seen_at?: string | null };
 export const KIND_LABEL: Record<AttentionKind, string> = { tien: 'Tiền', kho: 'Kho', cong: 'Công', anh: 'Ảnh', han: 'Hạn dùng', van_de: 'Vấn đề' };
 export async function fetchAttention(date?: string): Promise<{ date: string; items: AttentionItem[] }> {
   const { data, error } = await supabase.rpc('fn_attention', { p_date: date ?? null });
   if (error) throw error;
   const d = data as { date: string; items: AttentionItem[] };
-  return { date: d.date, items: (d.items || []).map((i) => ({ ...i, level: N(i.level) })) };
+  return { date: d.date, items: (d.items || []).map((i) => ({ ...i, level: N(i.level), seen: !!i.seen })) };
+}
+/** Chủ bấm Đã xem (true) hoặc Bỏ đã xem (false) một việc ở Cần xử lý (thiết kế BK02, Tùng 09/12 17:47). */
+export async function markAttention(outletId: string, key: string, seen: boolean) {
+  const { error } = await supabase.rpc('fn_mark_attention', { p_outlet: outletId, p_key: key, p_seen: seen });
+  if (error) throw error;
 }
 
 export type ExpiryBoard = {
@@ -75,7 +82,7 @@ export const daysBetween = (a: string, b: string) => Math.round((Date.parse(`${b
 
 /** Việc của đúng một cơ sở (Tùng 09/12 14:29: ở chi nhánh Phan Văn Hớn đừng hiện việc của Gò Dầu). null thì giữ cả chuỗi. */
 /** Việc của các cơ sở trong phạm vi đang xem (0124) */
-export const attentionIn = (items: AttentionItem[], ids: string[]) => items.filter((i) => ids.includes(i.outlet_id));
+export const attentionIn = (items: AttentionItem[], ids: string[], withSeen = false) => items.filter((i) => ids.includes(i.outlet_id) && (withSeen || !i.seen));
 export function attentionFor(items: AttentionItem[], outletId: string | null, alsoOutlets: string[] = []) {
   return outletId ? items.filter((i) => i.outlet_id === outletId || alsoOutlets.includes(i.outlet_id)) : items;
 }

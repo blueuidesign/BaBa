@@ -4,7 +4,7 @@ import { scopeName, useApp } from '../lib/app';
 import { useLoad } from '../lib/data';
 import { ddmm, vnToday } from '../lib/format';
 import { Empty, Header, Icon, Loading } from '../components/ui';
-import { attentionIn, byDay, byItem, daysBetween, fetchAttention, fetchExpiry, fetchStockCheck, KIND_LABEL, moneyTotals, pctOfUse, type AttentionKind } from '../lib/ownerReports';
+import { attentionIn, byDay, byItem, daysBetween, fetchAttention, fetchExpiry, fetchStockCheck, KIND_LABEL, markAttention, moneyTotals, pctOfUse, type AttentionItem, type AttentionKind } from '../lib/ownerReports';
 
 const g = (n: number) => Math.round(n).toLocaleString('vi-VN');
 const signed = (n: number) => `${n > 0 ? '+ ' : n < 0 ? '− ' : ''}${g(Math.abs(n))}`;
@@ -26,18 +26,49 @@ function DayNav({ date, setDate, label }: { date: string; setDate: (d: string) =
 }
 
 const KIND_COLOR: Record<AttentionKind, string> = { tien: '#B7791F', kho: '#C0392B', cong: '#2B6CB0', anh: '#2F855A', han: '#C05621', van_de: '#6B46C1' };
-/** Cần xử lý (thiết kế BK02): mọi việc bất thường của một ngày ở một chỗ, nặng nhất trước. Bấm một dòng mở đúng màn chi tiết. */
+/**
+ * Cần xử lý (thiết kế BK02): mọi việc bất thường của một ngày ở một chỗ, nặng nhất trước. Bấm một dòng mở đúng màn chi tiết.
+ * Chủ cơ sở bấm Đã xem thì việc xuống nhóm Đã xem và không còn đếm ở Trang chủ (Tùng 09/12 17:47); Bỏ đã xem để đưa lại.
+ */
 export function Attention() {
   const [params] = useSearchParams();
   const [date, setDate] = useState(params.get('d') || vnToday());
   const [f, setF] = useState<AttentionKind | 'all'>('all');
-  const { outlet, chain, canManage, viewIds } = useApp();
+  const [ver, setVer] = useState(0);
+  const [showSeen, setShowSeen] = useState(false);
+  const [busy, setBusy] = useState<string | null>(null);
+  const [err, setErr] = useState<string | null>(null);
+  const { outlet, chain, canManage, viewIds, outlets } = useApp();
   // Chỉ hiện việc của phạm vi đang chọn: chi nhánh, cụm của bếp, hoặc Cả chuỗi ở thanh chọn cơ sở (Tùng 09/12 16:26, 16:38).
-  // Nhân viên xem danh sách của cơ sở mình, không mở chi tiết (Tùng 09/12 16:16).
-  const { data, loading } = useLoad(() => fetchAttention(date), [date]);
-  const items = attentionIn(data?.items || [], viewIds);
+  // Nhân viên xem danh sách của cơ sở mình, không mở chi tiết, không bấm Đã xem (Tùng 09/12 16:16).
+  const { data, loading } = useLoad(() => fetchAttention(date), [date, ver]);
+  const all = attentionIn(data?.items || [], viewIds, true);
+  const items = all.filter((i) => !i.seen);
+  const seen = all.filter((i) => i.seen);
   const shown = f === 'all' ? items : items.filter((i) => i.kind === f);
   const kinds: AttentionKind[] = ['tien', 'kho', 'cong', 'anh', 'han', 'van_de'];
+  const managesOf = (oid: string) => { const o = outlets.find((x) => x.id === oid); return !!o && (o.role === 'owner' || o.role === 'admin'); };
+  async function mark(i: AttentionItem, v: boolean) {
+    if (!i.key) return;
+    setBusy(i.key); setErr(null);
+    try { await markAttention(i.outlet_id, i.key, v); setVer((x) => x + 1); }
+    catch (e) { setErr(`Chưa ${v ? 'ghi Đã xem' : 'bỏ Đã xem'} được: ${(e as Error).message}. Bấm lại lần nữa.`); }
+    finally { setBusy(null); }
+  }
+  const row = (i: AttentionItem, n: number, list: AttentionItem[]) => {
+    const can = canManage && (managesOf(i.outlet_id) || outlet?.role === 'admin');
+    const body = (<>
+      <span className="badge" style={{ background: `${KIND_COLOR[i.kind]}1A`, color: KIND_COLOR[i.kind], flexShrink: 0, marginTop: 2 }}>{KIND_LABEL[i.kind]}</span>
+      <span className="grow" style={{ display: 'flex', flexDirection: 'column' }}><span className="small strong">{i.title}</span><span className="xs muted">{i.sub}{i.seen && i.seen_by ? ` · ${i.seen_by} đã xem` : ''}</span></span>
+    </>);
+    const st = { gap: 10, textDecoration: 'none', color: 'inherit', alignItems: 'flex-start', flex: 1, minWidth: 0 } as const;
+    return (
+      <div key={i.key || n} className="row" style={{ gap: 8, padding: '10px 0', borderBottom: n < list.length - 1 ? '1px solid var(--border)' : 0, alignItems: 'center', opacity: i.seen ? 0.7 : 1 }}>
+        {canManage ? <Link to={i.link} className="row" style={st}>{body}</Link> : <div className="row" style={st}>{body}</div>}
+        {can && i.key && <button type="button" className="btn secondary sm" style={{ flexShrink: 0, minHeight: 36, padding: '0 10px' }} disabled={busy === i.key} onClick={() => mark(i, !i.seen)}>{i.seen ? 'Bỏ đã xem' : 'Đã xem'}</button>}
+      </div>
+    );
+  };
   return (
     <div className="screen">
       <Header title="Cần xử lý" sub={`${scopeName(outlet, chain)} · ${ddmm(date)}`} back={canManage ? '/bao-cao' : '/'} />
@@ -47,24 +78,23 @@ export function Attention() {
           <button type="button" className={`chip ${f === 'all' ? 'on' : ''}`} onClick={() => setF('all')}>Tất cả {items.length}</button>
           {kinds.map((k) => { const n = items.filter((i) => i.kind === k).length; return n ? <button key={k} type="button" className={`chip ${f === k ? 'on' : ''}`} onClick={() => setF(k)}>{KIND_LABEL[k]} {n}</button> : null; })}
         </div>
+        {err && <span className="err">{err}</span>}
         {loading && !data ? <Loading /> : !items.length ? (
-          <Empty icon="check" title="Không có việc nào bất thường" text="Két khớp, nguyên liệu trong mức, không có phiếu treo, không ai chấm vào trễ.">
+          <Empty icon="check" title={seen.length ? 'Đã xem hết các việc' : 'Không có việc nào bất thường'} text={seen.length ? `${seen.length} việc đã xem nằm ở nhóm Đã xem bên dưới.` : 'Két khớp, nguyên liệu trong mức, không có phiếu treo, không ai chấm vào trễ.'}>
             {canManage ? <Link to="/bao-cao-ngay" className="btn secondary">Xem báo cáo cuối ngày</Link> : <Link to="/" className="btn secondary">Về Trang chủ</Link>}
           </Empty>
         ) : (
-          <section className="card tight">
-            {shown.map((i, n) => {
-              const body = (<>
-                <span className="badge" style={{ background: `${KIND_COLOR[i.kind]}1A`, color: KIND_COLOR[i.kind], flexShrink: 0, marginTop: 2 }}>{KIND_LABEL[i.kind]}</span>
-                <span className="grow" style={{ display: 'flex', flexDirection: 'column' }}><span className="small strong">{i.title}</span><span className="xs muted">{i.sub}</span></span>
-                {canManage && <Icon name="chev" size={18} style={{ color: 'var(--ink-muted)', flexShrink: 0 }} />}
-              </>);
-              const st = { gap: 10, padding: '10px 0', borderBottom: n < shown.length - 1 ? '1px solid var(--border)' : 0, textDecoration: 'none', color: 'inherit', alignItems: 'flex-start' } as const;
-              return canManage ? <Link key={n} to={i.link} className="row" style={st}>{body}</Link> : <div key={n} className="row" style={st}>{body}</div>;
-            })}
-          </section>
+          <section className="card tight">{shown.map((i, n) => row(i, n, shown))}</section>
         )}
-        <span className="small muted">Việc tự hết khi đã xong, ví dụ bếp nhận phiếu trả về hoặc chủ chốt khối lượng.</span>
+        {seen.length > 0 && (
+          <>
+            <button type="button" className="row between card tight" style={{ border: 0, width: '100%', textAlign: 'left', cursor: 'pointer', minHeight: 48 }} onClick={() => setShowSeen((x) => !x)}>
+              <span className="strong small">Đã xem {seen.length}</span><span className="small" style={{ color: 'var(--ink-brand)' }}>{showSeen ? 'Thu gọn' : 'Mở'}</span>
+            </button>
+            {showSeen && <section className="card tight">{seen.map((i, n) => row(i, n, seen))}</section>}
+          </>
+        )}
+        <span className="small muted">Việc tự hết khi đã xong, ví dụ bếp nhận phiếu trả về hoặc chủ chốt khối lượng. Việc đã biết mà chưa cần làm gì thì bấm Đã xem; việc đó không còn đếm ở Trang chủ.</span>
       </main>
     </div>
   );

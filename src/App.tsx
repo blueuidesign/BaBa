@@ -19,6 +19,7 @@ import StockCard from './pages/StockCard';
 import Purchase from './pages/Purchase';
 import StockCount from './pages/StockCount';
 import Bottles from './pages/Bottles';
+import MilkBook from './pages/MilkBook';
 import DayEnd from './pages/DayEnd';
 import CashHandover from './pages/CashHandover';
 import StartDay from './pages/StartDay';
@@ -109,6 +110,7 @@ export default function App() {
       <Route path="/kho/huy" element={<IngredientWaste />} />
       <Route path="/kho/huy/phieu" element={<WasteRecords />} />
       <Route path="/kho/chai" element={<Bottles />} />
+      <Route path="/kho/sua-le" element={<MilkBook />} />
       <Route path="/kho/:id" element={<StockItem />} />
       <Route path="/kho/:id/the" element={<StockCard />} />
       <Route path="/cuoi-ngay" element={<DayEnd />} />

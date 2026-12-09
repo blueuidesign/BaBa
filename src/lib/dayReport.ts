@@ -7,7 +7,9 @@ export type DayReport = {
   outletId: string; date: string;
   end: { id: string; created_at: string; created_by: string | null; cash_counted_vnd: number | null; transfer_counted_vnd: number | null; cash_open_vnd: number | null;
     expected_cash_vnd: number | null; expected_transfer_vnd: number | null; money_note: string | null; left_total: number; waste_total: number;
-    day_end_lines: { product_id: string; left_qty: number; waste_qty: number }[] } | null;
+    day_end_lines: { product_id: string; left_qty: number; waste_qty: number }[];
+    /** Sữa lẻ (0125): dư hôm nay và xử lý phần hôm trước, theo ml */
+    day_end_leftovers?: { product_id: string; ml: number }[]; day_end_leftover_uses?: { product_id: string; ml: number; action: string }[] } | null;
   sales: { bottles: number; revenue_vnd: number; orders_count: number; gift_bottles?: number; gift_orders_count?: number };
   cash: number; transfer: number;
   byProduct: { product_id: string; qty: number }[];
@@ -20,7 +22,7 @@ export type DayReport = {
 
 export async function fetchDayReport(outletId: string, date: string): Promise<DayReport> {
   const [end, sales, orders, byProduct, att, hand, dmg, exps, cats] = await Promise.all([
-    supabase.from('day_ends').select('id,created_at,created_by,cash_counted_vnd,transfer_counted_vnd,cash_open_vnd,expected_cash_vnd,expected_transfer_vnd,money_note,left_total,waste_total,day_end_lines(product_id,left_qty,waste_qty)')
+    supabase.from('day_ends').select('id,created_at,created_by,cash_counted_vnd,transfer_counted_vnd,cash_open_vnd,expected_cash_vnd,expected_transfer_vnd,money_note,left_total,waste_total,day_end_lines(product_id,left_qty,waste_qty),day_end_leftovers(product_id,ml),day_end_leftover_uses!day_end_leftover_uses_day_end_id_fkey(product_id,ml,action)')
       .eq('outlet_id', outletId).eq('business_date', date).eq('status', 'active').maybeSingle(),
     supabase.from('v_daily_sales').select('*').eq('outlet_id', outletId).eq('business_date', date).maybeSingle(),
     supabase.from('orders').select('total_vnd,payment_method').eq('outlet_id', outletId).eq('business_date', date).eq('status', 'active').eq('is_gift', false),
@@ -103,6 +105,10 @@ export function reportText(r: DayReport, outletName: string, productName: (id: s
     const waste = r.end.day_end_lines.filter((l) => l.waste_qty > 0), left = r.end.day_end_lines.filter((l) => l.left_qty > 0);
     L.push('', 'CHAI HỦY · CHAI TỒN', `Hủy ${r.end.waste_total}${waste.length ? `: ${waste.map((l) => `${productName(l.product_id)} ${l.waste_qty}`).join(', ')}` : ''}`,
       `Tồn ${r.end.left_total}${left.length ? `: ${left.map((l) => `${productName(l.product_id)} ${l.left_qty}`).join(', ')}` : ''}`);
+    const lo = r.end.day_end_leftovers || [], us = r.end.day_end_leftover_uses || [];
+    if (lo.length || us.length) L.push('', 'SỮA LẺ (ml)',
+      ...us.map((u) => `${productName(u.product_id)}: hôm trước ${u.ml}, ${u.action === 'discard' ? 'hủy' : 'đổ thêm bán'}`),
+      ...lo.map((l) => `${productName(l.product_id)}: còn ${l.ml}`));
     L.push('', 'HÀNG HỎNG', r.damageCount ? `${money(r.damageVnd)} đ` : 'Không có');
   }
   const spent = (r.expenses || []).reduce((a, e) => a + e.amount, 0);

@@ -1792,6 +1792,34 @@
    "w": 390,
    "h": 844,
    "title": "XB14 · Kiểm kho cuối tháng: đối chiếu chai bằng ba phần đếm"
+  },
+  "XB15.dc.html": {
+   "x": 6580,
+   "y": 42300,
+   "w": 390,
+   "h": 844,
+   "title": "XB15 · Ghi cuối ngày bước 1: sữa lẻ hôm trước, đổ thêm để bán hoặc hủy"
+  },
+  "XB16.dc.html": {
+   "x": 7050,
+   "y": 42300,
+   "w": 390,
+   "h": 844,
+   "title": "XB16 · Ghi cuối ngày bước 2: sữa lẻ hôm nay theo món, đếm bằng ml"
+  },
+  "XB17.dc.html": {
+   "x": 7520,
+   "y": 42300,
+   "w": 390,
+   "h": 844,
+   "title": "XB17 · Cần xử lý: chủ bấm Đã xem, việc xuống nhóm Đã xem"
+  },
+  "XB18.dc.html": {
+   "x": 7990,
+   "y": 42300,
+   "w": 390,
+   "h": 844,
+   "title": "XB18 · Sổ sữa lẻ: dư mới, đổ thêm, hủy theo ngày (ml)"
   }
  },
  "order": [
@@ -2032,7 +2060,11 @@
   "XB11.dc.html",
   "XB12.dc.html",
   "XB13.dc.html",
-  "XB14.dc.html"
+  "XB14.dc.html",
+  "XB15.dc.html",
+  "XB16.dc.html",
+  "XB17.dc.html",
+  "XB18.dc.html"
  ],
  "notes": {
   "row0": {
@@ -2298,7 +2330,7 @@
   "row28": {
    "x": 0,
    "y": 36375,
-   "text": "CN01–CN17 · ĐÃ LÀM 08–09/12, trừ sữa lẻ (CN07, CN08, CN14 chờ Tùng: đơn vị, cách trừ kho). Thẻ Hôm nay bản mới: XB01–XB03, XB09, XB10",
+   "text": "CN01–CN17 · ĐÃ LÀM 08–09/12. Sữa lẻ bản đang chạy: XB15, XB16, XB18 (thay CN07, CN08, CN14). Thẻ Hôm nay bản mới: XB01–XB03, XB09, XB10",
    "kind": "title1",
    "maxW": 7910
   },
@@ -2344,7 +2376,7 @@
   "row30": {
    "x": 0,
    "y": 39191,
-   "text": "BK01–BK22 · ĐÃ LÀM 09/12 (0108–0113, 0124), trừ phần sữa lẻ ở BK06, BK11 và nút Đã xem (chờ Tùng). Chọn chi nhánh khi chọn bếp: XB13",
+   "text": "BK01–BK22 · ĐÃ LÀM 09/12 (0108–0113, 0124, 0125). Nút Đã xem: XB17. Chọn chi nhánh khi chọn bếp: XB13. Chưa có: sữa lẻ trong Thẻ kho BK06",
    "kind": "title1",
    "maxW": 10260
   },
@@ -2398,15 +2430,15 @@
   "row32": {
    "x": 0,
    "y": 42060,
-   "text": "XB01–XB14 · VẼ BÙ 09/12 (đã làm trên app): các màn Tùng yêu cầu 09/12 14:29–17:4x được code trước khi vẽ",
+   "text": "XB01–XB18 · ĐÃ LÀM 09/12 (vẽ theo app đang chạy): các màn Tùng yêu cầu 09/12 14:29–17:47, gồm sữa lẻ theo ml và nút Đã xem",
    "kind": "title1",
-   "maxW": 6500
+   "maxW": 8380
   },
   "xbghi": {
-   "x": 6580,
+   "x": 8460,
    "y": 42300,
    "w": 420,
-   "text": "Vẽ bù 09/12 (Tùng 09/12 17:31: rà lại thiết kế)\n• Vẽ đúng như app đang chạy, không phải đề xuất mới.\n• Viền cam nét đứt = phần mới so với CN, CC, BK.\n• Nguồn từng màn: docs/Thong_tin_cung_cap.md, dòng 09/12.\n• Tùng 09/12: vật tư, card giao riêng bằng phiếu giao thường, không nằm trong kế hoạch giao; đối chiếu chai làm cuối tháng ở Kiểm kho (XB14).\n• Chưa làm: sữa lẻ (CN07, CN08, CN14)."
+   "text": "Vẽ bù 09/12 (Tùng 09/12 17:31: rà lại thiết kế)\n• Vẽ đúng như app đang chạy, không phải đề xuất mới.\n• Viền cam nét đứt = phần mới so với CN, CC, BK.\n• Nguồn từng màn: docs/Thong_tin_cung_cap.md, dòng 09/12.\n• Tùng 09/12: vật tư, card giao riêng bằng phiếu giao thường, không nằm trong kế hoạch giao; đối chiếu chai làm cuối tháng ở Kiểm kho (XB14).\n• Sữa lẻ (Tùng 17:47: đếm bằng ml) làm ở XB15, XB16, XB18 thay CN07, CN08, CN14; nút Đã xem ở XB17 theo BK02."
   }
  },
  "designSystems": [
