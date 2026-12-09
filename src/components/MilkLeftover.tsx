@@ -6,7 +6,7 @@ import { ddmm } from '../lib/format';
 /**
  * Sữa lẻ (thiết kế CN07, CN08; migration 0125): sữa đã xay không đủ một chai, đếm theo ml (Tùng 09/12 17:47).
  * Ghi ở bước Chai tồn (Tùng 09/12 16:36). Hôm sau, ở bước Chai hủy, mỗi phần ghi là đã đổ thêm để bán hoặc hủy.
- * Chỉ là sổ ghi: không đụng sổ kho. Cái chai đựng sữa lẻ không ghi (Tùng 08/12 13:49).
+ * Phần hủy trừ nguyên liệu theo tỷ lệ với một chai 330 ml (0126, Tùng 09/12 17:57); đổ thêm để bán thì không trừ thêm. Cái chai đựng sữa lẻ không ghi (Tùng 08/12 13:49).
  */
 export type LeftoverPrev = { from_day_end_id: string; date: string; product_id: string; ml: number };
 export type LeftoverUse = 'topup' | 'discard';
@@ -37,7 +37,7 @@ export function LeftoverPrevCard({ prev, uses, setUses, nameOf }: { prev: Leftov
           </div>
         </div>
       ))}
-      <span className="xs muted" style={{ display: 'block', padding: '8px 0' }}>Ghi từng phần sữa lẻ còn từ hôm trước: đã đổ thêm cho đầy chai để bán, hay đã hủy. Chai đổ đầy bán ra thì app trừ một vỏ chai như mọi chai.</span>
+      <span className="xs muted" style={{ display: 'block', padding: '8px 0' }}>Ghi từng phần sữa lẻ còn từ hôm trước: đã đổ thêm cho đầy chai để bán, hay đã hủy. Hủy thì kho trừ nguyên liệu theo số ml (so với chai 330 ml). Chai đổ đầy bán ra thì app trừ như mọi chai.</span>
     </section>
   );
 }

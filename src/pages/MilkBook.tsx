@@ -27,7 +27,7 @@ export default function MilkBook() {
     <div className="screen">
       <Header title="Sổ sữa lẻ" sub={`${outlet?.name || ''} · ${days} ngày gần nhất`} back="/kho" />
       <main className="main no-nav">
-        <span className="small muted">Sữa đã xay còn lại không đủ một chai, đếm bằng ml. Ghi ở bước Chai tồn; hôm sau ghi đã đổ thêm để bán hay hủy ở bước Chai hủy. Sổ này không đụng sổ kho.</span>
+        <span className="small muted">Sữa đã xay còn lại không đủ một chai, đếm bằng ml. Ghi ở bước Chai tồn; hôm sau ghi đã đổ thêm để bán hay hủy ở bước Chai hủy. Phần hủy trừ nguyên liệu theo tỷ lệ với một chai 330 ml.</span>
         {loading && !data ? <Loading /> : error ? <Empty icon="warn" title="Chưa tải được sổ sữa lẻ" text={`${error}. Kiểm tra mạng rồi mở lại.`} />
           : !data?.length ? <Empty icon="bottle" title="Chưa có ngày nào ghi cuối ngày" text="Sổ có số sau lần ghi cuối ngày đầu tiên có sữa lẻ." />
           : (

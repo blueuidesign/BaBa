@@ -255,7 +255,7 @@ boards['XB15'] = ('Ghi cuối ngày bước 1: sữa lẻ hôm trước, đổ t
  card(row('Mầm Đỏ Hồng Hào', 'Hủy 1') + row('Các món khác', '0 chai', last=True), 'Chai hủy') +
  card('<div style="padding: 6px 0;border-bottom: 1px solid #f0f0f0;">' + row('Mầm Đỏ Hồng Hào', '120 ml', last=True) + two('Đã đổ thêm để bán', 'Hủy', on=0, danger=True) + '</div>' +
       '<div style="padding: 6px 0;">' + row('Mầm Sữa Matcha', '80 ml', last=True) + two('Đã đổ thêm để bán', 'Hủy', on=1, danger=True) + '</div>' +
-      note('Ghi từng phần sữa lẻ còn từ hôm trước: đã đổ thêm cho đầy chai để bán, hay đã hủy. Chai đổ đầy bán ra thì app trừ một vỏ chai như mọi chai.'), 'Sữa lẻ ngày 09/12', mark=True) +
+      note('Ghi từng phần sữa lẻ còn từ hôm trước: đã đổ thêm cho đầy chai để bán, hay đã hủy. Hủy thì kho trừ nguyên liệu theo số ml (so với chai 330 ml). Chai đổ đầy bán ra thì app trừ như mọi chai.'), 'Sữa lẻ ngày 09/12', mark=True) +
  note('<span style="color: #b3261e;font-weight: 600;margin: 0 12px;display: block;">Chưa chọn hết thì chưa sang bước sau.</span>') +
  btn('Tiếp theo'), None)
 
@@ -280,7 +280,7 @@ boards['XB17'] = ('Cần xử lý: chủ bấm Đã xem, việc xuống nhóm Đ
 
 # XB18 Sổ sữa lẻ
 boards['XB18'] = ('Sổ sữa lẻ: dư mới, đổ thêm, hủy theo ngày (ml)', header('Sổ sữa lẻ', 'Gò Dầu · 30 ngày gần nhất', back=True) +
- card(note('Ghi ở bước Chai tồn; hôm sau ghi đã đổ thêm để bán hay hủy ở bước Chai hủy. Sổ này không đụng sổ kho.', '#444')) +
+ card(note('Ghi ở bước Chai tồn; hôm sau ghi đã đổ thêm để bán hay hủy ở bước Chai hủy. Phần hủy trừ nguyên liệu theo tỷ lệ với một chai 330 ml.', '#444')) +
  card('<div style="display: grid;grid-template-columns: 1.2fr 1fr 1fr 1fr;gap: 4px;font-size: 12.5px;"><b>Ngày</b><b style="text-align: right;">Dư mới</b><b style="text-align: right;">Đổ thêm</b><b style="text-align: right;">Hủy</b>' +
       ''.join(f'<span>{d}</span><span style="text-align: right;">{a}</span><span style="text-align: right;">{b}</span><span style="text-align: right;color: {"#b3261e" if c != "–" else "#1c1c1c"};">{c}</span>' for d, a, b, c in [('10/12 ▾', '150', '120', '80'), ('09/12', '200', '–', '–'), ('08/12', '–', '–', '–')]) +
       '<b>Cộng</b><b style="text-align: right;">350</b><b style="text-align: right;">120</b><b style="text-align: right;">80</b></div>', mark=True) +
