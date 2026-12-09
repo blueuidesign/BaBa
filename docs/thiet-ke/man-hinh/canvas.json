@@ -1890,6 +1890,20 @@
    "w": 390,
    "h": 844,
    "title": "XB28 · Nhập hàng, Sửa phiếu: chọn Nhập vào kho Hàng gốc hoặc Đồ đã nấu cho cả phiếu"
+  },
+  "XB29.dc.html": {
+   "x": 13160,
+   "y": 42300,
+   "w": 390,
+   "h": 844,
+   "title": "XB29 · Kế hoạch giao bước 2: Nguyên liệu tươi, không nấu; mỗi chi nhánh chọn giao hoặc tự dùng hàng có sẵn"
+  },
+  "XB30.dc.html": {
+   "x": 13630,
+   "y": 42300,
+   "w": 390,
+   "h": 844,
+   "title": "XB30 · Lịch sử kế hoạch: Xem chi tiết, Sửa kế hoạch, Xóa"
   }
  },
  "order": [
@@ -2144,7 +2158,9 @@
   "XB25.dc.html",
   "XB26.dc.html",
   "XB27.dc.html",
-  "XB28.dc.html"
+  "XB28.dc.html",
+  "XB29.dc.html",
+  "XB30.dc.html"
  ],
  "notes": {
   "row0": {
@@ -2510,12 +2526,12 @@
   "row32": {
    "x": 0,
    "y": 42060,
-   "text": "XB01–XB28 · ĐÃ LÀM 09/12 (vẽ theo app đang chạy): các màn Tùng yêu cầu 09/12 14:29–21:05",
+   "text": "XB01–XB30 · ĐÃ LÀM 09/12 (vẽ theo app đang chạy): các màn Tùng yêu cầu 09/12 14:29–21:10",
    "kind": "title1",
-   "maxW": 13080
+   "maxW": 14020
   },
   "xbghi": {
-   "x": 13160,
+   "x": 14100,
    "y": 42300,
    "w": 420,
    "text": "Vẽ bù 09/12 (Tùng 09/12 17:31: rà lại thiết kế)\n• Vẽ đúng như app đang chạy, không phải đề xuất mới.\n• Viền cam nét đứt = phần mới so với CN, CC, BK.\n• Nguồn từng màn: docs/Thong_tin_cung_cap.md, dòng 09/12.\n• Tùng 09/12: vật tư, card giao riêng bằng phiếu giao thường, không nằm trong kế hoạch giao; đối chiếu chai làm cuối tháng ở Kiểm kho (XB14).\n• Sữa lẻ (Tùng 17:47: đếm bằng ml) làm ở XB15, XB16, XB18 thay CN07, CN08, CN14; nút Đã xem ở XB17 theo BK02."

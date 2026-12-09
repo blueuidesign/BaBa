@@ -373,6 +373,21 @@ boards['XB28'] = ('Nhập hàng, Sửa phiếu: chọn Nhập vào kho Hàng g�
  card(note('Đổi loại thì mọi dòng tự đổi sang mặt hàng tương ứng. Dòng không có mặt hàng đã nấu tương ứng báo đỏ, phải sửa hoặc bỏ. Lưu vẫn hỏi xác nhận một lần.', '#444')) +
  btn('Lưu phiếu'), None)
 
+# XB29 Kế hoạch bước 2: nguyên liệu tươi
+boards['XB29'] = ('Kế hoạch giao bước 2: Nguyên liệu tươi, không nấu; mỗi chi nhánh chọn giao hoặc tự dùng hàng có sẵn', header('Cần giao và cần nấu', 'Kế hoạch 10–12/12 · 90 ly', back=True) +
+ card(row('Thanh long đỏ', 'bếp chuẩn bị 1.200 g') +
+      f'<div style="display: flex;justify-content: space-between;font-size: 12.5px;padding: 4px 0;"><span><span style="display: inline-block;width: 14px;height: 14px;border-radius: 3px;background: {G};vertical-align: -2px;margin-right: 6px;"></span>Gò Dầu</span><span style="color: #666;">giao 1.200 g</span></div>' +
+      '<div style="display: flex;justify-content: space-between;font-size: 12.5px;padding: 4px 0;"><span><span style="display: inline-block;width: 14px;height: 14px;border-radius: 3px;border: 1.5px solid #bbb;vertical-align: -2px;margin-right: 6px;"></span>Phan Văn Hớn</span><span style="color: #666;">chi nhánh tự dùng hàng có sẵn</span></div>' +
+      row('Cà rốt', 'bếp chuẩn bị 300 g', last=True), 'Nguyên liệu tươi, không nấu', mark=True) +
+ card(note('Bỏ chọn chi nhánh nào thì bếp không giao loại đó cho chi nhánh ấy; chi nhánh tự dùng hàng có sẵn. Đá không tính.', '#444')) +
+ btn('Chốt, bắt đầu nấu'), None)
+
+# XB30 Lịch sử kế hoạch: Sửa, Xóa
+boards['XB30'] = ('Lịch sử kế hoạch: Xem chi tiết, Sửa kế hoạch, Xóa (bắt buộc lý do, chặn khi đã có phiếu giao)', header('Lịch sử kế hoạch', 'Bếp chính 01 · 60 ngày gần nhất', back=True) +
+ card(row('Chốt ngày 09/12 · 90 ly', tag('Đang chạy', 'info'), small='Khánh Hà chốt 18:22') + row('Cần nấu', '4.824 g', bold=False) + row('Đã nấu xong', '0 g', bold=False) +
+      f'<div style="display: flex;gap: 6px;margin-top: 6px;"><span style="border: 1.5px solid {G};color: {G};border-radius: 10px;padding: 6px 10px;font-weight: 700;font-size: 12px;">Xem chi tiết ›</span><span style="border: 1.5px solid {G};color: {G};border-radius: 10px;padding: 6px 10px;font-weight: 700;font-size: 12px;">Sửa kế hoạch</span><span style="padding: 6px 10px;font-weight: 700;font-size: 12px;color: #b3261e;">Xóa</span></div>', mark=True) +
+ card(note('Sửa: nạp lại số ly, chốt thì thay bản cũ; mẻ nấu và phiếu giao của bản cũ đi theo. Xóa: ghi lý do; kế hoạch đã có phiếu giao thì phải hủy phiếu trước; mẻ nấu vẫn giữ trong kho.', '#444')), None)
+
 os.makedirs(OUT, exist_ok=True)
 for code, (title, body, *nav) in boards.items():
     n = nav[0] if nav else None
