@@ -6,7 +6,7 @@ import { supabase } from '../lib/supabase';
 import { ddmm, vnToday, weekdayLabel } from '../lib/format';
 import { Empty, Header, Loading, useToast } from '../components/ui';
 import { csvDownload } from '../lib/reports';
-import { adjustAttendance, fetchAttendance, fetchAttSettings, hoursLabel, signedPhotoUrls, sumByPerson, timesheetCsvRows, toHM, type AttRow } from '../lib/attendance';
+import { adjustAttendance, fetchAttendance, fetchAttSettings, hoursLabel, PENDING_LABEL, signedPhotoUrls, sumByPerson, timesheetCsvRows, toHM, type AttRow } from '../lib/attendance';
 
 const monthEnd = (m: string) => { const [y, mo] = m.split('-').map(Number); return new Date(Date.UTC(y, mo, 0)).toISOString().slice(0, 10); };
 const shiftMonth = (m: string, n: number) => { const [y, mo] = m.split('-').map(Number); return new Date(Date.UTC(y, mo - 1 + n, 1)).toISOString().slice(0, 7); };
@@ -60,6 +60,20 @@ export default function Timesheet() {
       reload();
     } catch (e) {
       setEdit({ ...edit, err: `Chưa sửa được giờ công: ${(e as Error).message}. Kiểm tra lại rồi bấm Lưu lần nữa.` });
+    } finally { setBusy(false); }
+  }
+
+  // Duyệt ngày chờ duyệt (Tùng 09/12 14:47): tính như chấm đúng giờ, ghi bằng một lần sửa công có lý do
+  async function approve(r: AttRow) {
+    if (!outlet || !r.approve_from || !r.approve_to) return;
+    setBusy(true);
+    try {
+      await adjustAttendance({ outlet_id: outlet.id, user_id: r.user_id, business_date: r.business_date, work_from: r.approve_from, work_to: r.approve_to,
+        reason: `Chủ duyệt công (${PENDING_LABEL[r.pending || ''] || 'chờ duyệt'})`, client_id: crypto.randomUUID() });
+      toast.show(`Đã duyệt: tính ${r.approve_from} – ${r.approve_to}.`);
+      reload();
+    } catch (e) {
+      toast.show(`Chưa duyệt được: ${(e as Error).message}. Bấm Duyệt lần nữa.`);
     } finally { setBusy(false); }
   }
 
@@ -130,7 +144,7 @@ export default function Timesheet() {
                     <td className="num" style={p.inLate ? bad : undefined}>{p.inLate}</td><td className="num" style={p.outBad ? bad : undefined}>{p.outBad}</td><td className="num" style={p.endBad ? bad : undefined}>{p.endBad}</td>
                   </tr>))}</tbody>
               </table>
-              <span className="xs muted" style={{ display: 'block', marginTop: 6 }}>Chấm trước {data?.st.checkin_deadline} thì công tính từ {data?.st.work_start}; sau đó thì tính từ giờ chấm. Giờ công kết thúc {data?.st.work_end}; về sớm thì tính tới giờ chấm ra. Quá {data?.st.checkout_last} chưa chấm ra thì ngày đó không tính công. App chỉ ghi giờ và các lần trễ, không tính lương.{people.length > 1 ? ' Bấm một dòng để chỉ xem ngày công của người đó.' : ''}</span>
+              <span className="xs muted" style={{ display: 'block', marginTop: 6 }}>Chấm vào {data?.st.checkin_earliest || '05:45'}–{data?.st.checkin_deadline} thì công tính từ {data?.st.work_start}; sau đó thì tính từ giờ chấm. Chấm ra {data?.st.work_end}–{data?.st.checkout_deadline}; về sớm thì tính tới giờ chấm ra. Chấm vào trước {data?.st.checkin_earliest || '05:45'}, chấm ra sau {data?.st.checkout_deadline} hoặc không chấm ra thì chờ chủ duyệt, duyệt rồi mới tính công. App chỉ ghi giờ và các lần trễ, không tính lương.{people.length > 1 ? ' Bấm một dòng để chỉ xem ngày công của người đó.' : ''}</span>
             </section>
             <section className="card tight">
               {who && <div className="row between" style={{ padding: '8px 0' }}><span className="strong">{people.find((p) => p.user_id === who)?.name}</span><button type="button" className="btn quiet" onClick={() => setWho(null)}>Xem tất cả</button></div>}
@@ -138,14 +152,20 @@ export default function Timesheet() {
               {shown.map((r) => (
                 <div key={key(r)} style={{ padding: '10px 0', borderBottom: '1px solid var(--border)' }}>
                   <button type="button" onClick={() => toggle(r)} style={{ all: 'unset', display: 'block', width: '100%', cursor: 'pointer' }}>
-                    <div className="row between"><span className="strong">{weekdayLabel(r.business_date)}{canManage ? ` · ${r.name}` : ''}</span><span className="num strong" style={r.no_credit ? bad : undefined}>{r.no_credit ? 'không tính công' : hoursLabel(r.work_minutes)}{r.adjusted ? ' · đã sửa' : ''}</span></div>
+                    <div className="row between"><span className="strong">{weekdayLabel(r.business_date)}{canManage ? ` · ${r.name}` : ''}</span><span className="num strong" style={r.pending || r.no_credit ? bad : undefined}>{r.pending ? 'chờ chủ duyệt' : r.no_credit ? 'không tính công' : hoursLabel(r.work_minutes)}{r.adjusted ? ' · đã sửa' : ''}</span></div>
                     <span className="xs muted" style={{ display: 'block' }}>
-                      {r.manual ? <span style={bad}>Quên chấm công, chủ ghi</span> : <>Vào <span style={r.in_late ? bad : undefined}>{r.in_time}{r.in_late ? ' trễ' : ''}</span></>}
+                      {r.manual ? <span style={bad}>Quên chấm công, chủ ghi</span> : <>Vào <span style={r.in_late || r.in_early ? bad : undefined}>{r.in_time}{r.in_late ? ' trễ' : r.in_early ? ' quá sớm' : ''}</span></>}
                       {!r.manual && ' · '}{!r.manual && 'Ra '}{r.manual ? null : r.out_time ? <span style={r.out_late ? bad : undefined}>{r.out_time}{r.out_late ? ' trễ' : r.out_early ? ' về sớm' : ''}</span> : <span style={r.out_missing ? bad : undefined}>{r.out_missing ? 'quên chấm' : 'chưa chấm'}</span>}
                       {' · '}Cuối ngày {r.day_end_at ? <span style={r.day_end_late ? bad : undefined}>{r.day_end_late ? 'ghi trễ' : 'đã ghi'}</span> : <span style={r.day_end_missing ? bad : undefined}>chưa ghi</span>}
                       {' · '}{r.in_photos.length + r.out_photos.length} ảnh
                     </span>
                   </button>
+                  {r.pending && (
+                    <div className="row between" style={{ marginTop: 6, gap: 8 }}>
+                      <span className="xs muted">Chờ duyệt vì {PENDING_LABEL[r.pending]}. {canManage ? `Duyệt thì tính ${r.approve_from} – ${r.approve_to}; không duyệt thì không tính công.` : 'Chủ cơ sở duyệt thì mới tính công.'}</span>
+                      {canManage && <button type="button" className="btn sm" disabled={busy} onClick={() => approve(r)}>Duyệt</button>}
+                    </div>
+                  )}
                   {open === key(r) && (r.adjusted || canManage) && (
                     <div style={{ marginTop: 8 }}>
                       {(r.adjustments || []).map((a, i) => (

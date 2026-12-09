@@ -2,7 +2,8 @@ import { supabase } from './supabase';
 
 /** Chấm công và Ghi đầu ngày (migration 0090, thiết kế CC01–CC07). Mốc giờ lấy từ máy chủ, không viết cứng ở đây. */
 export type AttSettings = {
-  checkin_deadline: string; work_start: string; work_end: string; checkout_deadline: string; checkout_last: string; day_end_deadline: string; owner_alert_time: string;
+  /** checkin_earliest (0115): chấm vào trước giờ này thì chờ chủ duyệt */
+  checkin_earliest?: string; checkin_deadline: string; work_start: string; work_end: string; checkout_deadline: string; checkout_last: string; day_end_deadline: string; owner_alert_time: string;
   photos_per_check: number; photo_keep_days: number; server_now: string;
 };
 export type AttRow = {
@@ -12,6 +13,9 @@ export type AttRow = {
   in_id: string | null; in_at: string | null; in_time: string | null; in_note: string | null; in_late: boolean; work_from: string; work_minutes: number; no_credit: boolean;
   /** Từ 0093: work_minutes là số có hiệu lực (đã tính lần chủ sửa mới nhất), orig_minutes là số app tự tính. */
   orig_minutes?: number; adjusted?: boolean; adjustments?: AttAdjustment[];
+  /** 0115 (Tùng 09/12): ngày chờ chủ duyệt mới tính công. in_early: chấm vào trước giờ sớm nhất; out_late: chấm ra sau hạn; out_missing: quá hạn chưa chấm ra.
+   *  approve_from, approve_to: giờ công nếu chủ duyệt (tính như chấm đúng giờ). */
+  pending?: 'in_early' | 'out_late' | 'out_missing' | null; approve_from?: string | null; approve_to?: string | null; in_early?: boolean;
   out_id: string | null; out_at: string | null; out_time: string | null; out_late: boolean; out_missing: boolean; out_early: boolean;
   day_end_at: string | null; day_end_late: boolean; day_end_missing: boolean;
   in_photos: string[]; out_photos: string[];
@@ -46,6 +50,10 @@ export async function fetchAttendance(outletId: string, from: string, to: string
   if (error) throw error;
   return (data as AttRow[]) || [];
 }
+
+export const PENDING_LABEL: Record<string, string> = {
+  in_early: 'chấm vào quá sớm', out_late: 'chấm ra sau hạn', out_missing: 'không chấm ra',
+};
 
 /** Thu nhỏ ảnh chụp về cạnh dài tối đa 1280 px, JPEG, để tải nhanh và ít tốn chỗ. */
 export async function shrinkPhoto(file: File, max = 1280, quality = 0.72): Promise<Blob> {
@@ -108,7 +116,7 @@ export function timesheetCsvRows(rows: AttRow[]): (string | number)[][] {
   for (const p of sumByPerson(rows)) out.push([p.name, p.days, p.minutes, hoursLabel(p.minutes), p.inLate, p.outBad, p.endBad, p.adjusted]);
   out.push([], ['Theo ngày'], ['Ngày', 'Tên', 'Giờ vào', 'Giờ ra', 'Phút công', 'Phút app tự tính', 'Ghi chú', 'Lý do sửa công', 'Người sửa']);
   for (const r of [...rows].sort((a, b) => a.business_date.localeCompare(b.business_date) || a.name.localeCompare(b.name, 'vi'))) {
-    const notes = [r.manual && 'quên chấm công, chủ ghi', r.in_late && 'vào trễ', r.out_late && 'ra trễ', r.out_missing && 'quên chấm ra', r.out_early && 'về sớm', r.no_credit && 'không tính công',
+    const notes = [r.manual && 'quên chấm công, chủ ghi', r.in_late && 'vào trễ', r.out_late && 'ra trễ', r.out_missing && 'quên chấm ra', r.out_early && 'về sớm', r.pending && `chờ duyệt (${PENDING_LABEL[r.pending]})`, r.no_credit && 'không tính công',
       r.day_end_late && 'ghi cuối ngày trễ', r.day_end_missing && 'chưa ghi cuối ngày', r.in_note].filter(Boolean).join('; ');
     const a = r.adjustments?.[0];
     out.push([r.business_date, r.name, r.in_time || '', r.out_time || '', r.work_minutes, r.orig_minutes ?? r.work_minutes, notes, a?.reason || '', a?.by || '']);

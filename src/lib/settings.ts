@@ -5,7 +5,7 @@ export type Box = { id: string; name: string; tare_g: number };
 export type OrgSettings = {
   can_edit: boolean; is_admin: boolean;
   kitchen: { cooked_sell_days: number; low_cups: number; diff_pct: number; diff_min_g: number; plan_cups_per_day: number; plan_days: number };
-  attendance: { checkin_deadline: string; work_start: string; work_end: string; checkout_deadline: string; checkout_last: string; day_end_deadline: string; owner_alert_time: string; photos_per_check: number; photo_keep_days: number };
+  attendance: { checkin_earliest?: string; checkin_deadline: string; work_start: string; work_end: string; checkout_deadline: string; checkout_last: string; day_end_deadline: string; owner_alert_time: string; photos_per_check: number; photo_keep_days: number };
   cash: { keep_vnd: number };
   outlets: { id: string; name: string; model: string; sells_cooked: boolean }[];
   boxes: Box[];
@@ -37,7 +37,7 @@ export async function fetchBoxes(): Promise<Box[]> {
 export const SETTING_LABEL: Record<string, string> = {
   'kitchen.cooked_sell_days': 'Đồ đã nấu bán trong (ngày sau ngày nấu)', 'kitchen.low_cups': 'Mốc sắp hết (ly)', 'kitchen.diff_pct': 'Ngưỡng lệch (%)',
   'kitchen.diff_min_g': 'Mức gam tối thiểu', 'kitchen.plan_cups_per_day': 'Số ly mỗi món mỗi ngày', 'kitchen.plan_days': 'Giao mấy ngày một lần',
-  'attendance.checkin_deadline': 'Chấm vào trước', 'attendance.work_start': 'Tính công từ', 'attendance.work_end': 'Bán đến', 'attendance.checkout_deadline': 'Chấm ra trước',
+  'attendance.checkin_earliest': 'Chấm vào sớm nhất', 'attendance.checkin_deadline': 'Chấm vào trước', 'attendance.work_start': 'Tính công từ', 'attendance.work_end': 'Bán đến', 'attendance.checkout_deadline': 'Chấm ra trước',
   'attendance.checkout_last': 'Hạn chấm công cuối cùng', 'attendance.day_end_deadline': 'Ghi cuối ngày trước', 'attendance.owner_alert_time': 'Báo chủ lúc',
   'attendance.photos_per_check': 'Ảnh mỗi lần chấm', 'cash.keep_vnd': 'Tiền để lại trong két', box: 'Danh sách hộp'
 };
