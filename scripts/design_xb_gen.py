@@ -343,6 +343,15 @@ boards['XB25'] = ('Chi tiết kế hoạch đã chốt: số ly từng món, n�
  card(note('Chưa lập phiếu giao từ kế hoạch này.') , 'Phiếu giao') +
  btn('Chia hàng', secondary=True), None)
 
+# XB26 Chi phí: cộng kho theo gam
+boards['XB26'] = ('Ghi chi phí có cộng kho: số lượng theo gam, đơn giá hàng mua theo kg vẫn ghi đ/kg', header('Ghi chi phí', 'Gò Dầu', back=True) +
+ chips(['Nguyên liệu chính', 'Phụ liệu', 'Vật tư']) +
+ card(row('Hạt điều', '▾', color=G) +
+      '<div style="display: flex;gap: 8px;margin-top: 8px;"><div style="flex: 0 0 120px;border: 1.5px solid #d6d6d6;border-radius: 10px;padding: 10px 12px;">1.500 <span style="color: #888;">g</span></div><div style="flex: 1;border: 1.5px solid #d6d6d6;border-radius: 10px;padding: 10px 12px;">300.000 <span style="color: #888;">đ/kg</span></div></div>' +
+      '<div style="margin-top: 8px;background: #e8f0eb;border-radius: 10px;padding: 8px 10px;font-size: 12.5px;">Sẽ cộng vào kho: <b>1.500 g Hạt điều</b> (1,5 kg), giống Nhập hàng.</div>', 'Món', mark=True) +
+ card(row('Thành tiền', '450.000 đ', last=True)) +
+ btn('Lưu khoản chi'), None)
+
 os.makedirs(OUT, exist_ok=True)
 for code, (title, body, *nav) in boards.items():
     n = nav[0] if nav else None

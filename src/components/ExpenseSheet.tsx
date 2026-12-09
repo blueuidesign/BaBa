@@ -41,7 +41,9 @@ export default function ExpenseSheet({
   const [catId, setCatId] = useState<string>(exCat && exCat.code !== 'dau_tu' ? exCat.id : '');
   const [name, setName] = useState(existing?.item_name || '');
   const [ingId, setIngId] = useState<string | null>(existing && existing.source === 'manual' ? existing.ingredient_id : null);
-  const [qty, setQty] = useState(existing?.qty && existing.purchase_id ? String(existing.qty) : '');
+  // Số lượng gõ theo đơn vị kho (gam, ml, cái), không theo kg (Tùng 09/12 20:10); expenses.qty vẫn lưu theo đơn vị mua như cũ
+  const [qty, setQty] = useState(existing?.qty && existing.purchase_id
+    ? String(Math.round(Number(existing.qty) * (catalog?.ingredientById[existing.ingredient_id || '']?.purchase_factor || 1) * 1000) / 1000) : '');
   const [amount, setAmount] = useState(existing ? String(existing.amount_vnd) : '');
   const [date, setDate] = useState(existing?.spent_on || vnToday());
   const [focus, setFocus] = useState(false);
@@ -64,9 +66,11 @@ export default function ExpenseSheet({
   const [byPiece, setByPiece] = useState(false);
   const [pieceG, setPieceG] = useState('');
   // Số lượng × đơn giá = số tiền: nhập hai số, app tính số còn lại
-  const onQty = (v: string) => { setQty(v); if (Number(v) > 0 && Number(unitPrice) > 0) setAmount(String(Math.round(Number(v) * Number(unitPrice)))); };
-  const onUnitPrice = (v: string) => { setUnitPrice(v); if (Number(v) > 0 && Number(qty) > 0) setAmount(String(Math.round(Number(v) * Number(qty)))); };
-  const onAmount = (v: string) => { setAmount(v); if (Number(qty) > 0) setUnitPrice(Number(v) > 0 ? String(Math.round(Number(v) / Number(qty))) : ''); };
+  // priceDiv: 1000 khi đơn giá ghi theo kg còn số lượng theo gam (gán sau khi biết món)
+  let priceDiv = 1;
+  const onQty = (v: string) => { setQty(v); if (Number(v) > 0 && Number(unitPrice) > 0) setAmount(String(Math.round((Number(v) * Number(unitPrice)) / priceDiv))); };
+  const onUnitPrice = (v: string) => { setUnitPrice(v); if (Number(v) > 0 && Number(qty) > 0) setAmount(String(Math.round((Number(v) * Number(qty)) / priceDiv))); };
+  const onAmount = (v: string) => { setAmount(v); if (Number(qty) > 0) setUnitPrice(Number(v) > 0 ? String(Math.round((Number(v) * priceDiv) / Number(qty))) : ''); };
 
   if (!outlet || !catalog) return null;
   const finalCat = catId ? byId[catId] : undefined;
@@ -111,9 +115,14 @@ export default function ExpenseSheet({
 
   const piece = byPiece && !!ing?.piece_g;
   const gPerPiece = piece ? Number(pieceG) || Number(ing!.piece_g) : 0;
-  // Số lượng theo đơn vị mua của món (kg…), dù người dùng nhập theo quả
-  const qtyPU = piece ? Math.round(((Number(qty) * gPerPiece) / ing!.purchase_factor) * 1000) / 1000 : Number(qty);
-  const qtyUnit = piece ? 'quả' : ing ? unitLabel(ing.purchase_unit) : '';
+  // Người dùng gõ theo gam (ml, cái) hoặc theo quả; gửi lên máy chủ theo đơn vị mua của món (kg…) như trước, để cột expenses.qty giữ nghĩa cũ
+  const qtyStock = piece ? Number(qty) * gPerPiece : Number(qty);
+  const qtyPU = ing ? Math.round((qtyStock / ing.purchase_factor) * 1e6) / 1e6 : 0;
+  const qtyUnit = piece ? 'quả' : ing ? unitLabel(ing.unit) : '';
+  // Đơn giá của hàng gam mua theo kg vẫn ghi theo kg cho dễ đọc hóa đơn
+  const perKg = !piece && !!ing && ing.unit === 'g' && ing.purchase_factor === 1000;
+  priceDiv = perKg ? 1000 : 1;
+  const priceUnit = perKg ? 'kg' : qtyUnit;
   const stockApplied = !!ing && qtyPU > 0;
   const needsStockWarn = stockMode && !stockApplied;
 
@@ -212,7 +221,7 @@ export default function ExpenseSheet({
     if (spanOn && list.length === 1) return onDone(`Đã ghi khoản chi · chia ${nMonths} tháng, mỗi tháng ${vnd(Math.round(list[0].amount / nMonths))}`);
     const stocked = list.filter((x) => x.ing).length;
     onDone(negMsg(neg) || (list.length > 1 ? `Đã ghi ${list.length} khoản chi · ${vnd(list.reduce((a, x) => a + x.amount, 0))}${stocked ? `, ${stocked} món cộng vào kho` : ''}`
-      : list[0].ing ? `Đã ghi và cộng ${num(list[0].qty!, 2)} ${unitLabel(list[0].ing.purchase_unit)} ${list[0].ing.name} vào kho` : 'Đã ghi khoản chi'));
+      : list[0].ing ? `Đã ghi và cộng ${num(list[0].qty! * list[0].ing.purchase_factor, 2)} ${unitLabel(list[0].ing.unit)} ${list[0].ing.name} vào kho` : 'Đã ghi khoản chi'));
   }
 
   function negMsg(neg: any[] | undefined) {
@@ -263,7 +272,7 @@ export default function ExpenseSheet({
               <div key={it.clientId} className="list-row" style={{ minHeight: 48, padding: '6px 0' }}>
                 <span className="grow" style={{ display: 'flex', flexDirection: 'column', minWidth: 0 }}>
                   <span className="strong">{it.name || it.cat.name}</span>
-                  <span className="xs muted">{it.cat.name === 'Nguyên liệu khác' ? 'N.liệu khác' : it.cat.name}{it.ing ? ` · ${num(it.qty!, 2)} ${unitLabel(it.ing.purchase_unit)} · vào kho` : ' · chỉ ghi tiền'}</span>
+                  <span className="xs muted">{it.cat.name === 'Nguyên liệu khác' ? 'N.liệu khác' : it.cat.name}{it.ing ? ` · ${num(it.qty! * it.ing.purchase_factor, 2)} ${unitLabel(it.ing.unit)} · vào kho` : ' · chỉ ghi tiền'}</span>
                 </span>
                 <span className="strong num">{vnd(it.amount)}</span>
                 <button type="button" className="icon-btn" aria-label={`Bỏ ${it.name || it.cat.name}`} onClick={() => setItems((l) => l.filter((x) => x.clientId !== it.clientId))}><Icon name="x" size={18} /></button>
@@ -342,7 +351,7 @@ export default function ExpenseSheet({
                 )}
                 {ing?.piece_g && (
                   <div className="seg sm" role="tablist" aria-label="Đơn vị nhập" style={{ alignSelf: 'flex-start' }}>
-                    <button type="button" className={!byPiece ? 'on' : ''} onClick={() => { setByPiece(false); setQty(''); setUnitPrice(''); }}>Theo {unitLabel(ing.purchase_unit)}</button>
+                    <button type="button" className={!byPiece ? 'on' : ''} onClick={() => { setByPiece(false); setQty(''); setUnitPrice(''); }}>Theo {unitLabel(ing.unit)}</button>
                     <button type="button" className={byPiece ? 'on' : ''} onClick={() => { setByPiece(true); setQty(''); setUnitPrice(''); }}>Theo quả</button>
                   </div>
                 )}
@@ -353,7 +362,7 @@ export default function ExpenseSheet({
                       <NumberField value={qty} onChange={onQty} unit={qtyUnit} label="Số lượng" width={130} decimals />
                     </div>
                     <div className="field grow" style={{ minWidth: 0 }}>
-                      <span className="label small strong">Đơn giá (đ/{qtyUnit})</span>
+                      <span className="label small strong">Đơn giá (đ/{priceUnit})</span>
                       <MoneyInput value={unitPrice} onChange={onUnitPrice} label="Đơn giá" placeholder="không bắt buộc" />
                     </div>
                   </div>
@@ -369,7 +378,7 @@ export default function ExpenseSheet({
                   <Icon name={stockApplied ? 'box' : 'scale'} size={18} style={{ color: 'var(--ink-brand)', flexShrink: 0 }} />
                   <span>
                     {stockApplied ? (
-                      <>Sẽ cộng vào kho: <strong>{piece ? `${num(Number(qty))} quả = ` : ''}{num(qtyPU, 2)} {unitLabel(ing!.purchase_unit)} {ing!.name}</strong>{ing!.purchase_factor !== 1 ? ` (${num(qtyPU * ing!.purchase_factor)} ${unitLabel(ing!.unit)})` : ''}, giống Nhập hàng.</>
+                      <>Sẽ cộng vào kho: <strong>{piece ? `${num(Number(qty))} quả = ` : ''}{num(qtyStock, 1)} {unitLabel(ing!.unit)} {ing!.name}</strong>{perKg ? ` (${num(qtyStock / 1000, 3)} kg)` : ''}, giống Nhập hàng.</>
                     ) : ing ? (
                       <>Chưa có số lượng nên <strong>chỉ ghi tiền</strong>. {ing.name} trong kho cập nhật khi kiểm kê.</>
                     ) : (
