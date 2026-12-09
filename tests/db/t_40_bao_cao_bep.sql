@@ -14,7 +14,7 @@ begin
     join ingredients i on i.id = ri.ingredient_id and i.grp = 'main' and i.unit = 'g'
    where om.outlet_id = a and om.enabled order by om.sort_order, i.code limit 1;
   update ingredients set cooked_at_kitchen = (id = raw) where org_id = (f->>'org')::uuid;
-  update outlets set sells_cooked = (id = a) where org_id = (f->>'org')::uuid;
+  update outlets set sells_cooked = (id = a), kitchen_id = case when id = a then k end where org_id = (f->>'org')::uuid and model <> 'KITCHEN';
 
   perform t.login(st);
   -- Bếp nấu 500 g gốc ra 480 g, giao 300 g cho chi nhánh a; a nhận rồi bán 1 ly

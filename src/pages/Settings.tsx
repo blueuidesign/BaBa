@@ -33,6 +33,11 @@ export default function Settings() {
     try { await setOrgSetting(outlet!.id, `sells_cooked:${id}`, on ? 'true' : 'false'); toast.show(on ? `${name} dùng bếp: bán sẽ trừ đồ đã nấu.` : `${name} thôi dùng bếp: bán trừ hàng gốc như trước.`); reload(); }
     catch (e) { toast.show(`Chưa đổi được: ${errMsg(e)}`); }
   }
+  // 0117: chi nhánh thuộc bếp nào (chỉ admin)
+  async function link(id: string, kitchen: string, name: string) {
+    try { await setOrgSetting(outlet!.id, `kitchen_of:${id}`, kitchen); toast.show(kitchen ? `${name} nhận hàng từ ${kitchenName(kitchen)}.` : `${name} chưa gắn bếp nào.`); reload(); }
+    catch (e) { toast.show(`Chưa đổi được: ${errMsg(e)}`); }
+  }
   async function saveBoxNow(retire = false) {
     if (!box) return;
     setBusy(true); setErr(null);
@@ -49,7 +54,8 @@ export default function Settings() {
     </button>
   );
   const branches = (s?.outlets || []).filter((o) => o.model !== 'KITCHEN');
-  const kitchenName = (s?.outlets || []).find((o) => o.model === 'KITCHEN')?.name || 'bếp';
+  const kitchens = (s?.outlets || []).filter((o) => o.model === 'KITCHEN');
+  const kitchenName = (id?: string | null) => kitchens.find((k) => k.id === id)?.name || 'Chưa gắn bếp';
 
   return (
     <div className="screen">
@@ -63,7 +69,12 @@ export default function Settings() {
               {branches.map((o) => (
                 <div key={o.id} className="row between" style={{ minHeight: 48, borderBottom: '1px solid var(--border)' }}>
                   <span style={{ display: 'flex', flexDirection: 'column' }}><span className="small">{o.name}</span>
-                    <span className="xs muted">{o.sells_cooked ? kitchenName : 'Chưa dùng bếp, chạy như hiện nay'}</span></span>
+                    {s.is_admin && kitchens.length > 0 ? (
+                      <select className="input sm" style={{ marginTop: 4, maxWidth: 200 }} aria-label={`Bếp cấp hàng cho ${o.name}`} value={o.kitchen_id || ''} onChange={(e) => link(o.id, e.target.value, o.name)}>
+                        <option value="">Chưa gắn bếp</option>
+                        {kitchens.map((k) => <option key={k.id} value={k.id}>{k.name}</option>)}
+                      </select>
+                    ) : <span className="xs muted">{o.sells_cooked ? kitchenName(o.kitchen_id) : 'Chưa dùng bếp, chạy như hiện nay'}</span>}</span>
                   <button type="button" role="switch" aria-checked={o.sells_cooked} aria-label={`${o.name} dùng bếp`} disabled={!s.is_admin}
                     onClick={() => toggle(o.id, !o.sells_cooked, o.name)}
                     style={{ width: 44, height: 26, borderRadius: 13, border: 0, padding: 3, background: o.sells_cooked ? 'var(--brand)' : 'var(--border)', cursor: s.is_admin ? 'pointer' : 'default', opacity: s.is_admin ? 1 : 0.6 }}>

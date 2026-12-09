@@ -15,7 +15,7 @@ begin
     join ingredients i on i.id = ri.ingredient_id and i.grp = 'main' and i.unit = 'g'
    where om.outlet_id = a and om.enabled order by om.sort_order, i.code limit 1;
   update ingredients set cooked_at_kitchen = (id = raw) where org_id = (f->>'org')::uuid;
-  update outlets set sells_cooked = (id = a) where org_id = (f->>'org')::uuid;
+  update outlets set sells_cooked = (id = a), kitchen_id = case when id = a then k end where org_id = (f->>'org')::uuid and model <> 'KITCHEN';
   insert into ingredient_std_costs (org_id, ingredient_id, cost_per_unit, valid_from) values ((f->>'org')::uuid, raw, 140, vn_today() - 30)
     on conflict (org_id, ingredient_id, valid_from) do update set cost_per_unit = 140;
   cooked := _cooked_item(raw);
