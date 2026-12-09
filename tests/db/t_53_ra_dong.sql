@@ -8,7 +8,7 @@ begin
   k := fn_create_outlet('Bếp kiểm thử rã đông', 'KITCHEN');
   select id into raw from ingredients where org_id = (f->>'org')::uuid and grp = 'main' and unit = 'g' order by code limit 1;
   c := _cooked_item(raw); fz := _frozen_item(c);
-  insert into stock_movements (outlet_id, ingredient_id, qty_delta, reason, business_date) values (k, fz, 500, 'count_adjust', vn_today());
+  insert into stock_movements (outlet_id, ingredient_id, qty_delta, reason, ref_table, ref_id, business_date) values (k, fz, 500, 'count_adjust', 'stock_counts', gen_random_uuid(), vn_today());
 
   r := fn_send_transfer(jsonb_build_object('from_outlet', k, 'to_outlet', a, 'client_id', gen_random_uuid(),
         'lines', jsonb_build_array(jsonb_build_object('ingredient_id', fz, 'qty', 300))));
