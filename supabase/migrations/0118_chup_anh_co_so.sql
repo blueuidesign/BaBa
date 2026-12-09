@@ -282,7 +282,8 @@ begin
       from mine m join outlets o on o.id = m.id and o.model <> 'KITCHEN'
       join org_attendance_settings s on s.org_id = m.org_id
       left join outlet_photo_checks pc on pc.outlet_id = m.id and pc.business_date = v_date
-     where exists (select 1 from attendance_events e where e.outlet_id = m.id and e.business_date = v_date and e.kind = 'in')
+     where v_date >= date '2026-12-10'  -- bước Chụp ảnh có từ 10/12; trước đó không báo
+       and exists (select 1 from attendance_events e where e.outlet_id = m.id and e.business_date = v_date and e.kind = 'in')
        and ((pc.done_at is null and (v_date < public.vn_today() or (now() at time zone 'Asia/Ho_Chi_Minh')::time > s.photo_until))
             or (pc.done_at at time zone 'Asia/Ho_Chi_Minh')::time > s.photo_until)
   )
@@ -313,7 +314,7 @@ begin
         end loop;
       end if;
       -- Tới giờ mà chưa chụp ảnh cơ sở: báo chủ một lần (0118)
-      if v_t > s.photo_until and not exists (select 1 from outlet_photo_checks where outlet_id = o.id and business_date = v_date and done_at is not null) then
+      if v_date >= date '2026-12-10' and v_t > s.photo_until and not exists (select 1 from outlet_photo_checks where outlet_id = o.id and business_date = v_date and done_at is not null) then
         perform public._notify(o.id, 'attendance_pending', 'warn', 'Chưa chụp ảnh cơ sở ' || to_char(v_date, 'DD/MM'),
           'Đã quá ' || to_char(s.photo_until, 'HH24:MI') || '. Ảnh quầy, bảng hiệu, card xanh và card trắng.', '/chup-anh', 'photo-missing-' || o.id || '-' || v_date, 'managers');
       end if;

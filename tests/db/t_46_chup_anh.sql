@@ -22,7 +22,9 @@ begin
   -- Cần xử lý: có chấm công hôm nay, chụp trễ
   insert into attendance_events (outlet_id, user_id, business_date, kind) values (a, st, vn_today(), 'in');
   perform t.login((f->>'owner')::uuid);
-  perform t.ok(exists (select 1 from jsonb_array_elements(fn_attention()->'items') x where x->>'kind' = 'anh' and (x->>'outlet_id')::uuid = a), 'chụp trễ hiện ở Cần xử lý');
+  if vn_today() >= date '2026-12-10' then  -- bước Chụp ảnh tính từ 10/12
+    perform t.ok(exists (select 1 from jsonb_array_elements(fn_attention()->'items') x where x->>'kind' = 'anh' and (x->>'outlet_id')::uuid = a), 'chụp trễ hiện ở Cần xử lý');
+  end if;
   perform t.logout();
 
   -- Bếp không chụp
