@@ -534,7 +534,7 @@ export default function DayEnd() {
             <div className="row"><span className="h2 grow">Sữa lẻ</span>{editBtn(2)}</div>
             {prevMilk.map((p) => <div key={p.product_id} className="row between small"><span>{nameOf(p.product_id)} · {ddmm(p.date)}</span><span className="num" style={uses[p.product_id] === 'discard' ? { color: 'var(--danger)' } : undefined}>{uses[p.product_id] === 'discard' ? 'Hủy' : 'Đổ thêm'} {p.ml} ml</span></div>)}
             {leftoverLines(milk).map((l) => <div key={l.product_id} className="row between small"><span>{nameOf(l.product_id)} · hôm nay</span><strong className="num">{l.ml} ml</strong></div>)}
-            <span className="xs muted">Sữa lẻ chỉ ghi sổ, không trừ kho.</span>
+            <span className="xs muted">Hủy thì trừ nguyên liệu theo tỷ lệ với một chai 330 ml (hủy 80 ml trừ 80/330 công thức một chai); đổ thêm để bán thì không trừ thêm.</span>
           </section>
         )}
         <section className="card">
