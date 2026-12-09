@@ -59,9 +59,13 @@ describe('chia hàng và việc của bếp', () => {
   });
   it('tỷ lệ ghi theo 100 g gốc', () => expect(per100(270, 595)).toBe(220));
   it('việc của bếp: chưa có kế hoạch thì tới lượt lên kế hoạch; nấu xong thì tới lượt chia hàng; lập đủ phiếu thì sang vòng mới', () => {
-    const now = (p: ActivePlan | null, returns: { from_name: string; lines: unknown[] }[] = []) => kitchenSteps({ plan: p, returns, returnTo: '/giao-hang' }).find((x) => x.state === 'now')?.key;
+    const now = (p: ActivePlan | null, returns: { from_name: string; lines: unknown[] }[] = []) => kitchenSteps({ plan: p, returns, returnTo: '/giao-hang' }).find((x) => x.state === 'now' && x.key !== 'return')?.key;
     expect(now(null)).toBe('plan');
-    expect(now(null, [{ from_name: 'Tân Phú', lines: [1, 2] }])).toBe('return');
+    // Có phiếu trả về: dòng nhận hàng nổi lên (state now) nhưng vẫn nằm cuối; không có thì mờ (Tùng 09/12 16:01)
+    const withRet = kitchenSteps({ plan: null, returns: [{ from_name: 'Tân Phú', lines: [1, 2] }], returnTo: '/giao-hang' });
+    expect(withRet.at(-1)).toMatchObject({ key: 'return', state: 'now' });
+    expect(kitchenSteps({ plan: null, returns: [], returnTo: '/giao-hang' }).at(-1)).toMatchObject({ key: 'return', state: 'none' });
+    expect(kitchenSteps({ plan: null, returns: [], returnTo: '/giao-hang' }).map((x) => x.key)).toEqual(['plan', 'cook', 'share', 'return']);
     expect(now(plan())).toBe('share');
     expect(now(plan({ rows: [{ ...plan().rows[0], cooked_done: 0, done_at: null }] }))).toBe('cook');
     const t = { id: 't', code: 'PG-0812-01', state: 'sent' };
@@ -69,7 +73,8 @@ describe('chia hàng và việc của bếp', () => {
   });
   it('dòng chi nhánh đã ghi cuối ngày chỉ để theo dõi: chưa ghi thì không chặn việc của bếp', () => {
     const st = kitchenSteps({ plan: null, returns: [], returnTo: '/giao-hang', branches: [{ name: 'Tân Phú', ended_at: null }, { name: 'Phan Văn Hớn', ended_at: '2026-12-08T06:05:00Z' }] });
-    expect(st[0]).toMatchObject({ key: 'ended', state: 'wait', sub: 'Tân Phú chưa ghi · Phan Văn Hớn 13:05' });
+    expect(st.find((x) => x.key === 'ended')).toMatchObject({ state: 'wait', sub: 'Tân Phú chưa ghi · Phan Văn Hớn 13:05' });
+    expect(st.map((x) => x.key)).toEqual(['plan', 'cook', 'share', 'ended', 'return']);
     expect(st.find((x) => x.state === 'now')?.key).toBe('plan');
   });
 });

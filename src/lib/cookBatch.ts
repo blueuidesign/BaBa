@@ -108,7 +108,7 @@ export function shareRest(b: ShareBlock, vals: Record<string, string>, defs: Rec
 
 /** Thẻ "Việc của bếp" ở Trang chủ bếp (thiết kế BC01): các việc theo đúng thứ tự làm, việc tới lượt có nút bấm. */
 /** wait: việc của nơi khác bếp chỉ theo dõi (chi nhánh chưa ghi cuối ngày), không có nút, không chặn việc sau. */
-export type KitchenStep = { key: string; title: string; sub: string; state: 'done' | 'now' | 'todo' | 'wait'; to: string; action: string };
+export type KitchenStep = { key: string; title: string; sub: string; state: 'done' | 'now' | 'todo' | 'wait' | 'none'; to: string; action: string };
 const dm = (d: string) => `${d.slice(8, 10)}/${d.slice(5, 7)}`;
 export function kitchenSteps(a: { plan: ActivePlan | null; returns: { from_name: string; lines: unknown[] }[]; returnTo: string; branches?: { name: string; ended_at: string | null }[] }): KitchenStep[] {
   const { plan, returns } = a;
@@ -120,19 +120,21 @@ export function kitchenSteps(a: { plan: ActivePlan | null; returns: { from_name:
   const left = cur ? cur.outlets.filter((o) => !o.transfer).length : 0;
   const br = a.branches || [];
   const hm = (iso: string) => new Date(iso).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'Asia/Ho_Chi_Minh' });
+  // Thứ tự (Tùng 09/12 16:01): lên kế hoạch → nấu → chia hàng → chi nhánh đã ghi cuối ngày → nhận hàng trả về.
+  // Không có phiếu trả về thì dòng nhận hàng mờ (state 'none'), nằm cuối.
   const steps: KitchenStep[] = [
-    ...(br.length ? [{ key: 'ended', title: 'Chi nhánh đã ghi cuối ngày', to: '/giao-hang', action: '', state: (br.every((b) => b.ended_at) ? 'done' : 'wait') as KitchenStep['state'],
-      sub: br.map((b) => (b.ended_at ? `${b.name} ${hm(b.ended_at)}` : `${b.name} chưa ghi`)).join(' · ') }] : []),
-    { key: 'return', title: 'Nhận hàng trả về', to: a.returnTo, action: 'Nhận hàng', state: returns.length ? 'now' : 'done',
-      sub: returns.length ? returns.map((t) => `${t.from_name} trả ${t.lines.length} dòng`).join(' · ') : 'Không có phiếu nào chờ nhận' },
     { key: 'plan', title: 'Lên kế hoạch giao', to: '/bep/ke-hoach', action: 'Lên kế hoạch', state: cur ? 'done' : 'todo',
       sub: cur ? `Đã chốt ${cur.cups} ly cho ${cur.outlets.length} chi nhánh, ngày ${dm(cur.date)}` : plan ? `Lần trước chốt ngày ${dm(plan.date)}, đã lập đủ phiếu giao` : 'Chưa có kế hoạch nào' },
     { key: 'cook', title: 'Nấu, ghi mẻ nấu', to: '/bep/me-nau', action: 'Ghi mẻ nấu', state: !cur ? 'todo' : cooked ? 'done' : 'todo',
       sub: !cur ? 'Chưa có kế hoạch' : !prog.total ? 'Bếp có sẵn đủ, không cần nấu' : `Xong ${prog.done} / ${prog.total} mẻ${prog.cooking ? ` · ${prog.cooking} đang nấu` : ''}` },
     { key: 'share', title: 'Chia hàng, lập phiếu giao', to: '/bep/chia-hang', action: 'Chia hàng', state: 'todo',
-      sub: !cur ? 'Làm sau khi nấu xong' : `Còn ${left} chi nhánh chưa có phiếu giao` }
+      sub: !cur ? 'Làm sau khi nấu xong' : `Còn ${left} chi nhánh chưa có phiếu giao` },
+    ...(br.length ? [{ key: 'ended', title: 'Chi nhánh đã ghi cuối ngày', to: '/giao-hang', action: '', state: (br.every((b) => b.ended_at) ? 'done' : 'wait') as KitchenStep['state'],
+      sub: br.map((b) => (b.ended_at ? `${b.name} ${hm(b.ended_at)}` : `${b.name} chưa ghi`)).join(' · ') }] : []),
+    { key: 'return', title: 'Nhận hàng trả về', to: a.returnTo, action: 'Nhận hàng', state: returns.length ? 'now' : 'none',
+      sub: returns.length ? returns.map((t) => `${t.from_name} trả ${t.lines.length} dòng`).join(' · ') : 'Không có phiếu nào chờ nhận' }
   ];
-  const next = steps.find((x) => x.state !== 'done' && x.state !== 'wait');
+  const next = steps.find((x) => x.state !== 'done' && x.state !== 'wait' && x.state !== 'none' && x.key !== 'return');
   if (next) next.state = 'now';
   return steps;
 }

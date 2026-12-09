@@ -176,8 +176,8 @@ export default function Home() {
               <section className="card tight">
                 <div className="h2" style={{ padding: '12px 0 2px' }}>Việc của bếp</div>
                 {steps.map((x, i) => (
-                  <Link key={x.key} to={x.to} className="list-row" style={{ textDecoration: 'none', color: 'inherit', opacity: x.state === 'todo' ? 0.55 : 1 }}>
-                    <span className="ico-box" style={{ fontWeight: 700, fontSize: 14, ...(x.state === 'done' ? { background: 'var(--brand)', color: '#fff' } : {}) }}>{x.state === 'done' ? '✓' : x.state === 'wait' ? '·' : i + (steps[0].key === 'ended' ? 0 : 1)}</span>
+                  <Link key={x.key} to={x.to} className="list-row" style={{ textDecoration: 'none', color: 'inherit', opacity: x.state === 'todo' || x.state === 'none' ? 0.45 : 1 }}>
+                    <span className="ico-box" style={{ fontWeight: 700, fontSize: 14, ...(x.state === 'done' ? { background: 'var(--brand)', color: '#fff' } : {}) }}>{x.state === 'done' ? '✓' : x.state === 'wait' || x.state === 'none' ? '·' : i + 1}</span>
                     <span className="grow" style={{ display: 'flex', flexDirection: 'column' }}>
                       <span className="strong">{x.title}</span>
                       <span className="small muted">{x.sub}</span>
