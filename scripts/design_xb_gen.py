@@ -334,6 +334,15 @@ boards['XB24'] = ('Phiếu đã nhập theo tháng: chủ cơ sở Sửa phiếu
       row('07/12', '80.000 đ', small='Đường phèn 1.000 g · Ghi từ màn Chi phí, sửa hoặc hủy ở Chi phí', last=True), mark=True) +
  card(note('Sửa phiếu mở lại màn Nhập hàng với số cũ. Lưu thì phiếu cũ hủy (kho, chi phí trừ lại) và ghi phiếu mới; lịch sử còn nguyên.', '#444')), None)
 
+# XB25 Chi tiết kế hoạch
+boards['XB25'] = ('Chi tiết kế hoạch đã chốt: số ly từng món, nấu theo kế hoạch, giao từng chi nhánh, phiếu giao', header('Chi tiết kế hoạch', 'Chốt 09/12 18:22 · Khánh Hà', back=True) +
+ card(row('90 ly', tag('Đang chạy', 'info')) + row('Cần nấu', '4.824 g') + row('Đã nấu xong', '0 g', last=True)) +
+ card(row('Gò Dầu', '48 ly') + row('Mầm Đỏ Hồng Hào', '9', bold=False) + row('Mầm Lành Gạo Lứt', '6', bold=False) + row('Phan Văn Hớn', '42 ly') + row('Mầm Đen Thanh Mát', '9', bold=False, last=True), 'Số ly từng món', mark=True) +
+ card('<small style="display: block;color: #666;font-size: 11.5px;text-align: right;">Giao · Cần nấu · Đã nấu</small>' + row('Đậu đỏ khô', '960 · 960 · 0 g', bold=False) + row('Hạt điều', '720 · 520 · 0 g', bold=False, small='đang nấu', last=True), 'Nấu theo kế hoạch', mark=True) +
+ card(row('Gò Dầu', '') + row('Đậu đỏ khô (đã nấu)', '480 g', bold=False) + row('Hạt điều (đã nấu)', '360 g', bold=False, last=True), 'Giao từng chi nhánh', mark=True) +
+ card(note('Chưa lập phiếu giao từ kế hoạch này.') , 'Phiếu giao') +
+ btn('Chia hàng', secondary=True), None)
+
 os.makedirs(OUT, exist_ok=True)
 for code, (title, body, *nav) in boards.items():
     n = nav[0] if nav else None

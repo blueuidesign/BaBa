@@ -8,7 +8,7 @@ import { fetchPlanHistory } from '../lib/kitchenStock';
 const g = (n: number) => Math.round(n).toLocaleString('vi-VN');
 const ST: Record<string, string> = { sent: 'Chờ nhận', received: 'Đã nhận', disputed: 'Chờ chốt', cancelled: 'Đã hủy' };
 
-/** Lịch sử kế hoạch giao (thiết kế BC02, nút "Lịch sử"): mỗi lần chốt, số ly từng chi nhánh, đã nấu bao nhiêu, phiếu giao đã lập. */
+/** Lịch sử kế hoạch giao (thiết kế BC02, nút "Lịch sử"): mỗi lần chốt, số ly từng chi nhánh, đã nấu bao nhiêu, phiếu giao đã lập. Xem chi tiết mở PlanDetail (Tùng 09/12 19:58). */
 export default function PlanHistory() {
   const { outlet } = useApp();
   const { data, loading } = useLoad((oid) => fetchPlanHistory(oid), []);
@@ -28,6 +28,7 @@ export default function PlanHistory() {
             <span className="small">{p.outlets.map((o) => `${o.name} ${o.cups} ly`).join(' · ')}</span>
             <div className="row between small"><span>Cần nấu</span><span className="num">{g(p.cook_g)} g</span></div>
             <div className="row between small"><span>Đã nấu xong</span><span className="num">{g(p.cooked_g)} g</span></div>
+            <Link to={`/bep/ke-hoach/lich-su/${p.id}`} className="btn secondary sm" style={{ justifySelf: 'start', marginTop: 4 }}>Xem chi tiết ›</Link>
             {p.transfers.length ? p.transfers.map((t) => (
               <Link key={t.id} to={`/giao-hang/${t.id}`} className="row between small" style={{ textDecoration: 'none', color: 'inherit' }}>
                 <span>{t.code} → {t.to_name}</span><span className="muted">{ST[t.state] || t.state} ›</span>

@@ -34,6 +34,7 @@ import CookBatches from './pages/CookBatches';
 import DeliveryPlan from './pages/DeliveryPlan';
 import SharePlan from './pages/SharePlan';
 import PlanHistory from './pages/PlanHistory';
+import PlanDetail from './pages/PlanDetail';
 import Settings from './pages/Settings';
 import NotifyRules from './pages/NotifyRules';
 import { Attention, ExpiryReport, StockCheckReport } from './pages/OwnerReports';
@@ -129,6 +130,7 @@ export default function App() {
       <Route path="/bep/me-nau" element={<CookBatches />} />
       <Route path="/bep/ke-hoach" element={<DeliveryPlan />} />
       <Route path="/bep/ke-hoach/lich-su" element={<PlanHistory />} />
+      <Route path="/bep/ke-hoach/lich-su/:id" element={<PlanDetail />} />
       <Route path="/bep/chia-hang" element={<SharePlan />} />
       <Route path="/giao-hang" element={<TransferList />} />
       <Route path="/giao-hang/moi" element={<TransferNew />} />
