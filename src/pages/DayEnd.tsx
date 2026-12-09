@@ -11,6 +11,7 @@ import WhoFields from '../components/WhoFields';
 import WeighStep from '../components/WeighStep';
 import { buildWeighs, fetchWeighItems, returnSummary, type WeighInput } from '../lib/weigh';
 import { damageLines, damageTotal, defaultWho, usePeople, useWasteCosts } from '../lib/waste';
+import { fetchLeftoverPrev, leftoverLines, LeftoverPrevCard, LeftoverTodayCard, unhandled, type LeftoverUse } from '../components/MilkLeftover';
 
 const QUICK = [500000, 200000, 100000, 50000, 20000, 10000];
 type Step = 1 | 2 | 3 | 4 | 5 | 6; // 6: Cân nguyên liệu và Đối chiếu (0099), chỉ ở chi nhánh dùng bếp, nằm giữa bước 3 và 4
@@ -69,14 +70,18 @@ export default function DayEnd() {
   const [saved, setSaved] = useState<Saved | null>(null);
   const [ver, setVer] = useState(0);
   const [weighIn, setWeighIn] = useState<Record<string, WeighInput>>({});
+  const [milk, setMilk] = useState<Record<string, number>>({}); // sữa lẻ hôm nay, ml theo món (0125)
+  const [uses, setUses] = useState<Record<string, LeftoverUse>>({}); // sữa lẻ hôm trước: đổ thêm hay hủy
   // Mặt hàng đã nấu phải cân hôm nay; rỗng thì không có bước cân. Lỗi tải thì để rỗng, máy chủ vẫn chặn khi lưu thiếu số cân.
   const weighLoad = useLoad((oid) => fetchWeighItems(oid, date).catch(() => []), [date, ver]);
   const weighItems = weighLoad.data || [];
+  const prevLoad = useLoad((oid) => fetchLeftoverPrev(oid, date).catch(() => []), [date, ver]);
+  const prevMilk = prevLoad.data || [];
   const needWeigh = weighItems.length > 0;
 
   const { data, loading } = useLoad(async (oid) => {
     const [ex, sold, pays, open, dmg] = await Promise.all([
-      supabase.from('day_ends').select('id,created_at,left_total,waste_total,cash_counted_vnd,transfer_counted_vnd,cash_open_vnd,expected_cash_vnd,expected_transfer_vnd,money_note,day_end_lines(product_id,left_qty,waste_qty)')
+      supabase.from('day_ends').select('id,created_at,left_total,waste_total,cash_counted_vnd,transfer_counted_vnd,cash_open_vnd,expected_cash_vnd,expected_transfer_vnd,money_note,day_end_lines(product_id,left_qty,waste_qty),day_end_leftovers(product_id,ml),day_end_leftover_uses!day_end_leftover_uses_day_end_id_fkey(product_id,action)')
         .eq('outlet_id', oid).eq('business_date', date).eq('status', 'active').maybeSingle(),
       supabase.from('v_sales_by_product').select('product_id,qty').eq('outlet_id', oid).eq('business_date', date),
       supabase.from('orders').select('total_vnd,payment_method').eq('outlet_id', oid).eq('business_date', date).eq('status', 'active').eq('is_gift', false),
@@ -143,7 +148,7 @@ export default function DayEnd() {
   }
 
   function reset() {
-    setWeighIn({}); setStep(1); setWaste({}); setLeft({}); setDamage({}); setWho(null); setCash(''); setCashMode(null); setTransfer(''); setNote(''); setEditId(null); setErr(null); setRm(false); setTyping(false); setFillPast(false);
+    setWeighIn({}); setStep(1); setWaste({}); setLeft({}); setDamage({}); setWho(null); setCash(''); setCashMode(null); setTransfer(''); setNote(''); setEditId(null); setErr(null); setRm(false); setTyping(false); setFillPast(false); setMilk({}); setUses({});
   }
   function go(d: string) {
     reset();
@@ -168,6 +173,8 @@ export default function DayEnd() {
     const w: Record<string, number> = {}; const l: Record<string, number> = {};
     ((ex.day_end_lines || []) as any[]).forEach((x) => { if (x.waste_qty > 0) w[x.product_id] = x.waste_qty; if (x.left_qty > 0) l[x.product_id] = x.left_qty; });
     setWaste(w); setLeft(l);
+    setMilk(Object.fromEntries(((ex.day_end_leftovers || []) as any[]).map((x) => [x.product_id, Number(x.ml)])));
+    setUses(Object.fromEntries(((ex.day_end_leftover_uses || []) as any[]).map((x) => [x.product_id, x.action])));
     const d: Damage = {};
     (data?.damage || []).forEach((x) => {
       const k = damageKey(x.cooked ? 'cooked' : ingById[x.ingredient_id]?.grp === 'packaging' ? 'pack' : 'raw', x.ingredient_id);
@@ -195,7 +202,9 @@ export default function DayEnd() {
         ...(cash !== '' ? { cash_counted_vnd: cashBox } : {}), ...(transfer !== '' ? { transfer_counted_vnd: Number(transfer) || 0 } : {}),
         money_note: note,
         damage: damageLines(damage), damage_by: whoNow.by, damage_resp: whoNow.resp,
-        weighs: needWeigh ? buildWeighs(weighItems, weighIn).weighs : []
+        weighs: needWeigh ? buildWeighs(weighItems, weighIn).weighs : [],
+        leftovers: leftoverLines(milk),
+        leftover_uses: Object.entries(uses).map(([product_id, action]) => ({ product_id, action }))
       }
     });
     setBusy(false);
@@ -379,6 +388,9 @@ export default function DayEnd() {
               </section>
             );
           })}
+          {catalog && (isWaste
+            ? <LeftoverPrevCard prev={prevMilk} uses={uses} setUses={(u) => { setUses(u); setErr(null); }} nameOf={nameOf} />
+            : <LeftoverTodayCard products={products} milk={milk} setMilk={setMilk} nameOf={nameOf} />)}
         </main>
         <div className="bar" style={{ bottom: 0, paddingBottom: 'calc(12px + var(--safe-b))' }}>
           <div className="row" style={{ gap: 8 }}>
@@ -390,12 +402,16 @@ export default function DayEnd() {
             {rm ? 'Đang bớt: chạm món để bớt 1. Bấm lại nút Bớt để thôi.'
               : isWaste ? 'Chạm món để thêm 1 chai phải đổ bỏ. Không hủy chai nào thì bấm Tiếp theo.' : 'Chạm món để thêm 1 chai còn bán được vào ngày mai. Không còn chai nào thì bấm Tiếp theo.'}
           </span>
+          {err && <span className="err">{err}</span>}
           <div className="bar-row">
             <div className="bar-total">
               <span className="label">{isWaste ? 'Chai hủy' : 'Chai tồn sang ngày mai'}</span>
               <span className="value" style={{ color: isWaste && n ? 'var(--danger)' : undefined }}>{n} chai</span>
             </div>
-            <button className="btn lg" style={{ minWidth: 150 }} onClick={() => { setRm(false); setTyping(false); setStep(isWaste ? 2 : 3); }}>Tiếp theo <Icon name="chev" size={20} sw={2.4} /></button>
+            <button className="btn lg" style={{ minWidth: 150 }} onClick={() => {
+              const miss = isWaste ? unhandled(prevMilk, uses) : [];
+              if (miss.length) return setErr(`Chưa sang bước sau: sữa lẻ ${miss.map((m) => nameOf(m.product_id)).join(', ')} chưa ghi đã đổ thêm hay hủy.`);
+              setErr(null); setRm(false); setTyping(false); setStep(isWaste ? 2 : 3); }}>Tiếp theo <Icon name="chev" size={20} sw={2.4} /></button>
           </div>
         </div>
       </div>
@@ -513,6 +529,14 @@ export default function DayEnd() {
           {list(left, false)}
           {!nLeft && <span className="xs muted">Không còn chai nào.</span>}
         </section>
+        {(prevMilk.length > 0 || leftoverLines(milk).length > 0) && (
+          <section className="card">
+            <div className="row"><span className="h2 grow">Sữa lẻ</span>{editBtn(2)}</div>
+            {prevMilk.map((p) => <div key={p.product_id} className="row between small"><span>{nameOf(p.product_id)} · {ddmm(p.date)}</span><span className="num" style={uses[p.product_id] === 'discard' ? { color: 'var(--danger)' } : undefined}>{uses[p.product_id] === 'discard' ? 'Hủy' : 'Đổ thêm'} {p.ml} ml</span></div>)}
+            {leftoverLines(milk).map((l) => <div key={l.product_id} className="row between small"><span>{nameOf(l.product_id)} · hôm nay</span><strong className="num">{l.ml} ml</strong></div>)}
+            <span className="xs muted">Sữa lẻ chỉ ghi sổ, không trừ kho.</span>
+          </section>
+        )}
         <section className="card">
           <div className="row"><span className="h2 grow">Hủy hàng hỏng</span>{nDamage > 0 && <strong style={{ color: 'var(--danger)' }}>≈ {vnd(damageTotal(damage, costs))}</strong>}{editBtn(3)}</div>
           {nDamage === 0 ? <span className="small muted">Không có.</span> : (

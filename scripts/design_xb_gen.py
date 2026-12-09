@@ -241,6 +241,51 @@ boards['XB14'] = ('Kiểm kho cuối tháng: đối chiếu chai bằng ba phầ
  card(row('Tem dán ly', '1.120 cái', bold=False, small='Lẽ ra còn 1.130') + row('Dây gai buộc card', 'Số đếm', bold=False, color='#888', last=True)) +
  btn('Xem lệch'), None)
 
+def two(a, b, on=None, danger=False):
+    def one(t, i):
+        if on == i:
+            bg = '#c0392b' if (danger and i == 1) else G
+            return f'<span style="flex: 1;text-align: center;font-weight: 700;font-size: 12.5px;border-radius: 10px;padding: 8px 0;background: {bg};color: #fff;">{t}</span>'
+        col = '#b3261e' if (danger and i == 1) else G
+        return f'<span style="flex: 1;text-align: center;font-weight: 700;font-size: 12.5px;border-radius: 10px;padding: 8px 0;color: {col};border: 1.5px solid {col};">{t}</span>'
+    return f'<div style="display: flex;gap: 8px;margin-top: 6px;">{one(a, 0)}{one(b, 1)}</div>'
+
+# XB15 Ghi cuối ngày bước 1: sữa lẻ hôm trước
+boards['XB15'] = ('Ghi cuối ngày bước 1: sữa lẻ hôm trước, đổ thêm để bán hoặc hủy', header('CHAI HỦY', 'Ghi cuối ngày · bước 1/5 · 10/12', back=True) +
+ card(row('Mầm Đỏ Hồng Hào', 'Hủy 1') + row('Các món khác', '0 chai', last=True), 'Chai hủy') +
+ card('<div style="padding: 6px 0;border-bottom: 1px solid #f0f0f0;">' + row('Mầm Đỏ Hồng Hào', '120 ml', last=True) + two('Đã đổ thêm để bán', 'Hủy', on=0, danger=True) + '</div>' +
+      '<div style="padding: 6px 0;">' + row('Mầm Sữa Matcha', '80 ml', last=True) + two('Đã đổ thêm để bán', 'Hủy', on=1, danger=True) + '</div>' +
+      note('Ghi từng phần sữa lẻ còn từ hôm trước: đã đổ thêm cho đầy chai để bán, hay đã hủy. Chai đổ đầy bán ra thì app trừ một vỏ chai như mọi chai.'), 'Sữa lẻ ngày 09/12', mark=True) +
+ note('<span style="color: #b3261e;font-weight: 600;margin: 0 12px;display: block;">Chưa chọn hết thì chưa sang bước sau.</span>') +
+ btn('Tiếp theo'), None)
+
+# XB16 Ghi cuối ngày bước 2: sữa lẻ hôm nay
+boards['XB16'] = ('Ghi cuối ngày bước 2: sữa lẻ hôm nay theo món, đếm bằng ml', header('CHAI TỒN', 'Ghi cuối ngày · bước 2/5 · 10/12', back=True) +
+ card(row('Mầm Đen Khoẻ Mạnh', 'Tồn 1') + row('Các món khác', '0 chai', last=True), 'Chai tồn sang ngày mai') +
+ card(note('Sữa đã xay còn lại không đủ một chai, cất tủ lạnh để mai dùng. Chỉ ghi lượng sữa (ml), cái chai đang đựng không cần ghi.') +
+      row('Mầm Đỏ Hồng Hào', '150 ml · Bỏ') +
+      '<div style="border: 1.5px solid #d6d6d6;border-radius: 10px;padding: 10px 12px;margin-top: 8px;color: #888;">Chọn món có sữa lẻ ▾</div>' +
+      '<div style="display: flex;gap: 6px;margin-top: 8px;">' + ''.join(f'<span style="padding: 5px 10px;border-radius: 999px;font-size: 12px;border: 1px solid #ddd;">{q}</span>' for q in [50, 100, 150, 200, 250]) + '</div>' +
+      '<div style="display: flex;gap: 8px;margin-top: 8px;"><div style="flex: 1;border: 1.5px solid #d6d6d6;border-radius: 10px;padding: 10px 12px;color: #888;">Số ml</div><span style="background: ' + G + ';color: #fff;font-weight: 700;border-radius: 10px;padding: 10px 16px;">Thêm</span></div>', 'Sữa lẻ hôm nay', mark=True) +
+ btn('Tiếp theo'), None)
+
+# XB17 Cần xử lý: Đã xem
+boards['XB17'] = ('Cần xử lý: chủ bấm Đã xem, việc xuống nhóm Đã xem', header('Cần xử lý', 'Gò Dầu · 10/12', back=True) +
+ chips(['Tất cả 2', 'Tiền 1', 'Kho 1']) +
+ card('<div style="display: flex;gap: 8px;align-items: center;padding: 6px 0;border-bottom: 1px solid #f0f0f0;"><span style="flex: 1;">' + tag('Tiền', 'warn') + '<b style="display: block;margin-top: 4px;">Gò Dầu: két thiếu 20.000</b><small style="color: #666;font-size: 11.5px;">"thối nhầm 1 khách"</small></span><span style="flex: none;font-weight: 700;font-size: 12.5px;border-radius: 10px;padding: 7px 10px;color: ' + G + ';border: 1.5px solid ' + G + ';">Đã xem</span></div>' +
+      '<div style="display: flex;gap: 8px;align-items: center;padding: 6px 0;"><span style="flex: 1;">' + tag('Kho', 'danger') + '<b style="display: block;margin-top: 4px;">Gò Dầu: bán khi chưa nhận hàng</b><small style="color: #666;font-size: 11.5px;">06:40 · Lan</small></span><span style="flex: none;font-weight: 700;font-size: 12.5px;border-radius: 10px;padding: 7px 10px;color: ' + G + ';border: 1.5px solid ' + G + ';">Đã xem</span></div>', mark=True) +
+ card(f'<div style="display: flex;justify-content: space-between;"><b>Đã xem 1</b><span style="color: {G};font-weight: 600;">Thu gọn</span></div>' +
+      '<div style="display: flex;gap: 8px;align-items: center;padding: 8px 0 0;opacity: .7;"><span style="flex: 1;">' + tag('Công', 'info') + '<b style="display: block;margin-top: 4px;">Gò Dầu: Lan chấm vào trễ 06:18</b><small style="color: #666;font-size: 11.5px;">"kẹt xe" · Hà đã xem</small></span><span style="flex: none;font-weight: 700;font-size: 12.5px;border-radius: 10px;padding: 7px 10px;color: ' + G + ';border: 1.5px solid ' + G + ';">Bỏ đã xem</span></div>', mark=True) +
+ card(note('Việc đã xem không còn đếm ở Trang chủ. Nhân viên thấy danh sách nhưng không bấm Đã xem.', '#444')), None)
+
+# XB18 Sổ sữa lẻ
+boards['XB18'] = ('Sổ sữa lẻ: dư mới, đổ thêm, hủy theo ngày (ml)', header('Sổ sữa lẻ', 'Gò Dầu · 30 ngày gần nhất', back=True) +
+ card(note('Ghi ở bước Chai tồn; hôm sau ghi đã đổ thêm để bán hay hủy ở bước Chai hủy. Sổ này không đụng sổ kho.', '#444')) +
+ card('<div style="display: grid;grid-template-columns: 1.2fr 1fr 1fr 1fr;gap: 4px;font-size: 12.5px;"><b>Ngày</b><b style="text-align: right;">Dư mới</b><b style="text-align: right;">Đổ thêm</b><b style="text-align: right;">Hủy</b>' +
+      ''.join(f'<span>{d}</span><span style="text-align: right;">{a}</span><span style="text-align: right;">{b}</span><span style="text-align: right;color: {"#b3261e" if c != "–" else "#1c1c1c"};">{c}</span>' for d, a, b, c in [('10/12 ▾', '150', '120', '80'), ('09/12', '200', '–', '–'), ('08/12', '–', '–', '–')]) +
+      '<b>Cộng</b><b style="text-align: right;">350</b><b style="text-align: right;">120</b><b style="text-align: right;">80</b></div>', mark=True) +
+ btn('Xem 90 ngày', secondary=True), None)
+
 os.makedirs(OUT, exist_ok=True)
 for code, (title, body, *nav) in boards.items():
     n = nav[0] if nav else None

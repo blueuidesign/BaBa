@@ -117,6 +117,14 @@ function StockList() {
               <span className="small muted">Ai cung cấp món nào</span>
               <Icon name="chev" size={20} style={{ color: 'var(--ink-muted)' }} />
             </Link>
+            {outlet?.model !== 'KITCHEN' && (
+              <Link to="/kho/sua-le" className="list-row card tight" style={{ textDecoration: 'none', color: 'inherit' }}>
+                <span className="ico-box"><Icon name="bottle" size={20} /></span>
+                <span className="grow strong">Sổ sữa lẻ</span>
+                <span className="small muted">Dư, đổ thêm, hủy (ml)</span>
+                <Icon name="chev" size={20} style={{ color: 'var(--ink-muted)' }} />
+              </Link>
+            )}
             {[...bySupplier.entries()].map(([sup, items]) => (
               <Link key={sup} to={items[0].supplier_id ? `/nha-cung-cap?id=${items[0].supplier_id}` : `/kho/${items[0].ingredient_id}`} className="alert warn" style={{ textDecoration: 'none', color: 'var(--ink)' }}>
                 <Icon name="truck" size={22} sw={2} />
