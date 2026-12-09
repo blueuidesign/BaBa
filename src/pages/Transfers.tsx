@@ -98,7 +98,7 @@ export function TransferList() {
 
 /**
  * Tab của phiếu lập tay (thiết kế BC08). Tùng 09/12 18:07, 18:1x: "Nguyên liệu tươi" là các hạt đã nấu (cả bí đỏ, bắp);
- * thêm tab Cấp đông, lấy từ kho cấp đông của bếp (0128). Chi nhánh nhận thì giữ cấp đông, rã đông ở Kho rồi mới bán.
+ * thêm tab Cấp đông, lấy từ kho cấp đông của bếp (0128). Chi nhánh nhận thì coi như đồ đã nấu, hạn bán = ngày nhận (0129, Tùng 18:34).
  */
 type Tab = 'cooked' | 'frozen' | 'raw' | 'additive' | 'packaging';
 const TABS: [Tab, string][] = [['cooked', 'Nguyên liệu tươi'], ['frozen', 'Cấp đông'], ['raw', 'Hạt gốc'], ['additive', 'Bột, syrup'], ['packaging', 'Vật tư']];
@@ -199,7 +199,7 @@ export function TransferNew() {
               })}
               {!rows.length && <span className="small muted" style={{ display: 'block', padding: '12px 0' }}>{cur === 'cooked' ? 'Kho chưa có đồ đã nấu nào. Đồ đã nấu có sau khi ghi Mẻ nấu.' : cur === 'frozen' ? 'Kho cấp đông đang trống. Đồ cấp đông có khi bếp nhận hàng chi nhánh trả về vì hết hạn.' : 'Không có mặt hàng nào ở nhóm này.'}</span>}
             </section>
-            <span className="small muted">{cur === 'frozen' ? 'Lấy từ kho cấp đông của bếp. Chi nhánh nhận thì giữ cấp đông, hạn bán là ngày nhận; rã đông ở Kho rồi mới bán.' : cur === 'packaging' ? 'Vật tư giao số lượng lớn. Chi nhánh xác nhận khi nhận, rồi kiểm kho vào cuối tháng.' : cur === 'cooked' ? 'Tab Đã nấu dùng khi giao bù ngoài kế hoạch. Giao theo kế hoạch thì lập ở màn Chia hàng.' : 'Gửi xong thì kho nơi gửi trừ ngay. Hàng vào kho nơi nhận khi bên đó bấm xác nhận.'}</span>
+            <span className="small muted">{cur === 'frozen' ? 'Lấy từ kho cấp đông của bếp. Chi nhánh nhận thì vào đồ đã nấu như thường, hạn bán là ngày nhận; hết hạn thì tự trả về bếp lúc ghi cuối ngày.' : cur === 'packaging' ? 'Vật tư giao số lượng lớn. Chi nhánh xác nhận khi nhận, rồi kiểm kho vào cuối tháng.' : cur === 'cooked' ? 'Tab Đã nấu dùng khi giao bù ngoài kế hoạch. Giao theo kế hoạch thì lập ở màn Chia hàng.' : 'Gửi xong thì kho nơi gửi trừ ngay. Hàng vào kho nơi nhận khi bên đó bấm xác nhận.'}</span>
           </>
         )}
       </main>

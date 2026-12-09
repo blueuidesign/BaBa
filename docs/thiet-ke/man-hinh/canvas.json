@@ -1840,14 +1840,14 @@
    "y": 42300,
    "w": 390,
    "h": 844,
-   "title": "XB21 · Phiếu giao mới ở bếp: tab Nguyên liệu tươi (đồ đã nấu) và Cấp đông"
+   "title": "XB21 · Phiếu giao mới ở bếp: tab Nguyên liệu tươi (đồ đã nấu) và Cấp đông; chi nhánh nhận như đồ đã nấu"
   },
   "XB22.dc.html": {
    "x": 9870,
    "y": 42300,
    "w": 390,
    "h": 844,
-   "title": "XB22 · Kho chi nhánh: mục Cấp đông, rã đông phần định bán"
+   "title": "XB22 · Kho chi nhánh: mục Cấp đông, chỉ hiện khi chi nhánh còn đồ cấp đông (từ 0129 nhận về là đồ đã nấu)"
   }
  },
  "order": [

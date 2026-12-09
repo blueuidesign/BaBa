@@ -306,11 +306,11 @@ boards['XB21'] = ('Phiếu giao mới ở bếp: tab Nguyên liệu tươi (đ�
  card(row('Giao cho', 'Gò Dầu ▾', color=G, last=True)) +
  '<div style="display: flex;gap: 4px;flex-wrap: wrap;margin: 10px 12px 0;">' + ''.join(f'<span style="padding: 6px 10px;border-radius: 9px;font-size: 12px;font-weight: 600;{"background: #fff;box-shadow: 0 1px 2px rgba(0,0,0,.12);" if i == 1 else "background: #e9e9e9;color: #555;"}">{t}</span>' for i, t in enumerate(['Nguyên liệu tươi', 'Cấp đông · 1', 'Hạt gốc', 'Bột, syrup', 'Vật tư'])) + '</div>' +
  card(row('Đậu đen (cấp đông)', '400 g', small='Bếp còn 900 g') + row('Đậu đỏ khô (cấp đông)', 'Nhập số', bold=False, color='#888', small='Bếp còn 450 g', last=True), mark=True) +
- note('<span style="display: block;margin: 0 12px;">Lấy từ kho cấp đông của bếp. Chi nhánh nhận thì giữ cấp đông, hạn bán là ngày nhận; rã đông ở Kho rồi mới bán.</span>') +
+ note('<span style="display: block;margin: 0 12px;">Lấy từ kho cấp đông của bếp. Chi nhánh nhận thì vào đồ đã nấu như thường, hạn bán là ngày nhận; hết hạn thì tự trả về bếp lúc ghi cuối ngày.</span>') +
  btn('Gửi cho chi nhánh'), None)
 
 # XB22 Kho chi nhánh: Cấp đông, Rã đông
-boards['XB22'] = ('Kho chi nhánh: mục Cấp đông, rã đông phần định bán', header('Tồn kho', 'Gò Dầu', back=True) +
+boards['XB22'] = ('Kho chi nhánh: mục Cấp đông, chỉ hiện khi chi nhánh còn đồ cấp đông (từ 0129 nhận về là đồ đã nấu)', header('Tồn kho', 'Gò Dầu', back=True) +
  card(note('Bếp giao đồ cấp đông thì chi nhánh giữ cấp đông. Rã đông phần định bán, app chuyển sang đồ đã nấu để màn Bán trừ. Hạn bán trong ngày.') +
       '<div style="display: flex;gap: 8px;align-items: center;padding: 8px 0;"><span style="flex: 1;">Đậu đen (cấp đông)<small style="display: block;color: #666;font-size: 11.5px;">Còn 400 g · hạn bán 10/12</small></span><span style="width: 70px;border: 1.5px solid #d6d6d6;border-radius: 10px;padding: 8px;text-align: right;color: #888;">400</span><span style="background: ' + G + ';color: #fff;font-weight: 700;border-radius: 10px;padding: 8px 12px;font-size: 12.5px;">Rã đông</span></div>', 'Cấp đông', mark=True) +
  chips(['Tất cả 52', 'Cần đặt 3', 'Nguyên liệu', 'Bao bì']) +
