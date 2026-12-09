@@ -1694,6 +1694,97 @@
    "w": 390,
    "h": 844,
    "title": "TM09 · Chủ tự đứng bán cũng ghi bàn giao"
+  },
+  "XB01.dc.html": {
+   "x": 0,
+   "y": 42300,
+   "w": 390,
+   "h": 844,
+   "title": "XB01 · Trang chủ nhân viên: thẻ Hôm nay theo thứ tự, Đã bán mở Hóa đơn"
+  },
+  "XB02.dc.html": {
+   "x": 470,
+   "y": 42300,
+   "w": 390,
+   "h": 844,
+   "title": "XB02 · Chụp ảnh cơ sở: 3 ảnh, 07:00–07:15"
+  },
+  "XB03.dc.html": {
+   "x": 940,
+   "y": 42300,
+   "w": 390,
+   "h": 844,
+   "title": "XB03 · Nấu nước đường: gõ ml nấu ra, trừ nguyên liệu theo công thức"
+  },
+  "XB04.dc.html": {
+   "x": 1410,
+   "y": 42300,
+   "w": 390,
+   "h": 844,
+   "title": "XB04 · Kế hoạch giao bước 2: phần Nước đường, dòng Cách tính"
+  },
+  "XB05.dc.html": {
+   "x": 1880,
+   "y": 42300,
+   "w": 390,
+   "h": 844,
+   "title": "XB05 · Cách tính: dựng lại từng phép tính của bước 2"
+  },
+  "XB06.dc.html": {
+   "x": 2350,
+   "y": 42300,
+   "w": 390,
+   "h": 844,
+   "title": "XB06 · Thiết lập: chi nhánh thuộc bếp nào, tỷ lệ nấu từng loại hạt"
+  },
+  "XB07.dc.html": {
+   "x": 2820,
+   "y": 42300,
+   "w": 390,
+   "h": 844,
+   "title": "XB07 · Bảng công: ngày chờ duyệt, tiền trừ, lương tạm tính"
+  },
+  "XB08.dc.html": {
+   "x": 3290,
+   "y": 42300,
+   "w": 390,
+   "h": 844,
+   "title": "XB08 · Ghi đầu ngày còn 2 bước: chấm công, tiền trong két"
+  },
+  "XB09.dc.html": {
+   "x": 3760,
+   "y": 42300,
+   "w": 390,
+   "h": 844,
+   "title": "XB09 · Ghi cuối ngày, Kiểm tiền: bắt buộc tiền mặt, Tổng tiền trong hộp đứng trước"
+  },
+  "XB10.dc.html": {
+   "x": 4230,
+   "y": 42300,
+   "w": 390,
+   "h": 844,
+   "title": "XB10 · Báo cáo cuối ngày: phần Chi trong ngày, toast Đã sao chép nội dung"
+  },
+  "XB11.dc.html": {
+   "x": 4700,
+   "y": 42300,
+   "w": 390,
+   "h": 844,
+   "title": "XB11 · Trang chủ bếp: Việc của bếp theo thứ tự, Cần xử lý cả cụm"
+  },
+  "XB12.dc.html": {
+   "x": 5170,
+   "y": 42300,
+   "w": 390,
+   "h": 844,
+   "title": "XB12 · Cần xử lý của nhân viên: thấy danh sách, không mở chi tiết, không Cả chuỗi"
+  },
+  "XB13.dc.html": {
+   "x": 5640,
+   "y": 42300,
+   "w": 390,
+   "h": 844,
+   "title": "XB13 · Chọn bếp: hàng chọn chi nhánh ở báo cáo, Lãi lỗ từng cơ sở, không còn nút chỉ admin"
   }
  },
  "order": [
@@ -1920,7 +2011,20 @@
   "TM06.dc.html",
   "TM07.dc.html",
   "TM08.dc.html",
-  "TM09.dc.html"
+  "TM09.dc.html",
+  "XB01.dc.html",
+  "XB02.dc.html",
+  "XB03.dc.html",
+  "XB04.dc.html",
+  "XB05.dc.html",
+  "XB06.dc.html",
+  "XB07.dc.html",
+  "XB08.dc.html",
+  "XB09.dc.html",
+  "XB10.dc.html",
+  "XB11.dc.html",
+  "XB12.dc.html",
+  "XB13.dc.html"
  ],
  "notes": {
   "row0": {
@@ -2087,7 +2191,7 @@
   "row23": {
    "x": 0,
    "y": 29064,
-   "text": "Z17–Z23 · ĐỀ XUẤT 07/12 (chờ duyệt, chưa code): báo cáo cuối ngày gửi chủ, trang chủ chủ nhiều cơ sở. Bản mới có bếp, chấm công, đối chiếu ở CN12, CN13, BK01, BK03, BK11 (08/12)",
+   "text": "Z17–Z23 · CŨ (thay bằng CN12, CN13, BK01, BK03, BK11, đã làm 09/12): báo cáo cuối ngày gửi chủ, trang chủ chủ nhiều cơ sở",
    "kind": "title1",
    "maxW": 3210
   },
@@ -2155,7 +2259,7 @@
   "row27": {
    "x": 0,
    "y": 35108,
-   "text": "BC01–BC11 · ĐỀ XUẤT 08/12 (chờ duyệt, chưa code): Bếp chính: kế hoạch giao, mẻ nấu, chia hàng, phiếu giao, chốt khối lượng, nhận hàng trả về, kho bếp",
+   "text": "BC01–BC11 · ĐÃ LÀM 08–09/12 (0095–0105, 0117, 0122): Bếp chính: kế hoạch giao, mẻ nấu, chia hàng, phiếu giao, chốt khối lượng, nhận hàng trả về, kho bếp. Bản mới: XB04–XB06, XB11",
    "kind": "title1",
    "maxW": 5560
   },
@@ -2186,7 +2290,7 @@
   "row28": {
    "x": 0,
    "y": 36375,
-   "text": "CN01–CN17 · ĐỀ XUẤT 08/12 (chờ duyệt, chưa code): Chi nhánh dùng bếp: thẻ Hôm nay, nhận hàng, bán khi sổ hết nguyên liệu, Ghi cuối ngày 7 bước có sữa lẻ, cân và đối chiếu; CN15–CN17 xem lại báo cáo, ghi lại cuối ngày, thông báo của nhân viên (thêm 15:30)",
+   "text": "CN01–CN17 · ĐÃ LÀM 08–09/12, trừ sữa lẻ (CN07, CN08, CN14 chờ Tùng: đơn vị, cách trừ kho). Thẻ Hôm nay bản mới: XB01–XB03, XB09, XB10",
    "kind": "title1",
    "maxW": 7910
   },
@@ -2209,7 +2313,7 @@
   "row29": {
    "x": 0,
    "y": 37947,
-   "text": "CC01–CC07 · ĐÃ LÀM 08/12 phần chính (migration 0090 đã chạy; chưa làm: sửa công, xuất file, báo cáo một nhân viên CC05, xóa ảnh quá 45 ngày): Chấm công: ghi đầu ngày, chấm công cuối ngày, bảng công tháng, báo cáo nhân viên; CC07 lối vào Bảng công ở Tài khoản (thêm 15:30)",
+   "text": "CC01–CC07 · ĐÃ LÀM 08–09/12 (0090, 0093, 0094, 0111, 0115, 0123; chưa làm: xóa ảnh quá 45 ngày). CC01b cũ: ảnh cơ sở thành bước riêng XB02. Bản mới: XB07, XB08",
    "kind": "title1",
    "maxW": 4150
   },
@@ -2232,7 +2336,7 @@
   "row30": {
    "x": 0,
    "y": 39191,
-   "text": "BK01–BK22 · ĐỀ XUẤT 08/12 (chờ duyệt, chưa code): Báo cáo và đối chiếu cho chủ: tổng quan chuỗi có bếp, cần xử lý, đối chiếu kho, hao hụt chênh lệch, báo cáo bếp, giá trị tồn, hạn dùng, thiết lập; BK13–BK16 chủ xem báo cáo cuối ngày, danh sách theo ngày, thông báo (thêm 15:13); BK17–BK22 báo cáo đã ghi lại, bảng thông báo, chọn cơ sở, báo cáo ngày của bếp, kiểm kho (thêm 15:30)",
+   "text": "BK01–BK22 · ĐÃ LÀM 09/12 (0108–0113, 0124), trừ phần sữa lẻ ở BK06, BK11 và nút Đã xem (chờ Tùng). Chọn chi nhánh khi chọn bếp: XB13",
    "kind": "title1",
    "maxW": 10260
   },
@@ -2282,6 +2386,19 @@
    "fill": "green",
    "size": "s",
    "text": "Tùng chốt 08/12 15:56–16:25\n• 14:00 nhắc nhân viên chưa ghi cuối ngày, 15:00 báo thêm cho chủ.\n• Tắt nhắc 06:00 đặt hàng và 21:00 đối chiếu.\n• Chưa cần nhắc chủ khi chưa bấm nhận tiền.\n• Chủ đứng bán làm như nhân viên.\nCòn mở: có cần nút Đã bù không (đang giải thích với Tùng); chủ tự bán lấy tiền một bước như TM09 có ổn không."
+  },
+  "row32": {
+   "x": 0,
+   "y": 42060,
+   "text": "XB01–XB13 · VẼ BÙ 09/12 (đã làm trên app): các màn Tùng yêu cầu 09/12 14:29–17:31 được code trước khi vẽ",
+   "kind": "title1",
+   "maxW": 6030
+  },
+  "xbghi": {
+   "x": 6110,
+   "y": 42300,
+   "w": 420,
+   "text": "Vẽ bù 09/12 (Tùng 09/12 17:31: rà lại thiết kế)\n• Vẽ đúng như app đang chạy, không phải đề xuất mới.\n• Viền cam nét đứt = phần mới so với CN, CC, BK.\n• Nguồn từng màn: docs/Thong_tin_cung_cap.md, dòng 09/12.\n• Chưa vẽ, chưa làm: sữa lẻ (CN07, CN08, CN14), vật tư trong kế hoạch giao, đối chiếu chai."
   }
  },
  "designSystems": [
