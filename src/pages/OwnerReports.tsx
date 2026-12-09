@@ -31,16 +31,17 @@ export function Attention() {
   const [params] = useSearchParams();
   const [date, setDate] = useState(params.get('d') || vnToday());
   const [f, setF] = useState<AttentionKind | 'all'>('all');
-  const { outlet, outlets } = useApp();
-  const [all, setAll] = useState(params.get('ca') === '1');
+  const { outlet, outlets, canManage } = useApp();
+  // Nhân viên xem danh sách của cơ sở mình, không mở chi tiết, không xem cả chuỗi (Tùng 09/12 16:16)
+  const [all, setAll] = useState(canManage && params.get('ca') === '1');
   const { data, loading } = useLoad(() => fetchAttention(date), [date]);
-  const multi = outlets.filter((o) => o.role === 'owner' || o.role === 'admin').length > 1;
+  const multi = canManage && outlets.filter((o) => o.role === 'owner' || o.role === 'admin').length > 1;
   const items = attentionFor(data?.items || [], all ? null : outlet?.id || null);
   const shown = f === 'all' ? items : items.filter((i) => i.kind === f);
   const kinds: AttentionKind[] = ['tien', 'kho', 'cong', 'anh', 'van_de'];
   return (
     <div className="screen">
-      <Header title="Cần xử lý" sub={`${all ? 'Các cơ sở bạn quản lý' : outlet?.name || ''} · ${ddmm(date)}`} back="/bao-cao" />
+      <Header title="Cần xử lý" sub={`${all ? 'Các cơ sở bạn quản lý' : outlet?.name || ''} · ${ddmm(date)}`} back={canManage ? '/bao-cao' : '/'} />
       <main className="main no-nav">
         <DayNav date={date} setDate={setDate} label={date === vnToday() ? `Hôm nay ${ddmm(date)}` : ddmm(date)} />
         {multi && (
@@ -55,17 +56,19 @@ export function Attention() {
         </div>
         {loading && !data ? <Loading /> : !items.length ? (
           <Empty icon="check" title="Không có việc nào bất thường" text="Két khớp, nguyên liệu trong mức, không có phiếu treo, không ai chấm vào trễ.">
-            <Link to="/bao-cao-ngay" className="btn secondary">Xem báo cáo cuối ngày</Link>
+            {canManage ? <Link to="/bao-cao-ngay" className="btn secondary">Xem báo cáo cuối ngày</Link> : <Link to="/" className="btn secondary">Về Trang chủ</Link>}
           </Empty>
         ) : (
           <section className="card tight">
-            {shown.map((i, n) => (
-              <Link key={n} to={i.link} className="row" style={{ gap: 10, padding: '10px 0', borderBottom: '1px solid var(--border)', textDecoration: 'none', color: 'inherit', alignItems: 'flex-start' }}>
+            {shown.map((i, n) => {
+              const body = (<>
                 <span className="badge" style={{ background: `${KIND_COLOR[i.kind]}1A`, color: KIND_COLOR[i.kind], flexShrink: 0, marginTop: 2 }}>{KIND_LABEL[i.kind]}</span>
                 <span className="grow" style={{ display: 'flex', flexDirection: 'column' }}><span className="small strong">{i.title}</span><span className="xs muted">{i.sub}</span></span>
-                <Icon name="chev" size={18} style={{ color: 'var(--ink-muted)', flexShrink: 0 }} />
-              </Link>
-            ))}
+                {canManage && <Icon name="chev" size={18} style={{ color: 'var(--ink-muted)', flexShrink: 0 }} />}
+              </>);
+              const st = { gap: 10, padding: '10px 0', borderBottom: n < shown.length - 1 ? '1px solid var(--border)' : 0, textDecoration: 'none', color: 'inherit', alignItems: 'flex-start' } as const;
+              return canManage ? <Link key={n} to={i.link} className="row" style={st}>{body}</Link> : <div key={n} className="row" style={st}>{body}</div>;
+            })}
           </section>
         )}
         <span className="small muted">Việc tự hết khi đã xong, ví dụ bếp nhận phiếu trả về hoặc chủ chốt khối lượng.</span>

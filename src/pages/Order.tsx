@@ -538,7 +538,7 @@ export default function Order() {
                           {(() => { const mk = isBf || !stk ? null : stockMark(stockOf(p.id), n, stk.low_cups); return mk ? <span className="xs strong" style={{ color: mk.kind === 'out' ? 'var(--danger)' : 'var(--warn)' }}>{mk.text}</span> : null; })()}
                           {!bulkMode && (
                             nl > 0 ? <span className="less-tag">{nl} ít đường</span> : (
-                            <span className="meta">
+                            <span className="meta price">
                               {isBf ? 'Tự chọn' : vnd(p.price)}{SHOW_BOTTLES && !isBf ? ` · còn ${left}` : ''}
                             </span>)
                           )}

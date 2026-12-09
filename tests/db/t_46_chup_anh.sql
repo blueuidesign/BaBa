@@ -33,3 +33,17 @@ begin
   perform t.throws(format($q$select fn_add_outlet_photo('{"outlet_id":"%s","kind":"quay","path":"%s/x.jpg"}')$q$, k, k), 'bếp không chụp ảnh cơ sở', 'Bếp không');
 end $$;
 rollback;
+-- 0121: nhân viên thấy việc cần xử lý của cơ sở mình (chấm vào trễ), không thấy cơ sở khác
+begin;
+do $$
+declare f jsonb := t.fixture(); a uuid := (f->>'a')::uuid; b uuid := (f->>'b')::uuid; st uuid := (f->>'staff')::uuid;
+begin
+  insert into org_attendance_settings (org_id) select id from orgs on conflict do nothing;
+  insert into attendance_events (outlet_id, user_id, business_date, kind, at, note) values
+    (a, st, vn_today(), 'in', (vn_today() + time '06:30') at time zone 'Asia/Ho_Chi_Minh', 'kẹt xe'),
+    (b, (f->>'owner')::uuid, vn_today(), 'in', (vn_today() + time '06:40') at time zone 'Asia/Ho_Chi_Minh', 'trễ');
+  perform t.login(st);
+  perform t.ok(exists (select 1 from jsonb_array_elements(fn_attention()->'items') x where x->>'kind' = 'cong' and (x->>'outlet_id')::uuid = a), 'nhân viên thấy chấm vào trễ ở cơ sở mình');
+  perform t.ok(not exists (select 1 from jsonb_array_elements(fn_attention()->'items') x where (x->>'outlet_id')::uuid = b), 'nhân viên không thấy cơ sở khác');
+end $$;
+rollback;
