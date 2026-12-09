@@ -4,7 +4,7 @@ import { useApp } from '../lib/app';
 import { useLoad } from '../lib/data';
 import { ddmm, timeHM, uuid, vnToday } from '../lib/format';
 import { Empty, Header, Loading, reasonDialog, useToast } from '../components/ui';
-import { cookRatio, fetchCookBatches, parseWeight, per100, planProgress, ratioLabel, rowState, rpcCook, sellUntil, type CookBatch, type PlanRow } from '../lib/cookBatch';
+import { cookRatio, defaultCooked, defaultRaw, ratioOf, fetchCookBatches, parseWeight, per100, planProgress, ratioLabel, rowState, rpcCook, sellUntil, type CookBatch, type PlanRow } from '../lib/cookBatch';
 import { qtyLabel, unitLabel } from '../lib/transfers';
 
 const errMsg = (e: unknown) => (e as Error).message || 'lỗi không rõ';
@@ -90,14 +90,21 @@ export default function CookBatches() {
   const setVal = (id: string, k: 'raw' | 'cooked', v: string) => { setErr(null); setVals((s) => ({ ...s, [id]: { ...s[id], [k]: v } })); };
   /** Dòng đang mở ô nhập mẻ mới: chưa nấu, hoặc đã xong mà bếp bấm "Nấu thêm". */
   const isNew = (r: PlanRow) => rowState(r) === 'todo' || (rowState(r) !== 'cooking' && !!more[r.raw_id]);
+  /** Số đang hiện ở ô: bếp gõ thì theo số gõ; chưa gõ thì điền sẵn theo kế hoạch và tỷ lệ nấu (Tùng 09/12 16:11). */
+  const rawVal = (r: PlanRow) => { const v = vals[r.raw_id]?.raw; if (v !== undefined) return v; const d = isNew(r) ? defaultRaw(r) : 0; return d > 0 ? String(d) : ''; };
+  const cookedVal = (r: PlanRow) => {
+    const v = vals[r.raw_id]?.cooked; if (v !== undefined) return v;
+    if (r.cooking) return String(defaultCooked(r, r.cooking.raw_qty));
+    const q = isNew(r) ? parseWeight(rawVal(r)) : null;
+    return q ? String(defaultCooked(r, q)) : '';
+  };
 
   /** "Lưu mẻ nấu": lưu mọi dòng đang có số. Dòng chỉ có số cân trước thành "Đang nấu"; dòng đang nấu có số cân sau thành "Xong". */
   async function saveAll(only?: PlanRow) {
     if (!plan) return;
     const jobs: { r: PlanRow; fn: 'fn_post_cook_batch' | 'fn_finish_cook_batch'; p: Record<string, unknown> }[] = [];
     for (const r of only ? [only] : plan.rows) {
-      const v = vals[r.raw_id] || {};
-      const raw = (v.raw || '').trim(), ck = (v.cooked || '').trim();
+      const raw = rawVal(r).trim(), ck = cookedVal(r).trim();
       if (r.cooking) {
         if (ck === '') { if (only) return setErr(`Chưa đánh dấu xong được: ${r.name} chưa có số cân sau khi nấu. Cân rồi nhập vào ô "Nấu xong cân được".`); continue; }
         const c = parseWeight(ck);
@@ -248,16 +255,16 @@ export default function CookBatches() {
                           <div className="row" style={{ gap: 8, marginTop: 6 }}>
                             {fld('Hạt gốc lấy ra', fixed(`${g(r.raw_done)} g`))}
                             {fld('Nấu xong cân được', st === 'cooking'
-                              ? <input className="input sm" inputMode="decimal" placeholder="Chưa cân" aria-label={`Nấu xong cân được ${r.name}`} value={v.cooked || ''} onChange={(e) => setVal(r.raw_id, 'cooked', e.target.value)} />
+                              ? <input className="input sm" inputMode="decimal" placeholder="Chưa cân" aria-label={`Nấu xong cân được ${r.name}`} value={cookedVal(r)} onChange={(e) => setVal(r.raw_id, 'cooked', e.target.value)} />
                               : fixed(`${g(r.cooked_done)} g`))}
                           </div>
                         )}
-                        {st === 'done' && r.raw_done > 0 && <span className="xs muted" style={{ display: 'block', marginTop: 4 }}>100 g gốc ra {per100(r.raw_done, r.cooked_done)} g đã nấu · app đang đặt 1:1{r.cooked_done < r.need_qty ? <span style={{ color: 'var(--warn)' }}> · còn thiếu {g(r.need_qty - r.cooked_done)} g</span> : null}</span>}
+                        {st === 'done' && r.raw_done > 0 && <span className="xs muted" style={{ display: 'block', marginTop: 4 }}>100 g gốc ra {per100(r.raw_done, r.cooked_done)} g đã nấu · tỷ lệ dùng để tính {ratioOf(r).toLocaleString('vi-VN')}{r.cooked_done < r.need_qty ? <span style={{ color: 'var(--warn)' }}> · còn thiếu {g(r.need_qty - r.cooked_done)} g</span> : null}</span>}
                         {st === 'done' && !open && <button type="button" className="btn quiet" style={{ padding: 0, minHeight: 28, fontSize: 12 }} onClick={() => setMore({ ...more, [r.raw_id]: true })}>Nấu thêm một mẻ</button>}
                         {open && (
                           <div className="row" style={{ gap: 8, marginTop: 6 }}>
-                            {fld(st === 'todo' ? 'Hạt gốc lấy ra' : 'Mẻ thêm: hạt gốc lấy ra', <input className="input sm" inputMode="decimal" placeholder="Chưa cân" aria-label={`Hạt gốc lấy ra ${r.name}`} value={v.raw || ''} onChange={(e) => setVal(r.raw_id, 'raw', e.target.value)} />)}
-                            {fld('Nấu xong cân được', <input className="input sm" inputMode="decimal" placeholder="Chưa cân" aria-label={`Nấu xong cân được ${r.name}`} value={v.cooked || ''} onChange={(e) => setVal(r.raw_id, 'cooked', e.target.value)} />)}
+                            {fld(st === 'todo' ? 'Hạt gốc lấy ra' : 'Mẻ thêm: hạt gốc lấy ra', <input className="input sm" inputMode="decimal" placeholder="Chưa cân" aria-label={`Hạt gốc lấy ra ${r.name}`} value={rawVal(r)} onChange={(e) => setVal(r.raw_id, 'raw', e.target.value)} />)}
+                            {fld('Nấu xong cân được', <input className="input sm" inputMode="decimal" placeholder="Chưa cân" aria-label={`Nấu xong cân được ${r.name}`} value={cookedVal(r)} onChange={(e) => setVal(r.raw_id, 'cooked', e.target.value)} />)}
                           </div>
                         )}
                       </>

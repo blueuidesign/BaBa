@@ -135,13 +135,14 @@ export default function Settings() {
               <span className="xs muted" style={{ display: 'block', padding: '6px 0' }}>Khối lượng hộp rỗng, không có nguyên liệu. Nhân viên chọn hộp lúc cân cuối ngày và lúc cân lại hàng nhận.</span>
             </section>
 
-            <section className="card">
-              <div className="strong" style={{ marginBottom: 4 }}>Tỷ lệ nấu</div>
-              <div className="row between small"><span>Đang đặt</span><span>1:1 cho mọi loại</span></div>
-              {s.ratios.length ? s.ratios.map((r) => (
-                <div key={r.name} className="row between small" style={{ padding: '2px 0' }}><span className="muted">{r.name} · {r.batches} mẻ</span><span>100 g gốc ra {Math.round(r.ratio * 100)} g</span></div>
-              )) : <span className="xs muted">Chưa có mẻ nào cân trước, cân sau.</span>}
-              <span className="xs muted" style={{ display: 'block', marginTop: 4 }}>Tỷ lệ thật chỉ để xem. Giá vốn vẫn tính 1 g gốc cho 1 g đã nấu cho tới khi anh chốt.</span>
+            <section className="card tight">
+              <div className="strong" style={{ padding: '12px 0 2px' }}>Tỷ lệ nấu dùng để tính</div>
+              {/* Tỷ lệ từng loại hạt (0122, Tùng 09/12 16:11): gam đã nấu ra từ 1 g gốc; Kế hoạch giao và Mẻ nấu dùng số này */}
+              {(s.cook_items || []).map((c) => {
+                const real = s.ratios.find((r) => r.name === c.name);
+                return row(`cook_ratio:${c.id}`, c.name, String(c.cook_ratio), `1 g gốc ra ${c.cook_ratio.toLocaleString('vi-VN')} g`, real ? `Tỷ lệ thật ${real.batches} mẻ: 100 g gốc ra ${Math.round(real.ratio * 100)} g` : 'Chưa có mẻ cân trước, cân sau');
+              })}
+              <span className="xs muted" style={{ display: 'block', padding: '6px 0' }}>Kế hoạch giao tính hạt gốc cần lấy = cần nấu ÷ tỷ lệ; Mẻ nấu điền sẵn số theo tỷ lệ. Giá vốn vẫn tính 1 g gốc cho 1 g đã nấu.</span>
             </section>
 
             {s.log.length > 0 && (

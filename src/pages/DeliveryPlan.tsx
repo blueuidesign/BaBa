@@ -20,7 +20,7 @@ export default function DeliveryPlan() {
   const nav = useNavigate();
   const [cups, setCups] = useState<PlanCups>({});
   const [tab, setTab] = useState<string>('');
-  const [step, setStep] = useState<1 | 2>(1);
+  const [step, setStep] = useState<1 | 2 | 3>(1); // 3: màn giải thích cách tính (Tùng 09/12 16:11)
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const [clientId] = useState(() => uuid());
@@ -75,6 +75,9 @@ export default function DeliveryPlan() {
       </div>
     );
 
+  // ===== Cách tính: mở từ bước 2, chỉ ra từng phép tính theo công thức đang áp dụng =====
+  if (step === 3) return <PlanExplain plan={plan} cups={cups} back={() => setStep(2)} />;
+
   // ===== Bước 2/2 · BC03 =====
   if (step === 2) {
     const table = cookTable(plan, cups);
@@ -89,10 +92,13 @@ export default function DeliveryPlan() {
         <Header title="Cần giao và cần nấu" sub={`Kế hoạch ${sellDays[0].slice(8, 10)}–${ddmm(sellDays[sellDays.length - 1])} · ${allCups} ly`} back={() => { setErr(null); setStep(1); }} />
         <main className="main no-nav with-bar">
           {steps(2)}
+          <button type="button" className="list-row card tight" style={{ border: 0, width: '100%', textAlign: 'left', cursor: 'pointer' }} onClick={() => setStep(3)}>
+            <span className="grow small">Vì sao ra các số này? Xem cách tính theo công thức</span><Icon name="chev" size={18} style={{ color: 'var(--ink-muted)' }} />
+          </button>
           {short.map((r) => (
             <Link key={r.ingredient_id} to="/kho/nhap" className="alert warn small" role="alert" style={{ textDecoration: 'none', color: 'inherit' }}>
               <Icon name="warn" size={18} sw={2} />
-              <span><b>{r.name} thiếu {g(r.short)} g.</b> Cần lấy {g(r.cook)} g, kho gốc còn {g(Math.max(0, r.kitchen_raw))} g. Nhập hàng ›</span>
+              <span><b>{r.name} thiếu {g(r.short)} g.</b> Cần lấy {g(r.raw)} g, kho gốc còn {g(Math.max(0, r.kitchen_raw))} g. Nhập hàng ›</span>
             </Link>
           ))}
           <section className="card">
@@ -120,11 +126,11 @@ export default function DeliveryPlan() {
           </section>
           {table.some((r) => r.cook > 0) && (
             <section className="card">
-              <div className="row between" style={{ marginBottom: 4 }}><span className="strong">Hạt gốc cần lấy</span><span className="xs muted">tỷ lệ 1:1</span></div>
+              <div className="row between" style={{ marginBottom: 4 }}><span className="strong">Hạt gốc cần lấy</span><span className="xs muted">= cần nấu ÷ tỷ lệ nấu</span></div>
               {table.filter((r) => r.cook > 0).map((r) => (
-                <div key={r.ingredient_id} className="row between small" style={{ padding: '3px 0' }}><span>{r.name}</span><strong className="num" style={r.short > 0 ? { color: 'var(--warn)' } : undefined}>{g(r.cook)} g</strong></div>
+                <div key={r.ingredient_id} className="row between small" style={{ padding: '3px 0' }}><span>{r.name} <span className="xs muted">· tỷ lệ {(r.cook_ratio || 1).toLocaleString('vi-VN')}</span></span><strong className="num" style={r.short > 0 ? { color: 'var(--warn)' } : undefined}>{g(r.raw)} g</strong></div>
               ))}
-              <span className="xs muted" style={{ display: 'block', marginTop: 6 }}>Đang lấy 1 g gốc cho 1 g đã nấu. Tỷ lệ thật từng loại có ở màn Mẻ nấu sau khi bếp ghi số cân.</span>
+              <span className="xs muted" style={{ display: 'block', marginTop: 6 }}>Tỷ lệ nấu là số gam đã nấu ra từ 1 g gốc, sửa ở Thiết lập. Tỷ lệ thật từng loại có ở màn Mẻ nấu sau khi bếp ghi số cân.</span>
             </section>
           )}
           {extras.length > 0 && (
@@ -212,6 +218,95 @@ export default function DeliveryPlan() {
         <div className="row between small"><span className="muted">{perOutlet.map((x) => `${x.o.name} ${x.n} ly`).join(' · ')}</span><strong className="num">{allCups} ly</strong></div>
         <button className="btn lg block" onClick={() => (allCups ? setStep(2) : setErr('Kế hoạch chưa có ly nào. Nhập số ly cho ít nhất một món rồi bấm tiếp.'))}>Tính lượng cần nấu</button>
       </div>
+    </div>
+  );
+}
+
+/** Cách tính kế hoạch (Tùng 09/12 16:11): từng con số ở bước 2 được dựng lại từ số ly đã nhập, công thức đang áp dụng và sổ kho, để bếp tự kiểm. */
+function PlanExplain({ plan, cups, back }: { plan: import('../lib/deliveryPlan').DeliveryPlan; cups: PlanCups; back: () => void }) {
+  const totals = cookTable(plan, cups);
+  const line = (a: string, b: string, strong = false) => <div className="row between small" style={{ padding: '2px 0', fontWeight: strong ? 700 : undefined }}><span>{a}</span><span className="num">{b}</span></div>;
+  return (
+    <div className="screen">
+      <Header title="Cách tính" sub="Số ly × công thức, trừ phần đã có" back={back} />
+      <main className="main no-nav">
+        <section className="card" style={{ display: 'grid', gap: 4 }}>
+          <span className="strong">Các bước</span>
+          <span className="small">1. Mỗi món: số ly × số gam nguyên liệu cho 1 ly theo công thức đang áp dụng.</span>
+          <span className="small">2. Mỗi chi nhánh: cộng các món, trừ phần chi nhánh còn trên sổ (sổ âm coi như 0) = cần giao.</span>
+          <span className="small">3. Cần nấu = tổng cần giao các chi nhánh − đồ đã nấu bếp đang có.</span>
+          <span className="small">4. Hạt gốc cần lấy = cần nấu ÷ tỷ lệ nấu (gam đã nấu ra từ 1 g gốc).</span>
+        </section>
+        {plan.ingredients.map((ing) => {
+          const t = totals.find((x) => x.ingredient_id === ing.ingredient_id);
+          const per = plan.outlets.map((o) => {
+            const rows = o.products.map((p) => ({ p, it: p.items.find((x) => x.ingredient_id === ing.ingredient_id), n: cupsOf(plan, cups, o.id, p.product_id) })).filter((x) => x.it && x.n > 0);
+            const need = rows.reduce((s, x) => s + x.n * x.it!.qty, 0);
+            const stock = o.stock[ing.ingredient_id] || 0;
+            return { o, rows, need, stock, give: Math.max(0, Math.round(need - Math.max(0, stock))) };
+          }).filter((x) => x.rows.length);
+          if (!per.length) return null;
+          const sumGive = per.reduce((s, x) => s + x.give, 0);
+          const ratio = ing.cook_ratio || 1;
+          const cook = Math.max(0, Math.round(sumGive - Math.max(0, ing.kitchen_cooked)));
+          return (
+            <section key={ing.ingredient_id} className="card" style={{ display: 'grid', gap: 6 }}>
+              <span className="strong">{ing.name} (đã nấu)</span>
+              {per.map((x) => (
+                <div key={x.o.id} style={{ display: 'grid', gap: 2, paddingBottom: 6, borderBottom: '1px solid var(--border)' }}>
+                  <span className="small strong">{x.o.name}</span>
+                  {x.rows.map((r) => line(`${r.p.name}: ${r.n} ly × ${g(r.it!.qty)} g`, `${g(r.n * r.it!.qty)} g`))}
+                  {line('Cộng', `${g(x.need)} g`)}
+                  {line(`Chi nhánh còn trên sổ${x.stock < 0 ? ' (âm, coi như 0)' : ''}`, `− ${g(Math.max(0, x.stock))} g`)}
+                  {line('Cần giao', `${g(x.give)} g`, true)}
+                </div>
+              ))}
+              {line('Tổng cần giao', `${g(sumGive)} g`)}
+              {line(`Bếp đang có đã nấu${ing.kitchen_cooked < 0 ? ' (âm, coi như 0)' : ''}`, `− ${g(Math.max(0, ing.kitchen_cooked))} g`)}
+              {line('Cần nấu', `${g(cook)} g`, true)}
+              {line(`Hạt gốc cần lấy = ${g(cook)} ÷ ${ratio.toLocaleString('vi-VN')}`, `${g(t?.raw ?? Math.round(cook / ratio))} g`, true)}
+            </section>
+          );
+        })}
+        {plan.extras.length > 0 && (
+          <section className="card" style={{ display: 'grid', gap: 6 }}>
+            <span className="strong">Bột chuyển kho, không nấu</span>
+            {plan.extras.map((e) => plan.outlets.map((o) => {
+              const rows = o.products.map((p) => ({ p, it: p.extras.find((x) => x.ingredient_id === e.ingredient_id), n: cupsOf(plan, cups, o.id, p.product_id) })).filter((x) => x.it && x.n > 0);
+              if (!rows.length) return null;
+              const need = rows.reduce((s, x) => s + x.n * x.it!.qty, 0);
+              const stock = o.stock[e.ingredient_id] || 0;
+              return (
+                <div key={e.ingredient_id + o.id} style={{ display: 'grid', gap: 2, paddingBottom: 6, borderBottom: '1px solid var(--border)' }}>
+                  <span className="small strong">{e.name} · {o.name}</span>
+                  {rows.map((r) => line(`${r.p.name}: ${r.n} ly × ${g(r.it!.qty)} ${e.unit}`, `${g(r.n * r.it!.qty)} ${e.unit}`))}
+                  {line('Chi nhánh còn trên sổ', `− ${g(Math.max(0, stock))} ${e.unit}`)}
+                  {line('Cần giao', `${g(Math.max(0, Math.round(need - Math.max(0, stock))))} ${e.unit}`, true)}
+                </div>
+              );
+            }))}
+          </section>
+        )}
+        {plan.syrup && (
+          <section className="card" style={{ display: 'grid', gap: 6 }}>
+            <span className="strong">Nước đường (gợi ý)</span>
+            {plan.outlets.map((o) => {
+              const ml = o.products.reduce((s, p) => s + cupsOf(plan, cups, o.id, p.product_id) * (p.syrup_ml || 0), 0);
+              const stock = o.stock[plan.syrup!.ingredient_id] || 0;
+              return (
+                <div key={o.id} style={{ display: 'grid', gap: 2, paddingBottom: 6, borderBottom: '1px solid var(--border)' }}>
+                  <span className="small strong">{o.name}</span>
+                  {o.products.filter((p) => cupsOf(plan, cups, o.id, p.product_id) > 0).map((p) => line(`${p.name}: ${cupsOf(plan, cups, o.id, p.product_id)} ly × ${g(p.syrup_ml || 0)} ml`, `${g(cupsOf(plan, cups, o.id, p.product_id) * (p.syrup_ml || 0))} ml`))}
+                  {line('Chi nhánh còn trên sổ', `− ${g(Math.max(0, stock))} ml`)}
+                  {line('Gợi ý (làm tròn 10 ml)', `${g(Math.max(0, Math.round((ml - Math.max(0, stock)) / 10) * 10))} ml`, true)}
+                </div>
+              );
+            })}
+            <span className="xs muted">Giao nguyên liệu thì quy đổi theo công thức mẻ: {plan.syrup.items.map((i) => `${g(i.qty)} ${i.unit} ${i.name.toLowerCase()}`).join(' + ')} ra {g(plan.syrup.output_qty)} ml.</span>
+          </section>
+        )}
+        <span className="xs muted">Số gam cho 1 ly lấy từ công thức đang áp dụng của từng món. Số trên sổ là số kho lúc mở kế hoạch.</span>
+      </main>
     </div>
   );
 }
