@@ -18,7 +18,7 @@ export default function NotifyRules() {
   const rules: Rule[] = a ? [
     { at: hm(a.checkin_deadline), what: 'Chưa ai chấm công đầu ngày', staff: true, owner: true },
     { at: 'Ngay', what: 'Chấm vào trễ', staff: false, owner: true },
-    { at: 'Ngay', what: 'Chấm vào quá sớm, chấm ra sau hạn (chờ duyệt)', staff: false, owner: true },
+    { at: 'Ngay', what: 'Chấm vào quá sớm, quá muộn, chấm ra sau hạn (chờ duyệt)', staff: false, owner: true },
     { at: 'Ngay', what: 'Két đầu ngày không đủ', staff: false, owner: true },
     { at: 'Ngay', what: 'Bếp gửi phiếu giao', staff: true, owner: true },
     { at: 'Ngay', what: 'Chi nhánh cân lại khác bếp', staff: false, owner: true },

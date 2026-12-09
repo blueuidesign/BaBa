@@ -3,7 +3,9 @@ import { supabase } from './supabase';
 /** Chấm công và Ghi đầu ngày (migration 0090, thiết kế CC01–CC07). Mốc giờ lấy từ máy chủ, không viết cứng ở đây. */
 export type AttSettings = {
   /** checkin_earliest (0115): chấm vào trước giờ này thì chờ chủ duyệt */
-  checkin_earliest?: string; checkin_deadline: string; work_start: string; work_end: string; checkout_deadline: string; checkout_last: string; day_end_deadline: string; owner_alert_time: string;
+  checkin_earliest?: string; checkin_deadline: string;
+  /** 0115: chấm vào sau late_cutoff thì không tính công, chờ chủ duyệt; vào sau checkin_deadline (tới late_cutoff) trừ late_penalty_vnd */
+  late_cutoff?: string; late_penalty_vnd?: number; work_start: string; work_end: string; checkout_deadline: string; checkout_last: string; day_end_deadline: string; owner_alert_time: string;
   photos_per_check: number; photo_keep_days: number; server_now: string;
 };
 export type AttRow = {
@@ -15,13 +17,15 @@ export type AttRow = {
   orig_minutes?: number; adjusted?: boolean; adjustments?: AttAdjustment[];
   /** 0115 (Tùng 09/12): ngày chờ chủ duyệt mới tính công. in_early: chấm vào trước giờ sớm nhất; out_late: chấm ra sau hạn; out_missing: quá hạn chưa chấm ra.
    *  approve_from, approve_to: giờ công nếu chủ duyệt (tính như chấm đúng giờ). */
-  pending?: 'in_early' | 'out_late' | 'out_missing' | null; approve_from?: string | null; approve_to?: string | null; in_early?: boolean;
+  pending?: 'in_early' | 'in_too_late' | 'out_late' | 'out_missing' | null; approve_from?: string | null; approve_to?: string | null; in_early?: boolean; in_too_late?: boolean;
+  /** Tiền trừ có hiệu lực; auto_penalty_vnd là số app tự trừ nếu chủ duyệt mà không chọn khác; late_penalty_vnd là mức trừ trong Thiết lập */
+  penalty_vnd?: number; auto_penalty_vnd?: number; late_penalty_vnd?: number;
   out_id: string | null; out_at: string | null; out_time: string | null; out_late: boolean; out_missing: boolean; out_early: boolean;
   day_end_at: string | null; day_end_late: boolean; day_end_missing: boolean;
   in_photos: string[]; out_photos: string[];
 };
 
-export type AttAdjustment = { work_from: string; work_to: string; minutes: number; reason: string; by: string; at: string };
+export type AttAdjustment = { work_from: string; work_to: string; minutes: number; penalty_vnd?: number | null; reason: string; by: string; at: string };
 
 export const BUCKET = 'attendance';
 const toMin = (hm: string) => Number(hm.slice(0, 2)) * 60 + Number(hm.slice(3, 5));
@@ -52,7 +56,7 @@ export async function fetchAttendance(outletId: string, from: string, to: string
 }
 
 export const PENDING_LABEL: Record<string, string> = {
-  in_early: 'chấm vào quá sớm', out_late: 'chấm ra sau hạn', out_missing: 'không chấm ra',
+  in_early: 'chấm vào quá sớm', in_too_late: 'chấm vào quá muộn', out_late: 'chấm ra sau hạn', out_missing: 'không chấm ra',
 };
 
 /** Thu nhỏ ảnh chụp về cạnh dài tối đa 1280 px, JPEG, để tải nhanh và ít tốn chỗ. */
@@ -93,18 +97,18 @@ export async function fetchPendingDay(outletId: string): Promise<string | null> 
 }
 
 /** Chủ sửa giờ công một ngày của một người (0093). Mỗi lần sửa là một dòng mới, lần mới nhất có hiệu lực. */
-export async function adjustAttendance(p: { outlet_id: string; user_id: string; business_date: string; work_from: string; work_to: string; reason: string; client_id: string }) {
+export async function adjustAttendance(p: { outlet_id: string; user_id: string; business_date: string; work_from: string; work_to: string; reason: string; client_id: string; penalty_vnd?: number | null }) {
   const { error } = await supabase.rpc('fn_adjust_attendance', { p });
   if (error) throw error;
 }
 
-export type PersonSum = { user_id: string; name: string; days: number; minutes: number; inLate: number; outBad: number; endBad: number; adjusted: number };
+export type PersonSum = { user_id: string; name: string; days: number; minutes: number; penalty: number; inLate: number; outBad: number; endBad: number; adjusted: number };
 /** Cộng bảng công theo người. Ngày không tính công vẫn đếm là một ngày có chấm vào, giờ công bằng 0. */
 export function sumByPerson(rows: AttRow[]): PersonSum[] {
   const acc: Record<string, PersonSum> = {};
   for (const r of rows) {
-    const p = (acc[r.user_id] ||= { user_id: r.user_id, name: r.name, days: 0, minutes: 0, inLate: 0, outBad: 0, endBad: 0, adjusted: 0 });
-    p.days += 1; p.minutes += r.work_minutes; p.inLate += r.in_late ? 1 : 0; p.outBad += r.out_late || r.out_missing ? 1 : 0;
+    const p = (acc[r.user_id] ||= { user_id: r.user_id, name: r.name, days: 0, minutes: 0, penalty: 0, inLate: 0, outBad: 0, endBad: 0, adjusted: 0 });
+    p.days += 1; p.minutes += r.work_minutes; p.penalty += r.penalty_vnd || 0; p.inLate += r.in_late ? 1 : 0; p.outBad += r.out_late || r.out_missing ? 1 : 0;
     p.endBad += r.day_end_late || r.day_end_missing ? 1 : 0; p.adjusted += r.adjusted ? 1 : 0;
   }
   return Object.values(acc).sort((a, b) => a.name.localeCompare(b.name, 'vi'));
@@ -112,14 +116,14 @@ export function sumByPerson(rows: AttRow[]): PersonSum[] {
 
 /** Dòng cho file bảng công: phần cộng theo người ở trên, từng ngày ở dưới. Giờ công ghi bằng phút để cộng được trong Excel. */
 export function timesheetCsvRows(rows: AttRow[]): (string | number)[][] {
-  const out: (string | number)[][] = [['Theo người'], ['Tên', 'Số ngày', 'Phút công', 'Giờ công', 'Vào trễ', 'Ra trễ hoặc quên', 'Cuối ngày trễ hoặc chưa ghi', 'Ngày chủ đã sửa công']];
-  for (const p of sumByPerson(rows)) out.push([p.name, p.days, p.minutes, hoursLabel(p.minutes), p.inLate, p.outBad, p.endBad, p.adjusted]);
-  out.push([], ['Theo ngày'], ['Ngày', 'Tên', 'Giờ vào', 'Giờ ra', 'Phút công', 'Phút app tự tính', 'Ghi chú', 'Lý do sửa công', 'Người sửa']);
+  const out: (string | number)[][] = [['Theo người'], ['Tên', 'Số ngày', 'Phút công', 'Giờ công', 'Tiền trừ', 'Vào trễ', 'Ra trễ hoặc quên', 'Cuối ngày trễ hoặc chưa ghi', 'Ngày chủ đã sửa công']];
+  for (const p of sumByPerson(rows)) out.push([p.name, p.days, p.minutes, hoursLabel(p.minutes), p.penalty, p.inLate, p.outBad, p.endBad, p.adjusted]);
+  out.push([], ['Theo ngày'], ['Ngày', 'Tên', 'Giờ vào', 'Giờ ra', 'Phút công', 'Phút app tự tính', 'Tiền trừ', 'Ghi chú', 'Lý do sửa công', 'Người sửa']);
   for (const r of [...rows].sort((a, b) => a.business_date.localeCompare(b.business_date) || a.name.localeCompare(b.name, 'vi'))) {
     const notes = [r.manual && 'quên chấm công, chủ ghi', r.in_late && 'vào trễ', r.out_late && 'ra trễ', r.out_missing && 'quên chấm ra', r.out_early && 'về sớm', r.pending && `chờ duyệt (${PENDING_LABEL[r.pending]})`, r.no_credit && 'không tính công',
       r.day_end_late && 'ghi cuối ngày trễ', r.day_end_missing && 'chưa ghi cuối ngày', r.in_note].filter(Boolean).join('; ');
     const a = r.adjustments?.[0];
-    out.push([r.business_date, r.name, r.in_time || '', r.out_time || '', r.work_minutes, r.orig_minutes ?? r.work_minutes, notes, a?.reason || '', a?.by || '']);
+    out.push([r.business_date, r.name, r.in_time || '', r.out_time || '', r.work_minutes, r.orig_minutes ?? r.work_minutes, r.penalty_vnd || 0, notes, a?.reason || '', a?.by || '']);
   }
   return out;
 }

@@ -43,9 +43,9 @@ describe('bảng công: cộng theo người và xuất file', () => {
   });
   it('file có phần theo người rồi từng ngày, ngày cũ trước, kèm lý do sửa công', () => {
     const c = timesheetCsvRows(rows);
-    expect(c[2]).toEqual(['Lan', 2, 540, '9 giờ', 1, 1, 0, 1]);
+    expect(c[2]).toEqual(['Lan', 2, 540, '9 giờ', 0, 1, 1, 0, 1]);
     const day = c.find((r) => r[0] === '2026-12-07')!;
-    expect(day).toEqual(['2026-12-07', 'Lan', '06:21', '', 240, 0, 'vào trễ; quên chấm ra', 'Quên chấm ra', 'Hà']);
+    expect(day).toEqual(['2026-12-07', 'Lan', '06:21', '', 240, 0, 0, 'vào trễ; quên chấm ra', 'Quên chấm ra', 'Hà']);
     expect(c.findIndex((r) => r[0] === '2026-12-07')).toBeLessThan(c.findIndex((r) => r[0] === '2026-12-08'));
   });
 });

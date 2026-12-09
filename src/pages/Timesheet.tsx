@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { useApp } from '../lib/app';
 import { useLoad } from '../lib/data';
 import { supabase } from '../lib/supabase';
-import { ddmm, vnToday, weekdayLabel } from '../lib/format';
+import { ddmm, vnd, vnToday, weekdayLabel } from '../lib/format';
 import { Empty, Header, Loading, useToast } from '../components/ui';
 import { csvDownload } from '../lib/reports';
 import { adjustAttendance, fetchAttendance, fetchAttSettings, hoursLabel, PENDING_LABEL, signedPhotoUrls, sumByPerson, timesheetCsvRows, toHM, type AttRow } from '../lib/attendance';
@@ -20,7 +20,7 @@ export default function Timesheet() {
   const [urls, setUrls] = useState<Record<string, string>>({});
   const thisMonth = vnToday().slice(0, 7);
   const [who, setWho] = useState<string | null>(null);
-  const [edit, setEdit] = useState<{ key: string; from: string; to: string; reason: string; err: string | null } | null>(null);
+  const [edit, setEdit] = useState<{ key: string; from: string; to: string; reason: string; fine: boolean; err: string | null } | null>(null);
   const [busy, setBusy] = useState(false);
   const [add, setAdd] = useState<{ user: string; date: string; from: string; to: string; reason: string; err: string | null } | null>(null);
   const toast = useToast();
@@ -46,7 +46,7 @@ export default function Timesheet() {
   function startEdit(r: AttRow) {
     const a = r.adjustments?.[0];
     const fromMin = Number(r.work_from.slice(0, 2)) * 60 + Number(r.work_from.slice(3, 5));
-    setEdit({ key: key(r), from: a?.work_from || r.work_from, to: a?.work_to || toHM(fromMin + r.work_minutes), reason: '', err: null });
+    setEdit({ key: key(r), from: a?.work_from || r.work_from, to: a?.work_to || toHM(fromMin + r.work_minutes), reason: '', fine: (r.penalty_vnd || 0) > 0, err: null });
   }
   async function saveEdit(r: AttRow) {
     if (!edit || !outlet) return;
@@ -54,7 +54,7 @@ export default function Timesheet() {
     if (edit.to < edit.from) return setEdit({ ...edit, err: 'Chưa lưu: giờ kết thúc đang trước giờ bắt đầu. Sửa lại giờ rồi lưu.' });
     setBusy(true);
     try {
-      await adjustAttendance({ outlet_id: outlet.id, user_id: r.user_id, business_date: r.business_date, work_from: edit.from, work_to: edit.to, reason: edit.reason.trim(), client_id: crypto.randomUUID() });
+      await adjustAttendance({ outlet_id: outlet.id, user_id: r.user_id, business_date: r.business_date, work_from: edit.from, work_to: edit.to, reason: edit.reason.trim(), client_id: crypto.randomUUID(), penalty_vnd: edit.fine ? (r.late_penalty_vnd ?? 30000) : 0 });
       setEdit(null);
       toast.show('Đã sửa giờ công. Bản cũ vẫn nằm trong lịch sử.');
       reload();
@@ -64,13 +64,13 @@ export default function Timesheet() {
   }
 
   // Duyệt ngày chờ duyệt (Tùng 09/12 14:47): tính như chấm đúng giờ, ghi bằng một lần sửa công có lý do
-  async function approve(r: AttRow) {
+  async function approve(r: AttRow, fine: number) {
     if (!outlet || !r.approve_from || !r.approve_to) return;
     setBusy(true);
     try {
       await adjustAttendance({ outlet_id: outlet.id, user_id: r.user_id, business_date: r.business_date, work_from: r.approve_from, work_to: r.approve_to,
-        reason: `Chủ duyệt công (${PENDING_LABEL[r.pending || ''] || 'chờ duyệt'})`, client_id: crypto.randomUUID() });
-      toast.show(`Đã duyệt: tính ${r.approve_from} – ${r.approve_to}.`);
+        reason: `Chủ duyệt công (${PENDING_LABEL[r.pending || ''] || 'chờ duyệt'})`, client_id: crypto.randomUUID(), penalty_vnd: fine });
+      toast.show(`Đã duyệt: tính ${r.approve_from} – ${r.approve_to}${fine ? `, trừ ${vnd(fine)}` : ', không trừ tiền'}.`);
       reload();
     } catch (e) {
       toast.show(`Chưa duyệt được: ${(e as Error).message}. Bấm Duyệt lần nữa.`);
@@ -137,14 +137,14 @@ export default function Timesheet() {
             <section className="card">
               <div className="strong" style={{ marginBottom: 6 }}>Theo người</div>
               <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}>
-                <thead><tr className="muted" style={{ textAlign: 'right' }}><th style={{ textAlign: 'left', fontWeight: 600 }}>Tên</th><th style={{ fontWeight: 600 }}>Ngày</th><th style={{ fontWeight: 600 }}>Giờ công</th><th style={{ fontWeight: 600 }}>Vào trễ</th><th style={{ fontWeight: 600 }}>Ra trễ, quên</th><th style={{ fontWeight: 600 }}>Cuối ngày trễ</th></tr></thead>
+                <thead><tr className="muted" style={{ textAlign: 'right' }}><th style={{ textAlign: 'left', fontWeight: 600 }}>Tên</th><th style={{ fontWeight: 600 }}>Ngày</th><th style={{ fontWeight: 600 }}>Giờ công</th><th style={{ fontWeight: 600 }}>Trừ</th><th style={{ fontWeight: 600 }}>Vào trễ</th><th style={{ fontWeight: 600 }}>Ra trễ, quên</th><th style={{ fontWeight: 600 }}>Cuối ngày trễ</th></tr></thead>
                 <tbody>{people.map((p) => (
                   <tr key={p.user_id} onClick={() => setWho(who === p.user_id ? null : p.user_id)} style={{ textAlign: 'right', borderTop: '1px solid var(--border)', cursor: 'pointer', background: who === p.user_id ? 'var(--bg-200, #eceeed)' : undefined }}>
-                    <td style={{ textAlign: 'left', padding: '6px 0' }}>{p.name}</td><td className="num">{p.days}</td><td className="num">{hoursLabel(p.minutes)}</td>
+                    <td style={{ textAlign: 'left', padding: '6px 0' }}>{p.name}</td><td className="num">{p.days}</td><td className="num">{hoursLabel(p.minutes)}</td><td className="num" style={p.penalty ? bad : undefined}>{p.penalty ? vnd(p.penalty) : '0'}</td>
                     <td className="num" style={p.inLate ? bad : undefined}>{p.inLate}</td><td className="num" style={p.outBad ? bad : undefined}>{p.outBad}</td><td className="num" style={p.endBad ? bad : undefined}>{p.endBad}</td>
                   </tr>))}</tbody>
               </table>
-              <span className="xs muted" style={{ display: 'block', marginTop: 6 }}>Chấm vào {data?.st.checkin_earliest || '05:45'}–{data?.st.checkin_deadline} thì công tính từ {data?.st.work_start}; sau đó thì tính từ giờ chấm. Chấm ra {data?.st.work_end}–{data?.st.checkout_deadline}; về sớm thì tính tới giờ chấm ra. Chấm vào trước {data?.st.checkin_earliest || '05:45'}, chấm ra sau {data?.st.checkout_deadline} hoặc không chấm ra thì chờ chủ duyệt, duyệt rồi mới tính công. App chỉ ghi giờ và các lần trễ, không tính lương.{people.length > 1 ? ' Bấm một dòng để chỉ xem ngày công của người đó.' : ''}</span>
+              <span className="xs muted" style={{ display: 'block', marginTop: 6 }}>Chấm vào {data?.st.checkin_earliest || '05:45'}–{data?.st.checkin_deadline} thì công tính từ {data?.st.work_start}. Chấm vào sau {data?.st.checkin_deadline} tới {data?.st.late_cutoff || '07:00'} vẫn tính từ {data?.st.work_start}, trừ {vnd(data?.st.late_penalty_vnd ?? 30000)}; sau {data?.st.late_cutoff || '07:00'} thì chờ chủ duyệt. Chấm ra {data?.st.work_end}–{data?.st.checkout_deadline}; về sớm thì tính tới giờ chấm ra. Chấm vào trước {data?.st.checkin_earliest || '05:45'}, chấm ra sau {data?.st.checkout_deadline} hoặc không chấm ra thì chờ chủ duyệt, duyệt rồi mới tính công. App chỉ ghi giờ và các lần trễ, không tính lương.{people.length > 1 ? ' Bấm một dòng để chỉ xem ngày công của người đó.' : ''}</span>
             </section>
             <section className="card tight">
               {who && <div className="row between" style={{ padding: '8px 0' }}><span className="strong">{people.find((p) => p.user_id === who)?.name}</span><button type="button" className="btn quiet" onClick={() => setWho(null)}>Xem tất cả</button></div>}
@@ -152,9 +152,9 @@ export default function Timesheet() {
               {shown.map((r) => (
                 <div key={key(r)} style={{ padding: '10px 0', borderBottom: '1px solid var(--border)' }}>
                   <button type="button" onClick={() => toggle(r)} style={{ all: 'unset', display: 'block', width: '100%', cursor: 'pointer' }}>
-                    <div className="row between"><span className="strong">{weekdayLabel(r.business_date)}{canManage ? ` · ${r.name}` : ''}</span><span className="num strong" style={r.pending || r.no_credit ? bad : undefined}>{r.pending ? 'chờ chủ duyệt' : r.no_credit ? 'không tính công' : hoursLabel(r.work_minutes)}{r.adjusted ? ' · đã sửa' : ''}</span></div>
+                    <div className="row between"><span className="strong">{weekdayLabel(r.business_date)}{canManage ? ` · ${r.name}` : ''}</span><span className="num strong" style={r.pending || r.no_credit ? bad : undefined}>{r.pending ? 'chờ chủ duyệt' : r.no_credit ? 'không tính công' : hoursLabel(r.work_minutes)}{r.penalty_vnd ? ` · trừ ${vnd(r.penalty_vnd)}` : ''}{r.adjusted ? ' · đã sửa' : ''}</span></div>
                     <span className="xs muted" style={{ display: 'block' }}>
-                      {r.manual ? <span style={bad}>Quên chấm công, chủ ghi</span> : <>Vào <span style={r.in_late || r.in_early ? bad : undefined}>{r.in_time}{r.in_late ? ' trễ' : r.in_early ? ' quá sớm' : ''}</span></>}
+                      {r.manual ? <span style={bad}>Quên chấm công, chủ ghi</span> : <>Vào <span style={r.in_late || r.in_early ? bad : undefined}>{r.in_time}{r.in_too_late ? ' quá muộn' : r.in_late ? ' trễ' : r.in_early ? ' quá sớm' : ''}</span>{r.in_note ? ` "${r.in_note}"` : ''}</>}
                       {!r.manual && ' · '}{!r.manual && 'Ra '}{r.manual ? null : r.out_time ? <span style={r.out_late ? bad : undefined}>{r.out_time}{r.out_late ? ' trễ' : r.out_early ? ' về sớm' : ''}</span> : <span style={r.out_missing ? bad : undefined}>{r.out_missing ? 'quên chấm' : 'chưa chấm'}</span>}
                       {' · '}Cuối ngày {r.day_end_at ? <span style={r.day_end_late ? bad : undefined}>{r.day_end_late ? 'ghi trễ' : 'đã ghi'}</span> : <span style={r.day_end_missing ? bad : undefined}>chưa ghi</span>}
                       {' · '}{r.in_photos.length + r.out_photos.length} ảnh
@@ -163,7 +163,14 @@ export default function Timesheet() {
                   {r.pending && (
                     <div className="row between" style={{ marginTop: 6, gap: 8 }}>
                       <span className="xs muted">Chờ duyệt vì {PENDING_LABEL[r.pending]}. {canManage ? `Duyệt thì tính ${r.approve_from} – ${r.approve_to}; không duyệt thì không tính công.` : 'Chủ cơ sở duyệt thì mới tính công.'}</span>
-                      {canManage && <button type="button" className="btn sm" disabled={busy} onClick={() => approve(r)}>Duyệt</button>}
+                    </div>
+                  )}
+                  {r.pending && canManage && (
+                    <div className="row" style={{ gap: 8, marginTop: 6 }}>
+                      {(r.pending === 'in_too_late' || (r.auto_penalty_vnd || 0) > 0) && (
+                        <button type="button" className="btn secondary sm" style={{ flex: 1 }} disabled={busy} onClick={() => approve(r, r.late_penalty_vnd ?? 30000)}>Duyệt, trừ {vnd(r.late_penalty_vnd ?? 30000)}</button>
+                      )}
+                      <button type="button" className="btn sm" style={{ flex: 1 }} disabled={busy} onClick={() => approve(r, 0)}>{r.pending === 'in_too_late' || (r.auto_penalty_vnd || 0) > 0 ? 'Duyệt đủ công' : 'Duyệt'}</button>
                     </div>
                   )}
                   {open === key(r) && (r.adjusted || canManage) && (
@@ -179,6 +186,7 @@ export default function Timesheet() {
                             <label className="xs muted" style={{ flex: 1 }}>Tính từ<input type="time" className="input sm" value={edit.from} onChange={(e) => setEdit({ ...edit, from: e.target.value, err: null })} /></label>
                             <label className="xs muted" style={{ flex: 1 }}>Tới<input type="time" className="input sm" value={edit.to} onChange={(e) => setEdit({ ...edit, to: e.target.value, err: null })} /></label>
                           </div>
+                          <label className="row small" style={{ gap: 8 }}><input type="checkbox" checked={edit.fine} onChange={(e) => setEdit({ ...edit, fine: e.target.checked, err: null })} />Trừ {vnd(r.late_penalty_vnd ?? 30000)} chấm muộn</label>
                           <input className="input sm" placeholder="Lý do sửa (bắt buộc)" value={edit.reason} onChange={(e) => setEdit({ ...edit, reason: e.target.value, err: null })} />
                           {edit.err && <span className="xs" style={bad}>{edit.err}</span>}
                           <div className="row" style={{ gap: 8 }}>

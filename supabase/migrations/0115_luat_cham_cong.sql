@@ -1,21 +1,26 @@
--- 0115 · Luật chấm công mới (Tùng 09/12/2026 14:47, docs/Thong_tin_cung_cap.md)
--- Chấm vào 05:45–06:10, chấm ra 11:00–11:30, giờ công 06:00–11:00, 10 phút đầu là du di.
--- Chấm vào sau 06:10 hoặc chấm ra trước 11:00: tính theo số phút thật (như cũ).
--- Chấm vào trước 05:45, chấm ra sau 11:30, hoặc quá 11:30 chưa chấm ra: chưa tính công, chờ chủ duyệt; không duyệt thì không tính.
--- Chủ duyệt thì tính như chấm đúng giờ: dùng fn_adjust_attendance có sẵn với approve_from, approve_to do fn_attendance trả về.
+-- 0115 · Luật chấm công mới (Tùng 09/12/2026 14:47 và 14:57, docs/Thong_tin_cung_cap.md)
+-- Chấm vào 05:45–06:10: công từ 06:00. Chấm vào 06:10–07:00: công vẫn từ 06:00, trừ 30.000 (late_penalty_vnd), bắt buộc ghi lý do.
+-- Chấm vào sau 07:00, trước 05:45, chấm ra sau 11:30, quá 11:30 chưa chấm ra: chưa tính công, chờ chủ duyệt.
+-- Chấm ra trước 11:00: tính tới giờ chấm ra. Chủ duyệt bằng fn_adjust_attendance (approve_from, approve_to), chọn trừ hay không trừ tiền (penalty_vnd).
+-- Mốc giờ và số tiền nằm ở org_attendance_settings, sửa ở Thiết lập.
 
 alter table public.org_attendance_settings add column if not exists checkin_earliest time not null default '05:45';
+alter table public.org_attendance_settings add column if not exists late_cutoff time not null default '07:00';
+alter table public.org_attendance_settings add column if not exists late_penalty_vnd integer not null default 30000 check (late_penalty_vnd >= 0);
+-- Tiền trừ chủ chọn khi duyệt hoặc sửa công; null = để app tự tính
+alter table public.attendance_adjustments add column if not exists penalty_vnd integer check (penalty_vnd >= 0);
 
 alter table public.notifications drop constraint if exists notifications_kind_check;
 alter table public.notifications add constraint notifications_kind_check check (kind in
   ('reorder', 'expiry', 'day_close_missing', 'count_diff', 'invite', 'info', 'attendance_missing', 'attendance_late', 'checkout_missing',
    'day_end_missing', 'day_end_posted', 'day_end_edit', 'cash_handover', 'cash_open', 'attendance_pending'));
 
--- Lý do chờ duyệt: in_early, out_late, out_missing; null khi tính công bình thường
-create or replace function public.att_pending(p_in time, p_out time, p_closed boolean, p_earliest time, p_out_deadline time) returns text
+-- Lý do chờ duyệt; null khi tính công bình thường
+create or replace function public.att_pending(p_in time, p_out time, p_closed boolean, p_earliest time, p_cutoff time, p_out_deadline time) returns text
 language sql immutable as $$
   select case when p_in is null then null
               when p_in < p_earliest then 'in_early'
+              when p_in > p_cutoff then 'in_too_late'
               when p_out is not null and p_out > p_out_deadline then 'out_late'
               when p_out is null and p_closed then 'out_missing' end
 $$;
@@ -26,7 +31,7 @@ declare s org_attendance_settings;
 begin
   select a.* into s from org_attendance_settings a join outlets o on o.org_id = a.org_id where o.id = p_outlet;
   if not found then
-    s.checkin_earliest := '05:45'; s.checkin_deadline := '06:10'; s.work_start := '06:00'; s.work_end := '11:00'; s.checkout_deadline := '11:30'; s.checkout_last := '15:00';
+    s.checkin_earliest := '05:45'; s.checkin_deadline := '06:10'; s.late_cutoff := '07:00'; s.late_penalty_vnd := 30000; s.work_start := '06:00'; s.work_end := '11:00'; s.checkout_deadline := '11:30'; s.checkout_last := '15:00';
     s.day_end_deadline := '14:00'; s.owner_alert_time := '15:00'; s.photos_per_check := 2; s.photo_keep_days := 45;
   end if;
   return s;
@@ -38,7 +43,7 @@ declare s org_attendance_settings;
 begin
   if auth.uid() is null or not public.can_access_outlet(p_outlet) then raise exception 'Bạn không có quyền ở cơ sở này' using errcode = '42501'; end if;
   s := public._att_settings(p_outlet);
-  return jsonb_build_object('checkin_earliest', to_char(s.checkin_earliest, 'HH24:MI'), 'checkin_deadline', to_char(s.checkin_deadline, 'HH24:MI'), 'work_start', to_char(s.work_start, 'HH24:MI'),
+  return jsonb_build_object('checkin_earliest', to_char(s.checkin_earliest, 'HH24:MI'), 'late_cutoff', to_char(s.late_cutoff, 'HH24:MI'), 'late_penalty_vnd', s.late_penalty_vnd, 'checkin_deadline', to_char(s.checkin_deadline, 'HH24:MI'), 'work_start', to_char(s.work_start, 'HH24:MI'),
     'work_end', to_char(s.work_end, 'HH24:MI'), 'checkout_deadline', to_char(s.checkout_deadline, 'HH24:MI'), 'checkout_last', to_char(s.checkout_last, 'HH24:MI'),
     'day_end_deadline', to_char(s.day_end_deadline, 'HH24:MI'), 'owner_alert_time', to_char(s.owner_alert_time, 'HH24:MI'),
     'photos_per_check', s.photos_per_check, 'photo_keep_days', s.photo_keep_days,
@@ -59,7 +64,7 @@ begin
     'can_edit', public._can_edit_org_settings(v_org), 'is_admin', public.is_org_admin(),
     'kitchen', jsonb_build_object('cooked_sell_days', k.cooked_sell_days, 'low_cups', k.low_cups, 'diff_pct', k.diff_pct, 'diff_min_g', k.diff_min_g,
                                   'plan_cups_per_day', k.plan_cups_per_day, 'plan_days', k.plan_days),
-    'attendance', jsonb_build_object('checkin_earliest', to_char(a.checkin_earliest, 'HH24:MI'), 'checkin_deadline', to_char(a.checkin_deadline, 'HH24:MI'), 'work_start', to_char(a.work_start, 'HH24:MI'),
+    'attendance', jsonb_build_object('checkin_earliest', to_char(a.checkin_earliest, 'HH24:MI'), 'late_cutoff', to_char(a.late_cutoff, 'HH24:MI'), 'late_penalty_vnd', a.late_penalty_vnd, 'checkin_deadline', to_char(a.checkin_deadline, 'HH24:MI'), 'work_start', to_char(a.work_start, 'HH24:MI'),
                                      'work_end', to_char(a.work_end, 'HH24:MI'), 'checkout_deadline', to_char(a.checkout_deadline, 'HH24:MI'),
                                      'checkout_last', to_char(a.checkout_last, 'HH24:MI'), 'day_end_deadline', to_char(a.day_end_deadline, 'HH24:MI'),
                                      'owner_alert_time', to_char(a.owner_alert_time, 'HH24:MI'), 'photos_per_check', a.photos_per_check, 'photo_keep_days', a.photo_keep_days),
@@ -108,6 +113,8 @@ begin
     ('kitchen.plan_cups_per_day', 'org_kitchen_settings', 'plan_cups_per_day', 'int', 1, 50),
     ('kitchen.plan_days', 'org_kitchen_settings', 'plan_days', 'int', 1, 14),
     ('attendance.checkin_earliest', 'org_attendance_settings', 'checkin_earliest', 'time', null, null),
+    ('attendance.late_cutoff', 'org_attendance_settings', 'late_cutoff', 'time', null, null),
+    ('attendance.late_penalty_vnd', 'org_attendance_settings', 'late_penalty_vnd', 'int', 0, 10000000),
     ('attendance.checkin_deadline', 'org_attendance_settings', 'checkin_deadline', 'time', null, null),
     ('attendance.work_start', 'org_attendance_settings', 'work_start', 'time', null, null),
     ('attendance.work_end', 'org_attendance_settings', 'work_end', 'time', null, null),
@@ -139,6 +146,88 @@ begin
   return jsonb_build_object('key', v_key, 'value', v_val);
 end $$;
 
+create or replace function public.fn_check_attendance(p jsonb) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare
+  v_outlet uuid := (p->>'outlet_id')::uuid;
+  v_client uuid := nullif(p->>'client_id', '')::uuid;
+  v_kind text := coalesce(p->>'kind', 'in');
+  v_date date := public.vn_today();
+  v_id uuid; v_at timestamptz; v_t time; s org_attendance_settings; v_pending date;
+begin
+  if auth.uid() is null or not public.can_access_outlet(v_outlet) then
+    raise exception 'Bạn không có quyền ở cơ sở này' using errcode = '42501';
+  end if;
+  if v_kind not in ('in', 'out') then raise exception 'Loại chấm công không hợp lệ' using errcode = 'P0001'; end if;
+  if (select model from outlets where id = v_outlet) = 'KITCHEN' then
+    raise exception 'Bếp chính chưa dùng chấm công' using errcode = 'P0001';
+  end if;
+  s := public._att_settings(v_outlet);
+  select id, at into v_id, v_at from attendance_events where outlet_id = v_outlet and user_id = auth.uid() and business_date = v_date and kind = v_kind;
+  if not found then
+    if v_kind = 'in' then
+      v_pending := public._att_pending_day(v_outlet);
+      if v_pending is not null then
+        raise exception 'Chưa chấm công được: ngày % chưa ghi cuối ngày. Ghi cuối ngày đó trước rồi quay lại chấm công.', to_char(v_pending, 'DD/MM') using errcode = 'P0001';
+      end if;
+    end if;
+    if v_kind = 'out' and (now() at time zone 'Asia/Ho_Chi_Minh')::time > s.checkout_last then
+      raise exception 'Đã quá hạn chấm công cuối cùng %. Ngày hôm nay không được tính công.', to_char(s.checkout_last, 'HH24:MI') using errcode = 'P0001';
+    end if;
+    if v_kind = 'out' and not exists (select 1 from attendance_events where outlet_id = v_outlet and user_id = auth.uid() and business_date = v_date and kind = 'in') then
+      raise exception 'Hôm nay bạn chưa chấm công đầu ngày nên chưa chấm ra được. Ghi đầu ngày trước.' using errcode = 'P0001';
+    end if;
+    -- Chấm vào sau hạn thì phải ghi lý do (Tùng 09/12 14:57)
+    if v_kind = 'in' and (now() at time zone 'Asia/Ho_Chi_Minh')::time > s.checkin_deadline and btrim(coalesce(p->>'note', '')) = '' then
+      raise exception 'Đã quá % nên cần ghi lý do chấm muộn rồi mới chấm công được.', to_char(s.checkin_deadline, 'HH24:MI') using errcode = 'P0001';
+    end if;
+    insert into attendance_events (outlet_id, business_date, kind, note, client_id)
+    values (v_outlet, v_date, v_kind, nullif(btrim(coalesce(p->>'note', '')), ''), v_client) returning id, at into v_id, v_at;
+  end if;
+  v_t := (v_at at time zone 'Asia/Ho_Chi_Minh')::time;
+  return jsonb_build_object('id', v_id, 'kind', v_kind, 'at', v_at, 'time', to_char(v_t, 'HH24:MI'),
+    'late', case when v_kind = 'in' then v_t > s.checkin_deadline else v_t > s.checkout_deadline end,
+    'work_from', case when v_kind = 'in' then to_char(public.att_work_from(v_t, s.late_cutoff, s.work_start), 'HH24:MI') end,
+    'pending', case when v_kind = 'in' and v_t > s.late_cutoff then 'in_too_late' when v_kind = 'in' and v_t < s.checkin_earliest then 'in_early'
+                    when v_kind = 'out' and v_t > s.checkout_deadline then 'out_late' end,
+    'penalty_vnd', case when v_kind = 'in' and v_t > s.checkin_deadline and v_t <= s.late_cutoff then s.late_penalty_vnd else 0 end);
+end $$;
+
+create or replace function public.fn_adjust_attendance(p jsonb) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare
+  v_outlet uuid := (p->>'outlet_id')::uuid; v_user uuid := (p->>'user_id')::uuid; v_date date := (p->>'business_date')::date;
+  v_from time := (p->>'work_from')::time; v_to time := (p->>'work_to')::time; v_reason text := btrim(coalesce(p->>'reason', ''));
+  v_client uuid := nullif(p->>'client_id', '')::uuid; v_id uuid; v_min int;
+  v_pen integer := nullif(p->>'penalty_vnd', '')::integer;
+begin
+  if auth.uid() is null or not public.can_manage_outlet(v_outlet) then raise exception 'Chỉ chủ cơ sở sửa được giờ công' using errcode = '42501'; end if;
+  if v_client is not null then
+    select id into v_id from attendance_adjustments where client_id = v_client;
+    if v_id is not null then return jsonb_build_object('id', v_id, 'duplicate', true); end if;
+  end if;
+  if v_from is null or v_to is null then raise exception 'Cần nhập giờ bắt đầu và giờ kết thúc'; end if;
+  if v_to < v_from then raise exception 'Giờ kết thúc phải sau giờ bắt đầu'; end if;
+  if v_reason = '' then raise exception 'Cần ghi lý do sửa công'; end if;
+  if v_date > public.vn_today() then raise exception 'Chưa tới ngày này'; end if;
+  -- Ngày quên chấm vào hẳn: chủ vẫn ghi công được (Tùng 08/12/2026 17:31). Người được ghi phải đang ở cơ sở này.
+  if not exists (select 1 from attendance_events where outlet_id = v_outlet and user_id = v_user and business_date = v_date and kind = 'in')
+     and not exists (select 1 from memberships where outlet_id = v_outlet and user_id = v_user and status = 'active') then
+    raise exception 'Người này không ở cơ sở này nên chưa ghi công được';
+  end if;
+  if v_pen is not null and v_pen < 0 then raise exception 'Tiền trừ không được âm'; end if;
+  v_min := (extract(epoch from (v_to - v_from)) / 60)::int;
+  insert into attendance_adjustments (outlet_id, user_id, business_date, work_from, work_to, minutes, reason, client_id, created_by, penalty_vnd)
+  values (v_outlet, v_user, v_date, v_from, v_to, v_min, v_reason, v_client, auth.uid(), v_pen) returning id into v_id;
+  if v_user <> auth.uid() then
+    perform public._notify(v_outlet, 'info', 'info',
+      'Chủ ghi giờ công ngày ' || to_char(v_date, 'DD/MM'),
+      to_char(v_from, 'HH24:MI') || ' – ' || to_char(v_to, 'HH24:MI') || coalesce(case when v_pen > 0 then ', trừ ' || public._vnd(v_pen) when v_pen = 0 then ', không trừ tiền' end, '') || ' · ' || public._person_label(auth.uid()) || ': "' || v_reason || '"',
+      '/bang-cong', 'att-adj-' || v_id, 'user', v_user);
+  end if;
+  return jsonb_build_object('id', v_id, 'minutes', v_min);
+end $$;
+
 create or replace function public.fn_attendance(p_outlet uuid, p_from date, p_to date) returns jsonb
 language plpgsql stable security definer set search_path = public as $$
 declare s org_attendance_settings; v_all boolean; r jsonb;
@@ -150,18 +239,25 @@ begin
     select jsonb_build_object(
       'user_id', d.user_id, 'name', coalesce(nullif(btrim(pr.full_name), ''), split_part(pr.email, '@', 1)), 'business_date', d.business_date, 'manual', i.id is null,
       'in_id', i.id, 'in_at', i.at, 'in_time', to_char(ti.t, 'HH24:MI'), 'in_note', i.note, 'in_late', coalesce(ti.t > s.checkin_deadline, false),
-      'work_from', to_char(coalesce(aj.work_from, public.att_work_from(ti.t, s.checkin_deadline, s.work_start)), 'HH24:MI'),
+      'work_from', to_char(coalesce(aj.work_from, public.att_work_from(ti.t, s.late_cutoff, s.work_start)), 'HH24:MI'),
       'work_minutes', coalesce(aj.minutes, og.m),
       'orig_minutes', og.m,
       'no_credit', aj.id is null and o.id is null and cl.closed,
-      -- Chờ chủ duyệt (Tùng 09/12 14:47): chấm vào trước giờ sớm nhất, chấm ra sau hạn, hoặc quá hạn chưa chấm ra
+      -- Chờ chủ duyệt (Tùng 09/12): vào trước 05:45, vào sau 07:00, ra sau 11:30, quá 11:30 chưa chấm ra
       'pending', case when aj.id is null then pd.reason end,
-      'approve_from', case when pd.reason is not null then to_char(case when pd.reason = 'in_early' then s.work_start else public.att_work_from(ti.t, s.checkin_deadline, s.work_start) end, 'HH24:MI') end,
-      'approve_to', case when pd.reason is not null then to_char(case when o.id is null or pd.reason = 'out_late' then s.work_end else least(s.work_end, (o.at at time zone 'Asia/Ho_Chi_Minh')::time) end, 'HH24:MI') end,
+      'approve_from', to_char(s.work_start, 'HH24:MI'),
+      'approve_to', to_char(case when o.id is null or (o.at at time zone 'Asia/Ho_Chi_Minh')::time > s.checkout_deadline then s.work_end else least(s.work_end, (o.at at time zone 'Asia/Ho_Chi_Minh')::time) end, 'HH24:MI'),
       'in_early', coalesce(ti.t < s.checkin_earliest, false),
+      'in_too_late', coalesce(ti.t > s.late_cutoff, false),
+      -- Tiền trừ: chấm vào sau 06:10 (tới 07:00) trừ theo Thiết lập; chủ duyệt hoặc sửa công thì lấy số chủ chọn
+      'auto_penalty_vnd', case when ti.t > s.checkin_deadline then s.late_penalty_vnd else 0 end,
+      'penalty_vnd', case when aj.id is not null and aj.penalty_vnd is not null then aj.penalty_vnd
+                          when aj.id is null and pd.reason is not null then 0
+                          when ti.t > s.checkin_deadline and ti.t <= s.late_cutoff then s.late_penalty_vnd else 0 end,
+      'late_penalty_vnd', s.late_penalty_vnd,
       'adjusted', aj.id is not null,
       'adjustments', coalesce((select jsonb_agg(jsonb_build_object('work_from', to_char(h.work_from, 'HH24:MI'), 'work_to', to_char(h.work_to, 'HH24:MI'),
-          'minutes', h.minutes, 'reason', h.reason, 'by', public._person_label(h.created_by), 'at', h.created_at) order by h.seq desc)
+          'minutes', h.minutes, 'penalty_vnd', h.penalty_vnd, 'reason', h.reason, 'by', public._person_label(h.created_by), 'at', h.created_at) order by h.seq desc)
         from attendance_adjustments h where h.outlet_id = p_outlet and h.user_id = d.user_id and h.business_date = d.business_date), '[]'::jsonb),
       'out_id', o.id, 'out_at', o.at, 'out_time', to_char((o.at at time zone 'Asia/Ho_Chi_Minh')::time, 'HH24:MI'),
       'out_late', o.id is not null and (o.at at time zone 'Asia/Ho_Chi_Minh')::time > s.checkout_deadline,
@@ -177,31 +273,35 @@ begin
           select h.user_id, h.business_date from attendance_adjustments h where h.outlet_id = p_outlet and h.business_date between p_from and p_to) d
     left join attendance_events i on i.outlet_id = p_outlet and i.user_id = d.user_id and i.business_date = d.business_date and i.kind = 'in'
     cross join lateral (select (i.at at time zone 'Asia/Ho_Chi_Minh')::time as t) ti
-    -- Quá hạn chấm ra (11:30) mà chưa chấm ra thì ngày đó chờ chủ duyệt
+    -- Quá hạn chấm ra mà chưa chấm ra thì ngày đó chờ chủ duyệt
     cross join lateral (select (d.business_date < public.vn_today() or (now() at time zone 'Asia/Ho_Chi_Minh')::time > s.checkout_deadline) as closed) cl
     join profiles pr on pr.id = d.user_id
     left join attendance_events o on o.outlet_id = p_outlet and o.user_id = d.user_id and o.business_date = d.business_date and o.kind = 'out'
     left join day_ends de on de.outlet_id = p_outlet and de.business_date = d.business_date and de.status = 'active'
-    cross join lateral (select public.att_pending(ti.t, (o.at at time zone 'Asia/Ho_Chi_Minh')::time, cl.closed, s.checkin_earliest, s.checkout_deadline) as reason) pd
+    cross join lateral (select public.att_pending(ti.t, (o.at at time zone 'Asia/Ho_Chi_Minh')::time, cl.closed, s.checkin_earliest, s.late_cutoff, s.checkout_deadline) as reason) pd
     cross join lateral (select case when i.id is null or pd.reason is not null then 0
-                                    else public.att_work_minutes(ti.t, (o.at at time zone 'Asia/Ho_Chi_Minh')::time, s.checkin_deadline, s.work_start, s.work_end) end as m) og
+                                    else public.att_work_minutes(ti.t, (o.at at time zone 'Asia/Ho_Chi_Minh')::time, s.late_cutoff, s.work_start, s.work_end) end as m) og
     left join lateral (select h.* from attendance_adjustments h where h.outlet_id = p_outlet and h.user_id = d.user_id and h.business_date = d.business_date
                        order by h.seq desc limit 1) aj on true
     where (v_all or d.user_id = auth.uid())) q;
   return r;
 end $$;
 
--- Báo chủ khi có lần chấm cần duyệt
 create or replace function public.trg_attendance_notify() returns trigger
 language plpgsql security definer set search_path = public as $$
 declare s org_attendance_settings; v_t time;
 begin
   s := public._att_settings(new.outlet_id);
   v_t := (new.at at time zone 'Asia/Ho_Chi_Minh')::time;
-  if new.kind = 'in' and v_t > s.checkin_deadline then
+  if new.kind = 'in' and v_t > s.late_cutoff then
+    perform public._notify(new.outlet_id, 'attendance_pending', 'warn',
+      public._person_label(new.user_id) || ' chấm vào trễ ' || to_char(v_t, 'HH24:MI'),
+      'Sau ' || to_char(s.late_cutoff, 'HH24:MI') || ' nên ngày này chưa tính công, chờ chủ duyệt ở Bảng công.' || coalesce(' "' || new.note || '"', ''),
+      '/bang-cong', 'att-late-' || new.id, 'managers');
+  elsif new.kind = 'in' and v_t > s.checkin_deadline then
     perform public._notify(new.outlet_id, 'attendance_late', 'warn',
       public._person_label(new.user_id) || ' chấm vào trễ ' || to_char(v_t, 'HH24:MI'),
-      'Hạn ' || to_char(s.checkin_deadline, 'HH24:MI') || '. Công tính từ giờ chấm.' || coalesce(' "' || new.note || '"', ''),
+      'Hạn ' || to_char(s.checkin_deadline, 'HH24:MI') || '. Trừ ' || public._vnd(s.late_penalty_vnd) || '.' || coalesce(' "' || new.note || '"', ''),
       '/bang-cong', 'att-late-' || new.id, 'managers');
   elsif new.kind = 'in' and v_t < s.checkin_earliest then
     perform public._notify(new.outlet_id, 'attendance_pending', 'warn',

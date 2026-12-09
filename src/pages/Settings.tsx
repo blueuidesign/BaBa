@@ -93,6 +93,8 @@ export default function Settings() {
               <div className="strong" style={{ padding: '12px 0 2px' }}>Chấm công</div>
               {s.attendance.checkin_earliest && row('attendance.checkin_earliest', 'Chấm vào sớm nhất', s.attendance.checkin_earliest, s.attendance.checkin_earliest, 'Sớm hơn thì chờ chủ duyệt', 'time')}
               {row('attendance.checkin_deadline', 'Chấm vào trước', s.attendance.checkin_deadline, s.attendance.checkin_deadline, `Tính công từ ${s.attendance.work_start}`, 'time')}
+              {s.attendance.late_cutoff && row('attendance.late_cutoff', 'Chấm vào sau giờ này không tính công', s.attendance.late_cutoff, s.attendance.late_cutoff, 'Chờ chủ duyệt ở Bảng công', 'time')}
+              {s.attendance.late_penalty_vnd != null && row('attendance.late_penalty_vnd', 'Trừ tiền khi chấm vào muộn', String(s.attendance.late_penalty_vnd), vnd(s.attendance.late_penalty_vnd), `Chấm sau ${s.attendance.checkin_deadline}`)}
               {row('attendance.work_start', 'Tính công từ', s.attendance.work_start, s.attendance.work_start, undefined, 'time')}
               {row('attendance.work_end', 'Bán đến', s.attendance.work_end, s.attendance.work_end, undefined, 'time')}
               {row('attendance.checkout_deadline', 'Chấm ra trước', s.attendance.checkout_deadline, s.attendance.checkout_deadline, `Sau giờ này vẫn tính công tới ${s.attendance.work_end}; về sớm thì tính tới giờ chấm ra`, 'time')}
