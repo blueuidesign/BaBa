@@ -331,7 +331,8 @@ boards['XB24'] = ('Phiếu đã nhập theo tháng: chủ cơ sở Sửa phiếu
       f'<div style="display: flex;gap: 14px;margin: 2px 0 8px;font-size: 12.5px;font-weight: 700;color: {G};"><span>Sửa phiếu</span><span>Hủy phiếu</span></div>' +
       row('08/12 · đã sửa', '120.000 đ', small='Bột Matcha 200 g') +
       f'<div style="display: flex;gap: 14px;margin: 2px 0 8px;font-size: 12.5px;font-weight: 700;color: {G};"><span>Sửa phiếu</span><span>Hủy phiếu</span></div>' +
-      row('07/12', '80.000 đ', small='Đường phèn 1.000 g · Ghi từ màn Chi phí, sửa hoặc hủy ở Chi phí', last=True), mark=True) +
+      row('07/12', '80.000 đ', small='Đường phèn 1.000 g · Ghi từ màn Chi phí. Sửa ở đây thì khoản chi đổi theo, giữ loại chi cũ.') +
+      f'<div style="display: flex;gap: 14px;margin: 2px 0 8px;font-size: 12.5px;font-weight: 700;color: {G};"><span>Sửa phiếu</span><span>Hủy phiếu</span></div>', mark=True) +
  card(note('Sửa phiếu mở lại màn Nhập hàng với số cũ. Lưu thì phiếu cũ hủy (kho, chi phí trừ lại) và ghi phiếu mới; lịch sử còn nguyên.', '#444')), None)
 
 # XB25 Chi tiết kế hoạch

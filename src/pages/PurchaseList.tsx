@@ -24,7 +24,7 @@ const shiftMonth = (m: string, n: number) => {
 /**
  * Phiếu đã nhập theo tháng (Tùng 09/12/2026 18:58, migration 0130).
  * Chủ cơ sở sửa hoặc hủy phiếu; sửa = hủy phiếu cũ rồi ghi phiếu mới (sổ cái chỉ thêm). Số lượng hiện theo gam, ml hoặc cái.
- * Phiếu ghi từ màn Chi phí thì sửa ở Chi phí.
+ * Phiếu ghi từ màn Chi phí cũng sửa được ở đây (0131, Tùng 09/12 20:36): khoản chi ghi lại theo số mới, giữ loại chi cũ.
  */
 export default function PurchaseList() {
   const { outlet, catalog, canManage, bump } = useApp();
@@ -99,14 +99,13 @@ export default function PurchaseList() {
                     {r.purchase_lines.map((l) => `${all[l.ingredient_id]?.name || 'Vật tư'} ${num(Number(l.qty), 1)} ${unitLabel(all[l.ingredient_id]?.unit || 'g')}`).join(' · ')}
                     {r.note ? ` · ${r.note}` : ''}{r.reversal_reason ? ` · lý do: ${r.reversal_reason}` : ''}
                   </span>
-                  {live && canManage && (viaExpense ? (
-                    <span className="xs muted" style={{ display: 'block', marginTop: 4 }}>Ghi từ màn Chi phí, sửa hoặc hủy ở Chi phí.</span>
-                  ) : (
+                  {viaExpense && <span className="xs muted" style={{ display: 'block', marginTop: 2 }}>Ghi từ màn Chi phí. Sửa ở đây thì khoản chi đổi theo, giữ loại chi cũ.</span>}
+                  {live && canManage && (
                     <div className="row" style={{ gap: 4, marginTop: 4 }}>
                       <button className="btn quiet sm" style={{ paddingLeft: 0 }} onClick={() => nav(`/kho/nhap?sua=${r.id}`)}>Sửa phiếu</button>
                       <button className="btn quiet sm" onClick={() => cancel(r)}>Hủy phiếu</button>
                     </div>
-                  ))}
+                  )}
                 </div>
               );
             })}

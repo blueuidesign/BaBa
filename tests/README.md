@@ -37,6 +37,7 @@ Dựng một database trống từ **toàn bộ** file trong `supabase/migration
 | `t_43_tong_quan_chuoi.sql` | Tổng quan chuỗi đếm ly và doanh thu cùng nguồn với màn Doanh thu; nhân viên không thấy cơ sở nào |
 | `t_44_the_kho.sql` | Thẻ kho: đầu ngày, phát sinh, cuối ngày đúng sổ; nhân viên không thấy giá; người lạ bị chặn |
 | `t_54_sua_phieu_nhap.sql` | Sửa phiếu nhập: chỉ chủ cơ sở, phải có lý do, phiếu cũ thành đã hủy, kho và chi phí theo số mới, không sửa phiếu đã hủy |
+| `t_55_sua_phieu_tu_chi_phi.sql` | Phiếu ghi từ Chi phí sửa được, đổi sang đồ đã nấu: kho đúng, còn một khoản chi, giữ loại chi, theo số tiền mới; đồ đã nấu có giá vào Nguyên liệu chính |
 
 Các file phụ:
 
