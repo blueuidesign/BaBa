@@ -53,7 +53,7 @@ export default function Revenue() {
 }
 
 function RevenueInner({ chips }: { chips?: ReactNode }) {
-  const { outlet, catalog, canManage, isAdmin, viewing, selectOutlet } = useApp();
+  const { outlet, catalog, canManage, viewing, selectOutlet } = useApp();
   const thisMonth = vnToday().slice(0, 7) + '-01';
   const [sp] = useSearchParams();
   const ky = sp.get('ky');
@@ -542,11 +542,6 @@ function RevenueInner({ chips }: { chips?: ReactNode }) {
               </Link>
             )}
 
-            {isAdmin && (
-              <Link to="/quan-tri" className="btn secondary block">
-                Báo cáo tất cả cơ sở
-              </Link>
-            )}
           </>
         )}
       </main>

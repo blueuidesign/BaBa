@@ -260,6 +260,7 @@ export function OwnerReportLinks() {
       {link('/bao-cao/doi-chieu-kho', 'scale', 'Đối chiếu kho', 'Lẽ ra còn, cân được, lệch theo ngày, tuần, tháng')}
       {link('/bao-cao/han-dung', 'history', 'Hạn dùng', wide ? 'Đồ nấu tới hạn, cấp đông, tỷ lệ trả về' : 'Đồ nấu tới hạn, tỷ lệ trả về')}
       {wide && link('/tong-quan', 'chart', chain ? 'Tổng quan chuỗi' : 'Tổng quan cụm', chain ? 'Mọi cơ sở trong một màn: ngày, tuần, tháng' : 'Bếp và các chi nhánh của bếp: ngày, tuần, tháng')}
+      {wide && link('/bao-cao/lai-lo-co-so', 'chart', 'Lãi lỗ từng cơ sở', '3 tháng gần nhất; từ khi mở, đầu tư, hoàn vốn')}
       {link('/bao-cao/hao-hut', 'trash', 'Hao hụt', 'Tặng, hủy, chênh lệch khi cân')}
       {link('/bao-cao/gia-tri-ton', 'box', 'Giá trị hàng tồn', 'Hàng đang có ở đâu, là hàng gì')}
       {hasKitchen && link('/bao-cao/bep', 'blender', 'Báo cáo bếp', 'Đồ nấu ra đã đi đâu, tỷ lệ nấu thật, chi của bếp')}

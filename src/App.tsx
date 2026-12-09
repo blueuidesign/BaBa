@@ -158,7 +158,8 @@ export default function App() {
       <Route path="/thang-cu" element={<Historical />} />
       <Route path="/nha-cung-cap" element={<Suppliers />} />
       <Route path="/nhan-vien" element={<Members />} />
-      <Route path="/quan-tri" element={<AdminOverview />} />
+      <Route path="/bao-cao/lai-lo-co-so" element={<AdminOverview />} />
+      <Route path="/quan-tri" element={<Navigate to="/bao-cao/lai-lo-co-so" replace />} />
       <Route path="/quan-tri/mon" element={<AdminProducts />} />
       <Route path="/quan-tri/thuc-don" element={<AdminMenu />} />
       <Route path="*" element={<Navigate to={outlets.length ? '/' : '/co-so'} replace />} />

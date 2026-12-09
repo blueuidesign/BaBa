@@ -22,6 +22,8 @@ function Item({ icon, title, sub, to, right }: { icon: string; title: string; su
 }
 
 const ROLE: Record<string, string> = { owner: 'Chủ cơ sở', staff: 'Nhân viên', admin: 'Admin BaBa' };
+/** Vai trò ở cơ sở đang chọn (Tùng 09/12 17:31: theo cơ sở đang chọn, không theo quyền admin) */
+const roleAt = (o: { role: string; model: string }) => (o.model === 'KITCHEN' ? (o.role === 'staff' ? 'Nhân viên bếp' : o.role === 'owner' ? 'Chủ bếp' : ROLE[o.role]) : ROLE[o.role]);
 
 export default function Account() {
   const { profile, outlet, isAdmin, canManage } = useApp();
@@ -67,7 +69,7 @@ export default function Account() {
             <span style={{ display: 'flex', flexDirection: 'column', minWidth: 0 }}>
               <span style={{ fontSize: 17, fontWeight: 700 }}>{profile?.full_name || profile?.email}</span>
               <span className="small muted">{profile?.email}</span>
-              <span className="xs muted">{isAdmin ? 'Admin BaBa' : outlet ? ROLE[outlet.role] : ''}</span>
+              <span className="xs muted">{outlet ? roleAt(outlet) : isAdmin ? 'Admin BaBa' : ''}</span>
             </span>
           </div>
         </section>
@@ -93,7 +95,8 @@ export default function Account() {
             <Item icon="box" title="Tồn kho và nhập hàng" sub="Nguyên liệu, bao bì, nhắc đặt hàng" to="/kho" />
             {canManage && <Item icon="trash" title="Hủy hàng hỏng" sub="Ghi bù trong 7 ngày, ghi nhiều lần; nguyên liệu và vật tư" to="/kho/huy" />}
             <Item icon="truck" title="Nhà cung cấp" sub="Ai cung cấp vật tư nào" to="/nha-cung-cap" />
-            <Item icon="bottle" title="Chai đang có" sub="Tồn thành phẩm theo món" to="/kho/chai" />
+            {outlet.model !== 'KITCHEN' && <Item icon="bottle" title="Chai đang có" sub="Tồn thành phẩm theo món" to="/kho/chai" />}
+            {canManage && outlet.model !== 'KITCHEN' && <Item icon="history" title="Số liệu tháng cũ" sub="Nhập doanh thu, chi phí trước khi dùng app" to="/thang-cu" />}
             {canManage && <Item icon="user" title="Nhân viên" sub="Thêm người bằng email, chọn cơ sở" to="/nhan-vien" />}
             {!canManage && stuck > 0 && <Item icon="warn" title="Bản ghi chưa gửi được" sub={`${stuck} bản ghi trên máy này bị máy chủ từ chối`} to="/lich-su" />}
             {canManage && <Item icon="history" title="Lịch sử bản ghi" sub="Đơn, nấu, nhập, kiểm kê, đối chiếu; sửa và hủy đơn" to="/lich-su" />}
@@ -110,13 +113,11 @@ export default function Account() {
 
         <PushCard />
 
-        {/* Nhân viên không thấy mục Quản trị hệ thống (Tùng 17/11) */}
+        {/* Nhân viên không thấy mục này (Tùng 17/11). Chỉ còn việc quản lý danh mục chung; xem số liệu nhiều cơ sở thì chọn bếp hoặc Cả chuỗi (Tùng 09/12 17:31) */}
         {canManage && <section className="card tight">
-          <div className="h2" style={{ padding: '12px 0 2px' }}>Quản trị hệ thống</div>
-          {isAdmin && <Item icon="chart" title="Báo cáo tất cả cơ sở" sub="Doanh thu từng cơ sở, chủ cơ sở" to="/quan-tri" />}
-          {isAdmin && <Item icon="bottle" title="Quản lý món" to="/quan-tri/mon" />}
+          <div className="h2" style={{ padding: '12px 0 2px' }}>Danh mục chung</div>
+          {isAdmin && <Item icon="bottle" title="Quản lý món" sub="Món, giá, công thức dùng cho cả chuỗi" to="/quan-tri/mon" />}
           {isAdmin && <Item icon="bottle" title="Thực đơn từng cơ sở" sub="Chọn món bán ở mỗi cơ sở" to="/quan-tri/thuc-don" />}
-          {outlet && canManage && <Item icon="history" title="Số liệu tháng cũ" sub="Nhập doanh thu, chi phí trước khi dùng app" to="/thang-cu" />}
           {!isAdmin && <p className="small muted" style={{ padding: '8px 0' }}>Admin BaBa tạo cơ sở mới, gán chủ cơ sở, quản lý công thức và giá chung.</p>}
           {admins.map((e) => (
             <div key={e} className="row small" style={{ padding: '8px 0' }}>
@@ -130,7 +131,7 @@ export default function Account() {
         <section className="card tight">
           <div className="h2" style={{ padding: '12px 0 2px' }}>Tiện ích</div>
           <Item icon="blender" title="Tính nguyên liệu để nấu" sub="Chọn số chai, xem cần cân bao nhiêu. Không trừ kho." to="/nau" />
-          <Item icon="scale" title="Ghi cuối ngày" sub="Chai hủy, chai tồn, kiểm tiền. Không bắt buộc." to="/cuoi-ngay" />
+          {outlet?.model !== 'KITCHEN' && <Item icon="scale" title="Ghi cuối ngày" sub="Chai hủy, chai tồn, kiểm tiền. Không bắt buộc." to="/cuoi-ngay" />}
         </section>
 
         {confirm && (

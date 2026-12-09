@@ -6,9 +6,9 @@ import { csvDownload, exportDaily, exportMonthly, exportOrders, lastMonths, mont
 import { vnToday } from '../lib/format';
 import { Header, Icon, Nav } from '../components/ui';
 
-/** F04 · Xuất file Excel (CSV) cho cơ sở đang chọn; admin xuất thêm tất cả cơ sở. */
+/** F04 · Xuất file Excel (CSV) cho cơ sở đang chọn; chọn bếp hoặc Cả chuỗi thì xuất thêm các cơ sở trong phạm vi (Tùng 09/12 17:31, theo cơ sở đang chọn, không theo quyền admin). */
 export default function Export() {
-  const { outlet, outlets, catalog, canManage, isAdmin } = useApp();
+  const { outlet, scopeOutlets: outlets, catalog, canManage, chain } = useApp();
   const thisMonth = vnToday().slice(0, 7) + '-01';
   const [month, setMonth] = useState(thisMonth);
   const [busy, setBusy] = useState<string | null>(null);
@@ -65,11 +65,11 @@ export default function Export() {
           <Row k="monthly" title="Theo tháng · mọi tháng" sub="Doanh thu, chi phí, lợi nhuận từng tháng, gồm số nhập tay tháng cũ"
             onClick={() => run('monthly', async () => csvDownload(await exportMonthly([outlet.id], { [outlet.id]: outlet.name }), `Theo-thang_${outlet.name}.csv`))} />
         </section>
-        {isAdmin && (
+        {outlets.length > 1 && (
           <section className="card tight">
-            <div className="h2" style={{ padding: '12px 0 2px' }}>Admin</div>
-            <Row k="all" title="Tất cả cơ sở · theo tháng" sub={`${outlets.length} cơ sở, mỗi dòng một cơ sở một tháng`}
-              onClick={() => run('all', async () => csvDownload(await exportMonthly(outlets.map((o) => o.id), Object.fromEntries(outlets.map((o) => [o.id, o.name]))), `Tat-ca-co-so_theo-thang_${vnToday()}.csv`))} />
+            <div className="h2" style={{ padding: '12px 0 2px' }}>{chain ? 'Cả chuỗi' : `Cụm ${outlet.name}`}</div>
+            <Row k="all" title="Các cơ sở · theo tháng" sub={`${outlets.length} cơ sở, mỗi dòng một cơ sở một tháng`}
+              onClick={() => run('all', async () => csvDownload(await exportMonthly(outlets.map((o) => o.id), Object.fromEntries(outlets.map((o) => [o.id, o.name]))), `${chain ? 'Ca-chuoi' : 'Cum'}_theo-thang_${vnToday()}.csv`))} />
           </section>
         )}
         {err && <span className="err">{err}</span>}
