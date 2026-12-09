@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { cookTable, cupsLeft, cupsOf, outletCups, outletDeliver, outletExtras, outletNeed, planTotals, type DeliveryPlan } from '../deliveryPlan';
+import { cookTable, cupsLeft, cupsOf, outletCups, outletDeliver, outletExtras, outletNeed, planTotals, syrupMl, syrupMode, syrupRaw, syrupSuggest, type DeliveryPlan } from '../deliveryPlan';
 
 // Ví dụ trong phương án: Tân Phú bán Đậu đen (50 g đậu đen một ly) và Mè đen - Đậu đen - Hạt điều (15 g đậu đen, 20 g hạt điều một ly)
 const plan: DeliveryPlan = {
@@ -41,5 +41,15 @@ describe('kế hoạch giao', () => {
   it('kho gốc không đủ thì báo thiếu bao nhiêu', () => {
     const p2 = { ...plan, ingredients: plan.ingredients.map((i) => (i.ingredient_id === 'hd' ? { ...i, kitchen_raw: 100 } : i)) };
     expect(cookTable(p2, {})[1].short).toBe(80);
+  });
+  it('nước đường (0120): gợi ý = số ly × ml mỗi ly − syrup chi nhánh còn; mặc định giao nguyên liệu; sửa được số ml', () => {
+    const sp: DeliveryPlan = { ...plan, syrup: { ingredient_id: 'sy', name: 'Syrup', output_qty: 1250, kitchen_on_hand: 0,
+      items: [{ ingredient_id: 'tn', name: 'Đường thốt nốt', unit: 'g', qty: 800, kitchen_on_hand: 0 }, { ingredient_id: 'hn', name: 'Hoa nhài khô', unit: 'g', qty: 5, kitchen_on_hand: 0 }] },
+      outlets: [{ ...plan.outlets[0], stock: { ...plan.outlets[0].stock, sy: 40 }, products: plan.outlets[0].products.map((p) => ({ ...p, syrup_ml: 30 })) }] };
+    const o = sp.outlets[0];
+    expect(syrupSuggest(sp, {}, o)).toBe(500); // 18 ly × 30 ml = 540 − 40 = 500
+    expect(syrupMode({}, 'tp')).toBe('raw');
+    expect(syrupMl(sp, {}, { tp: { mode: 'syrup', ml: 1250 } }, o)).toBe(1250);
+    expect(syrupRaw(sp.syrup!, 1250).map((i) => i.need)).toEqual([800, 5]);
   });
 });

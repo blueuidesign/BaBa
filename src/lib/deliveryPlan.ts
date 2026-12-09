@@ -3,10 +3,13 @@ import { supabase } from './supabase';
 /** Kế hoạch giao của bếp (migration 0101, thiết kế BC02, BC03): số ly từng món cho từng chi nhánh → gam từng loại cần giao và cần nấu. */
 export type PlanIngredient = { ingredient_id: string; raw_id: string; name: string; unit: string; kitchen_cooked: number; kitchen_raw: number };
 /** items: phần do bếp nấu (theo mặt hàng đã nấu). extras: bột chuyển kho không nấu. */
-export type PlanProduct = { product_id: string; name: string; sold_recent: number; items: { ingredient_id: string; qty: number }[]; extras: { ingredient_id: string; qty: number }[] };
+export type PlanProduct = { product_id: string; name: string; sold_recent: number; syrup_ml?: number; items: { ingredient_id: string; qty: number }[]; extras: { ingredient_id: string; qty: number }[] };
 export type PlanExtra = { ingredient_id: string; name: string; unit: string; kitchen_on_hand: number };
 export type PlanOutlet = { id: string; name: string; stock: Record<string, number>; products: PlanProduct[] };
-export type DeliveryPlan = { cups_per_day: number; days: number; ingredients: PlanIngredient[]; extras: PlanExtra[]; outlets: PlanOutlet[]; active_plan: { id: string; created_at: string; by: string } | null };
+/** Nước đường (0120): công thức mẻ syrup đang dùng và tồn ở bếp. */
+export type PlanSyrup = { ingredient_id: string; name: string; output_qty: number; kitchen_on_hand: number; items: { ingredient_id: string; name: string; unit: string; qty: number; kitchen_on_hand: number }[] };
+export type SyrupChoice = Record<string, { mode: 'raw' | 'syrup'; ml?: number }>;
+export type DeliveryPlan = { syrup?: PlanSyrup | null; cups_per_day: number; days: number; ingredients: PlanIngredient[]; extras: PlanExtra[]; outlets: PlanOutlet[]; active_plan: { id: string; created_at: string; by: string } | null };
 /** Số ly bếp nhập: cups[chi nhánh][món]. Chưa nhập thì lấy mức mặc định. */
 export type PlanCups = Record<string, Record<string, number>>;
 
@@ -16,17 +19,20 @@ export async function fetchDeliveryPlan(kitchenId: string): Promise<DeliveryPlan
   const d = data as DeliveryPlan;
   return {
     cups_per_day: d.cups_per_day, days: d.days, active_plan: d.active_plan || null,
+    syrup: d.syrup ? { ...d.syrup, output_qty: Number(d.syrup.output_qty), kitchen_on_hand: Number(d.syrup.kitchen_on_hand),
+      items: (d.syrup.items || []).map((i) => ({ ...i, qty: Number(i.qty), kitchen_on_hand: Number(i.kitchen_on_hand) })) } : null,
     extras: (d.extras || []).map((e) => ({ ...e, kitchen_on_hand: Number(e.kitchen_on_hand) })),
     ingredients: (d.ingredients || []).map((i) => ({ ...i, kitchen_cooked: Number(i.kitchen_cooked), kitchen_raw: Number(i.kitchen_raw) })),
     outlets: (d.outlets || []).map((o) => ({ ...o, stock: Object.fromEntries(Object.entries(o.stock || {}).map(([k, v]) => [k, Number(v)])),
-      products: (o.products || []).map((p) => ({ ...p, sold_recent: Number(p.sold_recent), items: (p.items || []).map((x) => ({ ...x, qty: Number(x.qty) })), extras: (p.extras || []).map((x) => ({ ...x, qty: Number(x.qty) })) })) }))
+      products: (o.products || []).map((p) => ({ ...p, syrup_ml: Number(p.syrup_ml || 0), sold_recent: Number(p.sold_recent), items: (p.items || []).map((x) => ({ ...x, qty: Number(x.qty) })), extras: (p.extras || []).map((x) => ({ ...x, qty: Number(x.qty) })) })) }))
   };
 }
 
 /** Chốt kế hoạch (0103): gửi số ly của mọi món ở mọi chi nhánh, kể cả món đang để mặc định. Chốt mới thay kế hoạch đang chạy. */
-export async function lockDeliveryPlan(kitchenId: string, plan: DeliveryPlan, cups: PlanCups, clientId: string) {
+export async function lockDeliveryPlan(kitchenId: string, plan: DeliveryPlan, cups: PlanCups, clientId: string, syrup: SyrupChoice = {}) {
   const rows = plan.outlets.flatMap((o) => o.products.map((p) => ({ outlet_id: o.id, product_id: p.product_id, cups: cupsOf(plan, cups, o.id, p.product_id) })));
-  const { error } = await supabase.rpc('fn_lock_delivery_plan', { p: { kitchen_id: kitchenId, client_id: clientId, cups: rows } });
+  const sy = plan.syrup ? plan.outlets.map((o) => ({ outlet_id: o.id, mode: syrupMode(syrup, o.id), ml: syrupMl(plan, cups, syrup, o) })).filter((x) => x.ml > 0) : [];
+  const { error } = await supabase.rpc('fn_lock_delivery_plan', { p: { kitchen_id: kitchenId, client_id: clientId, cups: rows, syrup: sy } });
   if (error) throw error;
 }
 
@@ -89,3 +95,15 @@ export function cookTable(plan: DeliveryPlan, cups: PlanCups) {
   const per = plan.outlets.map((o) => outletDeliver(plan, cups, o));
   return planTotals(plan, cups).map((t) => ({ ...t, byOutlet: per.map((d) => d[t.ingredient_id] || 0), short: Math.max(0, t.cook - Math.max(0, t.kitchen_raw)) }));
 }
+
+/** Nước đường app gợi ý cho một chi nhánh: số ly × ml syrup mỗi ly, trừ syrup chi nhánh còn (sổ âm coi như 0). Làm tròn tới 10 ml. */
+export function syrupSuggest(plan: DeliveryPlan, cups: PlanCups, o: PlanOutlet): number {
+  if (!plan.syrup) return 0;
+  const need = o.products.reduce((t, p) => t + cupsOf(plan, cups, o.id, p.product_id) * (p.syrup_ml || 0), 0);
+  return Math.max(0, Math.round((need - Math.max(0, o.stock[plan.syrup.ingredient_id] || 0)) / 10) * 10);
+}
+/** Mặc định giao nguyên liệu để chi nhánh tự nấu khi vắng khách (Tùng 09/12 15:57). */
+export const syrupMode = (c: SyrupChoice, outletId: string) => c[outletId]?.mode || 'raw';
+export const syrupMl = (plan: DeliveryPlan, cups: PlanCups, c: SyrupChoice, o: PlanOutlet) => c[o.id]?.ml ?? syrupSuggest(plan, cups, o);
+/** Nguyên liệu nước đường cho số ml, cùng phép tính với fn_lock_delivery_plan (làm tròn tới gam). */
+export const syrupRaw = (s: PlanSyrup, ml: number) => s.items.map((i) => ({ ...i, need: Math.round(i.qty * ml / s.output_qty) }));
