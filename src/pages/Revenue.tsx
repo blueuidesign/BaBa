@@ -1,3 +1,4 @@
+import { DayOps } from '../components/DayOps';
 import { useMemo, useState, useEffect } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { OwnerReportLinks } from './OwnerReports';
@@ -273,6 +274,7 @@ export default function Revenue() {
           <Loading />
         ) : (
           <>
+            {range === 'day' && outlet.model !== 'KITCHEN' && <DayOps outletId={outlet.id} date={from} part="top" />}
             <div className="grid2">
               <section className="card" style={{ gap: 2 }}>
                 <span className="small strong muted">{picked ? `Doanh thu ${label(picked)}` : 'Doanh thu'}</span>
@@ -286,6 +288,7 @@ export default function Revenue() {
               </section>
             </div>
 
+            {range === 'day' && outlet.model !== 'KITCHEN' && <DayOps outletId={outlet.id} date={from} part="body" />}
             {canManage && !picked && prof && (netMode && prof.n ? (
               <section className="card">
                 <div className="row between">

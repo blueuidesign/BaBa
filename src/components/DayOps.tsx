@@ -1,0 +1,88 @@
+import { Link } from 'react-router-dom';
+import { supabase } from '../lib/supabase';
+import { useLoad } from '../lib/data';
+import { ddmm, vnd } from '../lib/format';
+import { cashDiff, fetchDayReport, handoverLine, localDate, localHM, transferDiff } from '../lib/dayReport';
+
+const ok = { color: 'var(--ink-brand)', fontWeight: 700 } as const;
+const bad = { color: 'var(--danger)', fontWeight: 700 } as const;
+const hmm = (m: number) => `${Math.floor(m / 60)} giờ ${String(m % 60).padStart(2, '0')} phút`;
+
+/**
+ * Phần vận hành trong ngày ở tab Báo cáo của chi nhánh (thiết kế BK11, bản mới của Z19): báo cáo gửi chủ, chấm công, ghi cuối ngày,
+ * tiền và két, đối chiếu nguyên liệu, việc bất thường trong ca. Theo món, hàng hỏng, hóa đơn giữ như cũ ở phần dưới.
+ */
+export function DayOps({ outletId, date, part }: { outletId: string; date: string; part: 'top' | 'body' }) {
+  const { data } = useLoad(async () => {
+    const r = await fetchDayReport(outletId, date);
+    const [weighs, outs, ret] = await Promise.all([
+      r.end ? supabase.from('day_end_weighs').select('over,diff_qty,ingredient_id,ingredients(name,cooked_of)').eq('day_end_id', r.end.id) : Promise.resolve({ data: [] }),
+      supabase.from('stock_out_sales').select('kind,reason,note,created_at,ingredients(name),products(short_name)').eq('outlet_id', outletId).eq('business_date', date).order('created_at'),
+      r.end ? supabase.from('stock_transfers').select('stock_transfer_lines(qty)').eq('day_end_id', r.end.id) : Promise.resolve({ data: [] })
+    ]);
+    return { r, weighs: (weighs.data || []) as any[], outs: (outs.data || []) as any[], returned: ((ret.data || []) as any[]).flatMap((t) => t.stock_transfer_lines || []).reduce((a: number, l: { qty: number }) => a + Number(l.qty), 0) };
+  }, [outletId, date]);
+  if (!data) return null;
+  const { r } = data;
+  const e = r.end;
+  const link = `/bao-cao-ngay?o=${outletId}&d=${date}`;
+  if (part === 'top') return (
+    <Link to={link} className="card list-row" style={{ textDecoration: 'none', color: 'inherit' }}>
+      <span className="grow" style={{ display: 'flex', flexDirection: 'column' }}>
+        <span className="small strong">Báo cáo gửi chủ</span>
+        <span className="xs muted">{e ? `Tạo lúc ${localHM(e.created_at)}${localDate(e.created_at) !== date ? ` ngày ${ddmm(localDate(e.created_at))}` : ''} · chỉ tạo một lần` : 'Chưa ghi cuối ngày'}</span>
+      </span>
+      <span className="small strong" style={{ color: 'var(--ink-brand)' }}>{e ? 'Xem, sao chép ›' : 'Mở ›'}</span>
+    </Link>
+  );
+  const row = (a: React.ReactNode, b: React.ReactNode, style?: React.CSSProperties) => (
+    <div className="row between small" style={{ padding: '3px 0' }}><span>{a}</span><span className="num" style={{ whiteSpace: 'nowrap', paddingLeft: 8, ...style }}>{b}</span></div>
+  );
+  const cd = e ? cashDiff(e) : null;
+  const td = e ? transferDiff(e) : null;
+  const over = data.weighs.filter((w) => w.over);
+  const g = (n: number) => `${n > 0 ? '+' : n < 0 ? '−' : ''}${Math.abs(Math.round(n)).toLocaleString('vi-VN')} g`;
+  const wname = (w: any) => w.ingredients?.name || '';
+  return (
+    <>
+      <section className="card">
+        <div className="row between"><span className="strong">Chấm công</span><Link to="/bang-cong" className="small strong" style={{ color: 'var(--ink-brand)' }}>Xem ›</Link></div>
+        {r.att.length ? r.att.map((a) => row(`${a.name} · vào ${a.in_time || '–'} · ra ${a.out_time || (a.out_missing ? 'chưa chấm' : '–')}`, hmm(a.work_minutes), a.in_late || a.out_missing ? bad : undefined)) : <span className="small muted">Chưa ai chấm công ngày này.</span>}
+        <div style={{ borderTop: '1px solid var(--border)', marginTop: 4 }}>{row('Ghi cuối ngày', e ? `${localHM(e.created_at)} ✓` : 'chưa ghi', e ? ok : bad)}</div>
+      </section>
+      {e && (
+        <section className="card">
+          <div className="strong" style={{ marginBottom: 2 }}>Tiền và két</div>
+          {e.cash_open_vnd != null && row('Tiền đầu ngày', vnd(e.cash_open_vnd))}
+          {row('Bán tiền mặt', `+ ${vnd(r.cash)}`)}
+          {row('Két cuối ngày, đếm được', e.cash_counted_vnd != null ? <>{vnd(e.cash_counted_vnd)} <span style={cd ? bad : ok}>{cd ? `(${cd > 0 ? '+' : '−'}${vnd(Math.abs(cd))})` : '✓'}</span></> : 'chưa đếm')}
+          {r.transfer > 0 && row('Chuyển khoản', <>{vnd(r.transfer)} <span style={td ? bad : ok}>{td == null ? '' : td ? `(${td > 0 ? '+' : '−'}${vnd(Math.abs(td))})` : '✓'}</span></>)}
+          <span className="xs muted">{handoverLine(r.handover)}</span>
+        </section>
+      )}
+      {data.weighs.length > 0 && (
+        <section className="card">
+          <div className="row between"><span className="strong">Đối chiếu nguyên liệu</span><Link to={`/bao-cao/doi-chieu-kho?d=${date}`} className="small strong" style={{ color: 'var(--ink-brand)' }}>Xem hết ›</Link></div>
+          {row('Đã cân', `${data.weighs.length} loại đã nấu`)}
+          {row('Trong mức', String(data.weighs.length - over.length))}
+          {row('Vượt mức', String(over.length), over.length ? bad : undefined)}
+          {over.length > 0 && <span className="xs muted">{over.map((w) => `${wname(w)} ${g(Number(w.diff_qty))}`).join(' · ')}</span>}
+          {data.returned > 0 && row('Trả về bếp', `${Math.round(data.returned).toLocaleString('vi-VN')} g`)}
+        </section>
+      )}
+      {data.outs.length > 0 && (
+        <section className="card tight">
+          <div className="strong" style={{ padding: '10px 0 2px' }}>Việc bất thường trong ca</div>
+          {data.outs.map((o, n) => (
+            <Link key={n} to="/bao-cao/can-xu-ly" className="list-row" style={{ textDecoration: 'none', color: 'inherit' }}>
+              <span className="grow" style={{ display: 'flex', flexDirection: 'column' }}>
+                <span className="small">{localHM(o.created_at)} · {o.kind === 'out_of_stock' ? `bán ${o.products?.short_name || '1 ly'} khi sổ báo hết ${(o.ingredients?.name || '').toLowerCase()}` : 'bán trước khi nhận hàng của bếp'}</span>
+                <span className="xs muted">"{o.reason}"{o.note ? ` · ${o.note}` : ''}</span>
+              </span><span className="muted">›</span>
+            </Link>
+          ))}
+        </section>
+      )}
+    </>
+  );
+}
