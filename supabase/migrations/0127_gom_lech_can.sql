@@ -7,8 +7,8 @@ declare d text; n text;
 begin
   d := pg_get_functiondef('public.fn_attention(date)'::regprocedure);
   if position('lệch quá mức khi cân' in d) = 0 then
-    n := replace(d, $r$    -- Nguyên liệu lệch vượt mức khi cân cuối ngày
-    select 'kho', 3, m.id, m.name,
+    -- Chỉ khớp từ dòng select: ở production thân hàm không còn dòng chú thích phía trên
+    n := replace(d, $r$    select 'kho', 3, m.id, m.name,
            m.name || ': ' || coalesce(raw.name, i.name) || case when w.diff_qty < 0 then ' thiếu ' else ' thừa ' end || round(abs(w.diff_qty)) || ' g',
            case when w.used_qty > 0 then round(abs(w.diff_qty) / w.used_qty * 100) || '% lượng dùng · ' else '' end
              || public._vnd(round(abs(w.diff_qty) * coalesce(public._std_unit_cost(w.ingredient_id, v_date), 0))::int) || ' đ'
