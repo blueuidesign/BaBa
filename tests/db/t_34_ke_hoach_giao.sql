@@ -13,7 +13,7 @@ begin
     join ingredients i on i.id = ri.ingredient_id and i.grp = 'main' and i.unit = 'g'
    where om.outlet_id = a and om.enabled order by om.sort_order, i.code limit 1;
   update ingredients set cooked_at_kitchen = (id = raw) where org_id = (f->>'org')::uuid;
-  update outlets set sells_cooked = (id = a) where org_id = (f->>'org')::uuid;
+  update outlets set sells_cooked = (id = a), kitchen_id = case when id = a then k end where org_id = (f->>'org')::uuid and model <> 'KITCHEN';
 
   perform t.login(st);
   perform t.throws(format($q$select fn_delivery_plan('%s')$q$, a), 'chi nhánh không lập kế hoạch giao', 'bếp chính');

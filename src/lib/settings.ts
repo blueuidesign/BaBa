@@ -7,7 +7,7 @@ export type OrgSettings = {
   kitchen: { cooked_sell_days: number; low_cups: number; diff_pct: number; diff_min_g: number; plan_cups_per_day: number; plan_days: number };
   attendance: { checkin_earliest?: string; late_cutoff?: string; late_penalty_vnd?: number; checkin_deadline: string; work_start: string; work_end: string; checkout_deadline: string; checkout_last: string; day_end_deadline: string; owner_alert_time: string; photos_per_check: number; photo_keep_days: number };
   cash: { keep_vnd: number };
-  outlets: { id: string; name: string; model: string; sells_cooked: boolean }[];
+  outlets: { id: string; name: string; model: string; sells_cooked: boolean; kitchen_id?: string | null }[];
   boxes: Box[];
   ratios: { name: string; batches: number; ratio: number }[];
   log: { key: string; old: string | null; new: string | null; by: string; at: string }[];
@@ -42,4 +42,4 @@ export const SETTING_LABEL: Record<string, string> = {
   'attendance.photos_per_check': 'Ảnh mỗi lần chấm', 'cash.keep_vnd': 'Tiền để lại trong két', box: 'Danh sách hộp'
 };
 export const settingLabel = (key: string, outlets: { id: string; name: string }[]) =>
-  key.startsWith('sells_cooked:') ? `Dùng bếp: ${outlets.find((o) => o.id === key.slice(13))?.name || 'chi nhánh'}` : SETTING_LABEL[key] || key;
+  key.startsWith('kitchen_of:') ? `Bếp của ${outlets.find((o) => o.id === key.slice(11))?.name || 'chi nhánh'}` : key.startsWith('sells_cooked:') ? `Dùng bếp: ${outlets.find((o) => o.id === key.slice(13))?.name || 'chi nhánh'}` : SETTING_LABEL[key] || key;

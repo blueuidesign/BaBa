@@ -3,7 +3,7 @@ begin;
 do $$
 declare
   f jsonb := t.fixture(); a uuid := (f->>'a')::uuid; b uuid := (f->>'b')::uuid; st uuid := (f->>'staff')::uuid; ow uuid := (f->>'owner')::uuid; ad uuid := (f->>'admin')::uuid;
-  s jsonb; bid uuid; n int;
+  s jsonb; bid uuid; n int; kx uuid; ky uuid;
 begin
   perform t.login(st);
   s := fn_org_settings(a);
@@ -40,6 +40,14 @@ begin
   perform t.login(ad);
   perform fn_set_org_setting(jsonb_build_object('outlet_id', a, 'key', 'sells_cooked:' || b, 'value', 'true'));
   perform t.ok((select sells_cooked from outlets where id = b), 'admin bật chi nhánh dùng bếp');
+  -- 0117: gắn chi nhánh với bếp; bếp khác không thấy chi nhánh này trong kế hoạch
+  kx := fn_create_outlet('Bếp kiểm thử gắn', 'KITCHEN');
+  ky := fn_create_outlet('Bếp kiểm thử khác', 'KITCHEN');
+  perform fn_set_org_setting(jsonb_build_object('outlet_id', a, 'key', 'kitchen_of:' || b, 'value', kx));
+  perform t.eq((select kitchen_id from outlets where id = b), kx, 'admin gắn chi nhánh với bếp');
+  perform t.ok(exists (select 1 from jsonb_array_elements(fn_kitchen_stock(kx)->'branches') x where (x->>'id')::uuid = b), 'bếp được gắn thấy chi nhánh');
+  perform t.ok(not exists (select 1 from jsonb_array_elements(fn_kitchen_stock(ky)->'branches') x where (x->>'id')::uuid = b), 'bếp khác không thấy chi nhánh');
+  perform t.throws(format($q$select fn_set_org_setting('{"outlet_id":"%s","key":"kitchen_of:%s","value":"%s"}')$q$, a, b, a), 'chỉ gắn được với bếp', 'Chọn một bếp');
   perform t.logout();
 end $$;
 rollback;
