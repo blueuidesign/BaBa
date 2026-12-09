@@ -110,7 +110,7 @@ def tag(t, kind='ok'):
 boards = {}
 
 # XB01 Trang chủ nhân viên chi nhánh
-boards['XB01'] = ('Trang chủ nhân viên: thẻ Hôm nay 8 bước, Đã bán mở Hóa đơn', header('Gò Dầu', 'Thứ Tư 09/12 · Lan', right=BELL) +
+boards['XB01'] = ('Trang chủ nhân viên: thẻ Hôm nay theo thứ tự, Đã bán mở Hóa đơn', header('Gò Dầu', 'Thứ Tư 09/12 · Lan', right=BELL) +
  card(step(1, 'Ghi đầu ngày', 'Chấm công 05:52 · tiền đầu ngày đã ghi', 'done') +
       step(2, 'Chụp ảnh cơ sở', 'Đã đủ 3 ảnh', 'done') +
       step(3, 'Bán', 'Đến 11:00', 'now', btn='Ghi đơn') +
@@ -231,6 +231,15 @@ boards['XB13'] = ('Chọn bếp: hàng chọn chi nhánh ở báo cáo, Lãi l�
  card(note('Hàng chọn này có ở Cần xử lý, Đối chiếu kho, Hạn dùng, Hao hụt, Giá trị hàng tồn, Tiền mặt khi đang chọn bếp hoặc Cả chuỗi. Chọn một chi nhánh thì màn chỉ hiện chi nhánh đó, cơ sở đang chọn giữ nguyên.', '#444')) +
  card(row('Gò Dầu', '+ 2,1 tr', color=G, small='Tháng 10 · 11 · 12') + row('Phan Văn Hớn', '+ 0,8 tr', color=G) + row('Cộng các cơ sở', '+ 2,9 tr', last=True) +
       note('Mở từ tab Báo cáo khi chọn bếp hoặc Cả chuỗi. Thay nút Báo cáo tất cả cơ sở chỉ admin thấy.'), 'Lãi lỗ từng cơ sở', 'Mở ›', mark=True), 'Báo cáo')
+
+# XB14 Kiểm kho: đối chiếu chai cuối tháng
+boards['XB14'] = ('Kiểm kho cuối tháng: đối chiếu chai bằng ba phần đếm', header('Kiểm kho', 'Gò Dầu · 31/12', back=True) +
+ seg(['Vật tư', 'Bột, syrup', 'Tất cả']) +
+ card('<div style="display: flex;justify-content: space-between;"><span>Chai 330 ml + nắp</span><small style="color: #666;font-size: 11.5px;">Lẽ ra còn 48 · <b style="color: #9a5b00;">lệch −3</b></small></div>' +
+      note('Đối chiếu chai: đếm cả chai rỗng, chai còn sữa nguyên và chai đựng sữa dư, vì sổ chỉ trừ chai khi bán hoặc hủy.') +
+      row('Chai rỗng', '40', small=None) + row('Chai còn sữa nguyên', '3') + row('Chai đựng sữa dư', '2') + row('Cộng', '45 cái', last=True), mark=True) +
+ card(row('Tem dán ly', '1.120 cái', bold=False, small='Lẽ ra còn 1.130') + row('Dây gai buộc card', 'Số đếm', bold=False, color='#888', last=True)) +
+ btn('Xem lệch'), None)
 
 os.makedirs(OUT, exist_ok=True)
 for code, (title, body, *nav) in boards.items():

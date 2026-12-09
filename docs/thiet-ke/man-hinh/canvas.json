@@ -1785,6 +1785,13 @@
    "w": 390,
    "h": 844,
    "title": "XB13 · Chọn bếp: hàng chọn chi nhánh ở báo cáo, Lãi lỗ từng cơ sở, không còn nút chỉ admin"
+  },
+  "XB14.dc.html": {
+   "x": 6110,
+   "y": 42300,
+   "w": 390,
+   "h": 844,
+   "title": "XB14 · Kiểm kho cuối tháng: đối chiếu chai bằng ba phần đếm"
   }
  },
  "order": [
@@ -2024,7 +2031,8 @@
   "XB10.dc.html",
   "XB11.dc.html",
   "XB12.dc.html",
-  "XB13.dc.html"
+  "XB13.dc.html",
+  "XB14.dc.html"
  ],
  "notes": {
   "row0": {
@@ -2390,15 +2398,15 @@
   "row32": {
    "x": 0,
    "y": 42060,
-   "text": "XB01–XB13 · VẼ BÙ 09/12 (đã làm trên app): các màn Tùng yêu cầu 09/12 14:29–17:31 được code trước khi vẽ",
+   "text": "XB01–XB14 · VẼ BÙ 09/12 (đã làm trên app): các màn Tùng yêu cầu 09/12 14:29–17:4x được code trước khi vẽ",
    "kind": "title1",
-   "maxW": 6030
+   "maxW": 6500
   },
   "xbghi": {
-   "x": 6110,
+   "x": 6580,
    "y": 42300,
    "w": 420,
-   "text": "Vẽ bù 09/12 (Tùng 09/12 17:31: rà lại thiết kế)\n• Vẽ đúng như app đang chạy, không phải đề xuất mới.\n• Viền cam nét đứt = phần mới so với CN, CC, BK.\n• Nguồn từng màn: docs/Thong_tin_cung_cap.md, dòng 09/12.\n• Chưa vẽ, chưa làm: sữa lẻ (CN07, CN08, CN14), vật tư trong kế hoạch giao, đối chiếu chai."
+   "text": "Vẽ bù 09/12 (Tùng 09/12 17:31: rà lại thiết kế)\n• Vẽ đúng như app đang chạy, không phải đề xuất mới.\n• Viền cam nét đứt = phần mới so với CN, CC, BK.\n• Nguồn từng màn: docs/Thong_tin_cung_cap.md, dòng 09/12.\n• Tùng 09/12: vật tư, card giao riêng bằng phiếu giao thường, không nằm trong kế hoạch giao; đối chiếu chai làm cuối tháng ở Kiểm kho (XB14).\n• Chưa làm: sữa lẻ (CN07, CN08, CN14)."
   }
  },
  "designSystems": [

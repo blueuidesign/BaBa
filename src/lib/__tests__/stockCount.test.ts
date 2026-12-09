@@ -10,3 +10,16 @@ describe('kiểm kho (BK21, BK22)', () => {
   });
   it('số âm hoặc chữ không tính là đã đếm', () => expect(countDiffs(stock, { chai: '-1', tem: 'abc' }, {})).toEqual([]));
 });
+
+import { bottleTotal } from '../stockCount';
+describe('đối chiếu chai lúc kiểm kho', () => {
+  it('số đếm chai = chai rỗng + chai còn sữa + chai sữa dư', () => {
+    expect(bottleTotal({ empty: '40', full: '3', leftover: '2' })).toBe('45');
+    expect(bottleTotal({ empty: '40' })).toBe('40');
+  });
+  it('chưa gõ gì thì chưa đếm; số lẻ hoặc âm thì không nhận', () => {
+    expect(bottleTotal({})).toBe('');
+    expect(bottleTotal({ empty: '1.5' })).toBeNull();
+    expect(bottleTotal({ full: '-1' })).toBeNull();
+  });
+});

@@ -5,7 +5,7 @@ import { supabase, errorText } from '../lib/supabase';
 import { fetchStock, useLoad, type StockRow } from '../lib/data';
 import { unitLabel, uuid, vnToday } from '../lib/format';
 import { Header, Loading, confirmDialog } from '../components/ui';
-import { countDiffs, COUNT_REASONS, type CountReason } from '../lib/stockCount';
+import { BOTTLE_CODE, BOTTLE_PARTS, bottleTotal, countDiffs, COUNT_REASONS, type BottleParts, type CountReason } from '../lib/stockCount';
 
 type Tab = 'packaging' | 'additive' | 'raw' | 'frozen' | 'all';
 const g = (n: number) => (Math.round(n * 10) / 10).toLocaleString('vi-VN');
@@ -21,6 +21,7 @@ export default function StockCount() {
   const kitchen = outlet?.model === 'KITCHEN';
   const [tab, setTab] = useState<Tab>('packaging');
   const [vals, setVals] = useState<Record<string, string>>({});
+  const [bottle, setBottle] = useState<BottleParts>({}); // đối chiếu chai: ba phần cộng lại thành số đếm của chai
   const [step, setStep] = useState<1 | 2>(1);
   const [reason, setReason] = useState<CountReason | null>(null);
   const [note, setNote] = useState('');
@@ -40,7 +41,7 @@ export default function StockCount() {
     for (const c of (costs.data || []) as { ingredient_id: string; cost_per_unit: number }[]) if (cost[c.ingredient_id] == null) cost[c.ingredient_id] = Number(c.cost_per_unit);
     return { stock: stock.filter((s) => s.enabled && kind[s.ingredient_id] !== 'cooked'), kind, cost };
   }, []);
-  useEffect(() => { if (!outlet) return; try { const d = localStorage.getItem(draftKey(outlet.id)); if (d) setVals(JSON.parse(d)); } catch { /* không có nháp */ } }, [outlet]);
+  useEffect(() => { if (!outlet) return; try { const d = localStorage.getItem(draftKey(outlet.id)); if (d) setVals(JSON.parse(d)); const b = localStorage.getItem(draftKey(outlet.id) + '.chai'); if (b) setBottle(JSON.parse(b)); } catch { /* không có nháp */ } }, [outlet]);
   if (!outlet) return null;
 
   const tabOf = (s: StockRow): Tab => (data?.kind[s.ingredient_id] === 'frozen' ? 'frozen' : s.grp === 'packaging' ? 'packaging' : s.grp === 'main' ? 'raw' : 'additive');
@@ -54,10 +55,16 @@ export default function StockCount() {
   const off = diffs.filter((d) => d.diff !== 0);
   const total = off.reduce((t, d) => t + (d.money ?? 0), 0);
   const hasMoney = off.some((d) => d.money != null);
+  const setPart = (id: string, k: keyof BottleParts, v: string) => {
+    const nb = { ...bottle, [k]: v.replace(/[^0-9]/g, '') };
+    setBottle(nb);
+    const t = bottleTotal(nb);
+    if (t !== null) setVal(id, t);
+  };
   const setVal = (id: string, v: string) => { setErr(null); setVals((m) => { const n = { ...m, [id]: v }; if (v === '') delete n[id]; return n; }); };
 
   function saveDraft() {
-    try { localStorage.setItem(draftKey(outlet!.id), JSON.stringify(vals)); setErr(null); } catch { setErr('Máy này không lưu nháp được. Đếm xong thì lưu luôn.'); return; }
+    try { localStorage.setItem(draftKey(outlet!.id), JSON.stringify(vals)); localStorage.setItem(draftKey(outlet!.id) + '.chai', JSON.stringify(bottle)); setErr(null); } catch { setErr('Máy này không lưu nháp được. Đếm xong thì lưu luôn.'); return; }
     nav('/kho');
   }
   async function save() {
@@ -71,7 +78,7 @@ export default function StockCount() {
     });
     setBusy(false);
     if (error) return setErr(`Chưa lưu được: ${errorText(error)}. Kiểm tra mạng rồi bấm lại.`);
-    try { localStorage.removeItem(draftKey(outlet!.id)); } catch { /* bỏ qua */ }
+    try { localStorage.removeItem(draftKey(outlet!.id)); localStorage.removeItem(draftKey(outlet!.id) + '.chai'); } catch { /* bỏ qua */ }
     bump();
     nav('/kho', { replace: true });
   }
@@ -126,6 +133,20 @@ export default function StockCount() {
               const v = vals[s.ingredient_id] ?? '';
               const n = v === '' ? null : Number(v.replace(',', '.'));
               const off2 = n != null && Number.isFinite(n) && Math.abs(n - s.qty_on_hand) > 0.0001;
+              if (s.code === BOTTLE_CODE) return (
+                <div key={s.ingredient_id} style={{ padding: '8px 0', borderBottom: '1px solid var(--border)' }}>
+                  <div className="row between"><span>{s.name}</span><span className="xs muted">Lẽ ra còn {g(s.qty_on_hand)}{off2 ? <b style={{ color: 'var(--warn)' }}> · lệch {n! - s.qty_on_hand > 0 ? '+' : '−'}{g(Math.abs(n! - s.qty_on_hand))}</b> : null}</span></div>
+                  <span className="xs muted" style={{ display: 'block', marginTop: 2 }}>Đối chiếu chai: đếm cả chai rỗng, chai còn sữa nguyên và chai đựng sữa dư, vì sổ chỉ trừ chai khi bán hoặc hủy.</span>
+                  {BOTTLE_PARTS.map((p) => (
+                    <div key={p.key} className="row" style={{ gap: 8, marginTop: 6 }}>
+                      <span className="grow small">{p.label}</span>
+                      <input className="input sm num" inputMode="numeric" placeholder="Số đếm" aria-label={`${p.label}`} style={{ width: 100, textAlign: 'right' }} value={bottle[p.key] ?? ''} onChange={(e) => setPart(s.ingredient_id, p.key, e.target.value)} />
+                      <span className="xs muted" style={{ width: 24 }}>{unitLabel(s.unit)}</span>
+                    </div>
+                  ))}
+                  <div className="row between small" style={{ marginTop: 6 }}><span className="strong">Cộng</span><span className="strong num">{v === '' ? 'chưa đếm' : `${g(n!)} ${unitLabel(s.unit)}`}</span></div>
+                </div>
+              );
               return (
                 <div key={s.ingredient_id} className="row" style={{ gap: 8, padding: '8px 0', borderBottom: '1px solid var(--border)' }}>
                   <span className="grow" style={{ display: 'flex', flexDirection: 'column' }}>

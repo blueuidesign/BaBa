@@ -21,3 +21,28 @@ export function countDiffs(stock: { ingredient_id: string; name: string; unit: s
   }
   return out.sort((a, b) => Math.abs(b.money ?? 0) - Math.abs(a.money ?? 0) || Math.abs(b.diff) - Math.abs(a.diff));
 }
+
+/**
+ * Đối chiếu chai lúc kiểm kho cuối tháng (Hà 07/12: chai mang đi − bán = chai rỗng + chai tồn + chai sữa dư; Tùng 09/12 17:4x: làm cuối tháng, khi kiểm kho).
+ * Sổ chỉ trừ chai khi bán hoặc hủy, nên chai còn sữa nguyên và chai đựng sữa dư vẫn nằm trên sổ: số đếm của chai = cộng ba phần.
+ */
+export const BOTTLE_CODE = 'chai_330';
+export const BOTTLE_PARTS = [
+  { key: 'empty', label: 'Chai rỗng' },
+  { key: 'full', label: 'Chai còn sữa nguyên' },
+  { key: 'leftover', label: 'Chai đựng sữa dư' }
+] as const;
+export type BottleParts = Partial<Record<(typeof BOTTLE_PARTS)[number]['key'], string>>;
+/** Tổng ba phần; chưa gõ phần nào thì '' (dòng chai coi như chưa đếm); có phần không phải số nguyên không âm thì null. */
+export function bottleTotal(p: BottleParts): string | null {
+  const vs = BOTTLE_PARTS.map((x) => (p[x.key] ?? '').trim());
+  if (vs.every((v) => v === '')) return '';
+  let t = 0;
+  for (const v of vs) {
+    if (v === '') continue;
+    const n = Number(v);
+    if (!Number.isInteger(n) || n < 0) return null;
+    t += n;
+  }
+  return String(t);
+}
