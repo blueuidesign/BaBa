@@ -316,6 +316,24 @@ boards['XB22'] = ('Kho chi nhánh: mục Cấp đông, chỉ hiện khi chi nhá
  chips(['Tất cả 52', 'Cần đặt 3', 'Nguyên liệu', 'Bao bì']) +
  card(row('Đậu đen (đã nấu)', '120 g') + row('Hạt điều (đã nấu)', '300 g', last=True)), 'Trang chủ')
 
+# XB23 Nhập hàng: nhập theo gam, nút Phiếu đã nhập
+boards['XB23'] = ('Nhập hàng: số lượng nhập theo gam (ml, cái), dòng phụ đổi ra kg và giá mỗi kg; góc phải mở Phiếu đã nhập', header('Nhập hàng', 'Gò Dầu', back=True) +
+ card(row('Hạt điều', '▾', color=G) +
+      '<div style="display: flex;gap: 8px;margin-top: 8px;"><div style="flex: 1;border: 1.5px solid #d6d6d6;border-radius: 10px;padding: 10px 12px;">1.500 <span style="color: #888;">g</span></div><div style="flex: 1;border: 1.5px solid #d6d6d6;border-radius: 10px;padding: 10px 12px;">450.000 <span style="color: #888;">đ</span></div></div>' +
+      '<small style="display: block;color: #666;font-size: 11.5px;margin-top: 6px;">= 1,5 kg · giá 300.000 đ/kg</small>', mark=True) +
+ card(note('Trước đây hàng mua theo kg phải gõ kg. Nay mọi dòng gõ đúng đơn vị kho: gam, ml hoặc cái.', '#444')) +
+ btn('Thêm vào kho'), None)
+
+# XB24 Phiếu đã nhập: sửa, hủy
+boards['XB24'] = ('Phiếu đã nhập theo tháng: chủ cơ sở Sửa phiếu hoặc Hủy phiếu, phải ghi lý do', header('Phiếu đã nhập', 'Gò Dầu', back=True) +
+ chips(['‹', 'Tháng 12/2026', '›'], 1) +
+ card(row('09/12 · Chợ Bà Chiểu', '450.000 đ', small='Hạt điều 1.500 g · Đậu phộng 2.000 g') +
+      f'<div style="display: flex;gap: 14px;margin: 2px 0 8px;font-size: 12.5px;font-weight: 700;color: {G};"><span>Sửa phiếu</span><span>Hủy phiếu</span></div>' +
+      row('08/12 · đã sửa', '120.000 đ', small='Bột Matcha 200 g') +
+      f'<div style="display: flex;gap: 14px;margin: 2px 0 8px;font-size: 12.5px;font-weight: 700;color: {G};"><span>Sửa phiếu</span><span>Hủy phiếu</span></div>' +
+      row('07/12', '80.000 đ', small='Đường phèn 1.000 g · Ghi từ màn Chi phí, sửa hoặc hủy ở Chi phí', last=True), mark=True) +
+ card(note('Sửa phiếu mở lại màn Nhập hàng với số cũ. Lưu thì phiếu cũ hủy (kho, chi phí trừ lại) và ghi phiếu mới; lịch sử còn nguyên.', '#444')), None)
+
 os.makedirs(OUT, exist_ok=True)
 for code, (title, body, *nav) in boards.items():
     n = nav[0] if nav else None

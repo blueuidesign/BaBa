@@ -17,6 +17,7 @@ import Stock from './pages/Stock';
 import StockItem from './pages/StockItem';
 import StockCard from './pages/StockCard';
 import Purchase from './pages/Purchase';
+import PurchaseList from './pages/PurchaseList';
 import StockCount from './pages/StockCount';
 import Bottles from './pages/Bottles';
 import MilkBook from './pages/MilkBook';
@@ -105,7 +106,8 @@ export default function App() {
       <Route path="/nau/nguyen-lieu" element={<Ingredients />} />
       <Route path="/nau/me" element={<Batches />} />
       <Route path="/kho" element={<Stock />} />
-      <Route path="/kho/nhap" element={<Purchase />} />
+      <Route path="/kho/nhap" element={<Purchase key={loc.search} />} />
+      <Route path="/kho/nhap/phieu" element={<PurchaseList />} />
       <Route path="/kho/kiem-ke" element={<StockCount />} />
       <Route path="/kho/huy" element={<IngredientWaste />} />
       <Route path="/kho/huy/phieu" element={<WasteRecords />} />
