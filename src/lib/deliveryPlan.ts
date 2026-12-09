@@ -4,7 +4,10 @@ import { supabase } from './supabase';
 export type PlanIngredient = { ingredient_id: string; raw_id: string; name: string; unit: string; kitchen_cooked: number; kitchen_raw: number; /** gam đã nấu từ 1 g gốc (0122) */ cook_ratio?: number };
 /** items: phần do bếp nấu (theo mặt hàng đã nấu). extras: bột chuyển kho không nấu. */
 export type PlanProduct = { product_id: string; name: string; sold_recent: number; syrup_ml?: number; items: { ingredient_id: string; qty: number }[]; extras: { ingredient_id: string; qty: number }[] };
-export type PlanExtra = { ingredient_id: string; name: string; unit: string; kitchen_on_hand: number };
+/** fresh: nguyên liệu tươi không nấu (thanh long, cà rốt…; 0132): bếp chọn giao hoặc để chi nhánh tự dùng hàng có sẵn. Không fresh: bột, phụ gia. */
+export type PlanExtra = { ingredient_id: string; name: string; unit: string; kitchen_on_hand: number; fresh?: boolean };
+/** Nguyên liệu tươi bếp không giao cho chi nhánh: khóa `${outlet_id}:${ingredient_id}`. */
+export type FreshSkip = Record<string, boolean>;
 export type PlanOutlet = { id: string; name: string; stock: Record<string, number>; products: PlanProduct[] };
 /** Nước đường (0120): công thức mẻ syrup đang dùng và tồn ở bếp. */
 export type PlanSyrup = { ingredient_id: string; name: string; output_qty: number; kitchen_on_hand: number; items: { ingredient_id: string; name: string; unit: string; qty: number; kitchen_on_hand: number }[] };
@@ -29,10 +32,11 @@ export async function fetchDeliveryPlan(kitchenId: string): Promise<DeliveryPlan
 }
 
 /** Chốt kế hoạch (0103): gửi số ly của mọi món ở mọi chi nhánh, kể cả món đang để mặc định. Chốt mới thay kế hoạch đang chạy. */
-export async function lockDeliveryPlan(kitchenId: string, plan: DeliveryPlan, cups: PlanCups, clientId: string, syrup: SyrupChoice = {}) {
+export async function lockDeliveryPlan(kitchenId: string, plan: DeliveryPlan, cups: PlanCups, clientId: string, syrup: SyrupChoice = {}, skip: FreshSkip = {}, editOf?: string | null) {
   const rows = plan.outlets.flatMap((o) => o.products.map((p) => ({ outlet_id: o.id, product_id: p.product_id, cups: cupsOf(plan, cups, o.id, p.product_id) })));
   const sy = plan.syrup ? plan.outlets.map((o) => ({ outlet_id: o.id, mode: syrupMode(syrup, o.id), ml: syrupMl(plan, cups, syrup, o) })).filter((x) => x.ml > 0) : [];
-  const { error } = await supabase.rpc('fn_lock_delivery_plan', { p: { kitchen_id: kitchenId, client_id: clientId, cups: rows, syrup: sy } });
+  const sk = Object.keys(skip).filter((k) => skip[k]).map((k) => { const [outlet_id, ingredient_id] = k.split(':'); return { outlet_id, ingredient_id }; });
+  const { error } = await supabase.rpc('fn_lock_delivery_plan', { p: { kitchen_id: kitchenId, client_id: clientId, cups: rows, syrup: sy, skip: sk, edit_of: editOf || null } });
   if (error) throw error;
 }
 
@@ -111,3 +115,18 @@ export const syrupMode = (c: SyrupChoice, outletId: string) => c[outletId]?.mode
 export const syrupMl = (plan: DeliveryPlan, cups: PlanCups, c: SyrupChoice, o: PlanOutlet) => c[o.id]?.ml ?? syrupSuggest(plan, cups, o);
 /** Nguyên liệu nước đường cho số ml, cùng phép tính với fn_lock_delivery_plan (làm tròn tới gam). */
 export const syrupRaw = (s: PlanSyrup, ml: number) => s.items.map((i) => ({ ...i, need: Math.round(i.qty * ml / s.output_qty) }));
+
+/** Sửa kế hoạch (0132, Tùng 09/12 21:10): số ly đã chốt của một kế hoạch. Món không có trong kế hoạch coi như 0 ly. */
+export async function fetchPlanCups(planId: string, plan: DeliveryPlan): Promise<PlanCups> {
+  const { data, error } = await supabase.from('delivery_plan_cups').select('outlet_id,product_id,cups').eq('plan_id', planId);
+  if (error) throw error;
+  const out: PlanCups = {};
+  for (const o of plan.outlets) out[o.id] = Object.fromEntries(o.products.map((p) => [p.product_id, 0]));
+  for (const r of (data || []) as { outlet_id: string; product_id: string; cups: number }[]) (out[r.outlet_id] ||= {})[r.product_id] = Number(r.cups);
+  return out;
+}
+/** Xóa kế hoạch (0132): bắt buộc lý do; máy chủ chặn khi kế hoạch đã có phiếu giao chưa hủy. */
+export async function deletePlan(planId: string, reason: string) {
+  const { error } = await supabase.rpc('fn_delete_delivery_plan', { p_id: planId, p_reason: reason });
+  if (error) throw error;
+}

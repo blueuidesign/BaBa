@@ -42,6 +42,10 @@ export default function PlanDetail() {
               <div className="row between"><span className="strong">{p.cups} ly</span><span className={`badge ${p.status === 'active' ? 'info' : 'muted'}`}>{p.status === 'active' ? 'Đang chạy' : 'Đã thay'}</span></div>
               <div className="row between small"><span>Cần nấu</span><span className="num">{g(p.cook_g)} g</span></div>
               <div className="row between small"><span>Đã nấu xong</span><span className="num">{g(p.cooked_g)} g</span></div>
+              <div className="row" style={{ gap: 6, marginTop: 4 }}>
+                <Link to={`/bep/ke-hoach?sua=${p.id}`} className="btn secondary sm">Sửa kế hoạch</Link>
+                <span className="xs muted grow">Xóa ở màn Lịch sử kế hoạch.</span>
+              </div>
             </section>
 
             <section className="card">

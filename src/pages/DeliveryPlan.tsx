@@ -1,10 +1,10 @@
-import { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { useEffect, useState } from 'react';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useApp } from '../lib/app';
 import { useLoad } from '../lib/data';
 import { ddmm, timeHM, uuid, vnToday } from '../lib/format';
 import { Empty, Header, Icon, Loading, Stepper } from '../components/ui';
-import { cookTable, cupsLeft, cupsOf, defaultCups, fetchDeliveryPlan, lockDeliveryPlan, outletCups, outletExtras, syrupMl, syrupMode, syrupRaw, syrupSuggest, type PlanCups, type SyrupChoice } from '../lib/deliveryPlan';
+import { cookTable, cupsLeft, cupsOf, defaultCups, fetchDeliveryPlan, fetchPlanCups, lockDeliveryPlan, type FreshSkip, outletCups, outletExtras, syrupMl, syrupMode, syrupRaw, syrupSuggest, type PlanCups, type SyrupChoice } from '../lib/deliveryPlan';
 import { qtyLabel } from '../lib/transfers';
 import { sellUntil } from '../lib/cookBatch';
 
@@ -25,7 +25,17 @@ export default function DeliveryPlan() {
   const [err, setErr] = useState<string | null>(null);
   const [clientId] = useState(() => uuid());
   const [syrup, setSyrup] = useState<SyrupChoice>({});
+  // Nguyên liệu tươi (0132): mặc định bếp giao; bỏ chọn thì chi nhánh tự dùng hàng có sẵn
+  const [skip, setSkip] = useState<FreshSkip>({});
+  // Sửa kế hoạch đã chốt (0132): ?sua=<id> nạp lại số ly của kế hoạch đó; chốt thì thay kế hoạch cũ, mẻ nấu và phiếu giao đi theo
+  const [sp] = useSearchParams();
+  const editOf = sp.get('sua');
+  const [editLoaded, setEditLoaded] = useState(false);
   const { data: plan, loading, error } = useLoad((oid) => fetchDeliveryPlan(oid), []);
+  useEffect(() => {
+    if (!editOf || !plan || editLoaded) return;
+    fetchPlanCups(editOf, plan).then((c) => { setCups(c); setEditLoaded(true); }).catch((e) => setErr(`Chưa nạp được kế hoạch cần sửa: ${(e as Error).message}`));
+  }, [editOf, plan, editLoaded]);
   if (!outlet) return null;
 
   if (outlet.model !== 'KITCHEN')
@@ -58,7 +68,7 @@ export default function DeliveryPlan() {
   async function lock() {
     if (!plan) return;
     setBusy(true); setErr(null);
-    try { await lockDeliveryPlan(outlet!.id, plan, cups, clientId, syrup); nav('/bep/me-nau'); }
+    try { await lockDeliveryPlan(outlet!.id, plan, cups, clientId, syrup, skip, editOf); nav(editOf ? '/bep/ke-hoach/lich-su' : '/bep/me-nau'); }
     catch (e) { setErr(`Chưa chốt được kế hoạch: ${(e as Error).message}. Kiểm tra lại rồi bấm Chốt lần nữa.`); }
     finally { setBusy(false); }
   }
@@ -82,8 +92,10 @@ export default function DeliveryPlan() {
   if (step === 2) {
     const table = cookTable(plan, cups);
     const short = table.filter((r) => r.short > 0);
-    const extras = plan.extras.map((e) => ({ ...e, byOutlet: outlets.map((o) => outletExtras(plan, cups, o)[e.ingredient_id] || 0) }))
+    const allExtras = plan.extras.map((e) => ({ ...e, byOutlet: outlets.map((o) => outletExtras(plan, cups, o)[e.ingredient_id] || 0) }))
       .map((e) => ({ ...e, total: e.byOutlet.reduce((a, b) => a + b, 0) })).filter((e) => e.total > 0);
+    const extras = allExtras.filter((e) => !e.fresh);
+    const fresh = allExtras.filter((e) => e.fresh);
     const sum = (f: (r: (typeof table)[number]) => number) => table.reduce((t, r) => t + f(r), 0);
     const th: React.CSSProperties = { fontWeight: 600, textAlign: 'right', padding: '4px 0 4px 8px' };
     const td: React.CSSProperties = { textAlign: 'right', padding: '6px 0 6px 8px' };
@@ -145,6 +157,33 @@ export default function DeliveryPlan() {
               <span className="xs muted" style={{ display: 'block', marginTop: 6 }}>Bột đi cùng phiếu giao như một lần chuyển kho. Nước đường ở phần dưới; vật tư thì thêm tay ở phiếu giao.</span>
             </section>
           )}
+          {fresh.length > 0 && (
+            // Nguyên liệu tươi không nấu (Tùng 09/12 21:10): vẫn ra để bếp chuẩn bị; bếp chọn giao hoặc để chi nhánh tự dùng hàng có sẵn
+            <section className="card" style={{ display: 'grid', gap: 6 }}>
+              <div className="row between"><span className="strong">Nguyên liệu tươi, không nấu</span><span className="xs muted">đã trừ phần chi nhánh còn</span></div>
+              {fresh.map((e) => {
+                const give = e.byOutlet.reduce((t, v, i) => t + (skip[`${outlets[i].id}:${e.ingredient_id}`] ? 0 : v), 0);
+                return (
+                  <div key={e.ingredient_id} style={{ display: 'grid', gap: 4, paddingTop: 6, borderTop: '1px solid var(--border)' }}>
+                    <div className="row between small">
+                      <span className="strong">{e.name}{give > 0 && e.kitchen_on_hand < give ? <span className="xs" style={{ color: 'var(--warn)', fontWeight: 400 }}> · kho bếp còn {qtyLabel(Math.max(0, Math.round(e.kitchen_on_hand)), e.unit)}</span> : null}</span>
+                      <span className="num">bếp chuẩn bị {qtyLabel(give, e.unit)}</span>
+                    </div>
+                    {outlets.map((o, i) => e.byOutlet[i] > 0 && (
+                      <label key={o.id} className="row between small" style={{ cursor: 'pointer' }}>
+                        <span className="row" style={{ gap: 6 }}>
+                          <input type="checkbox" checked={!skip[`${o.id}:${e.ingredient_id}`]} onChange={(ev) => setSkip({ ...skip, [`${o.id}:${e.ingredient_id}`]: !ev.target.checked })} />
+                          {o.name}
+                        </span>
+                        <span className="num muted">{skip[`${o.id}:${e.ingredient_id}`] ? 'chi nhánh tự dùng hàng có sẵn' : `giao ${qtyLabel(e.byOutlet[i], e.unit)}`}</span>
+                      </label>
+                    ))}
+                  </div>
+                );
+              })}
+              <span className="xs muted">Bỏ chọn chi nhánh nào thì bếp không giao loại đó cho chi nhánh ấy; chi nhánh tự dùng hàng có sẵn.</span>
+            </section>
+          )}
           {plan.syrup && (() => {
             // Nước đường (0120, Tùng 09/12 15:57–16:05): mỗi chi nhánh giao syrup đã nấu hoặc nguyên liệu; app gợi ý số ml, bếp sửa được
             const sy = plan.syrup;
@@ -172,13 +211,14 @@ export default function DeliveryPlan() {
               </section>
             );
           })()}
-          {plan.active_plan && <span className="xs muted">Bếp đang có kế hoạch {plan.active_plan.by} chốt {timeHM(plan.active_plan.created_at)} ngày {ddmm(plan.active_plan.created_at.slice(0, 10))}. Chốt bản này thì kế hoạch đó được thay.</span>}
+          {editOf && <span className="xs muted">Đang sửa một kế hoạch đã chốt. Chốt bản này thì bản cũ được thay; mẻ nấu và phiếu giao của bản cũ chuyển sang bản này.</span>}
+          {!editOf && plan.active_plan && <span className="xs muted">Bếp đang có kế hoạch {plan.active_plan.by} chốt {timeHM(plan.active_plan.created_at)} ngày {ddmm(plan.active_plan.created_at.slice(0, 10))}. Chốt bản này thì kế hoạch đó được thay.</span>}
         </main>
         <div className="bar no-nav">
           {err && <span className="err">{err}</span>}
           <div className="row" style={{ gap: 8 }}>
             <button className="btn secondary lg" style={{ flex: 1 }} onClick={() => { setErr(null); setStep(1); }}>Sửa số ly</button>
-            <button className="btn lg" style={{ flex: 1 }} disabled={busy} onClick={lock}>Chốt, bắt đầu nấu</button>
+            <button className="btn lg" style={{ flex: 1 }} disabled={busy} onClick={lock}>{editOf ? 'Lưu kế hoạch đã sửa' : 'Chốt, bắt đầu nấu'}</button>
           </div>
         </div>
       </div>
@@ -188,7 +228,7 @@ export default function DeliveryPlan() {
   // ===== Bước 1/2 · BC02 =====
   return (
     <div className="screen">
-      <Header title="Kế hoạch giao" sub={subDays} back="/" right={<Link to="/bep/ke-hoach/lich-su" className="small strong" style={{ color: 'var(--ink-brand)', textDecoration: 'none' }}>Lịch sử</Link>} />
+      <Header title={editOf ? 'Sửa kế hoạch giao' : 'Kế hoạch giao'} sub={subDays} back={editOf ? '/bep/ke-hoach/lich-su' : '/'} right={<Link to="/bep/ke-hoach/lich-su" className="small strong" style={{ color: 'var(--ink-brand)', textDecoration: 'none' }}>Lịch sử</Link>} />
       <main className="main no-nav with-bar">
         {steps(1)}
         <div className="row" style={{ gap: 8, flexWrap: 'wrap' }}>
@@ -270,7 +310,7 @@ function PlanExplain({ plan, cups, back }: { plan: import('../lib/deliveryPlan')
         })}
         {plan.extras.length > 0 && (
           <section className="card" style={{ display: 'grid', gap: 6 }}>
-            <span className="strong">Bột chuyển kho, không nấu</span>
+            <span className="strong">Chuyển kho, không nấu (bột, nguyên liệu tươi)</span>
             {plan.extras.map((e) => plan.outlets.map((o) => {
               const rows = o.products.map((p) => ({ p, it: p.extras.find((x) => x.ingredient_id === e.ingredient_id), n: cupsOf(plan, cups, o.id, p.product_id) })).filter((x) => x.it && x.n > 0);
               if (!rows.length) return null;
