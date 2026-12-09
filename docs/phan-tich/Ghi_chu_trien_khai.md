@@ -102,6 +102,12 @@ Dùng chung: `src/lib/app.tsx` (phiên, cơ sở, danh mục, hàng đợi, `bum
 | D-3 | Ảnh hóa đơn | Chưa có ô tải ảnh; cột `receipt_url` đã có |
 | A-5 | Xóa dữ liệu tạm khi đăng xuất | Cần kiểm tra lại |
 
+### Việc để làm sau
+
+| Việc | Ai yêu cầu | Đang có | Cần làm |
+| --- | --- | --- | --- |
+| **Tính lương** | Tùng 09/12/2026 15:11: "trừ 30 vào lương của ngày. Cần thêm chức năng tính lương, ghi vào phần mềm để làm sau" | Bảng công có giờ công và cột Tiền trừ từng ngày (0115): chấm vào 06:10–07:00 trừ 30.000; ngày chủ duyệt thì chủ chọn trừ hay đủ công. File xuất có cùng số | Lương từng ngày = lương ngày − tiền trừ của ngày đó; cộng theo tháng. Chưa có: mức lương ngày hoặc giờ của từng người, ngày nghỉ, thưởng, tạm ứng, trả lương. Hỏi Tùng các số này trước khi làm |
+
 ---
 
 ## 5. Việc vận hành cần làm tay
