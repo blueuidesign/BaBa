@@ -103,6 +103,8 @@ export default function Settings() {
             <section className="card tight">
               <div className="strong" style={{ padding: '12px 0 2px' }}>Chấm công</div>
               {s.attendance.checkin_earliest && row('attendance.checkin_earliest', 'Chấm vào sớm nhất', s.attendance.checkin_earliest, s.attendance.checkin_earliest, 'Sớm hơn thì chờ chủ duyệt', 'time')}
+              {s.attendance.photo_from && row('attendance.photo_from', 'Chụp ảnh cơ sở từ', s.attendance.photo_from, s.attendance.photo_from, 'Quầy, bảng hiệu, card', 'time')}
+              {s.attendance.photo_until && row('attendance.photo_until', 'Chụp ảnh cơ sở trước', s.attendance.photo_until, s.attendance.photo_until, 'Trễ hơn thì báo chủ', 'time')}
               {row('attendance.checkin_deadline', 'Chấm vào trước', s.attendance.checkin_deadline, s.attendance.checkin_deadline, `Tính công từ ${s.attendance.work_start}`, 'time')}
               {s.attendance.late_cutoff && row('attendance.late_cutoff', 'Chấm vào sau giờ này không tính công', s.attendance.late_cutoff, s.attendance.late_cutoff, 'Chờ chủ duyệt ở Bảng công', 'time')}
               {s.attendance.late_penalty_vnd != null && row('attendance.late_penalty_vnd', 'Trừ tiền khi chấm vào muộn', String(s.attendance.late_penalty_vnd), vnd(s.attendance.late_penalty_vnd), `Chấm sau ${s.attendance.checkin_deadline}`)}

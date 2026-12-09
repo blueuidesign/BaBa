@@ -25,7 +25,7 @@ function DayNav({ date, setDate, label }: { date: string; setDate: (d: string) =
   );
 }
 
-const KIND_COLOR: Record<AttentionKind, string> = { tien: '#B7791F', kho: '#C0392B', cong: '#2B6CB0', van_de: '#6B46C1' };
+const KIND_COLOR: Record<AttentionKind, string> = { tien: '#B7791F', kho: '#C0392B', cong: '#2B6CB0', anh: '#2F855A', van_de: '#6B46C1' };
 /** Cần xử lý (thiết kế BK02): mọi việc bất thường của một ngày ở một chỗ, nặng nhất trước. Bấm một dòng mở đúng màn chi tiết. */
 export function Attention() {
   const [params] = useSearchParams();
@@ -37,7 +37,7 @@ export function Attention() {
   const multi = outlets.filter((o) => o.role === 'owner' || o.role === 'admin').length > 1;
   const items = attentionFor(data?.items || [], all ? null : outlet?.id || null);
   const shown = f === 'all' ? items : items.filter((i) => i.kind === f);
-  const kinds: AttentionKind[] = ['tien', 'kho', 'cong', 'van_de'];
+  const kinds: AttentionKind[] = ['tien', 'kho', 'cong', 'anh', 'van_de'];
   return (
     <div className="screen">
       <Header title="Cần xử lý" sub={`${all ? 'Các cơ sở bạn quản lý' : outlet?.name || ''} · ${ddmm(date)}`} back="/bao-cao" />

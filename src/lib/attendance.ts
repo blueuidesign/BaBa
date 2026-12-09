@@ -5,7 +5,9 @@ export type AttSettings = {
   /** checkin_earliest (0115): chấm vào trước giờ này thì chờ chủ duyệt */
   checkin_earliest?: string; checkin_deadline: string;
   /** 0115: chấm vào sau late_cutoff thì không tính công, chờ chủ duyệt; vào sau checkin_deadline (tới late_cutoff) trừ late_penalty_vnd */
-  late_cutoff?: string; late_penalty_vnd?: number; work_start: string; work_end: string; checkout_deadline: string; checkout_last: string; day_end_deadline: string; owner_alert_time: string;
+  late_cutoff?: string; late_penalty_vnd?: number;
+  /** 0118: chụp ảnh cơ sở từ photo_from tới photo_until */
+  photo_from?: string; photo_until?: string; work_start: string; work_end: string; checkout_deadline: string; checkout_last: string; day_end_deadline: string; owner_alert_time: string;
   photos_per_check: number; photo_keep_days: number; server_now: string;
 };
 export type AttRow = {

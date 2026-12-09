@@ -1,0 +1,99 @@
+import { useEffect, useRef, useState } from 'react';
+import { useNavigate, useSearchParams } from 'react-router-dom';
+import { useApp } from '../lib/app';
+import { useLoad } from '../lib/data';
+import { errorText } from '../lib/supabase';
+import { ddmm, uuid, vnToday, weekdayLabel } from '../lib/format';
+import { fetchAttSettings, signedPhotoUrls } from '../lib/attendance';
+import { fetchOutletPhotos, PHOTO_KINDS, uploadOutletPhoto, type PhotoKind } from '../lib/shopPhotos';
+import { Empty, Header, Icon, Loading, useToast } from '../components/ui';
+
+const localHM = (iso: string) => new Date(new Date(iso).getTime() + 7 * 3600000).toISOString().slice(11, 16);
+
+/** Chụp ảnh cơ sở (Tùng 09/12/2026 15:25): bước riêng sau Ghi đầu ngày, 3 ảnh, chụp từ 07:00 tới 07:15. Chủ mở bằng ?d= để xem ngày cũ. */
+export default function ShopPhotos() {
+  const { outlet, bump } = useApp();
+  const nav = useNavigate();
+  const toast = useToast();
+  const [params] = useSearchParams();
+  const today = vnToday();
+  const date = params.get('d') || today;
+  const isToday = date === today;
+  const [ver, setVer] = useState(0);
+  const [urls, setUrls] = useState<Record<string, string>>({});
+  const [busy, setBusy] = useState<PhotoKind | null>(null);
+  const [err, setErr] = useState<string | null>(null);
+  const input = useRef<HTMLInputElement>(null);
+  const [want, setWant] = useState<PhotoKind | null>(null);
+  const { data, loading } = useLoad(async (oid) => {
+    const [ph, st] = await Promise.all([fetchOutletPhotos(oid, date), fetchAttSettings(oid)]);
+    return { ph, st };
+  }, [date, ver]);
+  const paths = Object.values(data?.ph.photos || {}).map((p) => p!.path);
+  const key = paths.join('|');
+  useEffect(() => {
+    const missing = paths.filter((p) => !urls[p]);
+    if (missing.length) signedPhotoUrls(missing).then((u) => setUrls((old) => ({ ...u, ...old })));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [key]);
+  if (!outlet) return null;
+  if (outlet.model === 'KITCHEN') return (<div className="screen"><Header title="Chụp ảnh cơ sở" sub={outlet.name} back="/" /><main className="main no-nav"><Empty icon="history" title="Bếp không chụp ảnh cơ sở" text="Chọn một chi nhánh để chụp hoặc xem ảnh." /></main></div>);
+
+  async function pick(file: File | undefined) {
+    const kind = want;
+    if (!file || !kind || !outlet) return;
+    setErr(null); setBusy(kind);
+    try {
+      const r = await uploadOutletPhoto(outlet.id, today, kind, file, uuid());
+      setUrls((old) => ({ ...old, [r.path]: URL.createObjectURL(file) }));
+      setVer((v) => v + 1); bump();
+      if (r.done) toast.show('Đã đủ 3 ảnh cơ sở hôm nay.');
+    } catch (e) {
+      setErr(`Chưa tải được ảnh: ${errorText(e as any)}. Kiểm tra mạng rồi chụp lại.`);
+    }
+    setBusy(null);
+    if (input.current) input.current.value = '';
+  }
+
+  const st = data?.st;
+  const ph = data?.ph;
+  const count = PHOTO_KINDS.filter((k) => ph?.photos[k.kind]).length;
+  const late = ph?.done_at ? !!st?.photo_until && localHM(ph.done_at) > st.photo_until : false;
+
+  return (
+    <div className="screen">
+      <Header title="Chụp ảnh cơ sở" sub={`${outlet.name} · ${weekdayLabel(date)}`} back="/" />
+      {toast.node}
+      <main className="main no-nav">
+        {loading && !data ? <Loading /> : !st || !ph ? null : (
+          <>
+            <section className="card" style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+              <div className="row between"><span className="strong">{ph.done_at ? 'Đã chụp đủ' : `Đã chụp ${count}/3 ảnh`}</span>
+                {ph.done_at && <span className="small strong" style={{ color: late ? 'var(--danger)' : 'var(--ink-brand)' }}>{localHM(ph.done_at)}{late ? ' · trễ' : ' · đúng giờ'}</span>}</div>
+              <span className="small muted">Chụp từ {st.photo_from || '07:00'} đến {st.photo_until || '07:15'}. Chụp sau giờ đó hoặc không chụp thì app báo chủ cơ sở.</span>
+            </section>
+            {err && <p role="alert" className="err" style={{ margin: 0 }}>{err}</p>}
+            {PHOTO_KINDS.map((k) => {
+              const p = ph.photos[k.kind];
+              return (
+                <section key={k.kind} className="card" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+                  <div className="row between"><span className="strong">{k.title}</span>{p && <span className="xs muted">{localHM(p.at)} · {p.by}</span>}</div>
+                  <span className="xs muted">{k.hint}</span>
+                  {p ? <div style={{ height: 180, borderRadius: 14, background: `#dfe5e1 center / cover no-repeat ${urls[p.path] ? `url("${urls[p.path]}")` : ''}` }} role="img" aria-label={`Ảnh ${k.title}`} />
+                    : !isToday ? <span className="small muted">Ngày {ddmm(date)} không có ảnh này.</span> : null}
+                  {isToday && (
+                    <button type="button" className={p ? 'btn secondary' : 'btn'} disabled={!!busy} onClick={() => { setWant(k.kind); input.current?.click(); }}>
+                      <Icon name="plus" size={18} /> {busy === k.kind ? 'Đang tải ảnh…' : p ? 'Chụp lại' : `Chụp ${k.title.toLowerCase()}`}
+                    </button>
+                  )}
+                </section>
+              );
+            })}
+            <input ref={input} type="file" accept="image/*" capture="environment" hidden onChange={(e) => pick(e.target.files?.[0])} />
+            {isToday && ph.done_at && <button className="btn lg block" onClick={() => nav('/')}>Xong, về Trang chủ</button>}
+          </>
+        )}
+      </main>
+    </div>
+  );
+}

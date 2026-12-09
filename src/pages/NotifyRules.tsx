@@ -18,6 +18,7 @@ export default function NotifyRules() {
   const rules: Rule[] = a ? [
     { at: hm(a.checkin_deadline), what: 'Chưa ai chấm công đầu ngày', staff: true, owner: true },
     { at: 'Ngay', what: 'Chấm vào trễ', staff: false, owner: true },
+    { at: a.photo_until ? hm(a.photo_until) : '07:15', what: 'Chưa chụp ảnh cơ sở, hoặc chụp trễ', staff: false, owner: true },
     { at: 'Ngay', what: 'Chấm vào quá sớm, quá muộn, chấm ra sau hạn (chờ duyệt)', staff: false, owner: true },
     { at: 'Ngay', what: 'Két đầu ngày không đủ', staff: false, owner: true },
     { at: 'Ngay', what: 'Bếp gửi phiếu giao', staff: true, owner: true },

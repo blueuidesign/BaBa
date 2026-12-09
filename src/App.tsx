@@ -22,6 +22,7 @@ import Bottles from './pages/Bottles';
 import DayEnd from './pages/DayEnd';
 import CashHandover from './pages/CashHandover';
 import StartDay from './pages/StartDay';
+import ShopPhotos from './pages/ShopPhotos';
 import Timesheet from './pages/Timesheet';
 import StaffMonth from './pages/StaffMonth';
 import DayReports from './pages/DayReports';
@@ -98,6 +99,7 @@ export default function App() {
       <Route path="/tien-mat" element={<CashHandover />} />
       <Route path="/dau-ngay" element={<StartDay />} />
       <Route path="/cham-ra" element={<StartDay kind="out" />} />
+      <Route path="/chup-anh" element={<ShopPhotos />} />
       <Route path="/bang-cong" element={<Timesheet />} />
       <Route path="/bang-cong/nguoi/:id" element={<StaffMonth />} />
       <Route path="/bao-cao-ngay" element={<DayReports />} />

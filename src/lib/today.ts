@@ -9,20 +9,31 @@ const ddmm = (d: string) => `${d.slice(8, 10)}/${d.slice(5, 7)}`;
  * me: dòng chấm công hôm nay của người đang dùng; pending: ngày làm gần nhất chưa ghi cuối ngày; nowHM: giờ máy chủ dạng HH:MM.
  * Thứ tự (Tùng 08/12 16:16): ghi cuối ngày hôm trước xong mới chấm công hôm nay.
  */
-export function todaySteps(a: { me: AttRow | null; st: AttSettings; pending: string | null; cashOpen: number | null; ended: boolean; nowHM: string }): TodayStep[] {
+export function todaySteps(a: { me: AttRow | null; st: AttSettings; pending: string | null; cashOpen: number | null; ended: boolean; nowHM: string; photosDone?: boolean; photosCount?: number }): TodayStep[] {
   const { me, st, pending, cashOpen, ended, nowHM } = a;
+  const photosDone = !!a.photosDone;
   const steps: TodayStep[] = [];
   const blocked = !me && !!pending;
   if (blocked) steps.push({ key: 'pending', title: `Ghi cuối ngày ${ddmm(pending!)}`, sub: `Ngày ${ddmm(pending!)} chưa ghi nên hôm nay chưa chấm công được`, state: 'now', to: `/cuoi-ngay?ngay=${pending}`, action: 'Ghi bù', late: true });
 
-  const startDone = !!me && me.in_photos.length >= st.photos_per_check && cashOpen != null;
+  // Ghi đầu ngày chỉ còn chấm công và tiền két (Tùng 09/12 15:25); ảnh cơ sở là bước riêng
+  const startDone = !!me && cashOpen != null;
   steps.push({
     key: 'start', title: 'Ghi đầu ngày', to: '/dau-ngay', action: me ? 'Làm tiếp' : 'Chấm công',
     state: startDone ? 'done' : blocked ? 'todo' : 'now',
     late: !me && !blocked && nowHM > st.checkin_deadline,
     sub: startDone ? `Chấm công ${me!.in_time}${me!.in_late ? ' (trễ)' : ''} · tiền đầu ngày đã ghi`
-      : !me ? `Chấm công trước ${st.checkin_deadline}, ${st.photos_per_check} ảnh, tiền có sẵn trong két`
-      : `Đã chấm công ${me.in_time}. Còn ${me.in_photos.length < st.photos_per_check ? 'ảnh cơ sở' : 'tiền có sẵn trong két'}`
+      : !me ? `Chấm công trước ${st.checkin_deadline}, tiền có sẵn trong két`
+      : `Đã chấm công ${me.in_time}. Còn tiền có sẵn trong két`
+  });
+
+  // Chụp ảnh cơ sở (0118): quầy, bảng hiệu, card xanh và card trắng; từ 07:00 tới 07:15
+  const from = st.photo_from || '07:00', until = st.photo_until || '07:15';
+  steps.push({
+    key: 'photo', title: 'Chụp ảnh cơ sở', to: '/chup-anh', action: a.photosCount ? 'Chụp tiếp' : 'Chụp ảnh',
+    state: photosDone ? 'done' : startDone ? 'now' : 'todo',
+    late: startDone && !photosDone && nowHM > until,
+    sub: photosDone ? 'Đã đủ 3 ảnh' : `${from}–${until}: quầy, bảng hiệu, card xanh và card trắng${a.photosCount ? ` · đã có ${a.photosCount}/3` : ''}`
   });
 
   const outDone = !!me?.out_id && me.out_photos.length >= st.photos_per_check;
@@ -41,6 +52,13 @@ export function todaySteps(a: { me: AttRow | null; st: AttSettings; pending: str
     state: ended ? 'done' : outDone ? 'now' : 'todo',
     late: !!me && !ended && nowHM > st.day_end_deadline,
     sub: ended ? 'Đã ghi' : `Trước ${st.day_end_deadline}. Chưa ghi thì ngày mai chưa chấm công được`
+  });
+
+  // Báo cáo cuối ngày là bước cuối, sau Ghi cuối ngày (Tùng 09/12 15:44)
+  steps.push({
+    key: 'report', title: 'Báo cáo cuối ngày', to: '/bao-cao-cua-toi', action: 'Xem báo cáo',
+    state: ended ? 'now' : 'todo',
+    sub: ended ? 'Xem lại báo cáo đã gửi chủ' : 'Có sau khi ghi cuối ngày'
   });
   return steps;
 }
