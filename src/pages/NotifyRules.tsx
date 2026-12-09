@@ -7,7 +7,7 @@ const hm = (t: string) => (t || '').slice(0, 5);
 type Rule = { at: string; what: string; staff: boolean; owner: boolean };
 
 /**
- * Bảng thông báo: ai nhận gì, lúc nào (thiết kế BK18). Chỉ để xem. Luật nằm ở database (migration 0092, 0095, 0098, 0099, 0104);
+ * Bảng thông báo: ai nhận gì, lúc nào (thiết kế BK18). Chỉ để xem. Luật nằm ở database (migration 0092, 0115, 0095, 0098, 0099, 0104);
  * giờ nhắc lấy từ Thiết lập (org_attendance_settings) nên đổi giờ ở Thiết lập thì bảng đổi theo.
  */
 export default function NotifyRules() {
@@ -18,6 +18,7 @@ export default function NotifyRules() {
   const rules: Rule[] = a ? [
     { at: hm(a.checkin_deadline), what: 'Chưa ai chấm công đầu ngày', staff: true, owner: true },
     { at: 'Ngay', what: 'Chấm vào trễ', staff: false, owner: true },
+    { at: 'Ngay', what: 'Chấm vào quá sớm, quá muộn, chấm ra sau hạn (chờ duyệt)', staff: false, owner: true },
     { at: 'Ngay', what: 'Két đầu ngày không đủ', staff: false, owner: true },
     { at: 'Ngay', what: 'Bếp gửi phiếu giao', staff: true, owner: true },
     { at: 'Ngay', what: 'Chi nhánh cân lại khác bếp', staff: false, owner: true },

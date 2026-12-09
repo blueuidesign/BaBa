@@ -91,11 +91,14 @@ export default function Settings() {
             <Link to="/thiet-lap/thong-bao" className="card list-row" style={{ textDecoration: 'none', color: 'inherit' }}><span className="grow small">Thông báo: ai nhận gì, lúc nào</span><span className="small strong" style={{ color: 'var(--ink-brand)' }}>Xem ›</span></Link>
             <section className="card tight">
               <div className="strong" style={{ padding: '12px 0 2px' }}>Chấm công</div>
+              {s.attendance.checkin_earliest && row('attendance.checkin_earliest', 'Chấm vào sớm nhất', s.attendance.checkin_earliest, s.attendance.checkin_earliest, 'Sớm hơn thì chờ chủ duyệt', 'time')}
               {row('attendance.checkin_deadline', 'Chấm vào trước', s.attendance.checkin_deadline, s.attendance.checkin_deadline, `Tính công từ ${s.attendance.work_start}`, 'time')}
+              {s.attendance.late_cutoff && row('attendance.late_cutoff', 'Chấm vào sau giờ này không tính công', s.attendance.late_cutoff, s.attendance.late_cutoff, 'Chờ chủ duyệt ở Bảng công', 'time')}
+              {s.attendance.late_penalty_vnd != null && row('attendance.late_penalty_vnd', 'Trừ tiền khi chấm vào muộn', String(s.attendance.late_penalty_vnd), vnd(s.attendance.late_penalty_vnd), `Chấm sau ${s.attendance.checkin_deadline}`)}
               {row('attendance.work_start', 'Tính công từ', s.attendance.work_start, s.attendance.work_start, undefined, 'time')}
               {row('attendance.work_end', 'Bán đến', s.attendance.work_end, s.attendance.work_end, undefined, 'time')}
               {row('attendance.checkout_deadline', 'Chấm ra trước', s.attendance.checkout_deadline, s.attendance.checkout_deadline, `Sau giờ này vẫn tính công tới ${s.attendance.work_end}; về sớm thì tính tới giờ chấm ra`, 'time')}
-              {row('attendance.checkout_last', 'Hạn chấm công cuối cùng', s.attendance.checkout_last, s.attendance.checkout_last, 'Quá giờ này chưa chấm ra thì ngày đó không tính công', 'time')}
+              {row('attendance.checkout_last', 'Hạn chấm công cuối cùng', s.attendance.checkout_last, s.attendance.checkout_last, 'Sau giờ này không chấm ra được nữa; ngày đó chờ chủ duyệt', 'time')}
               {row('attendance.day_end_deadline', 'Ghi cuối ngày trước', s.attendance.day_end_deadline, s.attendance.day_end_deadline, undefined, 'time')}
               {row('attendance.owner_alert_time', 'Báo chủ nếu chưa ghi cuối ngày lúc', s.attendance.owner_alert_time, s.attendance.owner_alert_time, undefined, 'time')}
               {row('attendance.photos_per_check', 'Ảnh mỗi lần chấm', String(s.attendance.photos_per_check), `${s.attendance.photos_per_check} ảnh`, `Giữ ${s.attendance.photo_keep_days} ngày`)}

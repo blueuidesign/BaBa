@@ -25,7 +25,7 @@ begin
   perform t.logout();
   insert into attendance_events (outlet_id, user_id, business_date, kind, at) values (a, (f->>'staff')::uuid, vn_today() - 1, 'in', now() - interval '1 day');
   insert into org_attendance_settings (org_id) select id from orgs on conflict do nothing;
-  update org_attendance_settings set checkout_last = '23:59:59';  -- để phần chấm ra bên dưới không phụ thuộc giờ chạy kiểm thử
+  update org_attendance_settings set checkout_last = '23:59:59', checkin_deadline = '23:59:59', late_cutoff = '23:59:59';  -- để phần chấm ra bên dưới không phụ thuộc giờ chạy kiểm thử
   perform t.login((f->>'staff')::uuid);
   perform t.eq(fn_attendance_pending_day(a), vn_today() - 1, 'ngày hôm qua còn thiếu ghi cuối ngày');
   perform t.throws(format($q$select fn_check_attendance('{"outlet_id":"%s"}')$q$, a), 'hôm qua chưa ghi cuối ngày thì chưa chấm công', 'chưa ghi cuối ngày');
