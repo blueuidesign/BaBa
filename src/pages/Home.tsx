@@ -245,6 +245,9 @@ export default function Home() {
           </button>
         )}
 
+        {/* Nấu nước đường (0120, Tùng 09/12 15:57): chi nhánh và bếp ghi số ml nấu ra */}
+        <section className="card tight"><Task icon="blender" title="Nấu nước đường" sub="Gõ số ml syrup nấu ra, kho tự trừ đường thốt nốt và hoa nhài" to="/nuoc-duong" /></section>
+
         {canManage && outlet.model !== 'KITCHEN' && (
           <section className="card tight"><Task icon="chart" title="Báo cáo cuối ngày" sub="Xem báo cáo từng chi nhánh, đổi ngày, danh sách theo ngày" to="/bao-cao-ngay" /></section>
         )}

@@ -4,7 +4,7 @@ import { useApp } from '../lib/app';
 import { useLoad } from '../lib/data';
 import { ddmm, timeHM, uuid, vnToday } from '../lib/format';
 import { Empty, Header, Icon, Loading, Stepper } from '../components/ui';
-import { cookTable, cupsLeft, cupsOf, defaultCups, fetchDeliveryPlan, lockDeliveryPlan, outletCups, outletExtras, type PlanCups } from '../lib/deliveryPlan';
+import { cookTable, cupsLeft, cupsOf, defaultCups, fetchDeliveryPlan, lockDeliveryPlan, outletCups, outletExtras, syrupMl, syrupMode, syrupRaw, syrupSuggest, type PlanCups, type SyrupChoice } from '../lib/deliveryPlan';
 import { qtyLabel } from '../lib/transfers';
 import { sellUntil } from '../lib/cookBatch';
 
@@ -24,6 +24,7 @@ export default function DeliveryPlan() {
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const [clientId] = useState(() => uuid());
+  const [syrup, setSyrup] = useState<SyrupChoice>({});
   const { data: plan, loading, error } = useLoad((oid) => fetchDeliveryPlan(oid), []);
   if (!outlet) return null;
 
@@ -57,7 +58,7 @@ export default function DeliveryPlan() {
   async function lock() {
     if (!plan) return;
     setBusy(true); setErr(null);
-    try { await lockDeliveryPlan(outlet!.id, plan, cups, clientId); nav('/bep/me-nau'); }
+    try { await lockDeliveryPlan(outlet!.id, plan, cups, clientId, syrup); nav('/bep/me-nau'); }
     catch (e) { setErr(`Chưa chốt được kế hoạch: ${(e as Error).message}. Kiểm tra lại rồi bấm Chốt lần nữa.`); }
     finally { setBusy(false); }
   }
@@ -135,9 +136,36 @@ export default function DeliveryPlan() {
                   <strong className="num">{qtyLabel(e.total, e.unit)}</strong>
                 </div>
               ))}
-              <span className="xs muted" style={{ display: 'block', marginTop: 6 }}>Bột đi cùng phiếu giao như một lần chuyển kho. Syrup và vật tư thì thêm tay ở phiếu giao.</span>
+              <span className="xs muted" style={{ display: 'block', marginTop: 6 }}>Bột đi cùng phiếu giao như một lần chuyển kho. Nước đường ở phần dưới; vật tư thì thêm tay ở phiếu giao.</span>
             </section>
           )}
+          {plan.syrup && (() => {
+            // Nước đường (0120, Tùng 09/12 15:57–16:05): mỗi chi nhánh giao syrup đã nấu hoặc nguyên liệu; app gợi ý số ml, bếp sửa được
+            const sy = plan.syrup;
+            const rows = outlets.map((o) => ({ o, mode: syrupMode(syrup, o.id), ml: syrupMl(plan, cups, syrup, o), sug: syrupSuggest(plan, cups, o) }));
+            const cookMl = Math.max(0, rows.filter((r) => r.mode === 'syrup').reduce((t, r) => t + r.ml, 0) - Math.max(0, sy.kitchen_on_hand));
+            const rawMl = rows.filter((r) => r.mode === 'raw').reduce((t, r) => t + r.ml, 0) + cookMl;
+            return (
+              <section className="card" style={{ display: 'grid', gap: 8 }}>
+                <div className="row between"><span className="strong">Nước đường</span><span className="xs muted">gợi ý = số ly × ml syrup mỗi ly − chi nhánh còn</span></div>
+                {rows.map((r) => (
+                  <div key={r.o.id} style={{ display: 'grid', gap: 6, paddingTop: 6, borderTop: '1px solid var(--border)' }}>
+                    <div className="row between"><span className="small strong">{r.o.name}</span><span className="xs muted">gợi ý {g(r.sug)} ml</span></div>
+                    <div className="seg">
+                      <button type="button" className={r.mode === 'raw' ? 'on' : ''} onClick={() => setSyrup({ ...syrup, [r.o.id]: { ...syrup[r.o.id], mode: 'raw' } })}>Giao nguyên liệu</button>
+                      <button type="button" className={r.mode === 'syrup' ? 'on' : ''} onClick={() => setSyrup({ ...syrup, [r.o.id]: { ...syrup[r.o.id], mode: 'syrup' } })}>Giao syrup đã nấu</button>
+                    </div>
+                    <div className="row between">
+                      <span className="xs muted">{r.mode === 'raw' ? syrupRaw(sy, r.ml).map((i) => `${i.name} ${qtyLabel(i.need, i.unit)}`).join(' · ') : `${g(r.ml)} ml syrup`}</span>
+                      <Stepper label={`Số ml nước đường ${r.o.name}`} value={r.ml} step={50} editable onChange={(v) => setSyrup({ ...syrup, [r.o.id]: { mode: r.mode, ml: Math.max(0, v) } })} />
+                    </div>
+                  </div>
+                ))}
+                {cookMl > 0 && <span className="small">Bếp cần nấu thêm <b>{g(cookMl)} ml</b> syrup (bếp còn {g(Math.max(0, sy.kitchen_on_hand))} ml). Ghi ở Nấu nước đường.</span>}
+                {rawMl > 0 && <span className="xs muted">Nguyên liệu cần lấy ở bếp: {syrupRaw(sy, rawMl).map((i) => `${i.name} ${qtyLabel(i.need, i.unit)}${i.kitchen_on_hand < i.need ? ` (kho còn ${qtyLabel(Math.max(0, Math.round(i.kitchen_on_hand)), i.unit)})` : ''}`).join(' · ')}.</span>}
+              </section>
+            );
+          })()}
           {plan.active_plan && <span className="xs muted">Bếp đang có kế hoạch {plan.active_plan.by} chốt {timeHM(plan.active_plan.created_at)} ngày {ddmm(plan.active_plan.created_at.slice(0, 10))}. Chốt bản này thì kế hoạch đó được thay.</span>}
         </main>
         <div className="bar no-nav">
