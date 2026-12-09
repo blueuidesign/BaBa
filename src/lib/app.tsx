@@ -4,7 +4,7 @@ import { supabase } from './supabase';
 import { NET_FAIL_EVENT, pingServer, readQueue, subscribeQueue, type QueuedCall } from './queue';
 import { vnToday } from './format';
 
-export type Outlet = { id: string; name: string; model: string; settings: any; price_list_id: string | null; org_id: string };
+export type Outlet = { id: string; name: string; model: string; settings: any; price_list_id: string | null; org_id: string; /** bếp cấp hàng (0117) */ kitchen_id?: string | null };
 export type OutletAccess = Outlet & { role: 'owner' | 'staff' | 'admin' };
 export type Product = {
   id: string; code: string; name: string; short_name: string; line: string; color: string | null;
@@ -167,7 +167,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     // RLS đã lọc: admin thấy mọi cơ sở, người khác chỉ thấy cơ sở mình thuộc về
     const { data: outs } = await supabase
       .from('outlets')
-      .select('id,name,model,settings,price_list_id,org_id')
+      .select('id,name,model,settings,price_list_id,org_id,kitchen_id')
       .neq('status', 'closed')
       .order('name');
     const roleOf = new Map((mem || []).map((m: any) => [m.outlet_id, m.role]));
