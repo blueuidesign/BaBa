@@ -363,6 +363,14 @@ boards['XB27'] = ('Nhập hàng: nhóm Đồ đã nấu (hiếm dùng), ô Ngày
  '<b style="display: block;font-size: 15px;">Chắc chắn nhập đồ đã nấu?</b><p style="font-size: 12.5px;color: #444;margin: 8px 0;">Chỉ dùng để đưa vào kho đồ đã nấu từ trước. Đồ nấu hằng ngày ghi ở Mẻ nấu, không nhập ở đây.</p><p style="font-size: 12.5px;margin: 0 0 12px;">Hạt điều (đã nấu): 800 g, hạn bán 10/12</p>' +
  f'<div style="display: flex;gap: 8px;"><span style="flex: 1;text-align: center;border: 1.5px solid #d6d6d6;border-radius: 10px;padding: 9px;font-weight: 600;">Xem lại</span><span style="flex: 1;text-align: center;background: {G};color: #fff;border-radius: 10px;padding: 9px;font-weight: 700;">Đúng, nhập vào kho</span></div></div>', None)
 
+# XB28 Sửa phiếu: nút đổi nhanh sang đồ đã nấu
+boards['XB28'] = ('Sửa phiếu nhập: nút Đổi thành … (đã nấu) ngay trên dòng, không phải tìm ở cuối danh sách', header('Sửa phiếu nhập', 'Bếp chính 01', back=True) +
+ card(row('Hạt điều', '▾', color=G) +
+      '<div style="display: flex;gap: 8px;margin-top: 8px;"><div style="flex: 1;border: 1.5px solid #d6d6d6;border-radius: 10px;padding: 10px 12px;">558 <span style="color: #888;">g</span></div><div style="flex: 1;border: 1.5px solid #d6d6d6;border-radius: 10px;padding: 10px 12px;color: #888;">Thành tiền</div></div>' +
+      f'<span style="display: inline-block;margin-top: 8px;border: 1.5px solid {G};color: {G};border-radius: 10px;padding: 7px 12px;font-weight: 700;font-size: 12.5px;">Đổi thành Hạt điều (đã nấu)</span>', mark=True) +
+ card(note('Bấm thì dòng đổi sang đồ đã nấu, hiện ô Ngày nấu và hạn bán; bấm Đổi lại để về hàng gốc. Lưu vẫn hỏi xác nhận một lần.', '#444')) +
+ btn('Lưu phiếu'), None)
+
 os.makedirs(OUT, exist_ok=True)
 for code, (title, body, *nav) in boards.items():
     n = nav[0] if nav else None

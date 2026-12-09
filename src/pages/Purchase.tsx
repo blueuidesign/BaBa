@@ -177,6 +177,17 @@ export default function Purchase() {
                   <NumberField value={l.price} onChange={(v) => update(l.key, { price: v })} unit="đ" label="Thành tiền (không bắt buộc)" width={160} />
                 </div>
                 {conv && <span className="small muted num">{conv}</span>}
+                {/* Đổi nhanh hàng gốc ⇄ đồ đã nấu (Tùng 09/12 20:56: chưa thấy sửa được phiếu sang hàng đã nấu; nhóm đã nấu nằm cuối danh sách dài, khó tìm) */}
+                {ing && (() => {
+                  const twin = ing.cooked_of ? catalog.ingredientById[ing.cooked_of] : cookedItems.find((c) => c.cooked_of === ing.id);
+                  if (!twin || (!editId && !ing.cooked_of)) return null;
+                  return (
+                    <button type="button" className="btn secondary sm" style={{ alignSelf: 'flex-start' }}
+                      onClick={() => update(l.key, { ingredient_id: twin.id, cooked_on: twin.cooked_of ? l.cooked_on || date : undefined, expires: '' })}>
+                      {twin.cooked_of ? `Đổi thành ${twin.name}` : `Đổi lại ${twin.name} (hàng gốc)`}
+                    </button>
+                  );
+                })()}
                 {ing?.cooked_of && (
                   <>
                     <label className="row small">
