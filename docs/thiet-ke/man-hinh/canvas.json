@@ -1707,7 +1707,7 @@
    "y": 42300,
    "w": 390,
    "h": 844,
-   "title": "XB02 · Chụp ảnh cơ sở: 3 ảnh, 07:00–07:15"
+   "title": "XB02 · Chụp ảnh cơ sở: 3 ảnh, 07:00–07:15, chụp hoặc chọn ảnh có sẵn"
   },
   "XB03.dc.html": {
    "x": 940,
@@ -1820,6 +1820,20 @@
    "w": 390,
    "h": 844,
    "title": "XB18 · Sổ sữa lẻ: dư mới, đổ thêm, hủy theo ngày (ml)"
+  },
+  "XB19.dc.html": {
+   "x": 8460,
+   "y": 42300,
+   "w": 390,
+   "h": 844,
+   "title": "XB19 · Giao hàng: tab Chờ nhận đứng đầu và được chọn sẵn"
+  },
+  "XB20.dc.html": {
+   "x": 8930,
+   "y": 42300,
+   "w": 390,
+   "h": 844,
+   "title": "XB20 · Cần xử lý: nguyên liệu lệch quá mức khi cân gom thành một tin"
   }
  },
  "order": [
@@ -2064,7 +2078,9 @@
   "XB15.dc.html",
   "XB16.dc.html",
   "XB17.dc.html",
-  "XB18.dc.html"
+  "XB18.dc.html",
+  "XB19.dc.html",
+  "XB20.dc.html"
  ],
  "notes": {
   "row0": {
@@ -2430,12 +2446,12 @@
   "row32": {
    "x": 0,
    "y": 42060,
-   "text": "XB01–XB18 · ĐÃ LÀM 09/12 (vẽ theo app đang chạy): các màn Tùng yêu cầu 09/12 14:29–17:47, gồm sữa lẻ theo ml và nút Đã xem",
+   "text": "XB01–XB20 · ĐÃ LÀM 09/12 (vẽ theo app đang chạy): các màn Tùng yêu cầu 09/12 14:29–18:01",
    "kind": "title1",
-   "maxW": 8380
+   "maxW": 9320
   },
   "xbghi": {
-   "x": 8460,
+   "x": 9400,
    "y": 42300,
    "w": 420,
    "text": "Vẽ bù 09/12 (Tùng 09/12 17:31: rà lại thiết kế)\n• Vẽ đúng như app đang chạy, không phải đề xuất mới.\n• Viền cam nét đứt = phần mới so với CN, CC, BK.\n• Nguồn từng màn: docs/Thong_tin_cung_cap.md, dòng 09/12.\n• Tùng 09/12: vật tư, card giao riêng bằng phiếu giao thường, không nằm trong kế hoạch giao; đối chiếu chai làm cuối tháng ở Kiểm kho (XB14).\n• Sữa lẻ (Tùng 17:47: đếm bằng ml) làm ở XB15, XB16, XB18 thay CN07, CN08, CN14; nút Đã xem ở XB17 theo BK02."

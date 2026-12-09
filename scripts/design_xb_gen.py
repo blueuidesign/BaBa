@@ -100,8 +100,9 @@ def note(t, color='#666'):
 def photo(label, done, time=''):
     box = (f'<div style="height: 74px;border-radius: 10px;background: #dfe9e2;display: flex;align-items: center;justify-content: center;color: {G};font-size: 12px;font-weight: 600;">Ảnh đã chụp {time}</div>'
            if done else '<div style="height: 74px;border-radius: 10px;border: 1.5px dashed #bbb;display: flex;align-items: center;justify-content: center;color: #777;font-size: 12px;">Chưa chụp</div>')
-    b = f'<span style="flex: none;font-size: 12.5px;font-weight: 700;border-radius: 10px;padding: 6px 12px;{"color: " + G + ";border: 1.5px solid " + G + ";" if done else "background: " + G + ";color: #fff;"}">{"Chụp lại" if done else "Chụp"}</span>'
-    return f'<div style="padding: 8px 0;border-bottom: 1px solid #f0f0f0;"><div style="display: flex;justify-content: space-between;align-items: center;margin-bottom: 6px;"><b>{label}</b>{b}</div>{box}</div>'
+    b = (f'<div style="display: flex;gap: 8px;margin-top: 6px;"><span style="flex: 1;text-align: center;font-size: 12.5px;font-weight: 700;border-radius: 10px;padding: 6px 0;color: {G};border: 1.5px solid {G};">Chọn ảnh có sẵn</span>'
+         f'<span style="flex: 1;text-align: center;font-size: 12.5px;font-weight: 700;border-radius: 10px;padding: 6px 0;{"color: " + G + ";border: 1.5px solid " + G + ";" if done else "background: " + G + ";color: #fff;"}">{"Chụp lại" if done else "Chụp ảnh"}</span></div>')
+    return f'<div style="padding: 8px 0;border-bottom: 1px solid #f0f0f0;"><b style="display: block;margin-bottom: 6px;">{label}</b>{box}{b}</div>'
 
 def tag(t, kind='ok'):
     c = {'ok': ('#e3f1e8', G), 'warn': ('#fdf0dc', '#9a5b00'), 'danger': ('#fbe4e1', '#b3261e'), 'info': ('#e4edf8', '#2b5b94'), 'muted': ('#eee', '#555')}[kind]
@@ -285,6 +286,20 @@ boards['XB18'] = ('Sổ sữa lẻ: dư mới, đổ thêm, hủy theo ngày (ml
       ''.join(f'<span>{d}</span><span style="text-align: right;">{a}</span><span style="text-align: right;">{b}</span><span style="text-align: right;color: {"#b3261e" if c != "–" else "#1c1c1c"};">{c}</span>' for d, a, b, c in [('10/12 ▾', '150', '120', '80'), ('09/12', '200', '–', '–'), ('08/12', '–', '–', '–')]) +
       '<b>Cộng</b><b style="text-align: right;">350</b><b style="text-align: right;">120</b><b style="text-align: right;">80</b></div>', mark=True) +
  btn('Xem 90 ngày', secondary=True), None)
+
+# XB19 Giao hàng: Chờ nhận đứng đầu, chọn sẵn
+boards['XB19'] = ('Giao hàng: tab Chờ nhận đứng đầu và được chọn sẵn', header('Giao hàng', 'Gò Dầu', back=True) +
+ chips(['Chờ nhận 1', 'Chờ chốt', 'Trả về 2', 'Tất cả'], 0) +
+ card(row('Bếp chính 01', tag('Chờ nhận', 'info'), small='PG-0912-01 · 11 dòng · gửi 05:35', last=True), mark=True) +
+ card(note('Mở màn Giao hàng là thấy ngay phiếu cần nhận. Tab Tất cả chuyển xuống cuối.', '#444')), None)
+
+# XB20 Cần xử lý: lệch khi cân gom một tin
+boards['XB20'] = ('Cần xử lý: nguyên liệu lệch quá mức khi cân gom thành một tin', header('Cần xử lý', 'Test - Hạ Long · 09/12', back=True) +
+ chips(['Tất cả 3', 'Tiền 1', 'Kho 1', 'Công 1']) +
+ card(row('Két thừa 10.000', tag('Tiền', 'warn'), small='mr.tungvx ghi cuối ngày') +
+      row('10 nguyên liệu lệch quá mức khi cân', tag('Kho', 'danger'), small='Hạt điều thiếu 477 g, Đậu đỏ khô thiếu 240 g, Bắp Mỹ hạt thiếu 400 g, Đậu phộng thiếu 180 g… · 136.940 đ') +
+      row('mr.tungvx chấm vào trễ 15:04', tag('Công', 'info'), small='Hạn chấm vào 06:10', last=True), mark=True) +
+ card(note('Trước đây mỗi nguyên liệu lệch là một tin. Nay mỗi chi nhánh mỗi ngày một tin, bấm vào mở Đối chiếu kho ngày đó.', '#444')), None)
 
 os.makedirs(OUT, exist_ok=True)
 for code, (title, body, *nav) in boards.items():

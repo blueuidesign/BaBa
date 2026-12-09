@@ -8,6 +8,7 @@ import { Icon } from './ui';
 export function AttendancePhotos({ outletId, date, eventId, paths, need, onAdded }:
   { outletId: string; date: string; eventId: string; paths: string[]; need: number; onAdded: (path: string) => void }) {
   const input = useRef<HTMLInputElement>(null);
+  const gallery = useRef<HTMLInputElement>(null);
   const [urls, setUrls] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
@@ -32,6 +33,7 @@ export function AttendancePhotos({ outletId, date, eventId, paths, need, onAdded
     }
     setBusy(false);
     if (input.current) input.current.value = '';
+    if (gallery.current) gallery.current.value = '';
   }
   const slots = Math.max(need, paths.length + (paths.length < 6 ? 1 : 0));
   return (
@@ -50,7 +52,10 @@ export function AttendancePhotos({ outletId, date, eventId, paths, need, onAdded
           );
         })}
       </div>
+      {paths.length < 6 && <button type="button" className="btn secondary block" style={{ marginTop: 8 }} disabled={busy} onClick={() => gallery.current?.click()}>Chọn ảnh có sẵn</button>}
       <input ref={input} type="file" accept="image/*" capture="environment" hidden onChange={(e) => pick(e.target.files?.[0])} />
+      {/* Chọn ảnh có sẵn trong máy (Tùng 09/12 18:01) */}
+      <input ref={gallery} type="file" accept="image/*" hidden onChange={(e) => pick(e.target.files?.[0])} />
       {err && <span className="err">{err}</span>}
     </>
   );

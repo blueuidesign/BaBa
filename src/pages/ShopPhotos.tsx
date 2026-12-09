@@ -24,6 +24,7 @@ export default function ShopPhotos() {
   const [busy, setBusy] = useState<PhotoKind | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const input = useRef<HTMLInputElement>(null);
+  const gallery = useRef<HTMLInputElement>(null);
   const [want, setWant] = useState<PhotoKind | null>(null);
   const { data, loading } = useLoad(async (oid) => {
     const [ph, st] = await Promise.all([fetchOutletPhotos(oid, date), fetchAttSettings(oid)]);
@@ -53,6 +54,7 @@ export default function ShopPhotos() {
     }
     setBusy(null);
     if (input.current) input.current.value = '';
+    if (gallery.current) gallery.current.value = '';
   }
 
   const st = data?.st;
@@ -82,14 +84,19 @@ export default function ShopPhotos() {
                   {p ? <div style={{ height: 180, borderRadius: 14, background: `#dfe5e1 center / cover no-repeat ${urls[p.path] ? `url("${urls[p.path]}")` : ''}` }} role="img" aria-label={`Ảnh ${k.title}`} />
                     : !isToday ? <span className="small muted">Ngày {ddmm(date)} không có ảnh này.</span> : null}
                   {isToday && (
-                    <button type="button" className={p ? 'btn secondary' : 'btn'} disabled={!!busy} onClick={() => { setWant(k.kind); input.current?.click(); }}>
-                      <Icon name="plus" size={18} /> {busy === k.kind ? 'Đang tải ảnh…' : p ? 'Chụp lại' : `Chụp ${k.title.toLowerCase()}`}
-                    </button>
+                    <div className="row" style={{ gap: 8 }}>
+                      <button type="button" className="btn secondary" style={{ flex: 1 }} disabled={!!busy} onClick={() => { setWant(k.kind); gallery.current?.click(); }}>Chọn ảnh có sẵn</button>
+                      <button type="button" className={p ? 'btn secondary' : 'btn'} style={{ flex: 1 }} disabled={!!busy} onClick={() => { setWant(k.kind); input.current?.click(); }}>
+                        <Icon name="plus" size={18} /> {busy === k.kind ? 'Đang tải ảnh…' : p ? 'Chụp lại' : 'Chụp ảnh'}
+                      </button>
+                    </div>
                   )}
                 </section>
               );
             })}
             <input ref={input} type="file" accept="image/*" capture="environment" hidden onChange={(e) => pick(e.target.files?.[0])} />
+            {/* Chọn ảnh có sẵn trong máy (Tùng 09/12 18:01): không có capture nên điện thoại mở thư viện ảnh */}
+            <input ref={gallery} type="file" accept="image/*" hidden onChange={(e) => pick(e.target.files?.[0])} />
             {isToday && ph.done_at && <button className="btn lg block" onClick={() => nav('/')}>Xong, về Trang chủ</button>}
           </>
         )}
