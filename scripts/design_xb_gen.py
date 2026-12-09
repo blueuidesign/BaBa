@@ -1,0 +1,241 @@
+"""Sinh artboard vẽ bù 09/12 (XB01–XB13) cho canvas thiết kế Kho BaBa. Mỗi màn 390×844, cùng kiểu với CN, BK."""
+import html, json, os, sys
+
+OUT = sys.argv[1]
+G = '#296241'
+FONT = "font-family: 'Be Vietnam Pro','Segoe UI',sans-serif;"
+e = html.escape
+
+def page(code, title, body, nav='Trang chủ', header=None):
+    hd = header or ''
+    navs = ''.join(f'<span style="color: {G};font-weight: 700;">{n}</span>' if n == nav else f'<span>{n}</span>'
+                   for n in ['Trang chủ', 'Bán', 'Báo cáo', 'Chi phí', 'Tài khoản'])
+    navbar = '' if nav is None else f'<div style="position: absolute;bottom: 0;left: 0;right: 0;background: #fff;border-top: 1px solid #e6e6e6;display: flex;justify-content: space-around;padding: 14px 0 16px;font-size: 11px;color: #777;">{navs}</div>'
+    return f'''<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>{e(code)} · {e(title)}</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{{margin:0}}
+a{{color:{G}}}a:hover{{color:#1f4a32}}
+</style>
+</helmet>
+<div style="{FONT}color: #1c1c1c;width: 390px;height: 844px;box-sizing: border-box;background: #F7F7F7;font-size: 13.5px;line-height: 19px;position: relative;overflow: hidden;padding-bottom: 84px;">{hd}{body}{navbar}</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{{"$preview":{{"width":390,"height":844}}}}'>
+class Component extends DCLogic {{
+  renderVals() {{ return {{}}; }}
+}}
+</script>
+</body>
+</html>
+'''
+
+BACK = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#1c1c1c" stroke-width="2" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>'
+BELL = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#1c1c1c" stroke-width="1.8" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20a2 2 0 0 0 4 0"/></svg>'
+
+def header(title, sub='', back=False, right=''):
+    b = f'<span style="display: flex;margin-left: -4px;">{BACK}</span>' if back else ''
+    s = f'<small style="color: #666;font-size: 12px;display: block;line-height: 16px;">{sub}</small>' if sub else ''
+    return f'<div style="background: #fff;padding: 12px 14px;border-bottom: 1px solid #e6e6e6;display: flex;align-items: center;gap: 8px;">{b}<div style="flex: 1;min-width: 0;"><b style="font-size: 17px;display: block;line-height: 22px;">{title}</b>{s}</div>{right}</div>'
+
+def card(inner, h3=None, link=None, mark=False):
+    hh = ''
+    if h3:
+        l = f'<a style="font-size: 12px;color: {G};font-weight: 700;white-space: nowrap;">{link}</a>' if link else ''
+        hh = f'<h3 style="margin: 0 0 6px;font-size: 14px;line-height: 19px;display: flex;justify-content: space-between;align-items: baseline;gap: 8px;">{h3}{l}</h3>'
+    o = 'outline: 2px dashed #e08a1e;outline-offset: 1px;' if mark else ''
+    return f'<div style="background: #fff;margin: 10px 12px 0;border-radius: 16px;padding: 11px 13px;{o}">{hh}{inner}</div>'
+
+def row(k, v, bold=True, color=None, last=False, small=None):
+    c = f'color: {color};' if color else ''
+    vv = f'<b style="white-space: nowrap;font-variant-numeric: tabular-nums;{c}">{v}</b>' if bold else f'<span style="white-space: nowrap;{c}">{v}</span>'
+    sm = f'<small style="display: block;color: #666;font-size: 11.5px;line-height: 15px;">{small}</small>' if small else ''
+    bd = '' if last else 'border-bottom: 1px solid #f0f0f0;'
+    return f'<div style="display: flex;justify-content: space-between;align-items: flex-start;gap: 8px;padding: 6px 0;{bd}"><span style="min-width: 0;">{k}{sm}</span>{vv}</div>'
+
+def step(n, title, sub, state='todo', btn=None, right=None, last=False):
+    if state == 'done':
+        dot = f'<span style="width: 24px;height: 24px;border-radius: 12px;flex: none;display: flex;align-items: center;justify-content: center;font-size: 12px;font-weight: 700;color: #fff;background: {G};">✓</span>'
+    elif state == 'now':
+        dot = f'<span style="width: 24px;height: 24px;border-radius: 12px;border: 2px solid {G};box-sizing: border-box;flex: none;display: flex;align-items: center;justify-content: center;font-size: 12px;font-weight: 700;color: {G};background: #fff;">{n}</span>'
+    elif state == 'optional':
+        dot = '<span style="width: 24px;height: 24px;border-radius: 12px;border: 2px dashed #bbb;box-sizing: border-box;flex: none;"></span>'
+    else:
+        dot = f'<span style="width: 24px;height: 24px;border-radius: 12px;border: 2px solid #cfcfcf;box-sizing: border-box;flex: none;display: flex;align-items: center;justify-content: center;font-size: 12px;font-weight: 700;color: #777;background: #fff;">{n}</span>'
+    b = f'<span style="background: {G};color: #fff;font-weight: 700;border-radius: 10px;padding: 6px 12px;font-size: 12.5px;flex: none;">{btn}</span>' if btn else ''
+    r = f'<span style="font-size: 12px;color: #555;white-space: nowrap;flex: none;">{right} <b style="color: {G};">›</b></span>' if right else ''
+    bd = '' if last else 'border-bottom: 1px solid #f0f0f0;'
+    op = 'opacity: .55;' if state == 'dim' else ''
+    return f'<div style="display: flex;gap: 10px;padding: 7px 0;align-items: center;{bd}{op}">{dot}<div style="flex: 1;min-width: 0;"><b style="display: block;">{title}</b><small style="display: block;color: #666;font-size: 11.5px;line-height: 15px;">{sub}</small></div>{b}{r}</div>'
+
+def chips(items, on=0):
+    out = ''.join(f'<span style="flex: none;padding: 6px 12px;border-radius: 999px;font-size: 12.5px;font-weight: 600;{"background: " + G + ";color: #fff;" if i == on else "background: #fff;color: #1c1c1c;border: 1px solid #ddd;"}">{t}</span>' for i, t in enumerate(items))
+    return f'<div style="display: flex;gap: 6px;overflow: hidden;padding: 10px 12px 0;">{out}</div>'
+
+def seg(items, on=0):
+    out = ''.join(f'<span style="flex: 1;text-align: center;padding: 7px 0;border-radius: 9px;font-size: 12.5px;font-weight: 600;{"background: #fff;box-shadow: 0 1px 2px rgba(0,0,0,.12);" if i == on else "color: #555;"}">{t}</span>' for i, t in enumerate(items))
+    return f'<div style="display: flex;gap: 4px;background: #e9e9e9;border-radius: 11px;padding: 3px;margin: 10px 12px 0;">{out}</div>'
+
+def btn(t, secondary=False, margin='10px 12px 0'):
+    st = f'background: #fff;color: {G};border: 1.5px solid {G};' if secondary else f'background: {G};color: #fff;'
+    return f'<div style="margin: {margin};"><span style="display: block;text-align: center;font-weight: 700;border-radius: 12px;padding: 13px 0;{st}">{t}</span></div>'
+
+def inp(label, value='', ph='', note=None, err=False):
+    v = f'<span>{value}</span>' if value else f'<span style="color: #888;">{ph}</span>'
+    bc = '#c0392b' if err else '#d6d6d6'
+    n = f'<small style="display: block;color: {"#c0392b" if err else "#666"};font-size: 11.5px;line-height: 15px;margin-top: 4px;">{note}</small>' if note else ''
+    return f'<div style="margin-top: 8px;"><b style="display: block;font-size: 12.5px;margin-bottom: 4px;">{label}</b><div style="border: 1.5px solid {bc};border-radius: 10px;padding: 11px 12px;background: #fff;">{v}</div>{n}</div>'
+
+def note(t, color='#666'):
+    return f'<small style="display: block;color: {color};font-size: 11.5px;line-height: 16px;margin-top: 6px;">{t}</small>'
+
+def photo(label, done, time=''):
+    box = (f'<div style="height: 74px;border-radius: 10px;background: #dfe9e2;display: flex;align-items: center;justify-content: center;color: {G};font-size: 12px;font-weight: 600;">Ảnh đã chụp {time}</div>'
+           if done else '<div style="height: 74px;border-radius: 10px;border: 1.5px dashed #bbb;display: flex;align-items: center;justify-content: center;color: #777;font-size: 12px;">Chưa chụp</div>')
+    b = f'<span style="flex: none;font-size: 12.5px;font-weight: 700;border-radius: 10px;padding: 6px 12px;{"color: " + G + ";border: 1.5px solid " + G + ";" if done else "background: " + G + ";color: #fff;"}">{"Chụp lại" if done else "Chụp"}</span>'
+    return f'<div style="padding: 8px 0;border-bottom: 1px solid #f0f0f0;"><div style="display: flex;justify-content: space-between;align-items: center;margin-bottom: 6px;"><b>{label}</b>{b}</div>{box}</div>'
+
+def tag(t, kind='ok'):
+    c = {'ok': ('#e3f1e8', G), 'warn': ('#fdf0dc', '#9a5b00'), 'danger': ('#fbe4e1', '#b3261e'), 'info': ('#e4edf8', '#2b5b94'), 'muted': ('#eee', '#555')}[kind]
+    return f'<span style="display: inline-block;font-size: 11.5px;font-weight: 700;padding: 2px 8px;border-radius: 999px;background: {c[0]};color: {c[1]};white-space: nowrap;">{t}</span>'
+
+boards = {}
+
+# XB01 Trang chủ nhân viên chi nhánh
+boards['XB01'] = ('Trang chủ nhân viên: thẻ Hôm nay 8 bước, Đã bán mở Hóa đơn', header('Gò Dầu', 'Thứ Tư 09/12 · Lan', right=BELL) +
+ card(step(1, 'Ghi đầu ngày', 'Chấm công 05:52 · tiền đầu ngày đã ghi', 'done') +
+      step(2, 'Chụp ảnh cơ sở', 'Đã đủ 3 ảnh', 'done') +
+      step(3, 'Bán', 'Đến 11:00', 'now', btn='Ghi đơn') +
+      step('', 'Nấu nước đường', 'Không bắt buộc. Lúc vắng khách thì nấu, gõ số ml nấu ra', 'optional', right='còn 850 ml') +
+      step(4, 'Chấm công cuối ngày', 'Trước 11:30. Sau đó hoặc không chấm ra thì chờ chủ duyệt mới tính công') +
+      step(5, 'Ghi cuối ngày', 'Trước 14:00. Chưa ghi thì ngày mai chưa chấm công được') +
+      step(6, 'Báo cáo cuối ngày', 'Có sau khi ghi cuối ngày', last=True), 'Hôm nay', mark=True) +
+ card(f'<div style="display: flex;justify-content: space-between;align-items: center;"><span style="font-size: 12px;color: #666;">Đã bán hôm nay<b style="display: block;font-size: 22px;color: #1c1c1c;line-height: 28px;margin-top: 2px;">14 chai · 236.000 đ</b>Bấm để xem Hóa đơn</span><b style="color: {G};font-size: 20px;">›</b></div>', mark=True) +
+ card(row('Két lệch hôm qua', tag('Thiếu 20.000', 'danger')) + row('Chấm vào trễ 06:18', tag('Có lý do', 'warn'), last=True), 'Cần xử lý', 'Xem hết ›'),
+ 'Trang chủ')
+
+# XB02 Chụp ảnh cơ sở
+boards['XB02'] = ('Chụp ảnh cơ sở: 3 ảnh, 07:00–07:15', header('Chụp ảnh cơ sở', 'Gò Dầu · Thứ Tư 09/12', back=True) +
+ card(f'<div style="display: flex;justify-content: space-between;align-items: center;"><b>Đã chụp 2/3 ảnh</b>{tag("07:00–07:15", "info")}</div>' +
+      note('Chụp lúc nào cũng được tính. Sau 07:15 chưa đủ 3 ảnh thì app báo chủ và hiện ở Cần xử lý.')) +
+ card(photo('Quầy', True, '07:03') + photo('Bảng hiệu', True, '07:04') +
+      photo('Card xanh và card trắng (chung một ảnh)', False)) +
+ btn('Xong, về Trang chủ', secondary=True), None)
+
+# XB03 Nấu nước đường
+boards['XB03'] = ('Nấu nước đường: gõ ml nấu ra, trừ nguyên liệu theo công thức', header('Nấu nước đường', 'Gò Dầu', back=True) +
+ card(row('Đường thốt nốt', '800 g') + row('Hoa nhài', '5 g') + row('Ra', '1.250 ml', last=True), 'Công thức một mẻ') +
+ card(inp('Số ml syrup nấu ra', '1000') +
+      note('App trừ 640 g đường thốt nốt, 4 g hoa nhài (tỷ lệ theo ml) và cộng 1.000 ml syrup vào kho.') +
+      row('Syrup đang có', '850 ml', last=True)) +
+ btn('Lưu mẻ nước đường') +
+ card(row('08:40 · Lan', '+1.250 ml', small='Trừ 800 g thốt nốt, 5 g hoa nhài') +
+      f'<span style="font-size: 12.5px;color: {G};font-weight: 600;">Hoàn tác</span>', 'Mẻ gần đây'), None)
+
+# XB04 Kế hoạch giao bước 2: nước đường
+boards['XB04'] = ('Kế hoạch giao bước 2: phần Nước đường, dòng Cách tính', header('Kế hoạch giao', 'Bếp chính 01 · bước 2/2', back=True) +
+ card(row('Đậu đen', '1.530 g', small='Gò Dầu 765 · Phan Văn Hớn 765') + row('Hạt điều', '2.106 g', small='Hạt gốc cần lấy 2.106 g (tỷ lệ 1)') +
+      row('Mè đen', '1.080 g', last=True), 'Cần nấu') +
+ card(f'<div style="display: flex;justify-content: space-between;align-items: center;"><span>Vì sao ra các số này?</span><b style="color: {G};">Cách tính ›</b></div>', mark=True) +
+ card(f'<small style="display: block;color: #666;font-size: 11.5px;">Gợi ý = số ly × ml syrup mỗi ly − chi nhánh còn</small>' +
+      f'<div style="padding: 8px 0;border-bottom: 1px solid #f0f0f0;"><b>Gò Dầu</b><div style="display: flex;gap: 4px;background: #e9e9e9;border-radius: 10px;padding: 3px;margin-top: 6px;"><span style="flex: 1;text-align: center;padding: 6px 0;font-size: 12px;color: #555;">Giao nguyên liệu</span><span style="flex: 1;text-align: center;padding: 6px 0;font-size: 12px;font-weight: 700;background: #fff;border-radius: 8px;">Giao syrup đã nấu</span></div>' + inp('Ml syrup giao', '3.200', note='Gợi ý 3.200 ml') + '</div>' +
+      f'<div style="padding: 8px 0;"><b>Phan Văn Hớn</b><div style="display: flex;gap: 4px;background: #e9e9e9;border-radius: 10px;padding: 3px;margin-top: 6px;"><span style="flex: 1;text-align: center;padding: 6px 0;font-size: 12px;font-weight: 700;background: #fff;border-radius: 8px;">Giao nguyên liệu</span><span style="flex: 1;text-align: center;padding: 6px 0;font-size: 12px;color: #555;">Giao syrup đã nấu</span></div>' + note('Giao 2.048 g đường thốt nốt, 13 g hoa nhài để chi nhánh tự nấu.') + '</div>', 'Nước đường', mark=True) +
+ btn('Chốt, bắt đầu nấu · 162 ly'), None)
+
+# XB05 Cách tính
+boards['XB05'] = ('Cách tính: dựng lại từng phép tính của bước 2', header('Cách tính', 'Số ly × công thức, trừ phần đã có', back=True) +
+ card(note('Mỗi số ở bước 2 tính theo 4 bước. Ví dụ Đậu đen.', '#444') +
+      row('1. Số ly', '9 ly Đậu đen × 2 chi nhánh', bold=False) +
+      row('2. Công thức một ly', '50 g đậu đen đã nấu', bold=False) +
+      row('3. Cần giao', '9 × 50 = 450 g mỗi chi nhánh', small='Gò Dầu còn 0 g trên sổ (sổ âm coi như 0)') +
+      row('4. Cần nấu', '900 − bếp có sẵn 0 = 900 g', small='Hạt gốc cần lấy = 900 ÷ tỷ lệ 1 = 900 g', last=True), 'Đậu đen') +
+ card(row('Hạt điều', 'Mầm Đen 20 g, Mầm Lành 13 g…', bold=False, small='Cộng mọi món có hạt điều theo số ly từng món') +
+      row('Bột Matcha', 'Không nấu, chuyển kho', bold=False, last=True), 'Các loại khác') +
+ card(note('Công thức lấy theo phiên bản đang áp dụng hôm nay. Tỷ lệ nấu sửa ở Thiết lập (chỉ admin).', '#444')), None)
+
+# XB06 Thiết lập: bếp của chi nhánh, tỷ lệ nấu
+boards['XB06'] = ('Thiết lập: chi nhánh thuộc bếp nào, tỷ lệ nấu từng loại hạt', header('Bếp và chi nhánh', 'Thiết lập', back=True) +
+ card(row('Gò Dầu', 'Bếp chính 01 ▾', color=G, small='Dùng bếp') + row('Phan Văn Hớn', 'Bếp chính 01 ▾', color=G, small='Dùng bếp') +
+      row('Quầy Hồng Gai', 'Bếp test ▾', color=G, small='Dùng bếp') + row('Test - Hạ Long', 'Bếp test ▾', color=G, small='Dùng bếp', last=True) +
+      note('Chỉ admin bật, tắt dùng bếp và chọn bếp cấp hàng.'), 'Chi nhánh dùng bếp', mark=True) +
+ card(row('Đậu đen', '1,00') + row('Đậu đỏ', '1,00') + row('Gạo lứt', '1,00') + row('Hạt điều', '1,00', last=True) +
+      note('Gam đã nấu ra từ 1 g hạt gốc. Mẻ nấu điền sẵn số theo tỷ lệ này. Chỉ admin sửa.'), 'Tỷ lệ nấu dùng để tính', mark=True) +
+ card(row('Ngày bán đồ nấu', '2 ngày') + row('Lương giờ', '30.000 đ') + row('Tiền trừ chấm muộn', '30.000 đ', last=True), 'Số đã chốt'), None)
+
+# XB07 Bảng công: chờ duyệt, tiền trừ, lương
+boards['XB07'] = ('Bảng công: ngày chờ duyệt, tiền trừ, lương tạm tính', header('Bảng công', 'Gò Dầu · Tháng 12/2026', back=True) +
+ card(row('Giờ công', '41 giờ 30') + row('Tiền trừ', '− 30.000', color='#b3261e') + row('Lương tạm tính', '1.215.000 đ', small='Giờ công × 30.000 − tiền trừ. Chưa có thưởng, tạm ứng, nghỉ.', last=True), 'Lan') +
+ card(f'<div style="display: flex;justify-content: space-between;"><b>Thứ Ba 08/12 · Lan</b>{tag("Chờ duyệt", "warn")}</div>' +
+      note('Chờ duyệt vì chấm vào sau 07:00 (07:12). Duyệt thì tính 06:00 – 11:00; không duyệt thì không tính công.') +
+      '<div style="display: flex;gap: 8px;margin-top: 8px;"><span style="flex: 1;text-align: center;font-weight: 700;border-radius: 10px;padding: 9px 0;color: ' + G + ';border: 1.5px solid ' + G + ';">Duyệt, trừ 30.000</span><span style="flex: 1;text-align: center;font-weight: 700;border-radius: 10px;padding: 9px 0;background: ' + G + ';color: #fff;">Duyệt đủ công</span></div>', mark=True) +
+ card(row('Thứ Tư 09/12', '5 giờ', small='Vào 05:52 · ra 11:08') + row('Thứ Hai 07/12', '5 giờ', small='Vào 06:18, trễ · trừ 30.000 · lý do: kẹt xe') +
+      row('Chủ Nhật 06/12', '4 giờ 20', small='Ra 10:20, về sớm', last=True), 'Từng ngày') +
+ btn('Xuất file CSV', secondary=True), None)
+
+# XB08 Ghi đầu ngày 2 bước
+boards['XB08'] = ('Ghi đầu ngày còn 2 bước: chấm công, tiền trong két', header('Ghi đầu ngày', 'Gò Dầu · bước 1/2', back=True) +
+ seg(['1. Chấm công', '2. Tiền trong két']) +
+ card(f'<b style="display: block;font-size: 28px;line-height: 34px;">06:18</b>' + note('Giờ lấy theo máy chủ.') +
+      inp('Lý do chấm muộn', ph='Bắt buộc khi chấm sau 06:10', err=True, note='Chấm 06:10–07:00: công vẫn tính từ 06:00, trừ 30.000 và phải ghi lý do.'), 'Chấm công', mark=True) +
+ card(row('05:45 – 06:10', 'Công từ 06:00', bold=False) + row('06:10 – 07:00', 'Từ 06:00, trừ 30.000', bold=False) +
+      row('Trước 05:45 hoặc sau 07:00', 'Chờ chủ duyệt', bold=False, last=True), 'Cách tính công') +
+ btn('Chấm công, sang bước 2') +
+ card(note('Ảnh cơ sở nay là bước riêng: Chụp ảnh cơ sở, 07:00–07:15.', '#444')), None)
+
+# XB09 Ghi cuối ngày bước Kiểm tiền
+boards['XB09'] = ('Ghi cuối ngày, Kiểm tiền: bắt buộc tiền mặt, Tổng tiền trong hộp đứng trước', header('Ghi cuối ngày', 'Gò Dầu · bước 4/5 Kiểm tiền', back=True) +
+ card('<div style="display: flex;gap: 4px;background: #e9e9e9;border-radius: 10px;padding: 3px;"><span style="flex: 1;text-align: center;padding: 7px 0;font-size: 12.5px;font-weight: 700;background: #fff;border-radius: 8px;">Tổng tiền trong hộp</span><span style="flex: 1;text-align: center;padding: 7px 0;font-size: 12.5px;color: #555;">Số tiền thu được</span></div>' +
+      inp('Tổng tiền mặt trong hộp', ph='Ví dụ 436.000', err=True, note='Chưa sang bước tiếp: cần ghi số tiền mặt. Đếm tiền trong hộp rồi gõ số.') +
+      row('Tiền đầu ngày', '200.000') + row('Doanh thu tiền mặt', '236.000') + row('Chi từ két', '0', last=True), 'Tiền mặt', mark=True) +
+ btn('Tiếp theo'), None)
+
+# XB10 Báo cáo cuối ngày: Chi trong ngày, toast
+boards['XB10'] = ('Báo cáo cuối ngày: phần Chi trong ngày, toast Đã sao chép nội dung', header('Báo cáo cuối ngày', 'Gò Dầu · 09/12', back=True) +
+ card(row('Doanh thu', '236.000') + row('Tiền mặt', '180.000') + row('Chuyển khoản', '56.000', last=True), 'Bán') +
+ card(row('Đá', '20.000') + row('Gửi xe', '5.000') + row('Cộng', '25.000', last=True), 'Chi trong ngày', mark=True) +
+ card(row('Chai tồn', '1 chai') + row('Chai hủy', '0') + row('Két còn', '411.000', last=True), 'Cuối ngày') +
+ '<div style="margin: 14px 12px 0;background: #1c1c1c;color: #fff;border-radius: 12px;padding: 11px 14px;font-size: 13px;font-weight: 600;outline: 2px dashed #e08a1e;outline-offset: 2px;">Đã sao chép nội dung</div>' +
+ btn('Sao chép'), None)
+
+# XB11 Trang chủ bếp
+boards['XB11'] = ('Trang chủ bếp: Việc của bếp theo thứ tự, Cần xử lý cả cụm', header('Bếp chính 01', 'Thứ Tư 09/12 · Hà', right=BELL) +
+ card(step(1, 'Lên kế hoạch giao', 'Đã chốt 162 ly lúc 15:20', 'done') +
+      step(2, 'Nấu, ghi mẻ nấu', 'Xong 3/5 loại · 1 đang nấu', 'now', btn='Mẻ nấu') +
+      step(3, 'Chia hàng, lập phiếu giao', 'Cho 2 chi nhánh theo kế hoạch') +
+      step(4, 'Chi nhánh đã ghi cuối ngày', 'Gò Dầu ✓ · Phan Văn Hớn chưa') +
+      step(5, 'Nhận hàng trả về', 'Không có phiếu trả về', 'dim', last=True), 'Việc của bếp', mark=True) +
+ card(row('Phan Văn Hớn · két lệch', tag('Thiếu 20.000', 'danger')) + row('Gò Dầu · chấm vào trễ', tag('06:18', 'warn')) +
+      row('Cấp đông quá 30 ngày', tag('Đậu đỏ 400 g', 'warn'), last=True), 'Cần xử lý', 'Xem hết ›', mark=True) +
+ card(f'<div style="display: flex;justify-content: space-between;align-items: center;"><span>Nấu nước đường<small style="display: block;color: #666;font-size: 11.5px;">Syrup bếp còn 1.250 ml</small></span><b style="color: {G};">›</b></div>'), 'Trang chủ')
+
+# XB12 Cần xử lý của nhân viên
+boards['XB12'] = ('Cần xử lý của nhân viên: thấy danh sách, không mở chi tiết, không Cả chuỗi', header('Cần xử lý', 'Gò Dầu', back=True) +
+ chips(['Tất cả 3', 'Két lệch 1', 'Chấm trễ 1', 'Ảnh 1']) +
+ card(row('Két lệch hôm qua', tag('Thiếu 20.000', 'danger'), small='08/12 · Lan') +
+      row('Chấm vào trễ', tag('06:18', 'warn'), small='09/12 · Lan · lý do: kẹt xe') +
+      row('Chụp ảnh muộn', tag('07:22', 'warn'), small='09/12', last=True), mark=True) +
+ card(note('Nhân viên xem được danh sách của cơ sở mình. Chủ cơ sở mới mở chi tiết và xem Cả chuỗi.', '#444')), 'Trang chủ')
+
+# XB13 Chọn bếp: chọn chi nhánh, Lãi lỗ từng cơ sở, Tài khoản theo cơ sở
+boards['XB13'] = ('Chọn bếp: hàng chọn chi nhánh ở báo cáo, Lãi lỗ từng cơ sở, không còn nút chỉ admin', header('Hao hụt', 'Cụm Bếp chính 01 · Tháng 12', back=True) +
+ chips(['Cả cụm', 'Gò Dầu', 'Phan Văn Hớn'], 0) +
+ card(row('Tặng', '48.000') + row('Hủy', '126.000') + row('Chênh lệch khi cân', '32.000', last=True), 'Hao hụt theo loại', mark=True) +
+ card(note('Hàng chọn này có ở Cần xử lý, Đối chiếu kho, Hạn dùng, Hao hụt, Giá trị hàng tồn, Tiền mặt khi đang chọn bếp hoặc Cả chuỗi. Chọn một chi nhánh thì màn chỉ hiện chi nhánh đó, cơ sở đang chọn giữ nguyên.', '#444')) +
+ card(row('Gò Dầu', '+ 2,1 tr', color=G, small='Tháng 10 · 11 · 12') + row('Phan Văn Hớn', '+ 0,8 tr', color=G) + row('Cộng các cơ sở', '+ 2,9 tr', last=True) +
+      note('Mở từ tab Báo cáo khi chọn bếp hoặc Cả chuỗi. Thay nút Báo cáo tất cả cơ sở chỉ admin thấy.'), 'Lãi lỗ từng cơ sở', 'Mở ›', mark=True), 'Báo cáo')
+
+os.makedirs(OUT, exist_ok=True)
+for code, (title, body, *nav) in boards.items():
+    n = nav[0] if nav else None
+    with open(os.path.join(OUT, f'{code}.dc.html'), 'w', encoding='utf-8') as f:
+        f.write(page(code, title, body, nav=n))
+json.dump({k: v[0] for k, v in boards.items()}, open(os.path.join(OUT, 'titles.json'), 'w'), ensure_ascii=False)
+print(len(boards))
