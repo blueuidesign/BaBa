@@ -43,9 +43,10 @@ begin
   -- Chấm vào sau 06:10 mà không ghi lý do thì bị chặn
   perform t.logout();
   update org_attendance_settings set checkin_deadline = '00:00', late_cutoff = '23:59:59', checkin_earliest = '00:00';
-  perform t.login(s);
-  perform t.throws(format($q$select fn_check_attendance('{"outlet_id":"%s"}')$q$, a), 'chấm muộn không lý do bị chặn', 'ghi lý do');
-  r := fn_check_attendance(jsonb_build_object('outlet_id', a, 'note', 'xe hỏng', 'client_id', gen_random_uuid()));
+  -- Cơ sở B chưa có ngày nào còn thiếu ghi cuối ngày
+  perform t.login((f->>'admin')::uuid);
+  perform t.throws(format($q$select fn_check_attendance('{"outlet_id":"%s"}')$q$, f->>'b'), 'chấm muộn không lý do bị chặn', 'ghi lý do');
+  r := fn_check_attendance(jsonb_build_object('outlet_id', f->>'b', 'note', 'xe hỏng', 'client_id', gen_random_uuid()));
   perform t.eq((r->>'penalty_vnd')::int, 30000, 'chấm muộn có lý do: báo trừ 30.000');
   perform t.eq((fn_attendance_settings(a)->>'late_penalty_vnd')::int, 30000, 'tiền trừ chấm muộn 30.000');
 end $$;
