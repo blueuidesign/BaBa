@@ -4,12 +4,14 @@ import type { AttRow, AttSettings } from './attendance';
 export type TodayStep = { key: string; title: string; sub: string; state: 'done' | 'now' | 'todo'; to?: string; action?: string; late?: boolean };
 
 const ddmm = (d: string) => `${d.slice(8, 10)}/${d.slice(5, 7)}`;
+/** Giờ HH:MM theo giờ Việt Nam của một mốc thời gian */
+const hm = (ts: string) => new Date(Date.parse(ts) + 7 * 3600000).toISOString().slice(11, 16);
 
 /**
  * me: dòng chấm công hôm nay của người đang dùng; pending: ngày làm gần nhất chưa ghi cuối ngày; nowHM: giờ máy chủ dạng HH:MM.
  * Thứ tự (Tùng 08/12 16:16): ghi cuối ngày hôm trước xong mới chấm công hôm nay.
  */
-export function todaySteps(a: { me: AttRow | null; st: AttSettings; pending: string | null; cashOpen: number | null; ended: boolean; nowHM: string; photosDone?: boolean; photosCount?: number }): TodayStep[] {
+export function todaySteps(a: { me: AttRow | null; st: AttSettings; pending: string | null; cashOpen: number | null; ended: boolean; reportCopiedAt?: string | null; reportTo?: string; nowHM: string; photosDone?: boolean; photosCount?: number }): TodayStep[] {
   const { me, st, pending, cashOpen, ended, nowHM } = a;
   const photosDone = !!a.photosDone;
   const steps: TodayStep[] = [];
@@ -55,10 +57,12 @@ export function todaySteps(a: { me: AttRow | null; st: AttSettings; pending: str
   });
 
   // Báo cáo cuối ngày là bước cuối, sau Ghi cuối ngày (Tùng 09/12 15:44)
+  // Bấm Sao chép báo cáo thì bước này xong (Tùng 09/12 16:36)
+  const copied = !!a.reportCopiedAt;
   steps.push({
-    key: 'report', title: 'Báo cáo cuối ngày', to: '/bao-cao-cua-toi', action: 'Xem báo cáo',
-    state: ended ? 'now' : 'todo',
-    sub: ended ? 'Xem lại báo cáo đã gửi chủ' : 'Có sau khi ghi cuối ngày'
+    key: 'report', title: 'Báo cáo cuối ngày', to: a.reportTo || '/bao-cao-cua-toi', action: 'Sao chép báo cáo',
+    state: copied ? 'done' : ended ? 'now' : 'todo',
+    sub: copied ? `Đã sao chép lúc ${hm(a.reportCopiedAt!)}` : ended ? 'Mở báo cáo, bấm Sao chép rồi dán gửi chủ' : 'Có sau khi ghi cuối ngày'
   });
   return steps;
 }

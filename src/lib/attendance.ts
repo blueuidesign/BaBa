@@ -6,6 +6,8 @@ export type AttSettings = {
   checkin_earliest?: string; checkin_deadline: string;
   /** 0115: chấm vào sau late_cutoff thì không tính công, chờ chủ duyệt; vào sau checkin_deadline (tới late_cutoff) trừ late_penalty_vnd */
   late_cutoff?: string; late_penalty_vnd?: number;
+  /** 0123: lương một giờ (Tùng 09/12 16:36, tạm 30.000), sửa ở Thiết lập */
+  hourly_wage_vnd?: number;
   /** 0118: chụp ảnh cơ sở từ photo_from tới photo_until */
   photo_from?: string; photo_until?: string; work_start: string; work_end: string; checkout_deadline: string; checkout_last: string; day_end_deadline: string; owner_alert_time: string;
   photos_per_check: number; photo_keep_days: number; server_now: string;
@@ -116,10 +118,13 @@ export function sumByPerson(rows: AttRow[]): PersonSum[] {
   return Object.values(acc).sort((a, b) => a.name.localeCompare(b.name, 'vi'));
 }
 
+/** Lương tạm tính (Tùng 09/12 16:36): giờ công × lương một giờ − tiền trừ; không có thưởng, tạm ứng, nghỉ. Làm tròn tới đồng. */
+export const payOf = (minutes: number, penalty: number, rate: number) => Math.round((minutes / 60) * rate) - penalty;
+
 /** Dòng cho file bảng công: phần cộng theo người ở trên, từng ngày ở dưới. Giờ công ghi bằng phút để cộng được trong Excel. */
-export function timesheetCsvRows(rows: AttRow[]): (string | number)[][] {
-  const out: (string | number)[][] = [['Theo người'], ['Tên', 'Số ngày', 'Phút công', 'Giờ công', 'Tiền trừ', 'Vào trễ', 'Ra trễ hoặc quên', 'Cuối ngày trễ hoặc chưa ghi', 'Ngày chủ đã sửa công']];
-  for (const p of sumByPerson(rows)) out.push([p.name, p.days, p.minutes, hoursLabel(p.minutes), p.penalty, p.inLate, p.outBad, p.endBad, p.adjusted]);
+export function timesheetCsvRows(rows: AttRow[], rate?: number): (string | number)[][] {
+  const out: (string | number)[][] = [['Theo người'], ['Tên', 'Số ngày', 'Phút công', 'Giờ công', 'Tiền trừ', ...(rate != null ? ['Lương một giờ', 'Lương tạm tính'] : []), 'Vào trễ', 'Ra trễ hoặc quên', 'Cuối ngày trễ hoặc chưa ghi', 'Ngày chủ đã sửa công']];
+  for (const p of sumByPerson(rows)) out.push([p.name, p.days, p.minutes, hoursLabel(p.minutes), p.penalty, ...(rate != null ? [rate, payOf(p.minutes, p.penalty, rate)] : []), p.inLate, p.outBad, p.endBad, p.adjusted]);
   out.push([], ['Theo ngày'], ['Ngày', 'Tên', 'Giờ vào', 'Giờ ra', 'Phút công', 'Phút app tự tính', 'Tiền trừ', 'Ghi chú', 'Lý do sửa công', 'Người sửa']);
   for (const r of [...rows].sort((a, b) => a.business_date.localeCompare(b.business_date) || a.name.localeCompare(b.name, 'vi'))) {
     const notes = [r.manual && 'quên chấm công, chủ ghi', r.in_late && 'vào trễ', r.out_late && 'ra trễ', r.out_missing && 'quên chấm ra', r.out_early && 'về sớm', r.pending && `chờ duyệt (${PENDING_LABEL[r.pending]})`, r.no_credit && 'không tính công',

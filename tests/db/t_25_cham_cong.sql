@@ -71,8 +71,13 @@ begin
   perform t.ok((l->0->>'out_id') is not null, 'dòng công có giờ ra');
 
   -- Chủ chấm công riêng; chủ thấy cả hai, không gắn ảnh vào lần chấm của người khác
+  -- Từ 0123 (Tùng 09/12 16:36) mỗi cơ sở mỗi ngày chỉ một người chấm công: chủ bấm chấm công bị chặn.
   perform t.login((f->>'owner')::uuid);
-  perform fn_check_attendance(jsonb_build_object('outlet_id', a));
+  perform t.throws(format($q$select fn_check_attendance('{"outlet_id":"%s"}')$q$, a), 'người thứ hai không chấm công được', 'chỉ một người chấm công');
+  -- Dữ liệu cũ có thể có hai người: thêm thẳng để kiểm phần hiển thị
+  perform t.logout();
+  insert into attendance_events (outlet_id, user_id, business_date, kind) values (a, (f->>'owner')::uuid, vn_today(), 'in');
+  perform t.login((f->>'owner')::uuid);
   perform t.eq(jsonb_array_length(fn_attendance(a, vn_today(), vn_today())), 2, 'chủ thấy công của mọi người');
   perform t.throws(format($q$select fn_add_attendance_photo('{"event_id":"%s","path":"%s/d/3.jpg"}')$q$, ev, a), 'không gắn ảnh vào lần chấm của người khác', 'chính mình');
   perform t.login((f->>'staff')::uuid);

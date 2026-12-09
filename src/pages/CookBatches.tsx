@@ -4,7 +4,7 @@ import { useApp } from '../lib/app';
 import { useLoad } from '../lib/data';
 import { ddmm, timeHM, uuid, vnToday } from '../lib/format';
 import { Empty, Header, Loading, reasonDialog, useToast } from '../components/ui';
-import { cookRatio, defaultCooked, defaultRaw, ratioOf, fetchCookBatches, parseWeight, per100, planProgress, ratioLabel, rowState, rpcCook, sellUntil, type CookBatch, type PlanRow } from '../lib/cookBatch';
+import { cookRatio, defaultRaw, ratioOf, fetchCookBatches, parseWeight, per100, planProgress, ratioLabel, rowState, rpcCook, sellUntil, type CookBatch, type PlanRow } from '../lib/cookBatch';
 import { qtyLabel, unitLabel } from '../lib/transfers';
 
 const errMsg = (e: unknown) => (e as Error).message || 'lỗi không rõ';
@@ -92,12 +92,8 @@ export default function CookBatches() {
   const isNew = (r: PlanRow) => rowState(r) === 'todo' || (rowState(r) !== 'cooking' && !!more[r.raw_id]);
   /** Số đang hiện ở ô: bếp gõ thì theo số gõ; chưa gõ thì điền sẵn theo kế hoạch và tỷ lệ nấu (Tùng 09/12 16:11). */
   const rawVal = (r: PlanRow) => { const v = vals[r.raw_id]?.raw; if (v !== undefined) return v; const d = isNew(r) ? defaultRaw(r) : 0; return d > 0 ? String(d) : ''; };
-  const cookedVal = (r: PlanRow) => {
-    const v = vals[r.raw_id]?.cooked; if (v !== undefined) return v;
-    if (r.cooking) return String(defaultCooked(r, r.cooking.raw_qty));
-    const q = isNew(r) ? parseWeight(rawVal(r)) : null;
-    return q ? String(defaultCooked(r, q)) : '';
-  };
+  // Số cân sau để trống cho bếp cân thật (Tùng 09/12 16:36): chỉ có hạt gốc thì lưu thành mẻ đang nấu, có đủ hai số thì lưu Xong.
+  const cookedVal = (r: PlanRow) => vals[r.raw_id]?.cooked ?? '';
 
   /** "Lưu mẻ nấu": lưu mọi dòng đang có số. Dòng chỉ có số cân trước thành "Đang nấu"; dòng đang nấu có số cân sau thành "Xong". */
   async function saveAll(only?: PlanRow) {

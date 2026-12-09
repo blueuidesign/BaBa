@@ -60,10 +60,13 @@ begin
   perform t.login((f->>'owner')::uuid);
   s := fn_org_settings(a);
   perform t.ok(exists (select 1 from jsonb_array_elements(s->'cook_items') x where (x->>'id')::uuid = raw and (x->>'cook_ratio')::numeric = 1), 'mặc định 1:1');
+  -- 0123 (Tùng 09/12 16:36): tỷ lệ nấu chỉ admin đặt
+  perform t.throws(format($q$select fn_set_org_setting('{"outlet_id":"%s","key":"cook_ratio:%s","value":"2"}')$q$, a, raw), 'chủ không sửa tỷ lệ nấu', 'Chỉ admin');
+  perform t.login((f->>'admin')::uuid);
   perform fn_set_org_setting(jsonb_build_object('outlet_id', a, 'key', 'cook_ratio:' || raw, 'value', '2,3'));
-  perform t.eq((select cook_ratio from ingredients where id = raw), 2.3::numeric, 'chủ sửa tỷ lệ 2,3');
+  perform t.eq((select cook_ratio from ingredients where id = raw), 2.3::numeric, 'admin sửa tỷ lệ 2,3');
   perform t.throws(format($q$select fn_set_org_setting('{"outlet_id":"%s","key":"cook_ratio:%s","value":"9"}')$q$, a, raw), 'tỷ lệ ngoài khoảng bị chặn', '0,1 đến 5');
   perform t.login((f->>'staff')::uuid);
-  perform t.throws(format($q$select fn_set_org_setting('{"outlet_id":"%s","key":"cook_ratio:%s","value":"1"}')$q$, a, raw), 'nhân viên không sửa tỷ lệ', 'Chỉ admin và chủ');
+  perform t.throws(format($q$select fn_set_org_setting('{"outlet_id":"%s","key":"cook_ratio:%s","value":"1"}')$q$, a, raw), 'nhân viên không sửa tỷ lệ', 'Chỉ admin');
 end $$;
 rollback;

@@ -1,12 +1,13 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useApp } from '../lib/app';
+import { useOutletParam } from '../lib/useOutletParam';
 import { useLoad } from '../lib/data';
 import { supabase } from '../lib/supabase';
 import { ddmm, vnd, vnToday, weekdayLabel } from '../lib/format';
 import { Empty, Header, Loading, useToast } from '../components/ui';
 import { csvDownload } from '../lib/reports';
-import { adjustAttendance, fetchAttendance, fetchAttSettings, hoursLabel, PENDING_LABEL, signedPhotoUrls, sumByPerson, timesheetCsvRows, toHM, type AttRow } from '../lib/attendance';
+import { adjustAttendance, fetchAttendance, fetchAttSettings, hoursLabel, payOf, PENDING_LABEL, signedPhotoUrls, sumByPerson, timesheetCsvRows, toHM, type AttRow } from '../lib/attendance';
 
 const monthEnd = (m: string) => { const [y, mo] = m.split('-').map(Number); return new Date(Date.UTC(y, mo, 0)).toISOString().slice(0, 10); };
 const shiftMonth = (m: string, n: number) => { const [y, mo] = m.split('-').map(Number); return new Date(Date.UTC(y, mo - 1 + n, 1)).toISOString().slice(0, 7); };
@@ -15,6 +16,7 @@ const bad: React.CSSProperties = { color: 'var(--danger)', fontWeight: 700 };
 /** Bảng công tháng (thiết kế CC04–CC07; Tùng 08/12/2026: xem ở màn Tài khoản của chủ cơ sở). Nhân viên chỉ thấy công của mình. */
 export default function Timesheet() {
   const { outlet, canManage } = useApp();
+  useOutletParam();
   const [month, setMonth] = useState(vnToday().slice(0, 7));
   const [open, setOpen] = useState<string | null>(null);
   const [urls, setUrls] = useState<Record<string, string>>({});
@@ -33,6 +35,7 @@ export default function Timesheet() {
   if (!outlet) return null;
   const rows = data?.rows || [];
   const people = sumByPerson(rows);
+  const rate = data?.st.hourly_wage_vnd ?? null;
   const shown = who ? rows.filter((r) => r.user_id === who) : rows;
   const key = (r: AttRow) => `${r.user_id}-${r.business_date}`;
   async function toggle(r: AttRow) {
@@ -96,7 +99,7 @@ export default function Timesheet() {
   return (
     <div className="screen">
       <Header title={canManage ? 'Bảng công' : 'Công của tôi'} sub={outlet.name} back="/tai-khoan"
-        right={rows.length ? <button type="button" className="btn quiet" onClick={() => csvDownload(timesheetCsvRows(rows), `Bang-cong_${outlet.name}_${month}.csv`)}>Xuất file</button> : undefined} />
+        right={rows.length ? <button type="button" className="btn quiet" onClick={() => csvDownload(timesheetCsvRows(rows, rate ?? undefined), `Bang-cong_${outlet.name}_${month}.csv`)}>Xuất file</button> : undefined} />
       {toast.node}
       <main className="main no-nav">
         <div className="row" style={{ gap: 8 }}>
@@ -137,14 +140,14 @@ export default function Timesheet() {
             <section className="card">
               <div className="strong" style={{ marginBottom: 6 }}>Theo người</div>
               <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}>
-                <thead><tr className="muted" style={{ textAlign: 'right' }}><th style={{ textAlign: 'left', fontWeight: 600 }}>Tên</th><th style={{ fontWeight: 600 }}>Ngày</th><th style={{ fontWeight: 600 }}>Giờ công</th><th style={{ fontWeight: 600 }}>Trừ</th><th style={{ fontWeight: 600 }}>Vào trễ</th><th style={{ fontWeight: 600 }}>Ra trễ, quên</th><th style={{ fontWeight: 600 }}>Cuối ngày trễ</th></tr></thead>
+                <thead><tr className="muted" style={{ textAlign: 'right' }}><th style={{ textAlign: 'left', fontWeight: 600 }}>Tên</th><th style={{ fontWeight: 600 }}>Ngày</th><th style={{ fontWeight: 600 }}>Giờ công</th><th style={{ fontWeight: 600 }}>Trừ</th>{rate != null && <th style={{ fontWeight: 600 }}>Lương</th>}<th style={{ fontWeight: 600 }}>Vào trễ</th><th style={{ fontWeight: 600 }}>Ra trễ, quên</th><th style={{ fontWeight: 600 }}>Cuối ngày trễ</th></tr></thead>
                 <tbody>{people.map((p) => (
                   <tr key={p.user_id} onClick={() => setWho(who === p.user_id ? null : p.user_id)} style={{ textAlign: 'right', borderTop: '1px solid var(--border)', cursor: 'pointer', background: who === p.user_id ? 'var(--bg-200, #eceeed)' : undefined }}>
-                    <td style={{ textAlign: 'left', padding: '6px 0' }}>{p.name}</td><td className="num">{p.days}</td><td className="num">{hoursLabel(p.minutes)}</td><td className="num" style={p.penalty ? bad : undefined}>{p.penalty ? vnd(p.penalty) : '0'}</td>
+                    <td style={{ textAlign: 'left', padding: '6px 0' }}>{p.name}</td><td className="num">{p.days}</td><td className="num">{hoursLabel(p.minutes)}</td><td className="num" style={p.penalty ? bad : undefined}>{p.penalty ? vnd(p.penalty) : '0'}</td>{rate != null && <td className="num strong">{vnd(payOf(p.minutes, p.penalty, rate))}</td>}
                     <td className="num" style={p.inLate ? bad : undefined}>{p.inLate}</td><td className="num" style={p.outBad ? bad : undefined}>{p.outBad}</td><td className="num" style={p.endBad ? bad : undefined}>{p.endBad}</td>
                   </tr>))}</tbody>
               </table>
-              <span className="xs muted" style={{ display: 'block', marginTop: 6 }}>Chấm vào {data?.st.checkin_earliest || '05:45'}–{data?.st.checkin_deadline} thì công tính từ {data?.st.work_start}. Chấm vào sau {data?.st.checkin_deadline} tới {data?.st.late_cutoff || '07:00'} vẫn tính từ {data?.st.work_start}, trừ {vnd(data?.st.late_penalty_vnd ?? 30000)}; sau {data?.st.late_cutoff || '07:00'} thì chờ chủ duyệt. Chấm ra {data?.st.work_end}–{data?.st.checkout_deadline}; về sớm thì tính tới giờ chấm ra. Chấm vào trước {data?.st.checkin_earliest || '05:45'}, chấm ra sau {data?.st.checkout_deadline} hoặc không chấm ra thì chờ chủ duyệt, duyệt rồi mới tính công. App chỉ ghi giờ và các lần trễ, không tính lương.{people.length > 1 ? ' Bấm một dòng để chỉ xem ngày công của người đó.' : ''}</span>
+              <span className="xs muted" style={{ display: 'block', marginTop: 6 }}>Chấm vào {data?.st.checkin_earliest || '05:45'}–{data?.st.checkin_deadline} thì công tính từ {data?.st.work_start}. Chấm vào sau {data?.st.checkin_deadline} tới {data?.st.late_cutoff || '07:00'} vẫn tính từ {data?.st.work_start}, trừ {vnd(data?.st.late_penalty_vnd ?? 30000)}; sau {data?.st.late_cutoff || '07:00'} thì chờ chủ duyệt. Chấm ra {data?.st.work_end}–{data?.st.checkout_deadline}; về sớm thì tính tới giờ chấm ra. Chấm vào trước {data?.st.checkin_earliest || '05:45'}, chấm ra sau {data?.st.checkout_deadline} hoặc không chấm ra thì chờ chủ duyệt, duyệt rồi mới tính công. {rate != null ? ` Lương tạm tính = giờ công × ${vnd(rate)} một giờ − tiền trừ, chưa có thưởng, tạm ứng, nghỉ; sửa lương một giờ ở Thiết lập.` : ''}{people.length > 1 ? ' Bấm một dòng để chỉ xem ngày công của người đó.' : ''}</span>
             </section>
             <section className="card tight">
               {who && <div className="row between" style={{ padding: '8px 0' }}><span className="strong">{people.find((p) => p.user_id === who)?.name}</span><button type="button" className="btn quiet" onClick={() => setWho(null)}>Xem tất cả</button></div>}

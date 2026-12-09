@@ -34,7 +34,7 @@ const diffLabel = (d: number | null) => (d == null ? <span className="muted">ch�
  * đổi nhanh sang cơ sở khác và ngày khác, có danh sách theo ngày. Nhân viên thấy báo cáo của cơ sở mình.
  */
 export default function DayReports() {
-  const { outlet, outlets, catalog, canManage } = useApp();
+  const { outlet, outlets, catalog, canManage, bump } = useApp();
   const toast = useToast();
   const today = vnToday();
   const shops = outlets.filter((o) => o.model !== 'KITCHEN');
@@ -73,7 +73,9 @@ export default function DayReports() {
   const lateEnd = (ts: string, d: string) => !!st && (localDate(ts) > d || localHM(ts) > st.day_end_deadline);
   const copy = async () => {
     if (!r || !cur) return;
-    try { await navigator.clipboard.writeText(reportText(r, cur.name, prod, pname)); toast.show('Đã sao chép báo cáo'); } catch { toast.show('Máy không cho sao chép. Bấm giữ vào báo cáo để chọn chữ.'); }
+    try { await navigator.clipboard.writeText(reportText(r, cur.name, prod, pname)); toast.show('Đã sao chép báo cáo. Dán vào tin nhắn gửi chủ.'); } catch { toast.show('Máy không cho sao chép. Bấm giữ vào báo cáo để chọn chữ.'); return; }
+    // Bấm Sao chép là xong bước Báo cáo cuối ngày ở thẻ Hôm nay (0123, Tùng 09/12 16:36). Lỗi ghi thì bỏ qua, không chặn việc sao chép.
+    if (r.end) void supabase.rpc('fn_mark_report_copied', { p: { day_end_id: r.end.id, client_id: uuid() } }).then(() => bump());
   };
   const openGrant = (data?.grants || []).find((g) => !g.used_at) || null;
   const lastGrant = (data?.grants || [])[0] || null;
