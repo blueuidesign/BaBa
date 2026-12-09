@@ -46,6 +46,17 @@ type Ctx = {
   catalog: Catalog | null;
   reloadCatalog: () => void;
   selectOutlet: (id: string) => void;
+  /** "Cả chuỗi" ở thanh chọn cơ sở (thiết kế BK19): Trang chủ và tab Báo cáo hiện mọi cơ sở người xem quản lý */
+  chain: boolean;
+  selectChain: () => void;
+  /** Phạm vi xem của báo cáo (Tùng 09/12 16:26): mã chi nhánh, mã bếp (cả cụm), hoặc null là cả chuỗi */
+  scopeId: string | null;
+  /** Các cơ sở người xem quản lý nằm trong phạm vi đang chọn */
+  scopeOutlets: OutletAccess[];
+  /** Mã các cơ sở mà màn đang xem được hiện: scopeOutlets; nhân viên thì chỉ cơ sở đang chọn */
+  viewIds: string[];
+  /** Đang xem một cơ sở khác qua OutletOverride (cơ sở đang chọn vẫn giữ nguyên) */
+  viewing?: boolean;
   reloadOutlets: () => Promise<void>;
   queue: QueuedCall[];
   online: boolean;
@@ -83,6 +94,25 @@ export const MODELS: Record<string, string> = {
 };
 
 const OUTLET_KEY = 'kho-baba-outlet';
+const CHAIN_KEY = 'kho-baba-chain';
+
+const manages = (o: OutletAccess, isAdmin: boolean) => o.role === 'owner' || o.role === 'admin' || isAdmin;
+/**
+ * Cơ sở trong phạm vi xem (Tùng 09/12 16:26, 16:38): chọn chi nhánh thì chỉ chi nhánh đó; chọn bếp thì bếp và các chi nhánh của bếp
+ * (outlets.kitchen_id); chọn Cả chuỗi thì mọi cơ sở mình quản lý. Cùng cách tính với _scope_ids ở database (0124).
+ */
+const viewIdsOf = (so: OutletAccess[], o: OutletAccess | null) => (so.length ? so.map((x) => x.id) : o ? [o.id] : []);
+
+/** Tên phạm vi đang xem, để in ở tiêu đề màn báo cáo */
+export const scopeName = (o: { name: string; model: string } | null, chain: boolean) => (chain ? 'Cả chuỗi' : !o ? '' : o.model === 'KITCHEN' ? `Cụm ${o.name}` : o.name);
+
+export function outletsInScope(outlets: OutletAccess[], scope: OutletAccess | null, chain: boolean, isAdmin: boolean): OutletAccess[] {
+  const mine = outlets.filter((o) => manages(o, isAdmin));
+  if (chain) return mine;
+  if (!scope) return [];
+  if (scope.model === 'KITCHEN') return mine.filter((o) => o.id === scope.id || o.kitchen_id === scope.id);
+  return mine.filter((o) => o.id === scope.id);
+}
 
 export function AppProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(null);
@@ -91,6 +121,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [isAdmin, setIsAdmin] = useState(false);
   const [outlets, setOutlets] = useState<OutletAccess[]>([]);
   const [outletId, setOutletId] = useState<string | null>(() => localStorage.getItem(OUTLET_KEY));
+  const [chain, setChain] = useState<boolean>(() => localStorage.getItem(CHAIN_KEY) === '1');
   const [catalog, setCatalog] = useState<Catalog | null>(null);
   const [catVer, setCatVer] = useState(0);
   const [queue, setQueue] = useState<QueuedCall[]>(readQueue());
@@ -250,12 +281,17 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const selectOutlet = useCallback(
     (id: string) => {
       localStorage.setItem(OUTLET_KEY, id);
+      localStorage.removeItem(CHAIN_KEY);
+      setChain(false);
       setOutletId(id);
       if (session) supabase.from('profiles').update({ last_outlet_id: id }).eq('id', session.user.id).then(() => {});
     },
     [session]
   );
 
+  // Cả chuỗi chỉ có nghĩa khi quản lý từ 2 cơ sở trở lên
+  const chainOn = chain && !!outlet && outlets.filter((o) => manages(o, isAdmin)).length > 1;
+  const selectChain = useCallback(() => { localStorage.setItem(CHAIN_KEY, '1'); setChain(true); }, []);
   const value: Ctx = {
     session,
     loading,
@@ -267,6 +303,11 @@ export function AppProvider({ children }: { children: ReactNode }) {
     catalog,
     reloadCatalog: () => setCatVer((v) => v + 1),
     selectOutlet,
+    chain: chainOn,
+    selectChain,
+    scopeId: chainOn ? null : outlet?.id || null,
+    scopeOutlets: outletsInScope(outlets, outlet, chainOn, isAdmin),
+    viewIds: viewIdsOf(outletsInScope(outlets, outlet, chainOn, isAdmin), outlet),
     reloadOutlets,
     queue,
     online,
@@ -274,5 +315,18 @@ export function AppProvider({ children }: { children: ReactNode }) {
     dataVersion,
     bump: () => setDataVersion((v) => v + 1)
   };
+  return <AppCtx.Provider value={value}>{children}</AppCtx.Provider>;
+}
+
+/**
+ * Xem một cơ sở khác ngay trong màn đang mở mà không đổi cơ sở đang chọn: bếp xem báo cáo của chi nhánh trong cụm (Tùng 09/12 16:38),
+ * Cả chuỗi xem từng cơ sở. Các màn bên trong dùng useApp() như bình thường và thấy cơ sở này.
+ */
+export function OutletOverride({ id, children }: { id: string; children: ReactNode }) {
+  const ctx = useApp();
+  const o = ctx.outlets.find((x) => x.id === id);
+  if (!o) return <>{children}</>;
+  const so = outletsInScope(ctx.outlets, o, false, ctx.isAdmin);
+  const value: Ctx = { ...ctx, outlet: o, chain: false, canManage: manages(o, ctx.isAdmin), scopeId: o.id, scopeOutlets: so, viewIds: viewIdsOf(so, o), viewing: true };
   return <AppCtx.Provider value={value}>{children}</AppCtx.Provider>;
 }

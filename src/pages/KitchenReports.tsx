@@ -91,9 +91,11 @@ const kg = (n: number) => (Math.abs(n) >= 10000 ? `${(Math.round(n / 100) / 10).
 
 /** Báo cáo bếp theo kỳ (thiết kế BK08): đồ bếp nấu ra đã đi đâu, việc của bếp, chi của bếp, tỷ lệ nấu thật. Chủ bếp và admin xem. */
 export function KitchenReport() {
-  const { outlets, outlet } = useApp();
-  const kitchens = outlets.filter((o) => o.model === 'KITCHEN' && (o.role === 'owner' || o.role === 'admin'));
-  const kid = (outlet?.model === 'KITCHEN' && kitchens.some((k) => k.id === outlet.id) ? outlet.id : kitchens[0]?.id) || '';
+  const { scopeOutlets, outlet } = useApp();
+  // Bếp trong phạm vi đang chọn (Tùng 09/12 16:26): đang ở bếp thì chỉ bếp đó; Cả chuỗi thì chọn bếp
+  const kitchens = scopeOutlets.filter((o) => o.model === 'KITCHEN');
+  const [pick, setPick] = useState('');
+  const kid = (kitchens.some((k) => k.id === pick) ? pick : outlet?.model === 'KITCHEN' && kitchens.some((k) => k.id === outlet.id) ? outlet.id : kitchens[0]?.id) || '';
   const [period, setPeriod] = useState<'day' | 'week' | 'month'>('month');
   const [date, setDate] = useState(vnToday());
   const from = period === 'day' ? date : period === 'week' ? weekStart(date) : monthStart(date);
@@ -106,6 +108,7 @@ export function KitchenReport() {
     <div className="screen">
       <Header title="Báo cáo bếp" sub={`${kitchens.find((k) => k.id === kid)?.name || 'Bếp'} · ${label}`} back="/bao-cao" />
       <main className="main no-nav">
+        {kitchens.length > 1 && <div className="chips">{kitchens.map((k) => <button key={k.id} type="button" className={`chip ${k.id === kid ? 'on' : ''}`} onClick={() => setPick(k.id)}>{k.name}</button>)}</div>}
         <div className="seg">{(['day', 'week', 'month'] as const).map((p) => <button key={p} type="button" className={period === p ? 'on' : ''} onClick={() => setPeriod(p)}>{p === 'day' ? 'Ngày' : p === 'week' ? 'Tuần' : 'Tháng'}</button>)}</div>
         <div className="row between">
           <button type="button" className="btn secondary" style={{ minHeight: 36, padding: '0 12px' }} onClick={() => setDate(plus(date, period === 'day' ? -1 : period === 'week' ? -7 : -30))} aria-label="Kỳ trước">‹</button>

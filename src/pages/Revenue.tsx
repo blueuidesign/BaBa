@@ -1,8 +1,9 @@
 import { DayOps } from '../components/DayOps';
-import { useMemo, useState, useEffect } from 'react';
+import { useMemo, useState, useEffect, type ReactNode } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { OwnerReportLinks } from './OwnerReports';
-import { useApp } from '../lib/app';
+import { OverviewBody } from './ChainOverview';
+import { OutletOverride, scopeName, useApp } from '../lib/app';
 import { GROUP_COLOR, monthLabel } from '../lib/reports';
 import { addDays, addMonths, rangeOf, type Range } from '../lib/period';
 import TopCustomers from './TopCustomers';
@@ -19,8 +20,40 @@ type Day = { key: string; revenue: number; sold: number; gift: number; waste: nu
 
 const BAR_H = 116;
 
+/**
+ * Tab Báo cáo. Đang chọn bếp hoặc Cả chuỗi (Tùng 09/12 16:26, 16:38, 16:47): mở đầu là phần tổng của cụm hoặc chuỗi
+ * (doanh thu là tổng các chi nhánh), kèm hàng chọn chi nhánh để xem báo cáo của từng chi nhánh ngay tại đây.
+ */
 export default function Revenue() {
-  const { outlet, catalog, canManage, isAdmin } = useApp();
+  const { outlet, chain, canManage, scopeOutlets } = useApp();
+  const [sp, setSp] = useSearchParams();
+  if (!outlet) return null;
+  if (!canManage || (!chain && outlet.model !== 'KITCHEN')) return <RevenueInner />;
+  const shops = scopeOutlets.filter((o) => o.model !== 'KITCHEN');
+  const cn = shops.some((o) => o.id === sp.get('cn')) ? sp.get('cn') : null;
+  const go = (id: string | null) => { const p = new URLSearchParams(sp); if (id) p.set('cn', id); else p.delete('cn'); setSp(p, { replace: true }); };
+  const chips = shops.length > 0 && (
+    <div className="chips" role="group" aria-label="Chọn chi nhánh">
+      <button type="button" className={`chip ${!cn ? 'on' : ''}`} onClick={() => go(null)}>{chain ? 'Cả chuỗi' : 'Cả cụm'}</button>
+      {shops.map((o) => <button key={o.id} type="button" className={`chip ${cn === o.id ? 'on' : ''}`} onClick={() => go(o.id)}>{o.name}</button>)}
+    </div>
+  );
+  if (cn) return <OutletOverride id={cn}><RevenueInner chips={chips} /></OutletOverride>;
+  return (
+    <div className="screen">
+      <Header title="Báo cáo" sub={scopeName(outlet, chain)} right={<BellLink />} />
+      <main className="main">
+        {chips}
+        <OverviewBody />
+        <OwnerReportLinks />
+      </main>
+      <Nav />
+    </div>
+  );
+}
+
+function RevenueInner({ chips }: { chips?: ReactNode }) {
+  const { outlet, catalog, canManage, isAdmin, viewing, selectOutlet } = useApp();
   const thisMonth = vnToday().slice(0, 7) + '-01';
   const [sp] = useSearchParams();
   const ky = sp.get('ky');
@@ -238,6 +271,7 @@ export default function Revenue() {
     <div className="screen">
       <Header title="Báo cáo" sub={outlet.name} right={<BellLink />} />
       <main className="main">
+        {chips}
         {/* Ngày · Tuần · Tháng · Khác▾ (Toàn bộ thời gian, Mô hình một cơ sở, Bán theo giờ và thứ) */}
         <ReportTabs
           active={range}
@@ -486,7 +520,7 @@ export default function Revenue() {
             />
 
             {outlet?.model !== 'KITCHEN' && (
-            <Link to={`/bao-cao/don?d=${listDay}`} className="list-row card tight" style={{ textDecoration: 'none', color: 'inherit' }}>
+            <Link to={`/bao-cao/don?d=${listDay}`} onClick={() => { if (viewing) selectOutlet(outlet.id); }} className="list-row card tight" style={{ textDecoration: 'none', color: 'inherit' }}>
               <span className="ico-box"><Icon name="cart" size={20} /></span>
               <span className="grow" style={{ display: 'flex', flexDirection: 'column' }}>
                 <span className="strong">Hóa đơn ngày {ddmm(listDay)}</span>
@@ -496,7 +530,7 @@ export default function Revenue() {
             </Link>
             )}
 
-            {canManage && <OwnerReportLinks />}
+            {canManage && !viewing && <OwnerReportLinks />}
             {canManage && (
               <Link to="/bao-cao/xuat" className="list-row card tight" style={{ textDecoration: 'none', color: 'inherit' }}>
                 <span className="ico-box"><Icon name="box" size={20} /></span>

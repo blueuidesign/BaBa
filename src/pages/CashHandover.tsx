@@ -27,7 +27,7 @@ function eventText(h: Row, e: Row['events'][number]) {
  * không bắt giao mỗi ngày; chủ bấm đã nhận đủ hoặc ghi thiếu; đổi đã nhận thành chưa nhận phải có lý do; mọi lần bấm vào lịch sử.
  */
 export default function CashHandover() {
-  const { outlet, canManage, bump } = useApp();
+  const { outlet, canManage, bump, viewIds } = useApp();
   const toast = useToast();
   const today = vnToday();
   const [ver, setVer] = useState(0);
@@ -44,8 +44,9 @@ export default function CashHandover() {
       supabase.from('day_ends').select('cash_counted_vnd').eq('outlet_id', oid).eq('business_date', today).eq('status', 'active').limit(1),
       supabase.rpc('cash_keep_default', { p_outlet: oid })
     ]);
-    return { rows, counted: (end.data || [])[0]?.cash_counted_vnd as number | null | undefined, ended: !!(end.data || []).length, keepDefault: (keep.data as number) ?? 200000 };
-  }, [ver, canManage]);
+    // Chỉ các cơ sở trong phạm vi đang chọn (Tùng 09/12 16:26)
+    return { rows: rows.filter((r) => viewIds.includes(r.outlet_id)), counted: (end.data || [])[0]?.cash_counted_vnd as number | null | undefined, ended: !!(end.data || []).length, keepDefault: (keep.data as number) ?? 200000 };
+  }, [ver, canManage, viewIds.join(',')]);
   if (!outlet) return null;
 
   const reload = () => { setVer((v) => v + 1); bump(); };
@@ -159,7 +160,7 @@ export default function CashHandover() {
               </section>
             )))}
 
-            {tab === 'hist' && <CashHistory outletId={canManage ? null : outlet.id} ver={ver} renderHandover={(h) => (
+            {tab === 'hist' && <CashHistory outletIds={viewIds} ver={ver} renderHandover={(h) => (
               <section className="card tight" style={{ padding: '10px 14px' }}>
                 <div className="row between">
                   <span className="strong">{h.outlet_name} · {ddmm(h.business_date)}</span>

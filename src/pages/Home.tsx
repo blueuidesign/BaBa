@@ -9,7 +9,7 @@ import { todaySteps } from '../lib/today';
 import { fetchTransfers, qtyLabel, waitingToReceive, waitingToResolve } from '../lib/transfers';
 import { fetchCookBatches, kitchenSteps } from '../lib/cookBatch';
 import { fetchKitchenStock, freshGrams, frozenGrams } from '../lib/kitchenStock';
-import { attentionFor, fetchAttention, KIND_LABEL } from '../lib/ownerReports';
+import { attentionIn, fetchAttention, KIND_LABEL } from '../lib/ownerReports';
 import { fetchOutletPhotos } from '../lib/shopPhotos';
 import { ddmm, timeHM, uuid, vnd, vnToday, weekdayLabel } from '../lib/format';
 import { BellLink, Icon, Loading, MoneyInput, Nav, Header } from '../components/ui';
@@ -30,7 +30,7 @@ function Task({ icon, title, sub, to, kind }: { icon: string; title: string; sub
 }
 
 export default function Home() {
-  const { outlet, outlets, profile, catalog, bump, canManage } = useApp();
+  const { outlet, profile, catalog, bump, canManage, viewIds } = useApp();
   const [cashSheet, setCashSheet] = useState(false);
   const [cashIn, setCashIn] = useState('');
   const [cashErr, setCashErr] = useState<string | null>(null);
@@ -68,7 +68,7 @@ export default function Home() {
       outlet?.model === 'KITCHEN' ? fetchCookBatches(oid).catch(() => null) : Promise.resolve(null),
       outlet?.model === 'KITCHEN' ? fetchKitchenStock(oid).catch(() => null) : Promise.resolve(null),
       outlet?.model !== 'KITCHEN' ? fetchOutletPhotos(oid).catch(() => null) : Promise.resolve(null),
-      fetchAttention().then((x) => ({ ...x, items: attentionFor(x.items, oid, outlet?.model === 'KITCHEN' ? outlets.filter((o) => o.kitchen_id === oid).map((o) => o.id) : []) })).catch(() => null)
+      fetchAttention().then((x) => ({ ...x, items: attentionIn(x.items, viewIds) })).catch(() => null)
     ]);
     // Gợi ý tiền đầu ngày: số tiền mặt đếm được trong hộp ở lần ghi cuối ngày gần nhất
     let cashHint: { amount: number; date: string; kept?: boolean } | null = null;
@@ -80,7 +80,8 @@ export default function Home() {
       const kept = handovers.find((h) => h.outlet_id === oid && h.business_date < today && h.state !== 'cancelled');
       if (kept && (!cashHint || kept.business_date >= cashHint.date)) cashHint = { amount: kept.keep_vnd, date: kept.business_date, kept: true };
     }
-    const waiting = handovers.filter(isWaiting);
+    // Tiền chờ nhận chỉ tính các cơ sở trong phạm vi đang chọn (Tùng 09/12 16:26)
+    const waiting = handovers.filter((h) => isWaiting(h) && viewIds.includes(h.outlet_id));
     return {
       toReceive: waitingToReceive(transfers), toResolve: waitingToResolve(transfers), kitchen, kstock, attn,
       editGrant: ((grants.data || [])[0] as { business_date: string; reason: string | null } | undefined) || null,
@@ -93,7 +94,7 @@ export default function Home() {
       cashOpen: (cashOpen.data || [])[0]?.amount_vnd as number | undefined,
       reportCopiedAt: (((await copiedP).data || [])[0] as { at: string } | undefined)?.at || null
     };
-  });
+  }, [viewIds.join(",")]);
 
   if (!outlet) return null;
 

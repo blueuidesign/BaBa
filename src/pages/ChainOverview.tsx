@@ -2,9 +2,10 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useLoad } from '../lib/data';
 import { ddmm, timeHM, vnd, vnToday } from '../lib/format';
-import { Empty, Header, Loading } from '../components/ui';
+import { Empty, Header, Loading, Nav } from '../components/ui';
 import { branches, chainNet, chainSales, fetchChain, kitchens, short } from '../lib/chain';
-import { fetchAttention, KIND_LABEL } from '../lib/ownerReports';
+import { attentionIn, fetchAttention, KIND_LABEL } from '../lib/ownerReports';
+import { scopeName, useApp } from '../lib/app';
 import { fetchShrinkage, lossLabel, shrinkTotals } from '../lib/shrinkage';
 import { fetchCashHandovers, isWaiting } from '../lib/cash';
 import { fetchNet } from '../lib/profit';
@@ -22,27 +23,56 @@ const mini = (label: string, value: React.ReactNode, style?: React.CSSProperties
   <div style={{ minWidth: 0 }}><div className="xs muted">{label}</div><div className="small strong num" style={style}>{value}</div></div>
 );
 
-/** Tổng quan chuỗi (thiết kế BK01 ngày, BK03 tuần và tháng). Chủ cơ sở và admin xem các cơ sở mình quản lý. */
+/**
+ * Tổng quan (thiết kế BK01 ngày, BK03 tuần và tháng) theo phạm vi đang chọn (0124, Tùng 09/12 16:26, 16:38):
+ * chọn bếp thì là Tổng quan cụm (bếp và các chi nhánh của bếp, doanh thu là tổng các chi nhánh, Tùng 16:47);
+ * chọn Cả chuỗi thì mọi cơ sở mình quản lý.
+ */
 export default function ChainOverview() {
+  const { outlet, chain } = useApp();
+  return (
+    <div className="screen">
+      <Header title={chain ? 'Tổng quan chuỗi' : 'Tổng quan cụm'} sub={scopeName(outlet, chain)} back="/bao-cao" />
+      <main className="main no-nav"><OverviewBody /></main>
+    </div>
+  );
+}
+
+/** Trang chủ khi chọn "Cả chuỗi" ở thanh chọn cơ sở (thiết kế BK19) */
+export function ChainHome() {
+  const { scopeOutlets } = useApp();
+  const nb = scopeOutlets.filter((o) => o.model !== 'KITCHEN').length;
+  const nk = scopeOutlets.length - nb;
+  return (
+    <div className="screen">
+      <Header title="Tổng quan · Cả chuỗi" sub={`${nb} chi nhánh${nk ? ` + ${nk > 1 ? `${nk} bếp` : 'bếp'}` : ''}`}
+        right={<Link to="/co-so" className="small strong" style={{ color: 'var(--ink-brand)', textDecoration: 'none' }}>Đổi ▾</Link>} />
+      <main className="main"><OverviewBody /></main>
+      <Nav />
+    </div>
+  );
+}
+
+/** Phần thân của Tổng quan; tab Báo cáo của bếp và của Cả chuỗi nhúng thẳng phần này */
+export function OverviewBody() {
+  const { chain, scopeId, viewIds } = useApp();
   const [period, setPeriod] = useState<'day' | 'week' | 'month'>('day');
   const [date, setDate] = useState(vnToday());
   const from = period === 'day' ? date : period === 'week' ? weekStart(date) : monthStart(date);
   const to = period === 'day' ? date : period === 'week' ? plus(weekStart(date), 6) : monthEnd(date);
   const label = period === 'day' ? ddmm(date) : period === 'week' ? `Tuần ${ddmm(from)}–${ddmm(to)}` : `Tháng ${date.slice(5, 7)}/${date.slice(0, 4)}`;
   const { data, loading, error } = useLoad(async () => {
-    const [c, sh, cash, att] = await Promise.all([fetchChain(from, to), fetchShrinkage(from, to), fetchCashHandovers(null, vnToday(-45)),
-      period === 'day' ? fetchAttention(date).then((x) => x.items) : Promise.resolve([])]);
+    const [c, sh, cash, att] = await Promise.all([fetchChain(from, to, scopeId), fetchShrinkage(from, to, scopeId), fetchCashHandovers(null, vnToday(-45)),
+      period === 'day' ? fetchAttention(date).then((x) => attentionIn(x.items, viewIds)) : Promise.resolve([])]);
     const nets = period === 'day' ? {} : Object.fromEntries(await Promise.all(c.outlets.map(async (o) => [o.id, await fetchNet(o.id, from, to)] as const)));
-    return { c, sh, waiting: cash.filter(isWaiting), att, nets };
-  }, [from, to, period]);
+    return { c, sh, waiting: cash.filter((h) => isWaiting(h) && viewIds.includes(h.outlet_id)), att, nets };
+  }, [from, to, period, scopeId, viewIds.join(',')]);
   const s = data ? chainSales(data.c) : null;
   const b = data ? branches(data.c) : [];
   const k = data ? kitchens(data.c) : [];
   const step = period === 'day' ? 1 : period === 'week' ? 7 : 30;
   return (
-    <div className="screen">
-      <Header title="Tổng quan" sub={`${b.length} chi nhánh${k.length ? ' + bếp' : ''} · ${label}`} back="/bao-cao" />
-      <main className="main no-nav">
+      <>
         <div className="seg">{(['day', 'week', 'month'] as const).map((p) => <button key={p} type="button" className={period === p ? 'on' : ''} onClick={() => setPeriod(p)}>{p === 'day' ? 'Ngày' : p === 'week' ? 'Tuần' : 'Tháng'}</button>)}</div>
         <div className="row between">
           <button type="button" className="btn secondary" style={{ minHeight: 36, padding: '0 12px' }} aria-label="Kỳ trước" onClick={() => setDate(plus(date, -step))}>‹</button>
@@ -103,10 +133,10 @@ export default function ChainOverview() {
             <ShrinkCard sh={data.sh} title="Hao hụt ngày" />
           </>
         ) : (
-          <MonthView data={data} s={s} />
+          <MonthView data={data} s={s} chain={chain} />
         )}
-      </main>
-    </div>
+        {data && <span className="xs muted">{b.length} chi nhánh{k.length ? ` + ${k.length > 1 ? `${k.length} bếp` : 'bếp'}` : ''}. Doanh thu là tổng các chi nhánh; bếp không bán.</span>}
+      </>
   );
 }
 
@@ -121,7 +151,7 @@ function ShrinkCard({ sh, title }: { sh: Awaited<ReturnType<typeof fetchShrinkag
   );
 }
 
-function MonthView({ data, s }: { data: any; s: ReturnType<typeof chainSales> }) {
+function MonthView({ data, s, chain }: { data: any; s: ReturnType<typeof chainSales>; chain: boolean }) {
   const [open, setOpen] = useState(false);
   const n = chainNet(data.c, data.nets);
   const b = branches(data.c);
@@ -157,7 +187,7 @@ function MonthView({ data, s }: { data: any; s: ReturnType<typeof chainSales> })
         <span className="xs muted">Lệch kho là tiền của phần lệch khi cân, cộng dồn trong kỳ. Bấm một dòng vào báo cáo của cơ sở đó.</span>
       </section>
       <section className="card">
-        <div className="row between"><span className="strong">Lãi ròng · cả chuỗi</span><button type="button" className="btn quiet" onClick={() => setOpen(!open)}>{open ? 'Thu gọn' : 'Xem từng dòng'} {open ? '▴' : '▾'}</button></div>
+        <div className="row between"><span className="strong">Lãi ròng · {chain ? 'cả chuỗi' : 'cả cụm'}</span><button type="button" className="btn quiet" onClick={() => setOpen(!open)}>{open ? 'Thu gọn' : 'Xem từng dòng'} {open ? '▴' : '▾'}</button></div>
         {row(`Lãi gộp ${b.length} chi nhánh`, g(n.gross))}
         {row('Hao hụt', `− ${g(n.loss)}`)}
         {open && <div style={{ paddingLeft: 12 }} className="muted">{row('Tặng', `− ${g(n.gift)}`)}{row('Hủy', `− ${g(n.waste)}`)}{row('Chênh lệch khi cân', lossLabel(n.diff))}</div>}

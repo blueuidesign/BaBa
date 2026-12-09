@@ -1,4 +1,4 @@
-import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
+import { Link, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { useApp } from './lib/app';
 import { DialogHost, Loading, OfflineGate } from './components/ui';
 import Login from './pages/Login';
@@ -37,7 +37,8 @@ import NotifyRules from './pages/NotifyRules';
 import { Attention, ExpiryReport, StockCheckReport } from './pages/OwnerReports';
 import { KitchenReport } from './pages/KitchenReports';
 import { ShrinkageReport, StockValueReport } from './pages/ShrinkageReports';
-import ChainOverview from './pages/ChainOverview';
+import ChainOverview, { ChainHome } from './pages/ChainOverview';
+import { Empty, Header, Nav } from './components/ui';
 import { TransferDetail, TransferList, TransferNew } from './pages/Transfers';
 import OrderDetail from './pages/OrderDetail';
 import DayOrders from './pages/DayOrders';
@@ -60,7 +61,7 @@ import HourReport from './pages/HourReport';
 import OutletModel from './pages/OutletModel';
 
 export default function App() {
-  const { session, loading, outlet, outlets, online } = useApp();
+  const { session, loading, outlet, outlets, online, chain } = useApp();
   const loc = useLocation();
 
   // Không có mạng thì không cho dùng (Tùng 18/11)
@@ -75,12 +76,27 @@ export default function App() {
   const kitchenNoOrders = outlet?.model === 'KITCHEN' && /^\/(ban|hoa-don|lich-su-don|bao-cao\/don)(\/|$)/.test(loc.pathname);
   if (kitchenNoOrders) return <Navigate to="/" replace />;
 
+  // Cả chuỗi (BK19): chỉ Trang chủ, Báo cáo, Tài khoản, Thiết lập, Tiền mặt. Màn của một cơ sở (bán, kho, giao hàng…) thì chọn cơ sở trước.
+  const chainOk = /^\/($|bao-cao|tong-quan|tai-khoan|co-so|thiet-lap|tien-mat)/.test(loc.pathname);
+  if (chain && !chainOk)
+    return (
+      <div className="screen">
+        <Header title="Cả chuỗi" back="/" />
+        <main className="main">
+          <Empty icon="sprout" title="Màn này dùng cho một cơ sở" text="Bạn đang xem cả chuỗi. Chọn chi nhánh hoặc bếp rồi mở lại màn này.">
+            <Link to="/co-so" className="btn secondary">Chọn cơ sở</Link>
+          </Empty>
+        </main>
+        <Nav />
+      </div>
+    );
+
   return (
     <>
     <DialogHost />
     <Routes>
       <Route path="/co-so" element={<Outlets />} />
-      <Route path="/" element={<Home />} />
+      <Route path="/" element={chain ? <ChainHome /> : <Home />} />
       <Route path="/ban" element={<Order />} />
       <Route path="/ban/da-luu" element={<Navigate to="/ban" replace />} />
       <Route path="/hoa-don" element={<DayOrders />} />

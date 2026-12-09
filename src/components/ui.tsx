@@ -246,9 +246,14 @@ export function BellLink() {
  *  Nấu mở từ Trang chủ nên các màn /nau sáng ô Trang chủ. Chi phí chỉ hiện cho chủ cơ sở và admin,
  *  vì DB hiện chỉ cho họ ghi và xem chi phí (fn_post_expense, RLS expenses_read). */
 export function Nav() {
-  const { canManage, outlet } = useApp();
+  const { canManage, outlet, chain } = useApp();
   const { pathname } = useLocation();
-  const items = [
+  // Cả chuỗi (BK19) chỉ có Trang chủ và Báo cáo; muốn bán, xem kho thì chọn một cơ sở
+  const items = chain ? [
+    { to: '/', icon: 'home', label: 'Trang chủ', active: pathname === '/' },
+    { to: '/bao-cao', icon: 'chart', label: 'Báo cáo' },
+    { to: '/tai-khoan', icon: 'user', label: 'Tài khoản', active: pathname === '/tai-khoan' }
+  ] : [
     { to: '/', icon: 'home', label: 'Trang chủ', active: pathname === '/' },
     // Bếp không bán nên tab thứ hai là Giao hàng (thiết kế BC01)
     outlet?.model === 'KITCHEN' ? { to: '/giao-hang', icon: 'truck', label: 'Giao hàng' } : { to: '/ban', icon: 'cart', label: 'Bán' },
