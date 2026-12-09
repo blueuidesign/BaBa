@@ -4,7 +4,7 @@ import { useApp } from '../lib/app';
 import { useLoad } from '../lib/data';
 import { ddmm, vnToday } from '../lib/format';
 import { Empty, Header, Icon, Loading } from '../components/ui';
-import { byDay, byItem, daysBetween, fetchAttention, fetchExpiry, fetchStockCheck, KIND_LABEL, moneyTotals, pctOfUse, type AttentionKind } from '../lib/ownerReports';
+import { attentionFor, byDay, byItem, daysBetween, fetchAttention, fetchExpiry, fetchStockCheck, KIND_LABEL, moneyTotals, pctOfUse, type AttentionKind } from '../lib/ownerReports';
 
 const g = (n: number) => Math.round(n).toLocaleString('vi-VN');
 const signed = (n: number) => `${n > 0 ? '+ ' : n < 0 ? '− ' : ''}${g(Math.abs(n))}`;
@@ -31,15 +31,24 @@ export function Attention() {
   const [params] = useSearchParams();
   const [date, setDate] = useState(params.get('d') || vnToday());
   const [f, setF] = useState<AttentionKind | 'all'>('all');
+  const { outlet, outlets } = useApp();
+  const [all, setAll] = useState(params.get('ca') === '1');
   const { data, loading } = useLoad(() => fetchAttention(date), [date]);
-  const items = data?.items || [];
+  const multi = outlets.filter((o) => o.role === 'owner' || o.role === 'admin').length > 1;
+  const items = attentionFor(data?.items || [], all ? null : outlet?.id || null);
   const shown = f === 'all' ? items : items.filter((i) => i.kind === f);
   const kinds: AttentionKind[] = ['tien', 'kho', 'cong', 'van_de'];
   return (
     <div className="screen">
-      <Header title="Cần xử lý" sub={`Các cơ sở bạn quản lý · ${ddmm(date)}`} back="/bao-cao" />
+      <Header title="Cần xử lý" sub={`${all ? 'Các cơ sở bạn quản lý' : outlet?.name || ''} · ${ddmm(date)}`} back="/bao-cao" />
       <main className="main no-nav">
         <DayNav date={date} setDate={setDate} label={date === vnToday() ? `Hôm nay ${ddmm(date)}` : ddmm(date)} />
+        {multi && (
+          <div className="seg">
+            <button type="button" className={!all ? 'on' : ''} onClick={() => setAll(false)}>{outlet?.name || 'Cơ sở này'}</button>
+            <button type="button" className={all ? 'on' : ''} onClick={() => setAll(true)}>Cả chuỗi</button>
+          </div>
+        )}
         <div className="chips">
           <button type="button" className={`chip ${f === 'all' ? 'on' : ''}`} onClick={() => setF('all')}>Tất cả {items.length}</button>
           {kinds.map((k) => { const n = items.filter((i) => i.kind === k).length; return n ? <button key={k} type="button" className={`chip ${f === k ? 'on' : ''}`} onClick={() => setF(k)}>{KIND_LABEL[k]} {n}</button> : null; })}
@@ -234,8 +243,9 @@ export function ExpiryReport() {
 export function OwnerReportLinks() {
   const { outlets } = useApp();
   const hasKitchen = outlets.some((o) => o.model === 'KITCHEN' && (o.role === 'owner' || o.role === 'admin'));
+  const { outlet } = useApp();
   const { data } = useLoad(() => fetchAttention(), []);
-  const n = data?.items.length || 0;
+  const n = attentionFor(data?.items || [], outlet?.id || null).length;
   const link = (to: string, icon: string, title: string, sub: string, badge?: number) => (
     <Link to={to} className="list-row card tight" style={{ textDecoration: 'none', color: 'inherit' }}>
       <span className="ico-box"><Icon name={icon} size={20} /></span>

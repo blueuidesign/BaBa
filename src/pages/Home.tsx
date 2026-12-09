@@ -9,7 +9,7 @@ import { todaySteps } from '../lib/today';
 import { fetchTransfers, qtyLabel, waitingToReceive, waitingToResolve } from '../lib/transfers';
 import { fetchCookBatches, kitchenSteps } from '../lib/cookBatch';
 import { fetchKitchenStock, freshGrams, frozenGrams } from '../lib/kitchenStock';
-import { fetchAttention, KIND_LABEL } from '../lib/ownerReports';
+import { attentionFor, fetchAttention, KIND_LABEL } from '../lib/ownerReports';
 import { ddmm, timeHM, uuid, vnd, vnToday, weekdayLabel } from '../lib/format';
 import { BellLink, Icon, Loading, MoneyInput, Nav, Header } from '../components/ui';
 
@@ -64,7 +64,7 @@ export default function Home() {
       fetchTransfers(oid).catch(() => []),
       outlet?.model === 'KITCHEN' ? fetchCookBatches(oid).catch(() => null) : Promise.resolve(null),
       outlet?.model === 'KITCHEN' ? fetchKitchenStock(oid).catch(() => null) : Promise.resolve(null),
-      canManage ? fetchAttention().catch(() => null) : Promise.resolve(null)
+      canManage ? fetchAttention().then((x) => ({ ...x, items: attentionFor(x.items, oid) })).catch(() => null) : Promise.resolve(null)
     ]);
     // Gợi ý tiền đầu ngày: số tiền mặt đếm được trong hộp ở lần ghi cuối ngày gần nhất
     let cashHint: { amount: number; date: string; kept?: boolean } | null = null;
@@ -172,7 +172,7 @@ export default function Home() {
         )}
 
         {canManage && data.attn && data.attn.items.length > 0 && (
-          // Cần xử lý (thiết kế BK01, BK02): việc bất thường hôm nay ở các cơ sở bạn quản lý
+          // Cần xử lý (thiết kế BK01, BK02): việc bất thường hôm nay của cơ sở đang chọn (Tùng 09/12 14:29)
           <section className="card tight">
             <div className="row between" style={{ padding: '12px 0 2px' }}><span className="h2">Cần xử lý <span className="badge danger">{data.attn.items.length}</span></span>
               <Link to="/bao-cao/can-xu-ly" className="small strong" style={{ color: 'var(--ink-brand)', textDecoration: 'none' }}>Xem hết ›</Link></div>

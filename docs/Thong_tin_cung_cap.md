@@ -124,3 +124,5 @@ Sổ ghi thông tin gốc, theo quy tắc trong `CLAUDE.md` (Tùng 07/12/2026): 
 | Chênh tỷ lệ nấu khi còn 1:1 | Thiết kế tạm: chỉ hiện ở báo cáo bếp để xem, không cộng vào lãi ròng (Claude đề xuất) | Tùng | Đúng không? |
 | Chấm công | Tùng 08/12 đã chốt giờ, 2 ảnh, chặn khi chưa ghi cuối ngày. Thiết kế CC01–CC06 chờ duyệt | Tùng | Chấm trễ thì tính công thế nào, có bắt ghi lý do không; giờ công tính tới giờ chấm ra hay tới 11:00; 2 ảnh chụp gì; bếp và chủ có chấm công không; giờ có đặt riêng từng cơ sở không; ảnh giữ bao lâu |
 | Chia % cổ đông | Chưa làm | Tùng, Hà | Xem `docs/Quyet_dinh.md` mục Đang chờ chốt |
+
+| 09/12/2026 14:29 | Tùng | "Chi nhánh Phan Văn Hớn thì đừng hiển thị cần xử lý của Gò Dầu. Hơn nữa việc chấm trễ là cần thông báo cho bếp chính mà, cũng không cần thông báo cho Gò Dầu luôn." | Phần 1 đã làm (lọc theo cơ sở). Phần 2 đang hỏi lại ý |
