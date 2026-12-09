@@ -1848,6 +1848,20 @@
    "w": 390,
    "h": 844,
    "title": "XB22 · Kho chi nhánh: mục Cấp đông, chỉ hiện khi chi nhánh còn đồ cấp đông (từ 0129 nhận về là đồ đã nấu)"
+  },
+  "XB23.dc.html": {
+   "x": 10340,
+   "y": 42300,
+   "w": 390,
+   "h": 844,
+   "title": "XB23 · Nhập hàng: số lượng theo gam (ml, cái), dòng phụ đổi ra kg và giá mỗi kg; góc phải mở Phiếu đã nhập"
+  },
+  "XB24.dc.html": {
+   "x": 10810,
+   "y": 42300,
+   "w": 390,
+   "h": 844,
+   "title": "XB24 · Phiếu đã nhập theo tháng: chủ cơ sở Sửa phiếu hoặc Hủy phiếu, phải ghi lý do"
   }
  },
  "order": [
@@ -2096,7 +2110,9 @@
   "XB19.dc.html",
   "XB20.dc.html",
   "XB21.dc.html",
-  "XB22.dc.html"
+  "XB22.dc.html",
+  "XB23.dc.html",
+  "XB24.dc.html"
  ],
  "notes": {
   "row0": {
@@ -2462,12 +2478,12 @@
   "row32": {
    "x": 0,
    "y": 42060,
-   "text": "XB01–XB22 · ĐÃ LÀM 09/12 (vẽ theo app đang chạy): các màn Tùng yêu cầu 09/12 14:29–18:1x",
+   "text": "XB01–XB24 · ĐÃ LÀM 09/12 (vẽ theo app đang chạy): các màn Tùng yêu cầu 09/12 14:29–18:58",
    "kind": "title1",
-   "maxW": 10260
+   "maxW": 11200
   },
   "xbghi": {
-   "x": 10340,
+   "x": 11280,
    "y": 42300,
    "w": 420,
    "text": "Vẽ bù 09/12 (Tùng 09/12 17:31: rà lại thiết kế)\n• Vẽ đúng như app đang chạy, không phải đề xuất mới.\n• Viền cam nét đứt = phần mới so với CN, CC, BK.\n• Nguồn từng màn: docs/Thong_tin_cung_cap.md, dòng 09/12.\n• Tùng 09/12: vật tư, card giao riêng bằng phiếu giao thường, không nằm trong kế hoạch giao; đối chiếu chai làm cuối tháng ở Kiểm kho (XB14).\n• Sữa lẻ (Tùng 17:47: đếm bằng ml) làm ở XB15, XB16, XB18 thay CN07, CN08, CN14; nút Đã xem ở XB17 theo BK02."

@@ -1,17 +1,20 @@
 import { useEffect, useState } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { GROUPS, useApp } from '../lib/app';
 import { supabase, errorText } from '../lib/supabase';
 import { useLoad } from '../lib/data';
 import { num, unitLabel, uuid, vnd, vnToday } from '../lib/format';
-import { Header, Icon, Nav, NumberField, confirmDialog } from '../components/ui';
+import { Header, Icon, Nav, NumberField, confirmDialog, reasonDialog } from '../components/ui';
 
 type Line = { key: string; ingredient_id: string; qty: string; price: string; expires: string };
 
 export default function Purchase() {
-  const { outlet, catalog, bump } = useApp();
+  const { outlet, catalog, bump, canManage } = useApp();
   const nav = useNavigate();
   const [params] = useSearchParams();
+  // Sửa phiếu (Tùng 09/12 18:58, 0130): ?sua=<id phiếu>; lưu = hủy phiếu cũ rồi ghi phiếu mới, phải có lý do
+  const editId = params.get('sua');
+  const [loaded, setLoaded] = useState<string | null>(null);
   const [supplier, setSupplier] = useState<string>('');
   const [lines, setLines] = useState<Line[]>([]);
   const [note, setNote] = useState('');
@@ -28,6 +31,23 @@ export default function Purchase() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [params]);
 
+  useEffect(() => {
+    if (!editId || loaded === editId) return;
+    (async () => {
+      const { data } = await supabase.from('purchases').select('id,business_date,supplier_id,note,status,purchase_lines(ingredient_id,qty,unit_cost_vnd,expires_at)').eq('id', editId).maybeSingle();
+      if (!data) return setErr('Không tìm thấy phiếu nhập này.');
+      if (data.status !== 'posted') setErr('Phiếu này đã được hủy hoặc đã sửa, không sửa tiếp được.');
+      setSupplier(data.supplier_id || '');
+      setDate(data.business_date);
+      setNote(data.note || '');
+      setLines(((data as any).purchase_lines || []).map((l: any) => ({
+        key: uuid(), ingredient_id: l.ingredient_id, qty: String(Number(l.qty)),
+        price: l.unit_cost_vnd != null ? String(Math.round(Number(l.qty) * l.unit_cost_vnd)) : '', expires: l.expires_at || ''
+      })));
+      setLoaded(editId);
+    })();
+  }, [editId, loaded]);
+
   if (!outlet || !catalog) return null;
   const buyable = catalog.ingredients.filter((i) => i.kind === 'purchased');
   const total = lines.reduce((s, l) => s + (Number(l.price) || 0), 0);
@@ -38,8 +58,8 @@ export default function Purchase() {
     const valid = lines.filter((l) => l.ingredient_id && Number(l.qty) > 0);
     if (!valid.length) return setErr('Thêm ít nhất một vật tư có số lượng.');
     const payloadLines = valid.map((l) => {
-      const ing = catalog!.ingredientById[l.ingredient_id];
-      const stockQty = Number(l.qty) * ing.purchase_factor;
+      // Số lượng nhập theo đơn vị kho (gam, ml, cái), không theo kg (Tùng 09/12 18:58)
+      const stockQty = Number(l.qty);
       return {
         ingredient_id: l.ingredient_id,
         qty: stockQty,
@@ -48,6 +68,22 @@ export default function Purchase() {
       };
     });
     const sig = JSON.stringify(payloadLines.map((l) => [l.ingredient_id, l.qty]));
+    if (editId) {
+      const why = await reasonDialog({
+        title: 'Lưu phiếu đã sửa?', text: 'Phiếu cũ sẽ hủy (kho và chi phí trừ lại), phiếu mới ghi theo số vừa sửa.', ok: 'Lưu', cancel: 'Thôi',
+        reason: { label: 'Lý do sửa', placeholder: 'Vd: gõ nhầm số gam', required: true }
+      });
+      if (!why?.trim()) return;
+      setBusy(true);
+      const { error } = await supabase.rpc('fn_edit_purchase', {
+        p_id: editId, p_reason: why.trim(),
+        p: { client_id: uuid(), business_date: date, supplier_id: supplier || null, note: note || null, total_vnd: total || null, lines: payloadLines }
+      });
+      setBusy(false);
+      if (error) return setErr(errorText(error));
+      bump();
+      return nav('/kho/nhap/phieu', { replace: true });
+    }
     if (!force && lastSaved && lastSaved.sig === sig && Date.now() - lastSaved.at < 120000) {
       if (!(await confirmDialog({ title: 'Nhập thêm lần nữa?', text: 'Bạn vừa nhập giống hệt cách đây chưa tới 2 phút. Nếu đây là lần mua khác thì cứ nhập.', ok: 'Vẫn nhập', cancel: 'Thôi' }))) return;
     }
@@ -66,7 +102,9 @@ export default function Purchase() {
 
   return (
     <div className="screen">
-      <Header title="Nhập hàng" back="/kho" sub={outlet.name} />
+      <Header title={editId ? 'Sửa phiếu nhập' : 'Nhập hàng'} back={editId ? '/kho/nhap/phieu' : '/kho'} sub={outlet.name}
+        right={editId ? undefined : <Link to="/kho/nhap/phieu" className="small strong" style={{ color: 'var(--ink-brand)', textDecoration: 'none', paddingRight: 6 }}>Phiếu đã nhập ›</Link>} />
+      {editId && !canManage && <p className="err" style={{ margin: '8px 16px 0' }}>Chỉ chủ cơ sở sửa được phiếu nhập.</p>}
       <main className="main with-bar">
         <section className="card">
           <div className="h2">Nhà cung cấp</div>
@@ -83,7 +121,10 @@ export default function Purchase() {
         <section className="card">
           {lines.map((l) => {
             const ing = catalog.ingredientById[l.ingredient_id];
-            const conv = ing && l.qty && ing.purchase_factor !== 1 ? `= ${num(Number(l.qty) * ing.purchase_factor)} ${unitLabel(ing.unit)} vào kho` : '';
+            // Hàng mua theo kg vẫn nhập bằng gam; dòng phụ đổi ra kg và giá mỗi kg để dễ đối chiếu hóa đơn
+            const perKg = ing && ing.unit === 'g' && ing.purchase_factor === 1000;
+            const q = Number(l.qty) || 0;
+            const conv = ing && q ? [perKg ? `= ${num(q / 1000, 3)} kg` : '', l.price ? `giá ${vnd(perKg ? (Number(l.price) / q) * 1000 : Number(l.price) / q)}/${perKg ? 'kg' : unitLabel(ing.unit)}` : ''].filter(Boolean).join(' · ') : '';
             return (
               <div key={l.key} style={{ display: 'flex', flexDirection: 'column', gap: 8, paddingBottom: 12, borderBottom: '1px solid var(--border)' }}>
                 <div className="row">
@@ -106,10 +147,10 @@ export default function Purchase() {
                   </button>
                 </div>
                 <div className="row">
-                  <NumberField value={l.qty} onChange={(v) => update(l.key, { qty: v })} unit={ing ? unitLabel(ing.purchase_unit) : ''} label="Số lượng" width={140} decimals />
+                  <NumberField value={l.qty} onChange={(v) => update(l.key, { qty: v })} unit={ing ? unitLabel(ing.unit) : ''} label="Số lượng" width={140} decimals />
                   <NumberField value={l.price} onChange={(v) => update(l.key, { price: v })} unit="đ" label="Thành tiền (không bắt buộc)" width={160} />
                 </div>
-                {conv && <span className="small muted num">{conv}{l.price ? ` · giá ${vnd(Number(l.price) / Number(l.qty))}/${unitLabel(ing!.purchase_unit)}` : ''}</span>}
+                {conv && <span className="small muted num">{conv}</span>}
                 {ing?.shelf_days != null && (
                   <label className="row small">
                     <span className="grow muted">Hạn dùng (không bắt buộc)</span>
@@ -143,8 +184,8 @@ export default function Purchase() {
             <span className="label">{lines.filter((l) => l.ingredient_id).length} vật tư</span>
             <span className="value">{vnd(total)}</span>
           </div>
-          <button className="btn lg" disabled={busy} onClick={() => save()}>
-            <Icon name="check" size={22} sw={2.2} /> {busy ? 'Đang lưu…' : 'Thêm vào kho'}
+          <button className="btn lg" disabled={busy || (!!editId && (!canManage || loaded !== editId))} onClick={() => save()}>
+            <Icon name="check" size={22} sw={2.2} /> {busy ? 'Đang lưu…' : editId ? 'Lưu phiếu' : 'Thêm vào kho'}
           </button>
         </div>
       </div>

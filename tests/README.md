@@ -36,6 +36,7 @@ Dựng một database trống từ **toàn bộ** file trong `supabase/migration
 | `t_42_bao_cao_nhan_vien.sql` | Báo cáo nhân viên đếm ca theo ngày chấm vào, chỉ đếm lần chính người đó bấm khi sổ hết; nhân viên chỉ xem của mình |
 | `t_43_tong_quan_chuoi.sql` | Tổng quan chuỗi đếm ly và doanh thu cùng nguồn với màn Doanh thu; nhân viên không thấy cơ sở nào |
 | `t_44_the_kho.sql` | Thẻ kho: đầu ngày, phát sinh, cuối ngày đúng sổ; nhân viên không thấy giá; người lạ bị chặn |
+| `t_54_sua_phieu_nhap.sql` | Sửa phiếu nhập: chỉ chủ cơ sở, phải có lý do, phiếu cũ thành đã hủy, kho và chi phí theo số mới, không sửa phiếu đã hủy |
 
 Các file phụ:
 
