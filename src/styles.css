@@ -539,3 +539,4 @@ html, body { touch-action: pan-x pan-y; }
 .chip.sm { min-height: 32px; font-size: 13px; padding: 0 12px; }
 .flt-on { margin-top: -4px; }
 .flt-sec { display: flex; flex-direction: column; gap: 6px; }
+.scope-pick { padding: 10px 16px 0; }

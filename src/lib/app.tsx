@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import type { Session } from '@supabase/supabase-js';
+import { useSearchParams } from 'react-router-dom';
 import { supabase } from './supabase';
 import { NET_FAIL_EVENT, pingServer, readQueue, subscribeQueue, type QueuedCall } from './queue';
 import { vnToday } from './format';
@@ -330,3 +331,26 @@ export function OutletOverride({ id, children }: { id: string; children: ReactNo
   const value: Ctx = { ...ctx, outlet: o, chain: false, canManage: manages(o, ctx.isAdmin), scopeId: o.id, scopeOutlets: so, viewIds: viewIdsOf(so, o), viewing: true };
   return <AppCtx.Provider value={value}>{children}</AppCtx.Provider>;
 }
+
+/**
+ * Chọn chi nhánh ngay trong màn báo cáo (Tùng 09/12 16:38, 17:31): đang chọn bếp (cả cụm) hoặc Cả chuỗi thì có hàng chip
+ * "Cả cụm" + từng chi nhánh; chọn một chi nhánh thì màn bên trong chỉ thấy chi nhánh đó (qua OutletOverride), cơ sở đang chọn giữ nguyên.
+ * Chi nhánh lưu ở ?cn= để quay lại, chia sẻ link vẫn đúng. Hàng chip hiện ở Header (BranchChips).
+ */
+const PickCtx = createContext<ReactNode>(null);
+export function BranchPick({ children }: { children: ReactNode }) {
+  const { outlet, chain, canManage, scopeOutlets, viewing } = useApp();
+  const [sp, setSp] = useSearchParams();
+  const shops = scopeOutlets.filter((o) => o.model !== 'KITCHEN');
+  if (!outlet || viewing || !canManage || (!chain && outlet.model !== 'KITCHEN') || shops.length === 0) return <>{children}</>;
+  const cn = shops.some((o) => o.id === sp.get('cn')) ? sp.get('cn') : null;
+  const go = (id: string | null) => { const p = new URLSearchParams(sp); if (id) p.set('cn', id); else p.delete('cn'); setSp(p, { replace: true }); };
+  const chips = (
+    <div className="chips scope-pick" role="group" aria-label="Chọn chi nhánh">
+      <button type="button" className={`chip ${!cn ? 'on' : ''}`} onClick={() => go(null)}>{chain ? 'Cả chuỗi' : 'Cả cụm'}</button>
+      {shops.map((o) => <button key={o.id} type="button" className={`chip ${cn === o.id ? 'on' : ''}`} onClick={() => go(o.id)}>{o.name}</button>)}
+    </div>
+  );
+  return <PickCtx.Provider value={chips}>{cn ? <OutletOverride id={cn}>{children}</OutletOverride> : children}</PickCtx.Provider>;
+}
+export const useBranchChips = () => useContext(PickCtx);
