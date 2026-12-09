@@ -8,6 +8,8 @@ export type Outlet = { id: string; name: string; model: string; settings: any; p
 export type OutletAccess = Outlet & { role: 'owner' | 'staff' | 'admin' };
 export type Product = {
   id: string; code: string; name: string; short_name: string; line: string; color: string | null;
+  /** Dòng nguyên liệu in dưới tên món, chép đúng menu chốt (0116). Null với món cũ */
+  recipe_label?: string | null;
   image_url: string | null; has_caffeine: boolean; yield_per_jar: number; sort_order: number; kind: string;
   status: string; price: number; recipe: { ingredient_id: string; qty: number }[];
   /** Món tự chọn (Buffet): giá và nguyên liệu theo từng dòng đơn */

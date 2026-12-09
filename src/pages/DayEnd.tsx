@@ -361,6 +361,7 @@ export default function DayEnd() {
                           {v > 0 && <span className="count" style={{ background: tone, whiteSpace: 'nowrap' }}>{word} {v}</span>}
                           <Bottle color={p.color} size={40} />
                           <span className="name">{p.short_name}</span>
+                          {p.recipe_label && <span className="recipe-line">{p.recipe_label}</span>}
                           {!typing && <span className="meta">bán {data?.sold.get(p.id) || 0}</span>}
                         </button>
                         {typing && (
