@@ -23,6 +23,8 @@ export type Ingredient = {
   piece_g?: number | null;
   /** Nhóm hạt trong Buffet (0066): premium = cao cấp, regular = phổ thông; null = không có trong Buffet */
   buffet_tier?: 'premium' | 'regular' | null;
+  /** Mặt hàng đã nấu của nguyên liệu gốc nào (0096); null = không phải đồ đã nấu */
+  cooked_of?: string | null;
 };
 export type BatchRecipe = { id: string; code: string; name: string; output_ingredient_id: string; output_qty: number; note: string | null; items: { ingredient_id: string; qty: number }[] };
 export type PackagingRule = { ingredient_id: string; qty_per_unit: number; consume_at: string; product_kind: string };

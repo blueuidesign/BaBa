@@ -352,6 +352,16 @@ boards['XB26'] = ('Ghi chi phí có cộng kho: số lượng theo gam, đơn gi
  card(row('Thành tiền', '450.000 đ', last=True)) +
  btn('Lưu khoản chi'), None)
 
+# XB27 Nhập đồ đã nấu: xác nhận
+boards['XB27'] = ('Nhập hàng: nhóm Đồ đã nấu (hiếm dùng), ô Ngày nấu, lưu phải xác nhận một lần', header('Nhập hàng', 'Bếp chính 01', back=True) +
+ card(row('Hạt điều (đã nấu)', '▾', color=G) +
+      '<div style="display: flex;gap: 8px;margin-top: 8px;"><div style="flex: 1;border: 1.5px solid #d6d6d6;border-radius: 10px;padding: 10px 12px;">800 <span style="color: #888;">g</span></div><div style="flex: 1;border: 1.5px solid #d6d6d6;border-radius: 10px;padding: 10px 12px;color: #888;">0 đ</div></div>' +
+      row('Ngày nấu', '08/12', bold=False) +
+      '<small style="display: block;color: #666;font-size: 11.5px;">Đồ đã nấu từ trước, hạn bán 10/12. Giá để trống hoặc 0 cũng được. Đồ nấu hằng ngày ghi ở Mẻ nấu.</small>', mark=True) +
+ '<div style="margin: 14px 12px;background: #fff;border-radius: 16px;box-shadow: 0 6px 24px rgba(0,0,0,.18);padding: 16px;border: 2px dashed #e08a2c;">' +
+ '<b style="display: block;font-size: 15px;">Chắc chắn nhập đồ đã nấu?</b><p style="font-size: 12.5px;color: #444;margin: 8px 0;">Chỉ dùng để đưa vào kho đồ đã nấu từ trước. Đồ nấu hằng ngày ghi ở Mẻ nấu, không nhập ở đây.</p><p style="font-size: 12.5px;margin: 0 0 12px;">Hạt điều (đã nấu): 800 g, hạn bán 10/12</p>' +
+ f'<div style="display: flex;gap: 8px;"><span style="flex: 1;text-align: center;border: 1.5px solid #d6d6d6;border-radius: 10px;padding: 9px;font-weight: 600;">Xem lại</span><span style="flex: 1;text-align: center;background: {G};color: #fff;border-radius: 10px;padding: 9px;font-weight: 700;">Đúng, nhập vào kho</span></div></div>', None)
+
 os.makedirs(OUT, exist_ok=True)
 for code, (title, body, *nav) in boards.items():
     n = nav[0] if nav else None

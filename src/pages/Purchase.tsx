@@ -3,10 +3,14 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { GROUPS, useApp } from '../lib/app';
 import { supabase, errorText } from '../lib/supabase';
 import { useLoad } from '../lib/data';
-import { num, unitLabel, uuid, vnd, vnToday } from '../lib/format';
+import { fetchOrgSettings } from '../lib/settings';
+import { ddmm, num, unitLabel, uuid, vnd, vnToday } from '../lib/format';
 import { Header, Icon, Nav, NumberField, confirmDialog, reasonDialog } from '../components/ui';
 
-type Line = { key: string; ingredient_id: string; qty: string; price: string; expires: string };
+type Line = { key: string; ingredient_id: string; qty: string; price: string; expires: string; /** ngày nấu, chỉ dòng đồ đã nấu */ cooked_on?: string };
+
+/** Cộng ngày cho chuỗi yyyy-mm-dd */
+const addDays = (d: string, n: number) => new Date(Date.parse(`${d}T00:00:00Z`) + n * 86400000).toISOString().slice(0, 10);
 
 export default function Purchase() {
   const { outlet, catalog, bump, canManage } = useApp();
@@ -23,6 +27,8 @@ export default function Purchase() {
   const [busy, setBusy] = useState(false);
   const [lastSaved, setLastSaved] = useState<{ sig: string; at: number } | null>(() => JSON.parse(sessionStorage.getItem('kho-baba-last-purchase') || 'null'));
 
+  // Nhập đồ đã nấu (Tùng 09/12 20:18): hiếm dùng, để đưa vào kho đồ đã nấu từ trước. Hạn bán = ngày nấu + số ngày bán đồ nấu ở Thiết lập
+  const { data: sellDays } = useLoad(async (oid) => (await fetchOrgSettings(oid)).kitchen.cooked_sell_days, []);
   const { data: sups } = useLoad(async (oid) => (await supabase.from('suppliers').select('id,name').eq('outlet_id', oid).order('name')).data || []);
 
   useEffect(() => {
@@ -42,7 +48,8 @@ export default function Purchase() {
       setNote(data.note || '');
       setLines(((data as any).purchase_lines || []).map((l: any) => ({
         key: uuid(), ingredient_id: l.ingredient_id, qty: String(Number(l.qty)),
-        price: l.unit_cost_vnd != null ? String(Math.round(Number(l.qty) * l.unit_cost_vnd)) : '', expires: l.expires_at || ''
+        price: l.unit_cost_vnd != null ? String(Math.round(Number(l.qty) * l.unit_cost_vnd)) : '', expires: l.expires_at || '',
+        cooked_on: catalog?.ingredientById[l.ingredient_id]?.cooked_of && l.expires_at ? addDays(l.expires_at, -(sellDays ?? 2)) : undefined
       })));
       setLoaded(editId);
     })();
@@ -50,6 +57,10 @@ export default function Purchase() {
 
   if (!outlet || !catalog) return null;
   const buyable = catalog.ingredients.filter((i) => i.kind === 'purchased');
+  const cookedItems = catalog.ingredients.filter((i) => !!i.cooked_of);
+  const isCooked = (id: string) => !!catalog.ingredientById[id]?.cooked_of;
+  const days = sellDays ?? 2;
+  const cookedExpiry = (l: Line) => addDays(l.cooked_on || date, days);
   const total = lines.reduce((s, l) => s + (Number(l.price) || 0), 0);
   const update = (key: string, patch: Partial<Line>) => setLines((ls) => ls.map((l) => (l.key === key ? { ...l, ...patch } : l)));
 
@@ -64,10 +75,16 @@ export default function Purchase() {
         ingredient_id: l.ingredient_id,
         qty: stockQty,
         unit_cost_vnd: l.price ? Math.round(Number(l.price) / stockQty) : null,
-        expires_at: l.expires || null
+        expires_at: isCooked(l.ingredient_id) ? cookedExpiry(l) : l.expires || null
       };
     });
     const sig = JSON.stringify(payloadLines.map((l) => [l.ingredient_id, l.qty]));
+    const cookedLines = valid.filter((l) => isCooked(l.ingredient_id));
+    if (cookedLines.length && !(await confirmDialog({
+      title: 'Chắc chắn nhập đồ đã nấu?', tone: 'warn', ok: 'Đúng, nhập vào kho', cancel: 'Xem lại',
+      text: <>Chỉ dùng để đưa vào kho đồ đã nấu từ trước. Đồ nấu hằng ngày ghi ở Mẻ nấu, không nhập ở đây.<br /><br />
+        {cookedLines.map((l) => `${catalog!.ingredientById[l.ingredient_id].name}: ${num(Number(l.qty))} g, hạn bán ${ddmm(cookedExpiry(l))}`).join(' · ')}</>
+    }))) return;
     if (editId) {
       const why = await reasonDialog({
         title: 'Lưu phiếu đã sửa?', text: 'Phiếu cũ sẽ hủy (kho và chi phí trừ lại), phiếu mới ghi theo số vừa sửa.', ok: 'Lưu', cancel: 'Thôi',
@@ -141,6 +158,15 @@ export default function Purchase() {
                           ))}
                       </optgroup>
                     ))}
+                    {cookedItems.length > 0 && (
+                      <optgroup label="Đồ đã nấu (hiếm dùng)">
+                        {cookedItems.map((i) => (
+                          <option key={i.id} value={i.id}>
+                            {i.name}
+                          </option>
+                        ))}
+                      </optgroup>
+                    )}
                   </select>
                   <button className="icon-btn" aria-label="Bỏ dòng này" onClick={() => setLines((ls) => ls.filter((x) => x.key !== l.key))}>
                     <Icon name="x" size={18} sw={2} />
@@ -151,7 +177,16 @@ export default function Purchase() {
                   <NumberField value={l.price} onChange={(v) => update(l.key, { price: v })} unit="đ" label="Thành tiền (không bắt buộc)" width={160} />
                 </div>
                 {conv && <span className="small muted num">{conv}</span>}
-                {ing?.shelf_days != null && (
+                {ing?.cooked_of && (
+                  <>
+                    <label className="row small">
+                      <span className="grow muted">Ngày nấu</span>
+                      <input type="date" className="input sm" style={{ width: 170 }} value={l.cooked_on || date} max={vnToday()} onChange={(e) => update(l.key, { cooked_on: e.target.value })} />
+                    </label>
+                    <span className="xs muted">Đồ đã nấu từ trước, hạn bán {ddmm(cookedExpiry(l))}. Giá để trống hoặc 0 cũng được. Đồ nấu hằng ngày ghi ở Mẻ nấu.</span>
+                  </>
+                )}
+                {!ing?.cooked_of && ing?.shelf_days != null && (
                   <label className="row small">
                     <span className="grow muted">Hạn dùng (không bắt buộc)</span>
                     <input type="date" className="input sm" style={{ width: 170 }} value={l.expires} onChange={(e) => update(l.key, { expires: e.target.value })} />
