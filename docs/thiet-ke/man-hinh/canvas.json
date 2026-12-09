@@ -1834,6 +1834,20 @@
    "w": 390,
    "h": 844,
    "title": "XB20 · Cần xử lý: nguyên liệu lệch quá mức khi cân gom thành một tin"
+  },
+  "XB21.dc.html": {
+   "x": 9400,
+   "y": 42300,
+   "w": 390,
+   "h": 844,
+   "title": "XB21 · Phiếu giao mới ở bếp: tab Nguyên liệu tươi (đồ đã nấu) và Cấp đông"
+  },
+  "XB22.dc.html": {
+   "x": 9870,
+   "y": 42300,
+   "w": 390,
+   "h": 844,
+   "title": "XB22 · Kho chi nhánh: mục Cấp đông, rã đông phần định bán"
   }
  },
  "order": [
@@ -2080,7 +2094,9 @@
   "XB17.dc.html",
   "XB18.dc.html",
   "XB19.dc.html",
-  "XB20.dc.html"
+  "XB20.dc.html",
+  "XB21.dc.html",
+  "XB22.dc.html"
  ],
  "notes": {
   "row0": {
@@ -2446,12 +2462,12 @@
   "row32": {
    "x": 0,
    "y": 42060,
-   "text": "XB01–XB20 · ĐÃ LÀM 09/12 (vẽ theo app đang chạy): các màn Tùng yêu cầu 09/12 14:29–18:01",
+   "text": "XB01–XB22 · ĐÃ LÀM 09/12 (vẽ theo app đang chạy): các màn Tùng yêu cầu 09/12 14:29–18:1x",
    "kind": "title1",
-   "maxW": 9320
+   "maxW": 10260
   },
   "xbghi": {
-   "x": 9400,
+   "x": 10340,
    "y": 42300,
    "w": 420,
    "text": "Vẽ bù 09/12 (Tùng 09/12 17:31: rà lại thiết kế)\n• Vẽ đúng như app đang chạy, không phải đề xuất mới.\n• Viền cam nét đứt = phần mới so với CN, CC, BK.\n• Nguồn từng màn: docs/Thong_tin_cung_cap.md, dòng 09/12.\n• Tùng 09/12: vật tư, card giao riêng bằng phiếu giao thường, không nằm trong kế hoạch giao; đối chiếu chai làm cuối tháng ở Kiểm kho (XB14).\n• Sữa lẻ (Tùng 17:47: đếm bằng ml) làm ở XB15, XB16, XB18 thay CN07, CN08, CN14; nút Đã xem ở XB17 theo BK02."
