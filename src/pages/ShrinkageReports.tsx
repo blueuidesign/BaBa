@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useLoad } from '../lib/data';
+import { scopeName, useApp } from '../lib/app';
 import { ddmm, vnToday } from '../lib/format';
 import { Empty, Header, Loading } from '../components/ui';
 import { DIFF_LABEL, fetchShrinkage, fetchStockValue, GROUP_LABEL, lossLabel, shrinkTotals } from '../lib/shrinkage';
@@ -21,13 +22,14 @@ export function ShrinkageReport() {
   const [date, setDate] = useState(vnToday());
   const from = period === 'day' ? date : period === 'week' ? weekStart(date) : monthStart(date);
   const to = period === 'day' ? date : period === 'week' ? plus(weekStart(date), 6) : monthEnd(date);
-  const { data, loading, error } = useLoad(() => fetchShrinkage(from, to), [from, to]);
+  const { outlet, chain, scopeId } = useApp();
+  const { data, loading, error } = useLoad(() => fetchShrinkage(from, to, scopeId), [from, to, scopeId]);
   const label = period === 'day' ? ddmm(date) : period === 'week' ? `Tuần ${ddmm(from)}–${ddmm(to)}` : `Tháng ${date.slice(5, 7)}/${date.slice(0, 4)}`;
   const t = data ? shrinkTotals(data) : null;
   const max = t ? Math.max(t.gift, t.waste, t.diff, 1) : 1;
   return (
     <div className="screen">
-      <Header title="Hao hụt" sub={`${data && data.outlets > 1 ? 'Cả chuỗi' : 'Cơ sở của bạn'} · ${label}`} back="/bao-cao" />
+      <Header title="Hao hụt" sub={`${scopeName(outlet, chain)} · ${label}`} back="/bao-cao" />
       <main className="main no-nav">
         <div className="seg">{(['day', 'week', 'month'] as const).map((p) => <button key={p} type="button" className={period === p ? 'on' : ''} onClick={() => setPeriod(p)}>{p === 'day' ? 'Ngày' : p === 'week' ? 'Tuần' : 'Tháng'}</button>)}</div>
         <div className="row between">
@@ -80,7 +82,8 @@ export function ShrinkageReport() {
 export function StockValueReport() {
   const [date, setDate] = useState(vnToday());
   const [open, setOpen] = useState<string | null>(null);
-  const { data, loading, error } = useLoad(() => fetchStockValue(date), [date]);
+  const { outlet, chain, scopeId } = useApp();
+  const { data, loading, error } = useLoad(() => fetchStockValue(date, scopeId), [date, scopeId]);
   const list = (pred: (i: NonNullable<typeof data>['items'][number]) => boolean) => data!.items.filter(pred).slice(0, 40);
   const detail = (key: string, pred: (i: NonNullable<typeof data>['items'][number]) => boolean) => open === key && (
     <div style={{ padding: '2px 0 8px 12px' }}>
@@ -94,7 +97,7 @@ export function StockValueReport() {
   );
   return (
     <div className="screen">
-      <Header title="Giá trị hàng tồn" sub={`Cả chuỗi · cuối ngày ${ddmm(date)}`} back="/bao-cao" />
+      <Header title="Giá trị hàng tồn" sub={`${scopeName(outlet, chain)} · cuối ngày ${ddmm(date)}`} back="/bao-cao" />
       <main className="main no-nav">
         <div className="row" style={{ gap: 8 }}>
           <button type="button" className="chip" aria-label="Ngày trước" onClick={() => setDate(plus(date, -1))}>‹</button>

@@ -8,15 +8,16 @@ const monthEnd = (m: string) => { const [y, mo] = m.split('-').map(Number); retu
 const shiftMonth = (m: string, n: number) => { const [y, mo] = m.split('-').map(Number); return new Date(Date.UTC(y, mo - 1 + n, 1)).toISOString().slice(0, 7); };
 
 /** Lịch sử tiền mặt theo tháng (thiết kế TM07): tổng tháng, lọc theo cơ sở và ngày có thiếu, mỗi ngày gồm két đầu ngày và các lần bàn giao. */
-export default function CashHistory({ outletId, ver, renderHandover }: { outletId: string | null; ver: number; renderHandover: (h: CashHandover) => React.ReactNode }) {
+export default function CashHistory({ outletIds, ver, renderHandover }: { outletIds: string[]; ver: number; renderHandover: (h: CashHandover) => React.ReactNode }) {
   const [month, setMonth] = useState(vnToday().slice(0, 7));
   const [only, setOnly] = useState<string | null>(null);
   const [shortOnly, setShortOnly] = useState(false);
   const { data, loading, error } = useLoad(async () => {
     const from = `${month}-01`, to = monthEnd(month);
-    const [rows, opens] = await Promise.all([fetchCashHandovers(outletId, from, to), fetchCashOpens(from, to)]);
-    return { rows: rows.filter((r) => r.state !== 'cancelled' || r.events.length > 1), opens: outletId ? opens.filter((o) => o.outlet_id === outletId) : opens };
-  }, [month, outletId, ver]);
+    const [rows, opens] = await Promise.all([fetchCashHandovers(null, from, to), fetchCashOpens(from, to)]);
+    // Chỉ các cơ sở trong phạm vi đang chọn (Tùng 09/12 16:26)
+    return { rows: rows.filter((r) => outletIds.includes(r.outlet_id) && (r.state !== 'cancelled' || r.events.length > 1)), opens: opens.filter((o) => outletIds.includes(o.outlet_id)) };
+  }, [month, outletIds.join(','), ver]);
   const thisMonth = vnToday().slice(0, 7);
   const rows = (data?.rows || []).filter((r) => !only || r.outlet_id === only);
   const openMap = latestOpens((data?.opens || []).filter((o) => !only || o.outlet_id === only));

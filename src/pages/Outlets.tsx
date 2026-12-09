@@ -7,7 +7,11 @@ import { Empty, Icon } from '../components/ui';
 const ROLE: Record<string, string> = { owner: 'Chủ cơ sở', staff: 'Nhân viên', admin: 'Admin BaBa' };
 
 export default function Outlets() {
-  const { outlets, outlet, selectOutlet, profile, isAdmin, reloadOutlets } = useApp();
+  const { outlets, outlet, selectOutlet, selectChain, chain, profile, isAdmin, reloadOutlets } = useApp();
+  // Cả chuỗi (thiết kế BK19): khi quản lý từ 2 cơ sở trở lên
+  const managed = outlets.filter((o) => o.role === 'owner' || o.role === 'admin' || isAdmin);
+  const nShop = managed.filter((o) => o.model !== 'KITCHEN').length;
+  const nKitchen = managed.length - nShop;
   const nav = useNavigate();
   const [name, setName] = useState('');
   const [model, setModel] = useState('M1_cart');
@@ -49,11 +53,22 @@ export default function Outlets() {
         ) : (
           <>
             <p className="small muted">Bấm vào cơ sở bạn đang đứng bán. Mỗi cơ sở có kho, đơn và báo cáo riêng.</p>
+            {managed.length > 1 && (
+              <button className="card" style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: '12px 16px', minHeight: 64, textAlign: 'left', cursor: 'pointer', border: chain ? '2px solid var(--brand)' : '1px solid var(--border)' }}
+                onClick={() => { if (!outlet) selectOutlet(managed[0].id); selectChain(); nav('/'); }}>
+                <span className="ico-box" style={{ width: 40, height: 40 }}><Icon name="chart" size={22} /></span>
+                <span className="grow" style={{ display: 'flex', flexDirection: 'column' }}>
+                  <span style={{ fontSize: 17, fontWeight: 700 }}>Cả chuỗi</span>
+                  <span className="small muted">{nShop} chi nhánh{nKitchen ? ` + ${nKitchen > 1 ? `${nKitchen} bếp` : 'bếp'}` : ''} · chỉ xem Trang chủ và Báo cáo</span>
+                </span>
+                {chain ? <Icon name="check" size={24} sw={2} style={{ color: 'var(--ink-brand)' }} /> : <Icon name="chev" size={20} style={{ color: 'var(--ink-muted)' }} />}
+              </button>
+            )}
             {outlets.map((o) => (
               <button
                 key={o.id}
                 className="card"
-                style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: '12px 16px', minHeight: 64, textAlign: 'left', cursor: 'pointer', border: outlet?.id === o.id ? '2px solid var(--brand)' : '1px solid var(--border)' }}
+                style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: '12px 16px', minHeight: 64, textAlign: 'left', cursor: 'pointer', border: !chain && outlet?.id === o.id ? '2px solid var(--brand)' : '1px solid var(--border)' }}
                 onClick={() => {
                   selectOutlet(o.id);
                   nav('/');
@@ -68,7 +83,7 @@ export default function Outlets() {
                     {MODELS[o.model] || o.model} · {ROLE[o.role]}
                   </span>
                 </span>
-                {outlet?.id === o.id ? <Icon name="check" size={24} sw={2} style={{ color: 'var(--ink-brand)' }} /> : <Icon name="chev" size={20} style={{ color: 'var(--ink-muted)' }} />}
+                {!chain && outlet?.id === o.id ? <Icon name="check" size={24} sw={2} style={{ color: 'var(--ink-brand)' }} /> : <Icon name="chev" size={20} style={{ color: 'var(--ink-muted)' }} />}
               </button>
             ))}
           </>

@@ -1,10 +1,10 @@
 import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { useApp } from '../lib/app';
+import { scopeName, useApp } from '../lib/app';
 import { useLoad } from '../lib/data';
 import { ddmm, vnToday } from '../lib/format';
 import { Empty, Header, Icon, Loading } from '../components/ui';
-import { attentionFor, byDay, byItem, daysBetween, fetchAttention, fetchExpiry, fetchStockCheck, KIND_LABEL, moneyTotals, pctOfUse, type AttentionKind } from '../lib/ownerReports';
+import { attentionIn, byDay, byItem, daysBetween, fetchAttention, fetchExpiry, fetchStockCheck, KIND_LABEL, moneyTotals, pctOfUse, type AttentionKind } from '../lib/ownerReports';
 
 const g = (n: number) => Math.round(n).toLocaleString('vi-VN');
 const signed = (n: number) => `${n > 0 ? '+ ' : n < 0 ? '− ' : ''}${g(Math.abs(n))}`;
@@ -31,25 +31,18 @@ export function Attention() {
   const [params] = useSearchParams();
   const [date, setDate] = useState(params.get('d') || vnToday());
   const [f, setF] = useState<AttentionKind | 'all'>('all');
-  const { outlet, outlets, canManage } = useApp();
-  // Nhân viên xem danh sách của cơ sở mình, không mở chi tiết, không xem cả chuỗi (Tùng 09/12 16:16)
-  const [all, setAll] = useState(canManage && params.get('ca') === '1');
+  const { outlet, chain, canManage, viewIds } = useApp();
+  // Chỉ hiện việc của phạm vi đang chọn: chi nhánh, cụm của bếp, hoặc Cả chuỗi ở thanh chọn cơ sở (Tùng 09/12 16:26, 16:38).
+  // Nhân viên xem danh sách của cơ sở mình, không mở chi tiết (Tùng 09/12 16:16).
   const { data, loading } = useLoad(() => fetchAttention(date), [date]);
-  const multi = canManage && outlets.filter((o) => o.role === 'owner' || o.role === 'admin').length > 1;
-  const items = attentionFor(data?.items || [], all ? null : outlet?.id || null);
+  const items = attentionIn(data?.items || [], viewIds);
   const shown = f === 'all' ? items : items.filter((i) => i.kind === f);
   const kinds: AttentionKind[] = ['tien', 'kho', 'cong', 'anh', 'han', 'van_de'];
   return (
     <div className="screen">
-      <Header title="Cần xử lý" sub={`${all ? 'Các cơ sở bạn quản lý' : outlet?.name || ''} · ${ddmm(date)}`} back={canManage ? '/bao-cao' : '/'} />
+      <Header title="Cần xử lý" sub={`${scopeName(outlet, chain)} · ${ddmm(date)}`} back={canManage ? '/bao-cao' : '/'} />
       <main className="main no-nav">
         <DayNav date={date} setDate={setDate} label={date === vnToday() ? `Hôm nay ${ddmm(date)}` : ddmm(date)} />
-        {multi && (
-          <div className="seg">
-            <button type="button" className={!all ? 'on' : ''} onClick={() => setAll(false)}>{outlet?.name || 'Cơ sở này'}</button>
-            <button type="button" className={all ? 'on' : ''} onClick={() => setAll(true)}>Cả chuỗi</button>
-          </div>
-        )}
         <div className="chips">
           <button type="button" className={`chip ${f === 'all' ? 'on' : ''}`} onClick={() => setF('all')}>Tất cả {items.length}</button>
           {kinds.map((k) => { const n = items.filter((i) => i.kind === k).length; return n ? <button key={k} type="button" className={`chip ${f === k ? 'on' : ''}`} onClick={() => setF(k)}>{KIND_LABEL[k]} {n}</button> : null; })}
@@ -79,10 +72,12 @@ export function Attention() {
 
 /** Đối chiếu kho (thiết kế BK04 theo ngày, BK05 cộng dồn theo tuần, tháng) của một chi nhánh. Chủ cơ sở xem. */
 export function StockCheckReport() {
-  const { outlets, outlet } = useApp();
+  const { scopeOutlets, outlet } = useApp();
   const [params] = useSearchParams();
-  const managed = outlets.filter((o) => (o.role === 'owner' || o.role === 'admin') && o.model !== 'KITCHEN');
-  const [oid, setOid] = useState(params.get('o') || (outlet && outlet.model !== 'KITCHEN' ? outlet.id : managed[0]?.id) || '');
+  // Chỉ chọn được chi nhánh trong phạm vi đang chọn: chi nhánh thì chỉ nó, bếp thì các chi nhánh của cụm (Tùng 09/12 16:26)
+  const managed = scopeOutlets.filter((o) => o.model !== 'KITCHEN');
+  const [pick, setOid] = useState(params.get('o') || '');
+  const oid = managed.some((o) => o.id === pick) ? pick : (outlet && outlet.model !== 'KITCHEN' && managed.some((o) => o.id === outlet.id) ? outlet.id : managed[0]?.id) || '';
   const [period, setPeriod] = useState<'day' | 'week' | 'month'>('day');
   const [date, setDate] = useState(params.get('d') || vnToday());
   const [f, setF] = useState<'all' | 'ok' | 'over'>('all');
@@ -198,11 +193,12 @@ export function StockCheckReport() {
 
 /** Hạn dùng (thiết kế BK10): chi nhánh nào hôm nay phải trả đồ nấu về bếp, đồ cấp đông cũ nhất, tỷ lệ trả về 3 lần giao gần nhất. */
 export function ExpiryReport() {
-  const { data, loading } = useLoad(() => fetchExpiry(), []);
+  const { outlet, chain, scopeId } = useApp();
+  const { data, loading } = useLoad(() => fetchExpiry(scopeId), [scopeId]);
   const today = data?.date || vnToday();
   return (
     <div className="screen">
-      <Header title="Hạn dùng" sub={`Các cơ sở bạn quản lý · ${ddmm(today)}`} back="/bao-cao" />
+      <Header title="Hạn dùng" sub={`${scopeName(outlet, chain)} · ${ddmm(today)}`} back="/bao-cao" />
       <main className="main no-nav">
         {loading && !data ? <Loading /> : !data ? null : (
           <>
@@ -223,7 +219,7 @@ export function ExpiryReport() {
                 <div className="row between small"><span>Tổng</span><span className="num">{g(k.grams)} g</span></div>
                 <div className="row between small"><span>Lô cũ nhất</span>
                   <span>{k.oldest ? <>cấp đông {ddmm(k.oldest)} · {daysBetween(k.oldest, today)} ngày {daysBetween(k.oldest, today) >= 25 && <span className="badge warn">gần 1 tháng</span>}</> : 'chưa có'}</span></div>
-                <span className="xs muted">Đồ cấp đông để được khoảng một tháng (biên bản 08/12 mục 10).</span>
+                <span className="xs muted">Đồ cấp đông để được khoảng một tháng (biên bản 08/12 mục 10). Quá số ngày ở Thiết lập thì app báo chủ bếp.</span>
               </section>
             ))}
             <section className="card">
@@ -244,11 +240,12 @@ export function ExpiryReport() {
 
 /** Lối vào các báo cáo cho chủ ở tab Báo cáo */
 export function OwnerReportLinks() {
-  const { outlets } = useApp();
-  const hasKitchen = outlets.some((o) => o.model === 'KITCHEN' && (o.role === 'owner' || o.role === 'admin'));
-  const { outlet } = useApp();
+  // Báo cáo theo phạm vi đang chọn (Tùng 09/12 16:26, 16:38): chi nhánh không có báo cáo của cụm; bếp xem cả cụm; Cả chuỗi xem mọi cơ sở
+  const { outlet, chain, viewIds, scopeOutlets } = useApp();
+  const wide = chain || outlet?.model === 'KITCHEN';
+  const hasKitchen = scopeOutlets.some((o) => o.model === 'KITCHEN');
   const { data } = useLoad(() => fetchAttention(), []);
-  const n = attentionFor(data?.items || [], outlet?.id || null).length;
+  const n = attentionIn(data?.items || [], viewIds).length;
   const link = (to: string, icon: string, title: string, sub: string, badge?: number) => (
     <Link to={to} className="list-row card tight" style={{ textDecoration: 'none', color: 'inherit' }}>
       <span className="ico-box"><Icon name={icon} size={20} /></span>
@@ -261,8 +258,8 @@ export function OwnerReportLinks() {
     <>
       {link('/bao-cao/can-xu-ly', 'warn', 'Cần xử lý', 'Két lệch, nguyên liệu lệch, phiếu treo, chấm công trễ', n)}
       {link('/bao-cao/doi-chieu-kho', 'scale', 'Đối chiếu kho', 'Lẽ ra còn, cân được, lệch theo ngày, tuần, tháng')}
-      {link('/bao-cao/han-dung', 'history', 'Hạn dùng', 'Đồ nấu tới hạn, cấp đông, tỷ lệ trả về')}
-      {outlets.length > 1 && link('/tong-quan', 'chart', 'Tổng quan chuỗi', 'Các cơ sở trong một màn: ngày, tuần, tháng')}
+      {link('/bao-cao/han-dung', 'history', 'Hạn dùng', wide ? 'Đồ nấu tới hạn, cấp đông, tỷ lệ trả về' : 'Đồ nấu tới hạn, tỷ lệ trả về')}
+      {wide && link('/tong-quan', 'chart', chain ? 'Tổng quan chuỗi' : 'Tổng quan cụm', chain ? 'Mọi cơ sở trong một màn: ngày, tuần, tháng' : 'Bếp và các chi nhánh của bếp: ngày, tuần, tháng')}
       {link('/bao-cao/hao-hut', 'trash', 'Hao hụt', 'Tặng, hủy, chênh lệch khi cân')}
       {link('/bao-cao/gia-tri-ton', 'box', 'Giá trị hàng tồn', 'Hàng đang có ở đâu, là hàng gì')}
       {hasKitchen && link('/bao-cao/bep', 'blender', 'Báo cáo bếp', 'Đồ nấu ra đã đi đâu, tỷ lệ nấu thật, chi của bếp')}

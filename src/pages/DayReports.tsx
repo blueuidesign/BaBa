@@ -34,12 +34,14 @@ const diffLabel = (d: number | null) => (d == null ? <span className="muted">ch�
  * đổi nhanh sang cơ sở khác và ngày khác, có danh sách theo ngày. Nhân viên thấy báo cáo của cơ sở mình.
  */
 export default function DayReports() {
-  const { outlet, outlets, catalog, canManage, bump } = useApp();
+  const { outlet, outlets, catalog, canManage, bump, scopeOutlets } = useApp();
   const toast = useToast();
   const today = vnToday();
-  const shops = outlets.filter((o) => o.model !== 'KITCHEN');
+  // Chỉ các cơ sở trong phạm vi đang chọn (Tùng 09/12 16:26): chi nhánh thì chỉ nó; bếp thì bếp và các chi nhánh của bếp
+  const pool = canManage && scopeOutlets.length ? scopeOutlets : outlets.filter((o) => o.id === outlet?.id);
+  const shops = pool.filter((o) => o.model !== 'KITCHEN');
   // Bếp là một nút trong hàng chọn cơ sở (thiết kế BK20); ở cơ sở bếp thì mở báo cáo bếp
-  const kitchens = outlets.filter((o) => o.model === 'KITCHEN');
+  const kitchens = pool.filter((o) => o.model === 'KITCHEN');
   // Mở từ Cần xử lý: ?o=<cơ sở>&d=<ngày> thì mở đúng báo cáo đó
   const [params] = useSearchParams();
   const [oid, setOid] = useState<string | null>(params.get('o'));

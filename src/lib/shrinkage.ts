@@ -8,8 +8,9 @@ export type Shrinkage = {
   cash_diff: number;
 };
 const N = (x: unknown) => Number(x ?? 0);
-export async function fetchShrinkage(from: string, to: string, outletId: string | null = null): Promise<Shrinkage> {
-  const { data, error } = await supabase.rpc('fn_shrinkage', { p_from: from, p_to: to, p_outlet: outletId });
+/** scope: chi nhánh, bếp (cả cụm) hoặc null là cả chuỗi (0124) */
+export async function fetchShrinkage(from: string, to: string, scope: string | null): Promise<Shrinkage> {
+  const { data, error } = await supabase.rpc('fn_shrinkage', { p_from: from, p_to: to, p_outlet: null, p_scope: scope });
   if (error) throw error;
   const d = data as Shrinkage;
   return { ...d, revenue: N(d.revenue), gift: N(d.gift), bottle_waste: N(d.bottle_waste), ingredient_waste: N(d.ingredient_waste), cash_diff: N(d.cash_diff),
@@ -39,8 +40,8 @@ export type StockValue = {
   groups: { grp: string; vnd: number }[];
   items: { outlet_id: string | null; grp: string; name: string; qty: number; unit: string; vnd: number }[];
 };
-export async function fetchStockValue(date: string): Promise<StockValue> {
-  const { data, error } = await supabase.rpc('fn_stock_value', { p_date: date });
+export async function fetchStockValue(date: string, scope: string | null): Promise<StockValue> {
+  const { data, error } = await supabase.rpc('fn_stock_value', { p_date: date, p_scope: scope });
   if (error) throw error;
   const d = data as StockValue;
   return { ...d, total: N(d.total), no_price: N(d.no_price), places: (d.places || []).map((p) => ({ ...p, vnd: N(p.vnd) })),

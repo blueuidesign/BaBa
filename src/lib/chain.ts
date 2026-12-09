@@ -10,8 +10,8 @@ export type ChainKitchen = { id: string; name: string; kitchen: true; deliveries
 export type ChainOverview = { from: string; to: string; prev_revenue: number; outlets: (ChainBranch | ChainKitchen)[] };
 
 const N = (x: unknown) => Number(x ?? 0);
-export async function fetchChain(from: string, to: string): Promise<ChainOverview> {
-  const { data, error } = await supabase.rpc('fn_chain_overview', { p_from: from, p_to: to });
+export async function fetchChain(from: string, to: string, scope: string | null): Promise<ChainOverview> {
+  const { data, error } = await supabase.rpc('fn_chain_overview', { p_from: from, p_to: to, p_scope: scope });
   if (error) throw error;
   const d = data as ChainOverview;
   return { ...d, prev_revenue: N(d.prev_revenue), outlets: (d.outlets || []).map((o: any) => {

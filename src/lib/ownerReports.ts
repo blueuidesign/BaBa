@@ -62,8 +62,8 @@ export type ExpiryBoard = {
   frozen: { outlet_id: string; name: string; grams: number; oldest: string | null }[];
   return_rates: { outlet_id: string; name: string; rates: { code: string; delivered: number; returned: number; pct: number | null }[] }[];
 };
-export async function fetchExpiry(date?: string): Promise<ExpiryBoard> {
-  const { data, error } = await supabase.rpc('fn_expiry_board', { p_date: date ?? null });
+export async function fetchExpiry(scope: string | null, date?: string): Promise<ExpiryBoard> {
+  const { data, error } = await supabase.rpc('fn_expiry_board', { p_date: date ?? null, p_scope: scope });
   if (error) throw error;
   const d = data as ExpiryBoard;
   return { date: d.date, due: (d.due || []).map((x) => ({ ...x, items: N(x.items), grams: N(x.grams) })),
@@ -74,6 +74,8 @@ export async function fetchExpiry(date?: string): Promise<ExpiryBoard> {
 export const daysBetween = (a: string, b: string) => Math.round((Date.parse(`${b}T00:00:00Z`) - Date.parse(`${a}T00:00:00Z`)) / 86400000);
 
 /** Việc của đúng một cơ sở (Tùng 09/12 14:29: ở chi nhánh Phan Văn Hớn đừng hiện việc của Gò Dầu). null thì giữ cả chuỗi. */
+/** Việc của các cơ sở trong phạm vi đang xem (0124) */
+export const attentionIn = (items: AttentionItem[], ids: string[]) => items.filter((i) => ids.includes(i.outlet_id));
 export function attentionFor(items: AttentionItem[], outletId: string | null, alsoOutlets: string[] = []) {
   return outletId ? items.filter((i) => i.outlet_id === outletId || alsoOutlets.includes(i.outlet_id)) : items;
 }
