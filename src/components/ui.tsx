@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
-import { useApp } from '../lib/app';
+import { useApp, useBranchChips } from '../lib/app';
 
 const PATHS: Record<string, string> = {
   home: '<path d="M3 11L12 4L21 11"/><path d="M5 10V20H19V10"/><path d="M10 20V14H14V20"/>',
@@ -155,6 +155,7 @@ export function Header({ title, sub, back, right }: { title: string; sub?: React
   const nav = useNavigate();
   const { online, queue } = useApp();
   const pending = queue.filter((q) => !q.rejected).length;
+  const pick = useBranchChips();
   return (
     <>
       <header className="header">
@@ -169,6 +170,7 @@ export function Header({ title, sub, back, right }: { title: string; sub?: React
         </div>
         {right}
       </header>
+      {pick}
       {online && pending > 0 && (
         <div className="banner" role="status">
           <Icon name="warn" size={18} sw={2} style={{ color: 'var(--warn)' }} />

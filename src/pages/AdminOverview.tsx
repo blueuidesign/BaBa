@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link, Navigate } from 'react-router-dom';
-import { useApp } from '../lib/app';
+import { scopeName, useApp } from '../lib/app';
 import { supabase } from '../lib/supabase';
 import { useLoad } from '../lib/data';
 import { csvDownload, exportMonthly, GROUP_COLOR, lastMonths, monthLabel } from '../lib/reports';
@@ -10,9 +10,14 @@ import { Header, Icon, Loading, Nav } from '../components/ui';
 type Agg = { rev: number; op: number; dt: number };
 const short = (v: number) => (v === 0 ? '–' : (v < 0 ? '−' : '') + vndShort(Math.abs(v)));
 
-/** Admin (K01, K02): lãi lỗ cơ sở × 3 tháng gần nhất; Toàn bộ có đầu tư thiết bị và phần trăm hoàn vốn. Danh sách chủ cơ sở. */
+/**
+ * Lãi lỗ từng cơ sở (K01, K02): cơ sở × 3 tháng gần nhất; Toàn bộ có đầu tư thiết bị và phần trăm hoàn vốn.
+ * Theo cơ sở đang chọn, không theo quyền (Tùng 09/12 17:21, 17:31): bếp thấy cả cụm, Cả chuỗi thấy mọi cơ sở mình quản lý.
+ * Danh sách chủ cơ sở và nút tạo cơ sở vẫn chỉ admin (quyền thật).
+ */
 export default function AdminOverview() {
-  const { isAdmin, outlets, selectOutlet } = useApp();
+  const { isAdmin, outlet, chain, canManage, scopeOutlets: outlets, selectOutlet } = useApp();
+  const ids = outlets.map((o) => o.id);
   const thisMonth = vnToday().slice(0, 7) + '-01';
   const [tab, setTab] = useState<'month' | 'all'>('month');
   const [mode, setMode] = useState<'profit' | 'rev' | 'op'>('profit');
@@ -21,8 +26,8 @@ export default function AdminOverview() {
 
   const { data, loading } = useLoad(async () => {
     const [pnl, members] = await Promise.all([
-      supabase.from('v_daily_pnl_groups').select('outlet_id,business_date,revenue_vnd,nguyen_lieu,vat_tu,van_hanh,dau_tu').limit(20000),
-      supabase.rpc('fn_list_members', { p_outlet: null })
+      supabase.from('v_daily_pnl_groups').select('outlet_id,business_date,revenue_vnd,nguyen_lieu,vat_tu,van_hanh,dau_tu').in('outlet_id', ids.length ? ids : ['00000000-0000-0000-0000-000000000000']).limit(20000),
+      isAdmin ? supabase.rpc('fn_list_members', { p_outlet: null }) : Promise.resolve({ data: [] as any[] })
     ]);
     if (pnl.error) throw pnl.error;
     // gom theo cơ sở × tháng
@@ -35,9 +40,9 @@ export default function AdminOverview() {
       }
     });
     return { agg: m, owners: ((members.data || []) as any[]).filter((x) => x.role === 'owner') };
-  });
+  }, [ids.join(',')]);
 
-  if (!isAdmin) return <Navigate to="/tai-khoan" replace />;
+  if (!canManage || outlets.length < 2) return <Navigate to="/bao-cao" replace />;
   const names = Object.fromEntries(outlets.map((o) => [o.id, o.name]));
   const get = (oid: string, k: string) => data?.agg.get(`${oid}|${k}`) || { rev: 0, op: 0, dt: 0 };
   const val = (a: Agg) => (mode === 'rev' ? a.rev : mode === 'op' ? a.op : a.rev - a.op);
@@ -48,7 +53,7 @@ export default function AdminOverview() {
   async function exportAll() {
     setBusy(true);
     try {
-      csvDownload(await exportMonthly(outlets.map((o) => o.id), names), `Tat-ca-co-so_theo-thang_${vnToday()}.csv`);
+      csvDownload(await exportMonthly(ids, names), `${chain ? 'Ca-chuoi' : 'Cum'}_theo-thang_${vnToday()}.csv`);
     } finally {
       setBusy(false);
     }
@@ -56,7 +61,7 @@ export default function AdminOverview() {
 
   return (
     <div className="screen">
-      <Header title="Quản trị" back="/tai-khoan" sub={`${outlets.length} cơ sở`} />
+      <Header title="Lãi lỗ từng cơ sở" back="/bao-cao" sub={`${scopeName(outlet, chain)} · ${outlets.length} cơ sở`} />
       <main className="main">
         <div className="chips" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 6 }}>
           <button className={`chip ${tab === 'month' ? 'on' : ''}`} style={{ justifyContent: 'center' }} onClick={() => setTab('month')}>Theo tháng</button>
@@ -127,10 +132,10 @@ export default function AdminOverview() {
         {data && (
           <>
             <button className="btn secondary block" disabled={busy} onClick={exportAll}>
-              Xuất CSV tất cả cơ sở, theo tháng
+              Xuất CSV các cơ sở này, theo tháng
             </button>
 
-            <section className="card tight">
+            {isAdmin && <><section className="card tight">
               <div className="row between" style={{ padding: '12px 0 2px' }}>
                 <span className="h2">Chủ cơ sở · {new Set(data!.owners.map((m) => m.email)).size}</span>
                 <Link to="/nhan-vien" className="small strong" style={{ textDecoration: 'none' }}>Thêm, gỡ →</Link>
@@ -148,7 +153,7 @@ export default function AdminOverview() {
             </section>
             <Link to="/co-so" className="btn secondary block">
               <Icon name="plus" size={20} sw={2.2} /> Tạo cơ sở mới
-            </Link>
+            </Link></>}
           </>
         )}
       </main>

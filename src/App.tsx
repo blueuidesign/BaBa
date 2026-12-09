@@ -1,5 +1,5 @@
 import { Link, Navigate, Route, Routes, useLocation } from 'react-router-dom';
-import { useApp } from './lib/app';
+import { BranchPick, useApp } from './lib/app';
 import { DialogHost, Loading, OfflineGate } from './components/ui';
 import Login from './pages/Login';
 import Outlets from './pages/Outlets';
@@ -113,7 +113,7 @@ export default function App() {
       <Route path="/kho/:id/the" element={<StockCard />} />
       <Route path="/cuoi-ngay" element={<DayEnd />} />
       <Route path="/doi-chieu" element={<DayEnd />} />
-      <Route path="/tien-mat" element={<CashHandover />} />
+      <Route path="/tien-mat" element={<BranchPick><CashHandover /></BranchPick>} />
       <Route path="/dau-ngay" element={<StartDay />} />
       <Route path="/cham-ra" element={<StartDay kind="out" />} />
       <Route path="/chup-anh" element={<ShopPhotos />} />
@@ -136,13 +136,13 @@ export default function App() {
       <Route path="/lich-su" element={<History />} />
       <Route path="/tai-khoan" element={<Account />} />
       <Route path="/bao-cao/xuat" element={<Export />} />
-      <Route path="/bao-cao/can-xu-ly" element={<Attention />} />
-      <Route path="/bao-cao/doi-chieu-kho" element={<StockCheckReport />} />
-      <Route path="/bao-cao/han-dung" element={<ExpiryReport />} />
+      <Route path="/bao-cao/can-xu-ly" element={<BranchPick><Attention /></BranchPick>} />
+      <Route path="/bao-cao/doi-chieu-kho" element={<BranchPick><StockCheckReport /></BranchPick>} />
+      <Route path="/bao-cao/han-dung" element={<BranchPick><ExpiryReport /></BranchPick>} />
       <Route path="/bao-cao/bep" element={<KitchenReport />} />
-      <Route path="/bao-cao/hao-hut" element={<ShrinkageReport />} />
+      <Route path="/bao-cao/hao-hut" element={<BranchPick><ShrinkageReport /></BranchPick>} />
       <Route path="/tong-quan" element={<ChainOverview />} />
-      <Route path="/bao-cao/gia-tri-ton" element={<StockValueReport />} />
+      <Route path="/bao-cao/gia-tri-ton" element={<BranchPick><StockValueReport /></BranchPick>} />
       <Route path="/bao-cao/don" element={<DayOrders />} />
       <Route path="/bao-cao/hoi" element={<Assistant />} />
       <Route path="/bao-cao/lai-gop" element={<ProfitByProduct />} />
@@ -158,7 +158,8 @@ export default function App() {
       <Route path="/thang-cu" element={<Historical />} />
       <Route path="/nha-cung-cap" element={<Suppliers />} />
       <Route path="/nhan-vien" element={<Members />} />
-      <Route path="/quan-tri" element={<AdminOverview />} />
+      <Route path="/bao-cao/lai-lo-co-so" element={<AdminOverview />} />
+      <Route path="/quan-tri" element={<Navigate to="/bao-cao/lai-lo-co-so" replace />} />
       <Route path="/quan-tri/mon" element={<AdminProducts />} />
       <Route path="/quan-tri/thuc-don" element={<AdminMenu />} />
       <Route path="*" element={<Navigate to={outlets.length ? '/' : '/co-so'} replace />} />
