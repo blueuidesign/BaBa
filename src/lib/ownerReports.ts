@@ -72,3 +72,8 @@ export async function fetchExpiry(date?: string): Promise<ExpiryBoard> {
 }
 /** Số ngày giữa hai ngày dạng YYYY-MM-DD. */
 export const daysBetween = (a: string, b: string) => Math.round((Date.parse(`${b}T00:00:00Z`) - Date.parse(`${a}T00:00:00Z`)) / 86400000);
+
+/** Việc của đúng một cơ sở (Tùng 09/12 14:29: ở chi nhánh Phan Văn Hớn đừng hiện việc của Gò Dầu). null thì giữ cả chuỗi. */
+export function attentionFor(items: AttentionItem[], outletId: string | null) {
+  return outletId ? items.filter((i) => i.outlet_id === outletId) : items;
+}

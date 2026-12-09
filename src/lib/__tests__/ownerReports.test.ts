@@ -19,3 +19,13 @@ describe('đối chiếu kho (BK04, BK05)', () => {
   });
   it('đếm ngày giữa hai ngày', () => expect(daysBetween('2026-11-14', '2026-12-11')).toBe(27));
 });
+
+import { attentionFor } from '../ownerReports';
+describe('Cần xử lý theo cơ sở (Tùng 09/12 14:29)', () => {
+  const it2 = (o: string) => ({ kind: 'cong' as const, level: 1, outlet_id: o, outlet: o, title: '', sub: '', link: '', at: '' });
+  it('ở một chi nhánh chỉ hiện việc của chi nhánh đó; null là cả chuỗi', () => {
+    const items = [it2('pvh'), it2('godau'), it2('pvh')];
+    expect(attentionFor(items, 'pvh').length).toBe(2);
+    expect(attentionFor(items, null).length).toBe(3);
+  });
+});
