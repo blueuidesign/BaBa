@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { KitchenDayPanel } from './KitchenReports';
+import { DayNav, KitchenDayPanel, OUTLET_DOT } from './KitchenReports';
 import { Link } from 'react-router-dom';
 import { useApp } from '../lib/app';
 import { useLoad } from '../lib/data';
@@ -61,6 +61,10 @@ export default function DayReports() {
     return { rep, st, grants: (grants.data || []) as { id: string; reason: string | null; created_at: string; used_at: string | null; granted_by: string | null }[],
       olds: (olds.data || []) as { id: string; created_at: string; created_by: string | null; cash_counted_vnd: number | null; transfer_counted_vnd: number | null; left_total: number; waste_total: number }[] };
   }, [cur?.id, date, ver]);
+  const { data: ended } = useLoad(async () => {
+    const { data: rows } = await supabase.from('day_ends').select('outlet_id').eq('business_date', date).eq('status', 'active');
+    return new Set((rows || []).map((x: { outlet_id: string }) => x.outlet_id));
+  }, [date, ver]);
   const { data: list, loading: listLoading } = useLoad(async () => (tab === 'list' ? fetchMonthSummaries(shops.map((o) => o.id), `${month}-01`, monthEnd(month)) : null), [tab, month, shops.length]);
   if (!outlet) return null;
 
@@ -86,28 +90,35 @@ export default function DayReports() {
     toast.show('Đã cho sửa. Nhân viên mở Ghi cuối ngày để ghi lại.');
     setVer((v) => v + 1);
   }
+  // Hàng chọn cơ sở (thiết kế BK13, BK20): ô màu theo thứ tự, ✓ khi ngày đó đã có báo cáo, ! khi chưa; bếp luôn ✓ vì app tự tạo
   const chips = (
     <div className="row" style={{ gap: 6, flexWrap: 'wrap' }}>
-      {shops.map((o) => <button key={o.id} type="button" className={`chip ${!kid && cur?.id === o.id ? 'on' : ''}`} onClick={() => { setKid(null); setOid(o.id); }}>{o.name}</button>)}
-      {kitchens.map((o) => <button key={o.id} type="button" className={`chip ${kid === o.id ? 'on' : ''}`} onClick={() => setKid(o.id)}>{o.name}</button>)}
+      {[...shops, ...kitchens].map((o, n) => {
+        const on = o.model === 'KITCHEN' ? kid === o.id : !kid && cur?.id === o.id;
+        const done = o.model === 'KITCHEN' || !!ended?.has(o.id);
+        return (
+          <button key={o.id} type="button" onClick={() => (o.model === 'KITCHEN' ? setKid(o.id) : (setKid(null), setOid(o.id)))}
+            style={{ border: `1.5px solid ${on ? 'var(--brand)' : 'var(--border)'}`, borderRadius: 999, padding: '4px 10px', fontSize: 12, fontWeight: 600,
+              color: on ? 'var(--ink-brand)' : 'var(--ink-2, #555)', background: on ? 'var(--brand-50, #EAF2EC)' : 'var(--bg-100, #fff)', whiteSpace: 'nowrap', cursor: 'pointer' }}>
+            <i style={{ display: 'inline-block', width: 9, height: 9, borderRadius: 2, background: OUTLET_DOT[n % OUTLET_DOT.length], marginRight: 6 }} />
+            {o.name} {ended !== undefined && <b style={{ color: done ? 'var(--ink-brand)' : 'var(--danger)' }}>{done ? '✓' : '!'}</b>}
+          </button>
+        );
+      })}
     </div>
   );
+  const dayNav = <DayNav date={date} today={today} onChange={setDate} />;
 
   return (
     <div className="screen">
-      <Header title="Báo cáo cuối ngày" sub={tab === 'one' ? `${(kid && kitchens.find((k) => k.id === kid)?.name) || cur?.name || ''} · ${weekdayLabel(date)}` : 'Danh sách theo ngày'} back="/"
-        right={<button type="button" className="chip" onClick={() => setTab(tab === 'one' ? 'list' : 'one')}>{tab === 'one' ? 'Danh sách' : 'Một ngày'}</button>} />
-      <main className="main no-nav">
-        {kid && tab === 'one' ? <KitchenDayPanel kitchenId={kid} date={date} setDate={setDate} chips={chips} />
+      <Header title="Báo cáo cuối ngày" sub={tab === 'one' ? `${(kid && kitchens.find((k) => k.id === kid)?.name) || cur?.name || ''} · ${weekdayLabel(date).replace(',', '')}` : 'Danh sách theo ngày'} back="/"
+        right={<button type="button" onClick={() => setTab(tab === 'one' ? 'list' : 'one')} style={{ all: 'unset', cursor: 'pointer', fontSize: 12.5, fontWeight: 700, color: 'var(--ink-brand)' }}>{tab === 'one' ? 'Danh sách' : 'Một ngày'}</button>} />
+      <main className={`main no-nav${kid && tab === 'one' ? ' with-bar' : ''}`}>
+        {kid && tab === 'one' ? <KitchenDayPanel kitchenId={kid} date={date} chips={chips} dayNav={dayNav} />
           : !cur ? <Empty icon="chart" title="Chưa có chi nhánh nào" text="Báo cáo cuối ngày dành cho chi nhánh bán hàng." /> : tab === 'one' ? (
           <>
-            {shops.length > 1 && chips}
-            <div className="row" style={{ gap: 8 }}>
-              <button type="button" className="chip" aria-label="Ngày trước" onClick={() => setDate(shiftDay(date, -1))}>‹</button>
-              <span className="chip on">{weekdayLabel(date)}</span>
-              <button type="button" className="chip" aria-label="Ngày sau" disabled={date >= today} onClick={() => setDate(shiftDay(date, 1))}>›</button>
-              {date !== today && <button type="button" className="chip" onClick={() => setDate(today)}>Hôm nay</button>}
-            </div>
+            {shops.length + kitchens.length > 1 && chips}
+            {dayNav}
             {loading && !r ? <Loading /> : !r ? null : (
               <>
                 {r.end ? (

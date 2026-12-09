@@ -8,38 +8,75 @@ import { fetchKitchenDay, fetchKitchenPeriod, flowParts, kitchenDayText } from '
 
 const plus = (d: string, n: number) => { const t = new Date(`${d}T00:00:00Z`); t.setUTCDate(t.getUTCDate() + n); return t.toISOString().slice(0, 10); };
 
+/** Màu ô vuông của từng cơ sở ở hàng chọn cơ sở, theo thứ tự (thiết kế BK13, BK20) */
+export const OUTLET_DOT = ['#296241', '#D08A3C', '#6C8FB8', '#8E6BB0', '#B85F3A', '#1F6F9C'];
+
+/** Chọn ngày: mũi tên hai bên, ngày ở giữa (thiết kế BK13, BK20) */
+export function DayNav({ date, today, onChange }: { date: string; today: string; onChange: (d: string) => void }) {
+  const arrow = (dir: -1 | 1) => (
+    <button type="button" aria-label={dir < 0 ? 'Ngày trước' : 'Ngày sau'} disabled={dir > 0 && date >= today} onClick={() => onChange(plus(date, dir))}
+      style={{ all: 'unset', cursor: 'pointer', padding: '4px 10px', fontSize: 20, fontWeight: 700, color: 'var(--ink-brand)', opacity: dir > 0 && date >= today ? 0.3 : 1 }}>{dir < 0 ? '‹' : '›'}</button>
+  );
+  return <div className="row between" style={{ alignItems: 'center' }}>{arrow(-1)}<strong style={{ fontSize: 16 }}>{weekdayLabel(date).replace(',', '')}</strong>{arrow(1)}</div>;
+}
+
+const tag = (text: string, tone: 'ok' | 'warn') => (
+  <span style={{ display: 'inline-block', padding: '3px 10px', borderRadius: 999, fontSize: 12, fontWeight: 700,
+    background: tone === 'ok' ? 'var(--brand-50, #EAF2EC)' : 'var(--warn-bg)', color: tone === 'ok' ? 'var(--ink-brand)' : 'var(--warn)' }}>{text}</span>
+);
+const gtxt = (n: number) => `${Math.round(n).toLocaleString('vi-VN')} g`;
+const kgtxt = (n: number) => (Math.abs(n) >= 10000 ? `${(Math.round(n / 100) / 10).toLocaleString('vi-VN')} kg` : gtxt(n));
+
 /** Báo cáo ngày của bếp (thiết kế BK20): app tự gom việc đã ghi trong ngày, bếp không bấm chốt ngày (Tùng 08/12 15:56). Nằm trong màn Báo cáo cuối ngày. */
-export function KitchenDayPanel({ kitchenId, date, setDate, chips }: { kitchenId: string; date: string; setDate: (d: string) => void; chips: React.ReactNode }) {
+export function KitchenDayPanel({ kitchenId, date, chips, dayNav }: { kitchenId: string; date: string; chips: React.ReactNode; dayNav: React.ReactNode }) {
   const toast = useToast();
-  const today = vnToday();
   const { data, loading, error } = useLoad(() => fetchKitchenDay(kitchenId, date), [kitchenId, date]);
-  const text = data ? kitchenDayText(data) : '';
   async function copy() {
-    try { await navigator.clipboard.writeText(text); toast.show('Đã sao chép báo cáo bếp'); } catch { toast.show('Máy không cho sao chép. Bấm giữ vào báo cáo để chọn chữ.'); }
+    if (!data) return;
+    try { await navigator.clipboard.writeText(kitchenDayText(data)); toast.show('Đã sao chép báo cáo bếp'); } catch { toast.show('Máy không cho sao chép. Bấm giữ vào báo cáo để chọn chữ.'); }
   }
+  const head = (t: string) => <div className="strong" style={{ fontSize: 13, marginTop: 12 }}>{t}</div>;
+  const line = (a: React.ReactNode, b?: React.ReactNode) => (
+    <div className="row between" style={{ fontSize: 13, lineHeight: '24px' }}><span>{a}</span>{b !== undefined && <b className="num" style={{ whiteSpace: 'nowrap', paddingLeft: 8 }}>{b}</b>}</div>
+  );
+  const note = (t: string) => <div style={{ fontSize: 13, lineHeight: '22px' }}>{t}</div>;
+  const ST: Record<string, string> = { sent: 'chờ chi nhánh xác nhận', received: 'đã nhận', disputed: 'chờ chốt khối lượng' };
+  const waiting = data ? data.deliveries.filter((t) => t.state === 'sent').length : 0;
   return (
     <>
       {toast.node}
       {chips}
-      <div className="row" style={{ gap: 8 }}>
-        <button type="button" className="chip" aria-label="Ngày trước" onClick={() => setDate(plus(date, -1))}>‹</button>
-        <span className="chip on">{weekdayLabel(date)}</span>
-        <button type="button" className="chip" aria-label="Ngày sau" disabled={date >= today} onClick={() => setDate(plus(date, 1))}>›</button>
-        {date !== today && <button type="button" className="chip" onClick={() => setDate(today)}>Hôm nay</button>}
-      </div>
+      {dayNav}
       {loading && !data ? <Loading /> : error ? <Empty icon="warn" title="Chưa tải được báo cáo bếp" text={`${error}. Kiểm tra mạng rồi mở lại.`} /> : !data ? null : (
         <>
-          <div className="row" style={{ gap: 6, flexWrap: 'wrap' }}>
-            <span className="chip" style={{ color: 'var(--ink-brand)' }}>App tự tạo cuối ngày</span>
-            {data.cook.batches > 0 && <span className="chip" style={data.cook.cooking ? { color: 'var(--warn)' } : { color: 'var(--ink-brand)' }}>{data.cook.batches - data.cook.cooking} / {data.cook.batches} mẻ xong</span>}
-            {data.deliveries.filter((t) => t.state === 'sent').length > 0 && <span className="chip" style={{ color: 'var(--warn)' }}>{data.deliveries.filter((t) => t.state === 'sent').length} phiếu chờ chi nhánh nhận</span>}
-          </div>
-          <section className="card"><div style={{ whiteSpace: 'pre-wrap', fontSize: 13, lineHeight: '19px' }}>{text}</div></section>
+          <section className="card"><div style={{ display: 'flex', flexDirection: 'row', gap: 6, flexWrap: 'wrap', alignItems: 'flex-start' }}>
+            {tag('App tự tạo cuối ngày', 'ok')}
+            {data.cook.batches > 0 && tag(`${data.cook.batches - data.cook.cooking} / ${data.cook.batches} mẻ xong`, data.cook.cooking ? 'warn' : 'ok')}
+            {waiting > 0 && tag(`${waiting} phiếu chờ chi nhánh nhận`, 'warn')}
+          </div></section>
+          <section className="card">
+            <div style={{ background: 'var(--bg-200)', borderRadius: 12, padding: '12px 14px' }}>
+              <div className="strong" style={{ fontSize: 13 }}>BÁO CÁO NGÀY {ddmm(date)} · {data.name.toUpperCase()}</div>
+              {note('App tự tạo, không ai phải bấm')}
+              {head('NHẬN TRẢ VỀ')}
+              {data.returns.length ? <>{data.returns.map((t) => <div key={t.id}>{line(`${t.from_name} · ${t.code}`, gtxt(t.grams))}</div>)}{note(`Cấp đông ${gtxt(data.frozen_in)}`)}</> : note('Không có')}
+              {head('NẤU')}
+              {data.cook.batches ? <>{line('Hạt gốc lấy ra', gtxt(data.cook.raw))}{line('Nấu ra, cân sau khi nấu', gtxt(data.cook.cooked))}
+                {note(`${data.cook.batches} mẻ, ${data.cook.kinds} loại hạt${data.cook.cooking ? ` · ${data.cook.cooking} mẻ chưa cân sau` : ''} · tỷ lệ đang đặt 1:1`)}</> : note('Không nấu')}
+              {head('GIAO')}
+              {data.deliveries.length ? data.deliveries.map((t) => <div key={t.id}>{line(`${t.to_name} · ${t.code} · ${t.lines} dòng`, gtxt(t.grams))}</div>) : note('Không giao')}
+              {waiting > 0 && note(waiting === data.deliveries.length ? 'Chờ chi nhánh xác nhận' : `${waiting} phiếu ${ST.sent}`)}
+              {head('KHO BẾP CUỐI NGÀY')}
+              {line('Đã nấu, còn ở bếp', gtxt(data.stock.cooked))}{line('Cấp đông', gtxt(data.stock.frozen))}{line('Hạt gốc', kgtxt(data.stock.raw))}
+              {head('MUA HÀNG · HỦY')}
+              {note(`Mua: ${data.purchases.count ? `${data.purchases.count} lần, ${data.purchases.total.toLocaleString('vi-VN')} đ` : 'không có'} · Hủy: ${data.waste.length ? data.waste.map((w) => `${w.name} ${Math.round(w.qty).toLocaleString('vi-VN')} ${w.unit === 'cai' ? 'cái' : w.unit}`).join(', ') : 'không có'}`)}
+            </div>
+          </section>
           <section className="card tight">
             <Link to="/bao-cao/bep" className="list-row" style={{ textDecoration: 'none', color: 'inherit' }}><span className="grow small">Xem số liệu chi tiết của bếp</span><span className="small strong" style={{ color: 'var(--ink-brand)' }}>Báo cáo bếp ›</span></Link>
             <Link to="/kho" className="list-row" style={{ textDecoration: 'none', color: 'inherit' }}><span className="grow small">Kho bếp</span><span className="small strong" style={{ color: 'var(--ink-brand)' }}>Xem ›</span></Link>
           </section>
-          <button type="button" className="btn lg block" onClick={copy}>Sao chép</button>
+          <div className="bar no-nav"><button type="button" className="btn lg block" onClick={copy}>Sao chép</button></div>
         </>
       )}
     </>
