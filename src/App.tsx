@@ -15,6 +15,7 @@ import Ingredients from './pages/Ingredients';
 import Batches from './pages/Batches';
 import Stock from './pages/Stock';
 import StockItem from './pages/StockItem';
+import StockCard from './pages/StockCard';
 import Purchase from './pages/Purchase';
 import StockCount from './pages/StockCount';
 import Bottles from './pages/Bottles';
@@ -89,6 +90,7 @@ export default function App() {
       <Route path="/kho/huy/phieu" element={<WasteRecords />} />
       <Route path="/kho/chai" element={<Bottles />} />
       <Route path="/kho/:id" element={<StockItem />} />
+      <Route path="/kho/:id/the" element={<StockCard />} />
       <Route path="/cuoi-ngay" element={<DayEnd />} />
       <Route path="/doi-chieu" element={<DayEnd />} />
       <Route path="/tien-mat" element={<CashHandover />} />

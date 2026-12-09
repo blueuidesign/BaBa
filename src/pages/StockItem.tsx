@@ -94,7 +94,8 @@ export default function StockItem() {
 
   return (
     <div className="screen">
-      <Header title={s.name} back="/kho" sub={`${s.kind === 'made' ? 'Bán thành phẩm (tự nấu)' : 'Mua vào'} · đơn vị ${unitLabel(s.unit)}`} />
+      <Header title={s.name} back="/kho" sub={`${s.kind === 'made' ? 'Bán thành phẩm (tự nấu)' : 'Mua vào'} · đơn vị ${unitLabel(s.unit)}`}
+        right={<Link to={`/kho/${id}/the`} style={{ fontSize: 12.5, fontWeight: 700, color: 'var(--ink-brand)', textDecoration: 'none' }}>Thẻ kho</Link>} />
       <main className="main">
         <section className="card">
           <div className="grid3" style={{ textAlign: 'center' }}>
