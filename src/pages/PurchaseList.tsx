@@ -92,7 +92,7 @@ export default function PurchaseList() {
               return (
                 <div key={r.id} style={{ padding: '10px 0', borderBottom: '1px solid var(--border)', opacity: live ? 1 : 0.55 }}>
                   <div className="row between">
-                    <span className="strong">{ddmm(r.business_date)}{r.suppliers?.name ? ` · ${r.suppliers.name}` : ''}{r.edit_of ? ' · đã sửa' : ''}{!live ? ' · đã hủy' : ''}</span>
+                    <span className="strong">{ddmm(r.business_date)}{r.suppliers?.name ? ` · ${r.suppliers.name}` : ''}{r.purchase_lines.length && r.purchase_lines.every((l) => all[l.ingredient_id]?.cooked_of) ? ' · đồ đã nấu' : ''}{r.edit_of ? ' · đã sửa' : ''}{!live ? ' · đã hủy' : ''}</span>
                     <span className="num strong">{r.total_vnd ? (live ? vnd(r.total_vnd) : <s>{vnd(r.total_vnd)}</s>) : ''}</span>
                   </div>
                   <span className="xs muted" style={{ display: 'block' }}>
