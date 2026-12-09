@@ -42,7 +42,8 @@ function rowText(t: Transfer) {
 /** Danh sách phiếu (thiết kế BC07): tên cơ sở bên kia đứng đầu, mã phiếu chữ nhỏ, lọc theo trạng thái. */
 export function TransferList() {
   const { outlet } = useApp();
-  const [f, setF] = useState<'all' | 'recv' | 'resolve' | 'return'>('all');
+  // Chờ nhận đứng đầu và được chọn sẵn (Tùng 09/12 18:01)
+  const [f, setF] = useState<'all' | 'recv' | 'resolve' | 'return'>('recv');
   const { data, loading } = useLoad((oid) => fetchTransfers(oid), []);
   if (!outlet) return null;
   const kitchen = outlet.model === 'KITCHEN';
@@ -51,7 +52,7 @@ export function TransferList() {
   const toResolve = waitingToResolve(list);
   const returns = list.filter((t) => t.kind !== 'deliver');
   const shown = f === 'recv' ? toReceive : f === 'resolve' ? toResolve : f === 'return' ? returns : list;
-  const chips: [typeof f, string, number | null][] = [['all', 'Tất cả', null], ['recv', 'Chờ nhận', toReceive.length], ['resolve', 'Chờ chốt', toResolve.length], ['return', 'Trả về', returns.length]];
+  const chips: [typeof f, string, number | null][] = [['recv', 'Chờ nhận', toReceive.length], ['resolve', 'Chờ chốt', toResolve.length], ['return', 'Trả về', returns.length], ['all', 'Tất cả', null]];
   return (
     <div className="screen">
       <Header title="Giao hàng" sub={outlet.name} back={kitchen ? undefined : '/tai-khoan'}
