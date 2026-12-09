@@ -29,6 +29,7 @@ import DeliveryPlan from './pages/DeliveryPlan';
 import SharePlan from './pages/SharePlan';
 import PlanHistory from './pages/PlanHistory';
 import Settings from './pages/Settings';
+import NotifyRules from './pages/NotifyRules';
 import { Attention, ExpiryReport, StockCheckReport } from './pages/OwnerReports';
 import { KitchenReport } from './pages/KitchenReports';
 import { ShrinkageReport, StockValueReport } from './pages/ShrinkageReports';
@@ -107,6 +108,7 @@ export default function App() {
       <Route path="/bao-cao" element={<Revenue />} />
       <Route path="/thong-bao" element={<Notifications />} />
       <Route path="/thiet-lap" element={<Settings />} />
+      <Route path="/thiet-lap/thong-bao" element={<NotifyRules />} />
       <Route path="/lich-su" element={<History />} />
       <Route path="/tai-khoan" element={<Account />} />
       <Route path="/bao-cao/xuat" element={<Export />} />

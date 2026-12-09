@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom';
 import { useState } from 'react';
 import { useApp } from '../lib/app';
 import { useLoad } from '../lib/data';
@@ -87,6 +88,7 @@ export default function Settings() {
               {row('kitchen.diff_min_g', 'Mức gam tối thiểu', String(s.kitchen.diff_min_g), `${s.kitchen.diff_min_g} g`, 'Lệch dưới mức này thì cho qua')}
             </section>
 
+            <Link to="/thiet-lap/thong-bao" className="card list-row" style={{ textDecoration: 'none', color: 'inherit' }}><span className="grow small">Thông báo: ai nhận gì, lúc nào</span><span className="small strong" style={{ color: 'var(--ink-brand)' }}>Xem ›</span></Link>
             <section className="card tight">
               <div className="strong" style={{ padding: '12px 0 2px' }}>Chấm công</div>
               {row('attendance.checkin_deadline', 'Chấm vào trước', s.attendance.checkin_deadline, s.attendance.checkin_deadline, `Tính công từ ${s.attendance.work_start}`, 'time')}
