@@ -1,7 +1,7 @@
 -- Admin chọn món cho từng cơ sở (0069): bật, tắt, chép thực đơn; chủ cơ sở và nhân viên không gọi được; món ngừng bán không bật được
 begin;
 do $$
-declare f jsonb := t.fixture(); a uuid := (f->>'a')::uuid; b uuid := (f->>'b')::uuid; md uuid := t.product('md'); mv uuid := t.product('mv'); r jsonb;
+declare f jsonb := t.fixture(); a uuid := (f->>'a')::uuid; b uuid := (f->>'b')::uuid; md uuid := t.product('tp_md'); mv uuid := t.product('tp_mv'); r jsonb;  -- món trên menu chốt (0116)
 begin
   perform t.login((f->>'owner')::uuid);
   perform t.throws(format('select fn_admin_set_menu(%L, %L, false)', a, md), 'chủ cơ sở không chọn món được', 'Chỉ admin');
