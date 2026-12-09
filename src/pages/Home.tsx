@@ -66,7 +66,7 @@ export default function Home() {
       outlet?.model === 'KITCHEN' ? fetchCookBatches(oid).catch(() => null) : Promise.resolve(null),
       outlet?.model === 'KITCHEN' ? fetchKitchenStock(oid).catch(() => null) : Promise.resolve(null),
       outlet?.model !== 'KITCHEN' ? fetchOutletPhotos(oid).catch(() => null) : Promise.resolve(null),
-      canManage ? fetchAttention().then((x) => ({ ...x, items: attentionFor(x.items, oid, outlet?.model === 'KITCHEN' ? outlets.filter((o) => o.kitchen_id === oid).map((o) => o.id) : []) })).catch(() => null) : Promise.resolve(null)
+      fetchAttention().then((x) => ({ ...x, items: attentionFor(x.items, oid, outlet?.model === 'KITCHEN' ? outlets.filter((o) => o.kitchen_id === oid).map((o) => o.id) : []) })).catch(() => null)
     ]);
     // Gợi ý tiền đầu ngày: số tiền mặt đếm được trong hộp ở lần ghi cuối ngày gần nhất
     let cashHint: { amount: number; date: string; kept?: boolean } | null = null;
@@ -140,18 +140,21 @@ export default function Home() {
           </Link>
         )}
 
-        {canManage && data.attn && (data.attn.items.length > 0 || outlet.model === 'KITCHEN') && (
+        {data.attn && (data.attn.items.length > 0 || (canManage && outlet.model === 'KITCHEN')) && (
           // Cần xử lý (thiết kế BK01, BK02): việc bất thường hôm nay của cơ sở đang chọn (Tùng 09/12 14:29)
           <section className="card tight">
             <div className="row between" style={{ padding: '12px 0 2px' }}><span className="h2">Cần xử lý {data.attn.items.length > 0 && <span className="badge danger">{data.attn.items.length}</span>}</span>
               <Link to="/bao-cao/can-xu-ly" className="small strong" style={{ color: 'var(--ink-brand)', textDecoration: 'none' }}>Xem hết ›</Link></div>
             {data.attn.items.length === 0 && <span className="small muted" style={{ display: 'block', padding: '8px 0 12px' }}>Bếp và các chi nhánh của bếp chưa có việc gì cần xử lý.</span>}
-            {data.attn.items.slice(0, 3).map((i, n, arr) => (
-              <Link key={n} to={i.link} className="row" style={{ gap: 8, padding: '8px 0', borderBottom: n < arr.length - 1 ? '1px solid var(--border)' : 0, textDecoration: 'none', color: 'inherit', alignItems: 'flex-start' }}>
+            {data.attn.items.slice(0, 3).map((i, n, arr) => {
+              const st = { gap: 8, padding: '8px 0', borderBottom: n < arr.length - 1 ? '1px solid var(--border)' : 0, textDecoration: 'none', color: 'inherit', alignItems: 'flex-start' } as const;
+              const body = (<>
                 <span className="badge muted" style={{ flexShrink: 0 }}>{KIND_LABEL[i.kind]}</span>
                 <span style={{ display: 'flex', flexDirection: 'column' }}><span className="small strong">{i.title}</span><span className="xs muted">{i.sub}</span></span>
-              </Link>
-            ))}
+              </>);
+              // Nhân viên chỉ xem, không mở chi tiết (Tùng 09/12 16:16)
+              return canManage ? <Link key={n} to={i.link} className="row" style={st}>{body}</Link> : <div key={n} className="row" style={st}>{body}</div>;
+            })}
           </section>
         )}
 
