@@ -6,6 +6,11 @@
 
 alter table public.org_attendance_settings add column if not exists checkin_earliest time not null default '05:45';
 
+alter table public.notifications drop constraint if exists notifications_kind_check;
+alter table public.notifications add constraint notifications_kind_check check (kind in
+  ('reorder', 'expiry', 'day_close_missing', 'count_diff', 'invite', 'info', 'attendance_missing', 'attendance_late', 'checkout_missing',
+   'day_end_missing', 'day_end_posted', 'day_end_edit', 'cash_handover', 'cash_open', 'attendance_pending'));
+
 -- Lý do chờ duyệt: in_early, out_late, out_missing; null khi tính công bình thường
 create or replace function public.att_pending(p_in time, p_out time, p_closed boolean, p_earliest time, p_out_deadline time) returns text
 language sql immutable as $$
