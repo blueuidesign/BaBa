@@ -1,3 +1,4 @@
+import ThawCard from '../components/ThawCard';
 import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { GROUPS, useApp } from '../lib/app';
@@ -84,6 +85,7 @@ function StockList() {
         }
       />
       <main className="main">
+        <ThawCard />
         <div className="chips">
           {[
             ['all', `Tất cả ${rows.length}`],

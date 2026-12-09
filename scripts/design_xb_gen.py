@@ -301,6 +301,21 @@ boards['XB20'] = ('Cần xử lý: nguyên liệu lệch quá mức khi cân gom
       row('mr.tungvx chấm vào trễ 15:04', tag('Công', 'info'), small='Hạn chấm vào 06:10', last=True), mark=True) +
  card(note('Trước đây mỗi nguyên liệu lệch là một tin. Nay mỗi chi nhánh mỗi ngày một tin, bấm vào mở Đối chiếu kho ngày đó.', '#444')), None)
 
+# XB21 Phiếu giao mới: Nguyên liệu tươi, Cấp đông
+boards['XB21'] = ('Phiếu giao mới ở bếp: tab Nguyên liệu tươi (đồ đã nấu) và Cấp đông', header('Phiếu giao mới', 'Bếp chính 01', back=True) +
+ card(row('Giao cho', 'Gò Dầu ▾', color=G, last=True)) +
+ '<div style="display: flex;gap: 4px;flex-wrap: wrap;margin: 10px 12px 0;">' + ''.join(f'<span style="padding: 6px 10px;border-radius: 9px;font-size: 12px;font-weight: 600;{"background: #fff;box-shadow: 0 1px 2px rgba(0,0,0,.12);" if i == 1 else "background: #e9e9e9;color: #555;"}">{t}</span>' for i, t in enumerate(['Nguyên liệu tươi', 'Cấp đông · 1', 'Hạt gốc', 'Bột, syrup', 'Vật tư'])) + '</div>' +
+ card(row('Đậu đen (cấp đông)', '400 g', small='Bếp còn 900 g') + row('Đậu đỏ khô (cấp đông)', 'Nhập số', bold=False, color='#888', small='Bếp còn 450 g', last=True), mark=True) +
+ note('<span style="display: block;margin: 0 12px;">Lấy từ kho cấp đông của bếp. Chi nhánh nhận thì giữ cấp đông, hạn bán là ngày nhận; rã đông ở Kho rồi mới bán.</span>') +
+ btn('Gửi cho chi nhánh'), None)
+
+# XB22 Kho chi nhánh: Cấp đông, Rã đông
+boards['XB22'] = ('Kho chi nhánh: mục Cấp đông, rã đông phần định bán', header('Tồn kho', 'Gò Dầu', back=True) +
+ card(note('Bếp giao đồ cấp đông thì chi nhánh giữ cấp đông. Rã đông phần định bán, app chuyển sang đồ đã nấu để màn Bán trừ. Hạn bán trong ngày.') +
+      '<div style="display: flex;gap: 8px;align-items: center;padding: 8px 0;"><span style="flex: 1;">Đậu đen (cấp đông)<small style="display: block;color: #666;font-size: 11.5px;">Còn 400 g · hạn bán 10/12</small></span><span style="width: 70px;border: 1.5px solid #d6d6d6;border-radius: 10px;padding: 8px;text-align: right;color: #888;">400</span><span style="background: ' + G + ';color: #fff;font-weight: 700;border-radius: 10px;padding: 8px 12px;font-size: 12.5px;">Rã đông</span></div>', 'Cấp đông', mark=True) +
+ chips(['Tất cả 52', 'Cần đặt 3', 'Nguyên liệu', 'Bao bì']) +
+ card(row('Đậu đen (đã nấu)', '120 g') + row('Hạt điều (đã nấu)', '300 g', last=True)), 'Trang chủ')
+
 os.makedirs(OUT, exist_ok=True)
 for code, (title, body, *nav) in boards.items():
     n = nav[0] if nav else None

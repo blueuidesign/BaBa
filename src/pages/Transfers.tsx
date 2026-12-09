@@ -96,9 +96,12 @@ export function TransferList() {
   );
 }
 
-/** Tab của phiếu lập tay (thiết kế BC08). Đồ cấp đông không giao (biên bản 08/12 mục 10: không tính vào lượng có thể giao). */
-type Tab = 'cooked' | 'raw' | 'additive' | 'packaging';
-const TABS: [Tab, string][] = [['cooked', 'Đã nấu'], ['raw', 'Hạt gốc'], ['additive', 'Bột, syrup'], ['packaging', 'Vật tư']];
+/**
+ * Tab của phiếu lập tay (thiết kế BC08). Tùng 09/12 18:07, 18:1x: "Nguyên liệu tươi" là các hạt đã nấu (cả bí đỏ, bắp);
+ * thêm tab Cấp đông, lấy từ kho cấp đông của bếp (0128). Chi nhánh nhận thì giữ cấp đông, rã đông ở Kho rồi mới bán.
+ */
+type Tab = 'cooked' | 'frozen' | 'raw' | 'additive' | 'packaging';
+const TABS: [Tab, string][] = [['cooked', 'Nguyên liệu tươi'], ['frozen', 'Cấp đông'], ['raw', 'Hạt gốc'], ['additive', 'Bột, syrup'], ['packaging', 'Vật tư']];
 
 /** Lập phiếu giao tay (thiết kế BC08): một phiếu chứa được mọi loại hàng. Gửi là kho nơi gửi trừ ngay. */
 export function TransferNew() {
@@ -119,13 +122,13 @@ export function TransferNew() {
     for (const r of (links.data || []) as { id: string; cooked_of: string | null; frozen_of: string | null }[]) {
       if (r.frozen_of) kind[r.id] = 'frozen'; else if (r.cooked_of) kind[r.id] = 'cooked';
     }
-    return { targets, kind, stock: stock.filter((s) => s.enabled && kind[s.ingredient_id] !== 'frozen') };
+    return { targets, kind, stock: stock.filter((s) => s.enabled && (kind[s.ingredient_id] !== 'frozen' || s.qty_on_hand > 0)) };
   }, []);
   if (!outlet) return null;
   const targets = data?.targets || [];
   const dest = to || (targets.length === 1 ? targets[0].id : '');
   const tabOf = (s: { ingredient_id: string; grp: string }): Tab =>
-    data?.kind[s.ingredient_id] === 'cooked' ? 'cooked' : s.grp === 'packaging' ? 'packaging' : s.grp === 'main' ? 'raw' : 'additive';
+    data?.kind[s.ingredient_id] === 'cooked' ? 'cooked' : data?.kind[s.ingredient_id] === 'frozen' ? 'frozen' : s.grp === 'packaging' ? 'packaging' : s.grp === 'main' ? 'raw' : 'additive';
   const stock = data?.stock || [];
   const cur: Tab = tab || (stock.some((s) => tabOf(s) === 'cooked') ? 'cooked' : 'raw');
   const rows = stock.filter((s) => tabOf(s) === cur);
@@ -167,7 +170,7 @@ export function TransferNew() {
             </section>
             {pre?.qty && <div className="alert warn small" role="note"><span>Số lượng điền sẵn. Cân từng túi rồi sửa thành số cân thật trước khi gửi.</span></div>}
             <div className="seg">
-              {TABS.map(([k, label]) => {
+              {TABS.filter(([k]) => k !== 'frozen' || outlet.model === 'KITCHEN' || stock.some((s) => tabOf(s) === 'frozen')).map(([k, label]) => {
                 const n = stock.filter((s) => tabOf(s) === k && (qty[s.ingredient_id] || '').trim() !== '').length;
                 return <button key={k} type="button" className={cur === k ? 'on' : ''} onClick={() => setTab(k)}>{label}{n ? ` · ${n}` : ''}</button>;
               })}
@@ -194,9 +197,9 @@ export function TransferNew() {
                   </div>
                 );
               })}
-              {!rows.length && <span className="small muted" style={{ display: 'block', padding: '12px 0' }}>{cur === 'cooked' ? 'Kho chưa có đồ đã nấu nào. Đồ đã nấu có sau khi ghi Mẻ nấu.' : 'Không có mặt hàng nào ở nhóm này.'}</span>}
+              {!rows.length && <span className="small muted" style={{ display: 'block', padding: '12px 0' }}>{cur === 'cooked' ? 'Kho chưa có đồ đã nấu nào. Đồ đã nấu có sau khi ghi Mẻ nấu.' : cur === 'frozen' ? 'Kho cấp đông đang trống. Đồ cấp đông có khi bếp nhận hàng chi nhánh trả về vì hết hạn.' : 'Không có mặt hàng nào ở nhóm này.'}</span>}
             </section>
-            <span className="small muted">{cur === 'packaging' ? 'Vật tư giao số lượng lớn. Chi nhánh xác nhận khi nhận, rồi kiểm kho vào cuối tháng.' : cur === 'cooked' ? 'Tab Đã nấu dùng khi giao bù ngoài kế hoạch. Giao theo kế hoạch thì lập ở màn Chia hàng.' : 'Gửi xong thì kho nơi gửi trừ ngay. Hàng vào kho nơi nhận khi bên đó bấm xác nhận.'}</span>
+            <span className="small muted">{cur === 'frozen' ? 'Lấy từ kho cấp đông của bếp. Chi nhánh nhận thì giữ cấp đông, hạn bán là ngày nhận; rã đông ở Kho rồi mới bán.' : cur === 'packaging' ? 'Vật tư giao số lượng lớn. Chi nhánh xác nhận khi nhận, rồi kiểm kho vào cuối tháng.' : cur === 'cooked' ? 'Tab Đã nấu dùng khi giao bù ngoài kế hoạch. Giao theo kế hoạch thì lập ở màn Chia hàng.' : 'Gửi xong thì kho nơi gửi trừ ngay. Hàng vào kho nơi nhận khi bên đó bấm xác nhận.'}</span>
           </>
         )}
       </main>
