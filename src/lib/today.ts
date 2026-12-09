@@ -33,7 +33,7 @@ export function todaySteps(a: { me: AttRow | null; st: AttSettings; pending: str
     key: 'out', title: 'Chấm công cuối ngày', to: '/cham-ra', action: me?.out_id ? 'Thêm ảnh' : 'Chấm ra',
     state: outDone ? 'done' : startDone && (nowHM >= st.work_end || !!me?.out_id) ? 'now' : 'todo',
     late: startDone && !me?.out_id && nowHM > st.checkout_deadline,
-    sub: outDone ? `Đã chấm ra ${me!.out_time}` : me?.out_id ? `Đã chấm ra ${me.out_time}. Còn thiếu ảnh` : `Trước ${st.checkout_deadline}. Quá ${st.checkout_last} chưa chấm thì hôm nay không tính công`
+    sub: outDone ? `Đã chấm ra ${me!.out_time}` : me?.out_id ? `Đã chấm ra ${me.out_time}. Còn thiếu ảnh` : `Trước ${st.checkout_deadline}. Sau đó hoặc không chấm ra thì chờ chủ duyệt mới tính công`
   });
 
   steps.push({

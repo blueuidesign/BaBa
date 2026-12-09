@@ -29,7 +29,7 @@ function Task({ icon, title, sub, to, kind }: { icon: string; title: string; sub
 }
 
 export default function Home() {
-  const { outlet, profile, catalog, bump, canManage } = useApp();
+  const { outlet, outlets, profile, catalog, bump, canManage } = useApp();
   const [cashSheet, setCashSheet] = useState(false);
   const [cashIn, setCashIn] = useState('');
   const [cashErr, setCashErr] = useState<string | null>(null);
@@ -64,7 +64,7 @@ export default function Home() {
       fetchTransfers(oid).catch(() => []),
       outlet?.model === 'KITCHEN' ? fetchCookBatches(oid).catch(() => null) : Promise.resolve(null),
       outlet?.model === 'KITCHEN' ? fetchKitchenStock(oid).catch(() => null) : Promise.resolve(null),
-      canManage ? fetchAttention().then((x) => ({ ...x, items: attentionFor(x.items, oid) })).catch(() => null) : Promise.resolve(null)
+      canManage ? fetchAttention().then((x) => ({ ...x, items: attentionFor(x.items, oid, outlet?.model === 'KITCHEN' ? outlets.filter((o) => o.kitchen_id === oid).map((o) => o.id) : []) })).catch(() => null) : Promise.resolve(null)
     ]);
     // Gợi ý tiền đầu ngày: số tiền mặt đếm được trong hộp ở lần ghi cuối ngày gần nhất
     let cashHint: { amount: number; date: string; kept?: boolean } | null = null;
@@ -91,7 +91,6 @@ export default function Home() {
   });
 
   if (!outlet) return null;
-  const nameOf = (pid: string) => catalog?.allProducts.find((p) => p.id === pid)?.short_name || '';
 
   const header = (
     <Header
@@ -111,27 +110,7 @@ export default function Home() {
     );
   if (!data) return null;
 
-  const needs = data.stock.filter((s) => s.needs_order);
-  const supplierCount = new Set(needs.map((s) => s.supplier_id || 'none')).size;
-  const expiring = data.stock.filter((s) => s.expiring);
-  const hour = new Date(Date.now() + 7 * 3600000).getUTCHours();
   const fresh = data.sales.bottles === 0 && !data.sales.gift_orders_count;
-
-  const tasks: React.ReactElement[] = [];
-  if (needs.length)
-    tasks.push(
-      <Task
-        key="need"
-        icon="truck"
-        kind="warn"
-        title={`Nên đặt ${needs.length} vật tư${supplierCount > 1 ? ` · ${supplierCount} nhà cung cấp` : ''}`}
-        sub={needs.slice(0, 4).map((s) => s.name).join(', ') + (needs.length > 4 ? '…' : '')}
-        to="/kho?loc=can-dat"
-      />
-    );
-  expiring.forEach((s) => tasks.push(<Task key={s.ingredient_id} icon="warn" kind="warn" title={`${s.name} sắp hết hạn`} sub={`Hạn ${ddmm(s.nearest_expiry!)}`} to={s.kind === 'made' ? '/nau/me' : `/kho/${s.ingredient_id}`} />));
-  if (outlet.model !== 'KITCHEN' && data.sales.bottles > 0 && !data.ended)
-    tasks.push(<Task key="c" icon="scale" title="Ghi cuối ngày" sub="Chai hủy, chai tồn, kiểm tiền. Không ghi cũng không sao." to="/cuoi-ngay" />);
 
   return (
     <div className="screen">
@@ -151,8 +130,9 @@ export default function Home() {
             </Link>
           </section>
         ) : (
-          <section className="card" style={{ padding: 20 }}>
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr auto 1fr', gap: 16 }}>
+          // Đã bán hôm nay gộp Đơn gần đây (Tùng 09/12 15:25): bấm cả thẻ mở trang Hóa đơn
+          <Link to="/hoa-don" className="card" style={{ padding: 20, display: 'flex', alignItems: 'center', gap: 8, textDecoration: 'none', color: 'inherit' }} aria-label="Đã bán hôm nay. Mở danh sách hóa đơn">
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr auto 1fr', gap: 16, flex: 1 }}>
               <div className="stat">
                 <div className="l">Đã bán hôm nay</div>
                 <div className="v">{data.sales.bottles} chai</div>
@@ -168,16 +148,18 @@ export default function Home() {
                 <div className="small muted">{data.ended ? 'Đã ghi cuối ngày' : 'Chưa ghi cuối ngày'}</div>
               </div>
             </div>
-          </section>
+            <Icon name="chev" size={20} style={{ color: 'var(--ink-muted)', flexShrink: 0 }} />
+          </Link>
         )}
 
-        {canManage && data.attn && data.attn.items.length > 0 && (
+        {canManage && data.attn && (data.attn.items.length > 0 || outlet.model === 'KITCHEN') && (
           // Cần xử lý (thiết kế BK01, BK02): việc bất thường hôm nay của cơ sở đang chọn (Tùng 09/12 14:29)
           <section className="card tight">
-            <div className="row between" style={{ padding: '12px 0 2px' }}><span className="h2">Cần xử lý <span className="badge danger">{data.attn.items.length}</span></span>
+            <div className="row between" style={{ padding: '12px 0 2px' }}><span className="h2">Cần xử lý {data.attn.items.length > 0 && <span className="badge danger">{data.attn.items.length}</span>}</span>
               <Link to="/bao-cao/can-xu-ly" className="small strong" style={{ color: 'var(--ink-brand)', textDecoration: 'none' }}>Xem hết ›</Link></div>
-            {data.attn.items.slice(0, 3).map((i, n) => (
-              <Link key={n} to={i.link} className="row" style={{ gap: 8, padding: '8px 0', borderBottom: '1px solid var(--border)', textDecoration: 'none', color: 'inherit', alignItems: 'flex-start' }}>
+            {data.attn.items.length === 0 && <span className="small muted" style={{ display: 'block', padding: '8px 0 12px' }}>Bếp và các chi nhánh của bếp chưa có việc gì cần xử lý.</span>}
+            {data.attn.items.slice(0, 3).map((i, n, arr) => (
+              <Link key={n} to={i.link} className="row" style={{ gap: 8, padding: '8px 0', borderBottom: n < arr.length - 1 ? '1px solid var(--border)' : 0, textDecoration: 'none', color: 'inherit', alignItems: 'flex-start' }}>
                 <span className="badge muted" style={{ flexShrink: 0 }}>{KIND_LABEL[i.kind]}</span>
                 <span style={{ display: 'flex', flexDirection: 'column' }}><span className="small strong">{i.title}</span><span className="xs muted">{i.sub}</span></span>
               </Link>
@@ -312,44 +294,8 @@ export default function Home() {
           );
         })()}
 
-        <section className="card tight">
-          <div className="h2" style={{ padding: '12px 0 2px' }}>Việc hôm nay</div>
-          {tasks.length ? (
-            tasks
-          ) : (
-            <div className="list-row">
-              <span className="ico-box">
-                <Icon name="check" size={20} />
-              </span>
-              <span className="small muted">Kho đủ dùng, không có việc nào cần làm ngay.</span>
-            </div>
-          )}
-        </section>
+        {/* Bỏ thẻ Việc hôm nay (Tùng 09/12 15:34, 15:37): nhắc đặt vật tư, hạn dùng xem ở Kho */}
 
-        {outlet.model !== 'KITCHEN' && data.recent.length > 0 && (
-          <section className="card tight">
-            <div className="row between" style={{ padding: '12px 0 2px' }}>
-              <span className="h2">Đơn gần đây</span>
-              <Link to="/hoa-don" className="small strong" style={{ color: 'var(--ink-brand)', textDecoration: 'none', minHeight: 32, display: 'inline-flex', alignItems: 'center' }}>Tất cả</Link>
-            </div>
-            {data.recent.map((o: any) => (
-              <Link key={o.id} to={`/bao-cao/don/${o.id}?from=home`} className="list-row" style={{ minHeight: 48, textDecoration: 'none', color: 'inherit' }}
-                aria-label={`Đơn lúc ${timeHM(o.placed_at)}, ${vnd(o.total_vnd)}. Mở chi tiết`}>
-                <span className="small muted num" style={{ width: 44 }}>{timeHM(o.placed_at)}</span>
-                <span className="grow">
-                  {/* gộp dòng cùng món, cùng bao bì (dòng ít đường tách riêng trong sổ) */}
-                  {[...o.order_lines.reduce((m: Map<string, any>, l: any) => {
-                    const k = `${l.product_id}-${l.container}`;
-                    return m.set(k, { ...l, qty: (m.get(k)?.qty || 0) + l.qty });
-                  }, new Map<string, any>()).values()].map((l: any) => `${l.qty} ${nameOf(l.product_id)}${l.container === 'coc' ? ' (cốc)' : ''}`).join(' · ')}
-                  {o.is_gift ? ' · tặng' : o.channel === 'aggregate' ? ' · bổ sung' : ''}
-                </span>
-                <span className="strong num">{vnd(o.total_vnd)}</span>
-                <Icon name="chev" size={18} style={{ color: 'var(--ink-muted)' }} />
-              </Link>
-            ))}
-          </section>
-        )}
       </main>
       <Nav />
       {cashSheet && (
