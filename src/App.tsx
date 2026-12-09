@@ -25,6 +25,7 @@ import StartDay from './pages/StartDay';
 import Timesheet from './pages/Timesheet';
 import StaffMonth from './pages/StaffMonth';
 import DayReports from './pages/DayReports';
+import MyReports from './pages/MyReports';
 import CookBatches from './pages/CookBatches';
 import DeliveryPlan from './pages/DeliveryPlan';
 import SharePlan from './pages/SharePlan';
@@ -100,6 +101,7 @@ export default function App() {
       <Route path="/bang-cong" element={<Timesheet />} />
       <Route path="/bang-cong/nguoi/:id" element={<StaffMonth />} />
       <Route path="/bao-cao-ngay" element={<DayReports />} />
+      <Route path="/bao-cao-cua-toi" element={<MyReports />} />
       <Route path="/bep/me-nau" element={<CookBatches />} />
       <Route path="/bep/ke-hoach" element={<DeliveryPlan />} />
       <Route path="/bep/ke-hoach/lich-su" element={<PlanHistory />} />

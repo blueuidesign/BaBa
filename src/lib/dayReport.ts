@@ -123,3 +123,43 @@ export async function fetchMonthSummaries(outletIds: string[], from: string, to:
   for (const k of atts.flat()) { const [o, d] = k.split('|'); get(o, d).attended = true; }
   return [...map.values()].sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0));
 }
+
+/** Một dòng ở "Báo cáo của tôi" (thiết kế CN15): một ngày nhân viên đã ghi cuối ngày. */
+export type MyReportRow = { date: string; ended_at: string; late: boolean; revenue: number; cashDiff: number | null; counted: boolean; over: number; weighed: boolean; handover: CashHandover | null };
+/**
+ * Báo cáo của tôi: chỉ các ca chính người đó ghi cuối ngày (CN15: "Nhân viên chỉ thấy báo cáo của các ca mình ghi").
+ * Ngày có chấm công lấy từ bảng công của người đó, để đếm "đã ghi N / M ngày có chấm công".
+ */
+export async function fetchMyReports(outletId: string, userId: string, from: string, to: string, deadline: string) {
+  const [ends, sales, hands, atts] = await Promise.all([
+    supabase.from('day_ends').select('id,business_date,created_at,cash_counted_vnd,cash_open_vnd,expected_cash_vnd,transfer_counted_vnd,expected_transfer_vnd')
+      .eq('outlet_id', outletId).eq('created_by', userId).eq('status', 'active').gte('business_date', from).lte('business_date', to),
+    supabase.from('v_daily_sales').select('business_date,revenue_vnd').eq('outlet_id', outletId).gte('business_date', from).lte('business_date', to),
+    fetchCashHandovers(outletId, from, to).catch(() => [] as CashHandover[]),
+    fetchAttendance(outletId, from, to).catch(() => [])
+  ]);
+  if (ends.error) throw ends.error;
+  const ids = (ends.data || []).map((e: { id: string }) => e.id);
+  const weighs = ids.length ? await supabase.from('day_end_weighs').select('day_end_id,over').in('day_end_id', ids) : { data: [] };
+  const rev = new Map(((sales.data || []) as { business_date: string; revenue_vnd: number }[]).map((v) => [v.business_date, v.revenue_vnd || 0]));
+  const rows: MyReportRow[] = ((ends.data || []) as any[]).map((e) => {
+    const ws = ((weighs.data || []) as { day_end_id: string; over: boolean }[]).filter((w) => w.day_end_id === e.id);
+    return { date: e.business_date, ended_at: e.created_at, late: localDate(e.created_at) > e.business_date || localHM(e.created_at) > deadline,
+      revenue: rev.get(e.business_date) || 0, cashDiff: cashDiff(e), counted: e.cash_counted_vnd != null, over: ws.filter((w) => w.over).length, weighed: ws.length > 0,
+      handover: hands.find((h) => h.business_date === e.business_date && h.state !== 'cancelled') || null };
+  }).sort((a, b) => (a.date < b.date ? 1 : -1));
+  const myDays = new Set(atts.filter((r) => r.user_id === userId).map((r) => r.business_date));
+  return { rows, shiftDays: myDays.size, late: rows.filter((r) => r.late) };
+}
+/** Tóm tắt một dòng: "276k · két khớp · 2 kho vượt mức · giao chủ 231k: chờ nhận" */
+export function myReportLine(r: MyReportRow) {
+  const k = (n: number) => `${Math.round(n / 1000)}k`;
+  const parts = [k(r.revenue)];
+  if (r.counted) parts.push(r.cashDiff ? `két ${r.cashDiff < 0 ? 'thiếu' : 'thừa'} ${k(Math.abs(r.cashDiff))}` : 'két khớp');
+  if (r.weighed) parts.push(r.over ? `${r.over} kho vượt mức` : 'kho trong mức');
+  if (r.handover) {
+    const st = ({ received: 'đã nhận đủ', short: 'nhận thiếu', over: 'nhận thừa', skipped: 'không giao', unreceived: 'chờ nhận lại' } as Record<string, string>)[r.handover.state] || 'chờ nhận';
+    parts.push(`giao chủ ${k(r.handover.declared_vnd)}: ${st}`);
+  } else if (r.counted) parts.push('chưa giao');
+  return parts.join(' · ');
+}
