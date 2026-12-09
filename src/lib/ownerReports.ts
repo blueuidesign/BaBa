@@ -46,9 +46,9 @@ export function moneyTotals(rows: CheckRow[]) {
   return { short, extra, net: short + extra };
 }
 
-export type AttentionKind = 'tien' | 'kho' | 'cong' | 'van_de';
+export type AttentionKind = 'tien' | 'kho' | 'cong' | 'anh' | 'van_de';
 export type AttentionItem = { kind: AttentionKind; level: number; outlet_id: string; outlet: string; title: string; sub: string; link: string; at: string };
-export const KIND_LABEL: Record<AttentionKind, string> = { tien: 'Tiền', kho: 'Kho', cong: 'Công', van_de: 'Vấn đề' };
+export const KIND_LABEL: Record<AttentionKind, string> = { tien: 'Tiền', kho: 'Kho', cong: 'Công', anh: 'Ảnh', van_de: 'Vấn đề' };
 export async function fetchAttention(date?: string): Promise<{ date: string; items: AttentionItem[] }> {
   const { data, error } = await supabase.rpc('fn_attention', { p_date: date ?? null });
   if (error) throw error;

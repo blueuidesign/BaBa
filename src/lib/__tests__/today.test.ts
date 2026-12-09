@@ -9,25 +9,30 @@ const states = (s: ReturnType<typeof todaySteps>) => s.map((x) => `${x.key}:${x.
 describe('thẻ Hôm nay', () => {
   it('hôm trước chưa ghi cuối ngày: việc ghi bù đứng đầu, chưa tới lượt chấm công', () => {
     const s = todaySteps({ me: null, st, pending: '2026-12-07', cashOpen: null, ended: false, nowHM: '05:50' });
-    expect(states(s)).toBe('pending:now start:todo sell:todo out:todo end:todo');
+    expect(states(s)).toBe('pending:now start:todo photo:todo sell:todo out:todo end:todo report:todo');
     expect(s[0].to).toBe('/cuoi-ngay?ngay=2026-12-07');
   });
   it('đầu ngày chưa chấm công: tới lượt Ghi đầu ngày, quá 06:10 thì báo trễ', () => {
-    expect(states(todaySteps({ me: null, st, pending: null, cashOpen: null, ended: false, nowHM: '05:50' }))).toBe('start:now sell:todo out:todo end:todo');
+    expect(states(todaySteps({ me: null, st, pending: null, cashOpen: null, ended: false, nowHM: '05:50' }))).toBe('start:now photo:todo sell:todo out:todo end:todo report:todo');
     expect(todaySteps({ me: null, st, pending: null, cashOpen: null, ended: false, nowHM: '06:15' })[0].late).toBe(true);
   });
-  it('chấm công rồi mà thiếu ảnh hoặc tiền két thì vẫn ở Ghi đầu ngày', () => {
-    expect(todaySteps({ me: me({ in_photos: ['a'] }), st, pending: null, cashOpen: null, ended: false, nowHM: '06:00' })[0].state).toBe('now');
+  it('chấm công rồi mà thiếu tiền két thì vẫn ở Ghi đầu ngày; có tiền két thì xong, không cần ảnh (0118)', () => {
     expect(todaySteps({ me: me({}), st, pending: null, cashOpen: null, ended: false, nowHM: '06:00' })[0].state).toBe('now');
+    expect(todaySteps({ me: me({ in_photos: [] }), st, pending: null, cashOpen: 200000, ended: false, nowHM: '06:05' })[0].state).toBe('done');
+  });
+  it('chụp ảnh cơ sở: tới lượt sau Ghi đầu ngày, quá 07:15 thì báo trễ, đủ ảnh thì xong', () => {
+    const s = todaySteps({ me: me({}), st, pending: null, cashOpen: 200000, ended: false, nowHM: '07:20' });
+    expect(s[1].key).toBe('photo'); expect(s[1].state).toBe('now'); expect(s[1].late).toBe(true);
+    expect(todaySteps({ me: me({}), st, pending: null, cashOpen: 200000, ended: false, nowHM: '07:20', photosDone: true })[1].state).toBe('done');
   });
   it('xong đầu ngày: đang bán; sau 11:00 tới lượt chấm ra; chấm ra xong tới lượt ghi cuối ngày', () => {
-    expect(states(todaySteps({ me: me({}), st, pending: null, cashOpen: 200000, ended: false, nowHM: '08:00' }))).toBe('start:done sell:now out:todo end:todo');
-    expect(states(todaySteps({ me: me({}), st, pending: null, cashOpen: 200000, ended: false, nowHM: '11:05' }))).toBe('start:done sell:done out:now end:todo');
-    expect(states(todaySteps({ me: me({ out_id: 'o', out_time: '11:10', out_photos: ['c', 'd'] }), st, pending: null, cashOpen: 200000, ended: false, nowHM: '11:20' }))).toBe('start:done sell:done out:done end:now');
-    expect(states(todaySteps({ me: me({ out_id: 'o', out_time: '11:10', out_photos: ['c', 'd'] }), st, pending: null, cashOpen: 200000, ended: true, nowHM: '12:00' }))).toBe('start:done sell:done out:done end:done');
+    expect(states(todaySteps({ me: me({}), st, pending: null, cashOpen: 200000, ended: false, nowHM: '08:00', photosDone: true }))).toBe('start:done photo:done sell:now out:todo end:todo report:todo');
+    expect(states(todaySteps({ me: me({}), st, pending: null, cashOpen: 200000, ended: false, nowHM: '11:05', photosDone: true }))).toBe('start:done photo:done sell:done out:now end:todo report:todo');
+    expect(states(todaySteps({ me: me({ out_id: 'o', out_time: '11:10', out_photos: ['c', 'd'] }), st, pending: null, cashOpen: 200000, ended: false, nowHM: '11:20', photosDone: true }))).toBe('start:done photo:done sell:done out:done end:now report:todo');
+    expect(states(todaySteps({ me: me({ out_id: 'o', out_time: '11:10', out_photos: ['c', 'd'] }), st, pending: null, cashOpen: 200000, ended: true, nowHM: '12:00', photosDone: true }))).toBe('start:done photo:done sell:done out:done end:done report:now');
   });
   it('quá 14:00 chưa ghi cuối ngày thì báo trễ', () => {
     const s = todaySteps({ me: me({ out_id: 'o', out_time: '11:10', out_photos: ['c', 'd'] }), st, pending: null, cashOpen: 200000, ended: false, nowHM: '14:20' });
-    expect(s[3].late).toBe(true);
+    expect(s.find((x) => x.key === 'end')!.late).toBe(true);
   });
 });

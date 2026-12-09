@@ -7,6 +7,7 @@ begin
   perform t.eq(_vnd(231000), '231.000', 'viết tiền có dấu chấm');
   -- Nhân viên chấm công hôm nay (giờ chấm do kiểm thử đặt để không phụ thuộc giờ chạy)
   insert into org_attendance_settings (org_id) select id from orgs on conflict do nothing;
+  update org_attendance_settings set photo_until = '23:59';  -- nhắc chụp ảnh cơ sở kiểm ở t_46
   insert into attendance_events (outlet_id, user_id, business_date, kind, at) values (a, staff, vn_today(), 'in', d + interval '6 hours 21 minutes');
   perform t.eq((select count(*)::int from notifications where outlet_id = a and kind = 'attendance_late' and audience = 'managers'), 1, 'chấm vào trễ: báo chủ');
 

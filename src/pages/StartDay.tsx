@@ -21,7 +21,7 @@ function StepBar({ step, total }: { step: number; total: number }) {
 
 /**
  * Ghi đầu ngày (thiết kế CC01, CC01b, CC01c; Tùng 08/12/2026 16:05): một chức năng chia 3 bước.
- * 1 Chấm công: bấm là ghi giờ ngay theo máy chủ. 2 Ảnh cơ sở. 3 Tiền có sẵn trong két (số để lại hôm trước).
+ * 1 Chấm công: bấm là ghi giờ ngay theo máy chủ. 2 Tiền có sẵn trong két (số để lại hôm trước). Ảnh cơ sở là bước riêng /chup-anh (0118).
  * kind="out" là Chấm công cuối ngày (CC03): chấm ra rồi chụp ảnh.
  */
 export default function StartDay({ kind = 'in' }: { kind?: 'in' | 'out' }) {
@@ -68,8 +68,9 @@ export default function StartDay({ kind = 'in' }: { kind?: 'in' | 'out' }) {
   const photos = [...new Set([...(kind === 'in' ? me?.in_photos || [] : me?.out_photos || []), ...added])];
   const need = st?.photos_per_check ?? 2;
   const cashDone = data?.cashOpen != null;
-  const total = kind === 'in' ? 3 : 2;
-  const step = !eventId ? 1 : photos.length < need ? 2 : kind === 'in' && !cashDone ? 3 : total + 1;
+  // Ghi đầu ngày: chấm công, tiền két (ảnh cơ sở là bước Chụp ảnh riêng, Tùng 09/12 15:25). Chấm ra: chấm, ảnh.
+  const total = 2;
+  const step = kind === 'in' ? (!eventId ? 1 : !cashDone ? 2 : 3) : (!eventId ? 1 : photos.length < need ? 2 : 3);
   const title = kind === 'in' ? 'Ghi đầu ngày' : 'Chấm công cuối ngày';
   const deadline = kind === 'in' ? st?.checkin_deadline : st?.checkout_deadline;
   const left = deadline ? minutesBetween(clock, deadline) : 0;
@@ -156,19 +157,19 @@ export default function StartDay({ kind = 'in' }: { kind?: 'in' | 'out' }) {
                     </span></div>
                   {kind === 'in' && me && !me.pending && <span className="xs muted">Công tính từ {workFrom(me.in_time || st.work_start, st.late_cutoff || '07:00', st.work_start)} tới {st.work_end}: {hoursLabel(me.work_minutes)}{me.penalty_vnd ? `, trừ ${vnd(me.penalty_vnd)} vì chấm muộn` : ''}.</span>}
                   {me?.pending && <span className="xs" style={{ color: 'var(--danger)' }}>Bạn chấm {me.pending === 'in_early' ? `vào trước ${st.checkin_earliest || '05:45'}` : me.pending === 'in_too_late' ? `vào sau ${st.late_cutoff || '07:00'}` : `ra sau ${st.checkout_deadline}`} nên hôm nay chờ chủ cơ sở duyệt mới được tính công.</span>}
-                  {step > 2 && <div className="row between"><span>Ảnh cơ sở</span><span className="strong" style={{ color: 'var(--ink-brand)' }}>{photos.length} ảnh</span></div>}
+                  {step > 2 && kind === 'out' && <div className="row between"><span>Ảnh cơ sở</span><span className="strong" style={{ color: 'var(--ink-brand)' }}>{photos.length} ảnh</span></div>}
                 </section>
 
-                {step === 2 && eventId && (
+                {step === 2 && kind === 'out' && eventId && (
                   <section className="card" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-                    <div className="row between"><span className="strong">{kind === 'in' ? 'Ảnh cơ sở đã chuẩn bị xong' : 'Ảnh cơ sở đã dọn xong'}</span><span className="small muted">{need} ảnh</span></div>
+                    <div className="row between"><span className="strong">Ảnh cơ sở đã dọn xong</span><span className="small muted">{need} ảnh</span></div>
                     <AttendancePhotos outletId={outlet.id} date={today} eventId={eventId} paths={photos} need={need} onAdded={(p) => setAdded((a) => [...a, p])} />
                     <span className="xs muted">Chụp quầy và đồ đạc. Không cần chụp mặt. Ảnh giữ {st.photo_keep_days} ngày.</span>
                     <span className="small muted">{photos.length < need ? `Còn thiếu ${need - photos.length} ảnh` : ''}</span>
                   </section>
                 )}
 
-                {step === 3 && kind === 'in' && (
+                {step === 2 && kind === 'in' && (
                   <section className="card" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
                     <span className="strong">Tiền có sẵn trong két</span>
                     {data?.hint ? (
@@ -197,7 +198,7 @@ export default function StartDay({ kind = 'in' }: { kind?: 'in' | 'out' }) {
                   <>
                     <section className="card"><span className="strong" style={{ color: 'var(--ink-brand)' }}>{kind === 'in' ? 'Đã ghi đầu ngày xong' : 'Đã chấm công cuối ngày'}</span>
                       <span className="small muted" style={{ display: 'block', marginTop: 4 }}>{kind === 'in' ? `Tiền có sẵn trong két: ${vnd(data?.cashOpen)}.` : `Nhớ ghi cuối ngày trước ${st.day_end_deadline}.`}</span></section>
-                    <button className="btn block" onClick={() => nav(kind === 'in' ? '/ban' : '/cuoi-ngay')}>{kind === 'in' ? 'Bắt đầu bán' : 'Ghi cuối ngày'}</button>
+                    <button className="btn block" onClick={() => nav(kind === 'in' ? '/chup-anh' : '/cuoi-ngay')}>{kind === 'in' ? `Chụp ảnh cơ sở (${st.photo_from || '07:00'}–${st.photo_until || '07:15'})` : 'Ghi cuối ngày'}</button>
                   </>
                 )}
                 {step === 2 && kind === 'out' && photos.length >= need && <button className="btn block" onClick={() => nav('/')}>Xong</button>}

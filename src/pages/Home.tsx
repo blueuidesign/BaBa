@@ -10,6 +10,7 @@ import { fetchTransfers, qtyLabel, waitingToReceive, waitingToResolve } from '..
 import { fetchCookBatches, kitchenSteps } from '../lib/cookBatch';
 import { fetchKitchenStock, freshGrams, frozenGrams } from '../lib/kitchenStock';
 import { attentionFor, fetchAttention, KIND_LABEL } from '../lib/ownerReports';
+import { fetchOutletPhotos } from '../lib/shopPhotos';
 import { ddmm, timeHM, uuid, vnd, vnToday, weekdayLabel } from '../lib/format';
 import { BellLink, Icon, Loading, MoneyInput, Nav, Header } from '../components/ui';
 
@@ -37,7 +38,7 @@ export default function Home() {
   const yesterday = vnToday(-1);
 
   const { data, loading } = useLoad(async (oid) => {
-    const [sales, stock, recent, closes, cashOpen, handovers, att, attSt, pendingDay, grants, transfers, kitchen, kstock, attn] = await Promise.all([
+    const [sales, stock, recent, closes, cashOpen, handovers, att, attSt, pendingDay, grants, transfers, kitchen, kstock, photos, attn] = await Promise.all([
       fetchDaySales(oid, today),
       fetchStock(oid),
       supabase
@@ -64,6 +65,7 @@ export default function Home() {
       fetchTransfers(oid).catch(() => []),
       outlet?.model === 'KITCHEN' ? fetchCookBatches(oid).catch(() => null) : Promise.resolve(null),
       outlet?.model === 'KITCHEN' ? fetchKitchenStock(oid).catch(() => null) : Promise.resolve(null),
+      outlet?.model !== 'KITCHEN' ? fetchOutletPhotos(oid).catch(() => null) : Promise.resolve(null),
       canManage ? fetchAttention().then((x) => ({ ...x, items: attentionFor(x.items, oid, outlet?.model === 'KITCHEN' ? outlets.filter((o) => o.kitchen_id === oid).map((o) => o.id) : []) })).catch(() => null) : Promise.resolve(null)
     ]);
     // Gợi ý tiền đầu ngày: số tiền mặt đếm được trong hộp ở lần ghi cuối ngày gần nhất
@@ -80,7 +82,7 @@ export default function Home() {
     return {
       toReceive: waitingToReceive(transfers), toResolve: waitingToResolve(transfers), kitchen, kstock, attn,
       editGrant: ((grants.data || [])[0] as { business_date: string; reason: string | null } | undefined) || null,
-      att: att && attSt ? { me: att.find((r) => r.user_id === profile?.id && !!r.in_id) || null, st: attSt, pending: pendingDay } : null,
+      att: att && attSt ? { me: att.find((r) => r.user_id === profile?.id && !!r.in_id) || null, st: attSt, pending: pendingDay, photosDone: !!photos?.done_at, photosCount: Object.keys(photos?.photos || {}).length } : null,
       cashHint,
       cashWaiting: { count: waiting.length, total: waiting.reduce((a, h) => a + h.declared_vnd, 0) },
       cashToday: handovers.find((h) => h.outlet_id === oid && h.business_date === today && h.state !== 'cancelled') || null,
@@ -110,26 +112,12 @@ export default function Home() {
     );
   if (!data) return null;
 
-  const fresh = data.sales.bottles === 0 && !data.sales.gift_orders_count;
 
   return (
     <div className="screen">
       {header}
       <main className="main">
-        {outlet.model === 'KITCHEN' ? null : fresh ? (
-          <section className="card" style={{ padding: 20 }}>
-            <div className="empty" style={{ padding: '8px 0 4px' }}>
-              <span className="circle">
-                <Icon name="sprout" size={28} />
-              </span>
-              <strong>Hôm nay chưa có đơn nào</strong>
-              <span className="small muted">Bán chai đầu tiên thì ghi đơn. Kho tự trừ nguyên liệu và bao bì theo từng đơn.</span>
-            </div>
-            <Link to="/ban" className="btn block">
-              <Icon name="plus" size={20} sw={2} /> Ghi đơn
-            </Link>
-          </section>
-        ) : (
+        {outlet.model === 'KITCHEN' ? null : (
           // Đã bán hôm nay gộp Đơn gần đây (Tùng 09/12 15:25): bấm cả thẻ mở trang Hóa đơn
           <Link to="/hoa-don" className="card" style={{ padding: 20, display: 'flex', alignItems: 'center', gap: 8, textDecoration: 'none', color: 'inherit' }} aria-label="Đã bán hôm nay. Mở danh sách hóa đơn">
             <div style={{ display: 'grid', gridTemplateColumns: '1fr auto 1fr', gap: 16, flex: 1 }}>
@@ -219,7 +207,7 @@ export default function Home() {
         {data.att && outlet.model !== 'KITCHEN' && (() => {
           // Thẻ Hôm nay (thiết kế CN01): các việc trong ngày theo thứ tự, việc tới lượt có nút bấm
           const nowHM = data.att.st.server_now || new Date(Date.now() + 7 * 3600000).toISOString().slice(11, 16); // giờ máy chủ, dạng HH:MM
-          const steps = todaySteps({ me: data.att.me, st: data.att.st, pending: data.att.pending, cashOpen: data.cashOpen ?? null, ended: data.ended, nowHM });
+          const steps = todaySteps({ me: data.att.me, st: data.att.st, pending: data.att.pending, cashOpen: data.cashOpen ?? null, ended: data.ended, nowHM, photosDone: data.att.photosDone, photosCount: data.att.photosCount });
           if (steps.every((x) => x.state === 'done')) return null;
           return (
             <section className="card tight">
