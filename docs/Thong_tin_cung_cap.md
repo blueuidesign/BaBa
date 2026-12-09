@@ -10,6 +10,11 @@ Sổ ghi thông tin gốc, theo quy tắc trong `CLAUDE.md` (Tùng 07/12/2026): 
 
 | Ngày | Ai | Nội dung |
 | --- | --- | --- |
+| 09/12/2026 17:31 | Tùng | "Nhớ từ bây giờ mọi yêu cầu và quyết định đưa ra đều cần ghi file nhé. Giờ thì làm đi." Đồng ý thứ tự: (1) hiển thị theo cơ sở đang chọn ở 4 chỗ còn lại, bỏ nút "Báo cáo tất cả cơ sở" dùng "Cả chuỗi" thay; (2) báo cáo bếp chọn chi nhánh; (3) sửa file thông tin; (4) vẽ bù bản thiết kế; (5) vật tư trong kế hoạch giao; (6) đối chiếu chai | Quy tắc ghi vào `CLAUDE.md` (Cách làm việc). Đang làm theo thứ tự |
+| 09/12/2026 17:23 | Tùng | "hãy rà soát lại một lượt những yêu cầu của tôi theo file nhé" (file này) | Đã rà, trả lời 17:2x: còn 4 chỗ hiện theo quyền admin, báo cáo bếp chọn chi nhánh, vật tư trong kế hoạch, đối chiếu chai, ngưỡng hai mức, nhận lại cọc, chia % cổ đông, xóa ảnh 45 ngày; chờ trả lời sữa lẻ, Đã xem |
+| 09/12/2026 17:21 | Tùng | "còn phần sắp xếp lại tính năng theo chi nhánh chứ không theo quyền của admin" | Xem dòng 17:31, việc (1) |
+| 09/12/2026 17:19 | Tùng | "hãy rà soát lại xem những gì chưa được làm và thiết kế" | Đã trả lời bằng danh sách 4 nhóm |
+| 09/12/2026 17:09–17:15 | Tùng | 17:09 "sao tôi thấy có một số đoạn chat của tôi bị mất, ví dụ đoạn chat liên quan đến việc hiển thị chức năng và thông tin cần theo chi nhánh đang chọn chứ không phải theo quyền của admin hay chủ cơ sở". 17:12 "đồng ý, và cho tôi biết còn những yêu cầu nào của tôi trong chiều nay chưa được làm". 17:14 xin link file này. 17:15 "file này rõ là chỉ có đến ngày hôm qua thôi mà" | Dòng 09/12 đưa lên đầu bảng (PR 186). Tin 16:26 mất khi cuộc trò chuyện bị nén, chỉ còn ý ở dòng 16:38; chờ Tùng dán lại nguyên văn |
 | 09/12/2026 17:04 | Tùng | "báo cáo cuối ngày cần thêm mục chi trong ngày nữa nhé. Đó là chi phí đã chi ra trong ngày." | Báo cáo cuối ngày: phần Chi trong ngày (khoản chi ghi ngày đó, không tính khoản đã hoàn tác) |
 | 09/12/2026 17:03 | Tùng | "Báo cáo cuối ngày, khi bấm 'Sao chép' thì phải có toast 'Đã sao chép nội dung' nhé." | Báo cáo cuối ngày, báo cáo bếp |
 | 09/12/2026 17:02 | Tùng | "kiểm tiền bắt buộc phải ghi số tiền mặt (dù chọn số tiền thu được hay tổng tiền trong hộp). Tùy chọn Tổng tiền trong hộp đặt trước số tiền thu được." | Ghi cuối ngày bước 4 |

@@ -31,6 +31,7 @@ App bán hàng và quản lý kho cho sữa hạt **Sữa lành từ BaBa**: PWA
 ## Cách làm việc
 
 - **Không tự suy đoán (Tùng 07/12/2026).** Mọi con số, tên gọi, quy tắc nghiệp vụ phải có nguồn. Thông tin Tùng hoặc Hà cung cấp ghi ngay vào `docs/Thong_tin_cung_cap.md` (ngày, ai nói, nguyên văn ý) và làm theo file đó, không dựa vào trí nhớ. Chỗ nào không chắc thì hỏi lại ngay, không đoán. Tài liệu hay artifact do Claude viết không phải là nguồn.
+- **Mọi yêu cầu và quyết định đều ghi file (Tùng 09/12/2026 17:31).** Mỗi tin Tùng hoặc Hà gửi có yêu cầu hay quyết định thì ghi ngay một dòng vào `docs/Thong_tin_cung_cap.md` (dòng mới lên đầu bảng, nguyên văn, cột cuối ghi làm tới đâu), trong cùng lượt trả lời, trước khi làm. Câu trả lời cho câu hỏi của Claude cũng ghi. Làm xong thì cập nhật cột cuối.
 - **Không để trường hợp nào không trừ kho (Tùng 07/12/2026).** Áp dụng cho mọi tính năng: cái gì bán, hủy, tặng, dùng đều phải trừ kho, vì không trừ thì báo cáo sai. Thiếu số liệu để trừ (công thức, hệ số quy đổi…) thì hỏi Tùng ngay; chỉ dùng tạm cách Tùng chỉ định (vd hủy nguyên liệu đã nấu: tạm quy đổi 1-1).
 - Trả lời và viết UI bằng tiếng Việt. Kết luận trước, rồi mới giải thích.
 - Thấy yêu cầu làm hỏng thiết kế thì nói ra trước khi làm.
