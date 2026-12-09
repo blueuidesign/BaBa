@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { useApp } from '../lib/app';
 import { useLoad } from '../lib/data';
 import { fetchCogsDetail, fetchProfit, type CogsDetail, type CogsSegment, type CostDetail as UnitDetail } from '../lib/profit';
@@ -22,7 +22,7 @@ const KIND: Record<string, { title: string; color: string }> = {
  * Một món hay một nguyên liệu có nhiều mức giá trong kỳ thì tách dòng theo mức giá, ghi khoảng ngày.
  */
 export default function CostDetail() {
-  const { outlet, catalog } = useApp();
+  const { outlet, catalog, canManage } = useApp();
   const [sp, setSp] = useSearchParams();
   const tu = isDay(sp.get('tu')) ? sp.get('tu')! : vnToday();
   const den = isDay(sp.get('den')) ? sp.get('den')! : tu;
@@ -38,6 +38,17 @@ export default function CostDetail() {
   }, [tu, den]);
 
   if (!outlet) return null;
+  // Chỉ chủ cơ sở và admin xem chi tiết giá vốn; nhân viên chỉ thấy con số ở Báo cáo (Tùng 09/12 14:39)
+  if (!canManage) return (
+    <div className="screen">
+      <Header title="Giá vốn hàng đã bán" back="/bao-cao" />
+      <main className="main no-nav">
+        <Empty icon="lock" title="Chỉ chủ cơ sở xem được chi tiết giá vốn" text="Số giá vốn vẫn hiện ở tab Báo cáo. Cần xem chi tiết thì nhờ chủ cơ sở mở giúp.">
+          <Link to="/bao-cao" className="btn secondary">Về Báo cáo</Link>
+        </Empty>
+      </main>
+    </div>
+  );
   const prod = (id: string) => catalog?.allProducts.find((p) => p.id === id);
   const d = data?.d;
   const total = d ? d.mon + d.bag : 0;

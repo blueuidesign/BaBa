@@ -341,7 +341,9 @@ export default function Revenue() {
               <section className="card">
                 <span className="h2">Lãi gộp {periodLabel}</span>
                 <div className="pl-line"><span>Doanh thu</span><span>{vnd(prof.g.revenue)}</span></div>
-                <Link className="pl-line pl-link" to={`/bao-cao/gia-von?${new URLSearchParams({ tu: from, den: lastDay, nhan: range === 'all' && !custOn ? 'Toàn bộ' : rangeLabel }).toString()}`}><span>Giá vốn hàng đã bán <Icon name="chev" size={14} sw={2.4} /></span><span>− {vnd(prof.g.cogs)}</span></Link>
+                {/* Nhân viên thấy số giá vốn nhưng không mở được trang chi tiết (Tùng 09/12 14:39) */}
+                {canManage ? <Link className="pl-line pl-link" to={`/bao-cao/gia-von?${new URLSearchParams({ tu: from, den: lastDay, nhan: range === 'all' && !custOn ? 'Toàn bộ' : rangeLabel }).toString()}`}><span>Giá vốn hàng đã bán <Icon name="chev" size={14} sw={2.4} /></span><span>− {vnd(prof.g.cogs)}</span></Link>
+                  : <div className="pl-line"><span>Giá vốn hàng đã bán</span><span>− {vnd(prof.g.cogs)}</span></div>}
                 <div className="pl-total">
                   <span>Lãi gộp<small>{pct(prof.g.revenue - prof.g.cogs, prof.g.revenue)}% doanh thu</small></span>
                   <span style={{ color: neg(prof.g.revenue - prof.g.cogs) }}>{money(prof.g.revenue - prof.g.cogs)}</span>
