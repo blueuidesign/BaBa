@@ -5,7 +5,7 @@ export type CookItem = { ingredient_id: string; name: string; unit: string; raw_
 /** cooking: đã cân hạt gốc, chưa có số cân sau khi nấu (0102). Khi đó cooked_qty và ratio rỗng. */
 export type CookBatch = { id: string; name: string; unit: string; raw_qty: number; cooked_qty: number | null; ratio: number | null; cooking: boolean; cooked_on: string; note: string | null; status: 'active' | 'reversed'; reverse_reason: string | null; by: string; at: string; can_reverse: boolean };
 /** Kế hoạch đang chạy của bếp (0103): mỗi dòng là một loại cần nấu, kèm tiến độ; outlets là việc chia hàng cho từng chi nhánh. */
-export type PlanRow = { raw_id: string; cooked_id: string; name: string; unit: string; deliver_qty: number; need_qty: number; raw_on_hand: number; cooked_on_hand: number; cooked_on: string | null; raw_done: number; cooked_done: number;
+export type PlanRow = { raw_id: string; cooked_id: string; name: string; unit: string; deliver_qty: number; need_qty: number; /** gam đã nấu ra từ 1 g gốc (0122), mặc định 1 */ cook_ratio?: number; raw_on_hand: number; cooked_on_hand: number; cooked_on: string | null; raw_done: number; cooked_done: number;
   cooking: { id: string; raw_qty: number; at: string } | null; done_at: string | null };
 /** Một túi hàng cho một chi nhánh: qty là số kế hoạch; cooked = đồ bếp nấu (false là bột chuyển kho); kitchen_on_hand là số bếp đang có. */
 export type ShareLine = { ingredient_id: string; name: string; unit: string; qty: number; cooked: boolean; kitchen_on_hand: number };
@@ -138,3 +138,10 @@ export function kitchenSteps(a: { plan: ActivePlan | null; returns: { from_name:
   if (next) next.state = 'now';
   return steps;
 }
+
+/** Số điền sẵn ở Mẻ nấu (Tùng 09/12 16:11): hạt gốc cần lấy = phần đã nấu còn thiếu ÷ tỷ lệ; nấu xong cân được = hạt gốc × tỷ lệ. Làm tròn tới gam. */
+export const ratioOf = (r: { cook_ratio?: number }) => (r.cook_ratio && r.cook_ratio > 0 ? Number(r.cook_ratio) : 1);
+export function defaultRaw(r: PlanRow): number {
+  return Math.max(0, Math.round((r.need_qty - r.cooked_done) / ratioOf(r)));
+}
+export const defaultCooked = (r: { cook_ratio?: number }, raw: number) => Math.round(raw * ratioOf(r));

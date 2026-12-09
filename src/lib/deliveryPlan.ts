@@ -1,7 +1,7 @@
 import { supabase } from './supabase';
 
 /** Kế hoạch giao của bếp (migration 0101, thiết kế BC02, BC03): số ly từng món cho từng chi nhánh → gam từng loại cần giao và cần nấu. */
-export type PlanIngredient = { ingredient_id: string; raw_id: string; name: string; unit: string; kitchen_cooked: number; kitchen_raw: number };
+export type PlanIngredient = { ingredient_id: string; raw_id: string; name: string; unit: string; kitchen_cooked: number; kitchen_raw: number; /** gam đã nấu từ 1 g gốc (0122) */ cook_ratio?: number };
 /** items: phần do bếp nấu (theo mặt hàng đã nấu). extras: bột chuyển kho không nấu. */
 export type PlanProduct = { product_id: string; name: string; sold_recent: number; syrup_ml?: number; items: { ingredient_id: string; qty: number }[]; extras: { ingredient_id: string; qty: number }[] };
 export type PlanExtra = { ingredient_id: string; name: string; unit: string; kitchen_on_hand: number };
@@ -22,7 +22,7 @@ export async function fetchDeliveryPlan(kitchenId: string): Promise<DeliveryPlan
     syrup: d.syrup ? { ...d.syrup, output_qty: Number(d.syrup.output_qty), kitchen_on_hand: Number(d.syrup.kitchen_on_hand),
       items: (d.syrup.items || []).map((i) => ({ ...i, qty: Number(i.qty), kitchen_on_hand: Number(i.kitchen_on_hand) })) } : null,
     extras: (d.extras || []).map((e) => ({ ...e, kitchen_on_hand: Number(e.kitchen_on_hand) })),
-    ingredients: (d.ingredients || []).map((i) => ({ ...i, kitchen_cooked: Number(i.kitchen_cooked), kitchen_raw: Number(i.kitchen_raw) })),
+    ingredients: (d.ingredients || []).map((i) => ({ ...i, kitchen_cooked: Number(i.kitchen_cooked), kitchen_raw: Number(i.kitchen_raw), cook_ratio: Number(i.cook_ratio || 1) })),
     outlets: (d.outlets || []).map((o) => ({ ...o, stock: Object.fromEntries(Object.entries(o.stock || {}).map(([k, v]) => [k, Number(v)])),
       products: (o.products || []).map((p) => ({ ...p, syrup_ml: Number(p.syrup_ml || 0), sold_recent: Number(p.sold_recent), items: (p.items || []).map((x) => ({ ...x, qty: Number(x.qty) })), extras: (p.extras || []).map((x) => ({ ...x, qty: Number(x.qty) })) })) }))
   };
@@ -93,7 +93,11 @@ export function outletExtras(plan: DeliveryPlan, cups: PlanCups, o: PlanOutlet):
 /** Bảng bước 2 (BC03): mỗi dòng một loại hạt, một cột cho mỗi chi nhánh, cột cuối là cần nấu. */
 export function cookTable(plan: DeliveryPlan, cups: PlanCups) {
   const per = plan.outlets.map((o) => outletDeliver(plan, cups, o));
-  return planTotals(plan, cups).map((t) => ({ ...t, byOutlet: per.map((d) => d[t.ingredient_id] || 0), short: Math.max(0, t.cook - Math.max(0, t.kitchen_raw)) }));
+  return planTotals(plan, cups).map((t) => {
+    // Hạt gốc cần lấy = gam đã nấu cần nấu ÷ tỷ lệ nấu của loại đó (0122; mặc định 1:1)
+    const raw = Math.round(t.cook / (t.cook_ratio && t.cook_ratio > 0 ? t.cook_ratio : 1));
+    return { ...t, byOutlet: per.map((d) => d[t.ingredient_id] || 0), raw, short: Math.max(0, raw - Math.max(0, t.kitchen_raw)) };
+  });
 }
 
 /** Nước đường app gợi ý cho một chi nhánh: số ly × ml syrup mỗi ly, trừ syrup chi nhánh còn (sổ âm coi như 0). Làm tròn tới 10 ml. */
