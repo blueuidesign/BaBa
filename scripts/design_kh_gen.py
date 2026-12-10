@@ -112,9 +112,8 @@ boards['KH05'] = ('Mẻ nấu (sửa): loại cần ngâm lấy từ kho đã ng
 # KH06 Nhập hàng 4 loại
 boards['KH06'] = ('Nhập hàng: bắt buộc chọn nhập vào kho Khô · Đã ngâm · Đã nấu · Cấp đông, mặc định Khô, in đỏ cho chú ý. Mở từ tab nào của Kho thì chọn sẵn loại đó',
  header('Nhập hàng', 'Bếp chính 01', back=True, right=f'<span style="font-size: 12.5px;font-weight: 700;color: {G};">Phiếu đã nhập ›</span>') +
- card('<div style="display: flex;gap: 3px;background: #fbe4e1;border-radius: 11px;padding: 3px;border: 1.5px solid #b3261e;">' +
-      ''.join(f'<span style="flex: 1;text-align: center;padding: 7px 0;border-radius: 9px;font-size: 12px;font-weight: 700;{"background: #b3261e;color: #fff;" if i == 0 else "color: #b3261e;"}">{t}</span>' for i, t in enumerate(['Khô', 'Đã ngâm', 'Đã nấu', 'Cấp đông'])) + '</div>' +
-      note('<b style="color: #b3261e;">Đang nhập vào kho KHÔ.</b> Bắt buộc chọn loại; mặc định Khô. Đã ngâm, Đã nấu, Cấp đông hiếm dùng (đưa hàng có sẵn vào kho), lưu phải xác nhận và hiện riêng ở Tổng quan.', '#b3261e'),
+ card('<div style="display: flex;gap: 3px;background: #e9e9e9;border-radius: 11px;padding: 3px;">' +
+      ''.join(f'<span style="flex: 1;text-align: center;padding: 7px 0;border-radius: 9px;font-size: 12px;font-weight: 600;{"background: #fff;box-shadow: 0 1px 2px rgba(0,0,0,.12);" if i == 0 else "color: #555;"}">{t}</span>' for i, t in enumerate(['Khô', 'Đã ngâm', 'Đã nấu', 'Cấp đông'])) + '</div>',
       '<span style="color: #b3261e;">Nhập vào kho loại nào?</span>', mark=True) +
  card(row('Đậu đỏ', '▾', color=G) + '<div style="display: flex;gap: 8px;margin-top: 6px;">' + box('1.200 <span style="color: #888;">g</span>') + box('0 đ', ph=True) + '</div>' +
       row('Hạt điều', '▾', color=G) + '<div style="display: flex;gap: 8px;margin-top: 6px;">' + box('800 <span style="color: #888;">g</span>') + box('0 đ', ph=True) + '</div>' +
