@@ -10,6 +10,7 @@ Sổ ghi thông tin gốc, theo quy tắc trong `CLAUDE.md` (Tùng 07/12/2026): 
 
 | Ngày | Ai | Nội dung |
 | --- | --- | --- |
+| 10/12/2026 20:53 | Tùng | "tab Lịch sử tháng ở màn Tiền mặt chưa có cột \"chủ đã giao\" => làm đi nhé. Và sau đó đưa lên production. Chức năng kiểm tồn kho trong Ghi cuối ngày tạm thời ẩn đi nhé. Có lỗi nên tôi sẽ check lại sau" | Xong: Lịch sử tháng có Chủ đã giao; 0147 tạm ẩn bước cân (weigh_enabled = false); 0146, 0147 lên production |
 | 10/12/2026 20:34 | Tùng | "ghi là chủ giao tiền mặt trong ca nhé. Còn lại ok rồi cứ thế làm" (duyệt GT01–GT06, đổi chữ "Chủ giao trong ca" thành "Chủ giao tiền mặt trong ca") | Xong ở 0146 |
 | 10/12/2026 20:29 | Tùng | Trả lời 3 câu: két đầu ca "gộp vào két đầu ca nhưng có ghi chú là chủ giao bao nhiêu"; nhận khác số: "Ghi số thực nhận" (kèm lý do, chủ được báo); ngày tính: "Ngày chủ giao." Rồi 20:30: "thiết kế trước nhé" | Đã vẽ GT01–GT06, chờ duyệt |
 | 10/12/2026 20:26 | Tùng | "thêm tính năng Giao tiền mặt, là chủ giao cho nhân viên. Của chủ thì ở màn hình bếp chính, còn nhân viên thì có thông báo hiện ra giống như đơn giao hàng, nhân viên xác nhận trên app. Có ghi lại lịch sử. có hiện trong báo cáo ngày và báo cáo gửi chủ, có tiền két đầu ca và Chủ cơ sở giao. Có thể hiện trong phần kiểm tiền mặt nữa. Và bạn đánh giá xem còn ở đâu nữa không nhé" | Đã hỏi 3 điểm (dòng trên), vẽ GT01–GT06 chờ duyệt |

@@ -25,6 +25,10 @@ begin
   perform fn_receive_transfer(jsonb_build_object('transfer_id', r->>'id'));
   perform t.eq(jsonb_array_length(fn_day_end_weigh_items(a)), 1, 'đã nhận hàng đã nấu: phải cân mặt hàng đó');
   perform t.ok(fn_day_end_weigh_items(a)->0->>'expected_qty' is null, 'danh sách cân không lộ số trên sổ');
+  -- 0147: tắt công tắc thì không phải cân gì (Tùng 10/12 20:53 tạm ẩn); bật lại để kiểm tiếp
+  update org_kitchen_settings set weigh_enabled = false;
+  perform t.eq(jsonb_array_length(fn_day_end_weigh_items(a)), 0, 'tạm ẩn bước cân: danh sách cân rỗng');
+  update org_kitchen_settings set weigh_enabled = true;
 
   perform t.throws(format($q$select fn_day_end_weigh_check('{"outlet_id":"%s","lines":[],"weighs":[]}')$q$, a), 'chưa cân đủ thì chưa xem đối chiếu', 'chưa cân');
   x := fn_day_end_weigh_check(jsonb_build_object('outlet_id', a, 'lines', lines, 'weighs', jsonb_build_array(jsonb_build_object('ingredient_id', cooked, 'gross', need * 7 + 110, 'tare', 110))))->0;

@@ -56,6 +56,8 @@ create or replace function t.fixture() returns jsonb language plpgsql as $$
 declare v_admin uuid := '2e8b7277-123f-4b66-8475-eb01a5266e0d'; v_owner uuid; v_staff uuid; v_other uuid; v_a uuid; v_b uuid; v_org uuid;
 begin
   select id into v_org from orgs order by created_at limit 1;
+  -- 0147 tạm tắt bước cân ở dữ liệu thật; kiểm thử chạy với bước cân bật như thiết kế
+  update org_kitchen_settings set weigh_enabled = true;
   v_owner := t.mk_user('chu@test.local');
   v_staff := t.mk_user('nhanvien@test.local');
   v_other := t.mk_user('nguoila@test.local');
