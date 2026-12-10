@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react';
 import BoxPicker, { boxLabel } from './BoxPicker';
 import { fetchBoxes, type Box } from '../lib/settings';
 import { Header, Icon } from './ui';
-import { WEIGH_REASONS, buildWeighs, checkWeighs, diffLabel, netOf, partOf, partsOf, type WeighCheck, type WeighInput, type WeighItem, type WeighPart } from '../lib/weigh';
+import { SYRUP_DEFAULT, WEIGH_REASONS, buildWeighs, checkWeighs, diffLabel, netOf, partOf, partsOf, syrupNetOf, type SyrupCfg, type WeighCheck, type WeighInput, type WeighItem, type WeighPart } from '../lib/weigh';
+import { fetchOrgSettings } from '../lib/settings';
 
 const TARE_KEY = 'baba.weigh.tare';
 const loadTare = (): Record<string, string> => { try { return JSON.parse(localStorage.getItem(TARE_KEY) || '{}'); } catch { return {}; } };
@@ -24,6 +25,10 @@ export default function WeighStep({ items, input, setInput, outletId, date, line
   const [boxes, setBoxes] = useState<Box[]>([]);
   const [picking, setPicking] = useState<{ id: string; i: number } | null>(null);
   useEffect(() => { fetchBoxes(outletId).then(setBoxes).catch(() => setBoxes([])); }, [outletId]);
+  // 0138: quy đổi nước đường lấy ở Thiết lập (330 ml mỗi chai, vỏ 19,9 g, 110 g = 100 ml)
+  const [cfg, setCfg] = useState<SyrupCfg>(SYRUP_DEFAULT);
+  useEffect(() => { fetchOrgSettings(outletId).then((x) => setCfg({ bottle_ml: Number(x.kitchen.syrup_bottle_ml) || 330, tare_g: Number(x.kitchen.syrup_bottle_tare_g ?? 19.9), g_per_100ml: Number(x.kitchen.syrup_g_per_100ml) || 110 })).catch(() => {}); }, [outletId]);
+  const net = (it: WeighItem) => (it.unit === 'ml' ? syrupNetOf(input[it.ingredient_id], cfg) : netOf(input[it.ingredient_id]));
   const blank = (id: string): WeighInput => ({ gross: '', tare: tares[id] || '', n: tares[`${id}#n`] || '1' });
   const set = (id: string, patch: Partial<WeighInput>) => { setErr(null); const base: WeighInput = input[id] || blank(id); setInput({ ...input, [id]: { ...base, ...patch } }); };
   /** Sửa lần cân thứ i (0 là lần đầu nằm ở gross, tare, n; từ 1 nằm ở more). */
@@ -35,10 +40,10 @@ export default function WeighStep({ items, input, setInput, outletId, date, line
   };
   const addPart = (id: string) => { const w = input[id] || blank(id); set(id, { more: [...(w.more || []), { gross: '', tare: w.tare, n: '1' }], empty: false }); };
   const dropPart = (id: string, i: number) => { const w = input[id] || blank(id); set(id, { more: (w.more || []).filter((_, j) => j !== i - 1) }); };
-  const done = items.filter((it) => netOf(input[it.ingredient_id]) != null).length;
+  const done = items.filter((it) => net(it) != null).length;
 
   async function compare() {
-    const b = buildWeighs(items, input);
+    const b = buildWeighs(items, input, cfg);
     if (b.error) return setErr(b.error);
     setBusy(true); setErr(null);
     try { setCheck(await checkWeighs({ outlet_id: outletId, business_date: date, lines, weighs: b.weighs })); }
@@ -62,9 +67,9 @@ export default function WeighStep({ items, input, setInput, outletId, date, line
             return (
               <section key={c.ingredient_id} className="card" style={{ border: '1.5px solid var(--danger)', display: 'grid', gap: 4 }}>
                 <div className="row between"><span className="strong">{c.name}</span><span className="badge danger">{c.diff_qty < 0 ? 'Thiếu' : 'Thừa'}, vượt mức</span></div>
-                <div className="row between small"><span>Cân được</span><strong className="num">{g(c.net_qty)}</strong></div>
-                <div className="row between small"><span>{c.expected_qty < 0 ? 'Sổ đang âm' : 'Lẽ ra còn'}</span><strong className="num">{g(c.expected_qty)}</strong></div>
-                <div className="row between small"><span>Lệch</span><strong className="num" style={{ color: 'var(--danger)' }}>{diffLabel(c.diff_qty)}{c.used_qty > 0 ? ` · ${Math.round((Math.abs(c.diff_qty) / c.used_qty) * 100)}% lượng dùng` : ''}</strong></div>
+                <div className="row between small"><span>{c.unit === 'ml' ? 'Đếm được' : 'Cân được'}</span><strong className="num">{c.unit === 'ml' ? `${c.net_qty.toLocaleString('vi-VN')} ml` : g(c.net_qty)}</strong></div>
+                <div className="row between small"><span>{c.expected_qty < 0 ? 'Sổ đang âm' : 'Lẽ ra còn'}</span><strong className="num">{c.unit === 'ml' ? `${Math.round(c.expected_qty).toLocaleString('vi-VN')} ml` : g(c.expected_qty)}</strong></div>
+                <div className="row between small"><span>Lệch</span><strong className="num" style={{ color: 'var(--danger)' }}>{diffLabel(c.diff_qty, c.unit === 'ml' ? 'ml' : 'g')}{c.used_qty > 0 ? ` · ${Math.round((Math.abs(c.diff_qty) / c.used_qty) * 100)}% lượng dùng` : ''}</strong></div>
                 <span className="xs muted">Mức cho qua hôm nay: {g(c.limit_qty)} (hôm nay dùng {g(c.used_qty)}).</span>
                 <span className="strong small" style={{ marginTop: 6 }}>Lý do (bắt buộc)</span>
                 <div className="row" style={{ gap: 6, flexWrap: 'wrap' }}>
@@ -81,7 +86,7 @@ export default function WeighStep({ items, input, setInput, outletId, date, line
                   <span className="strong">{c.name}</span>
                   <span className="xs muted">Cân {g(c.net_qty)} · lẽ ra còn {g(c.expected_qty)}</span>
                 </span>
-                <strong className="num" style={{ color: 'var(--ok)' }}>{diffLabel(c.diff_qty)}</strong>
+                <strong className="num" style={{ color: 'var(--ok)' }}>{diffLabel(c.diff_qty, c.unit === 'ml' ? 'ml' : 'g')}</strong>
               </div>
             ))}
             {check.every((c) => c.over) && <span className="small muted" style={{ display: 'block', padding: '12px 0' }}>Không có dòng nào trong mức.</span>}
@@ -108,6 +113,47 @@ export default function WeighStep({ items, input, setInput, outletId, date, line
           <div className="h2" style={{ padding: '12px 0 2px' }}>Đồ đã nấu</div>
           {items.map((it) => {
             const w = input[it.ingredient_id] || blank(it.ingredient_id);
+            if (it.unit === 'ml') {
+              // 0138 (Tùng 10/12 10:38, 10:39): nước đường = chai nguyên + chai dở cân lên, app trừ vỏ và quy ra ml
+              const ml = syrupNetOf(input[it.ingredient_id], cfg);
+              const parts = partsOf(w);
+              return (
+                <div key={it.ingredient_id} style={{ padding: '10px 0', borderBottom: '1px solid var(--border)' }}>
+                  <div className="row between"><span className="strong">{it.name}</span>
+                    <span className="num strong" style={{ color: ml == null ? 'var(--ink-muted)' : undefined }}>{ml == null ? 'chưa đếm' : `= ${ml.toLocaleString('vi-VN')} ml`}</span></div>
+                  {!w.empty && (
+                    <>
+                      <div className="row" style={{ gap: 8, marginTop: 6 }}>
+                        <label className="xs muted" style={{ flex: 1 }}>Chai nguyên ({cfg.bottle_ml.toLocaleString('vi-VN')} ml)
+                          <input className="input sm num" inputMode="numeric" placeholder="0" value={w.full || ''} onChange={(e) => set(it.ingredient_id, { full: e.target.value.replace(/[^0-9]/g, ''), empty: false })} /></label>
+                        <button type="button" className="btn secondary" style={{ alignSelf: 'flex-end', minHeight: 44 }} onClick={() => set(it.ingredient_id, { empty: true, gross: '', full: '', more: [] })}>Hết</button>
+                      </div>
+                      {parts.map((p, i) => {
+                        const k = /^\d+$/.test((p.n || '1').trim()) ? Number(p.n || 1) : 1;
+                        const x = partOf({ ...p, tare: String(cfg.tare_g) });
+                        return (
+                          <div key={i} style={{ marginTop: 6 }}>
+                            <div className="row between xs muted"><span>Chai dở{parts.length > 1 ? ` · lần cân ${i + 1}` : ''}{x ? ` · ${((x.gross - x.tare) * 100 / cfg.g_per_100ml).toLocaleString('vi-VN', { maximumFractionDigits: 1 })} ml` : ''}</span>
+                              {i > 0 && <button type="button" className="xs" style={{ border: 0, background: 'none', color: 'var(--danger)', cursor: 'pointer', padding: 0 }} onClick={() => dropPart(it.ingredient_id, i)}>Bỏ lần cân này</button>}</div>
+                            <div className="row" style={{ gap: 8 }}>
+                              <label className="xs muted" style={{ flex: 1 }}>Cân cả vỏ (g)
+                                <input className="input sm" inputMode="decimal" placeholder="Không có thì để trống" value={p.gross} onChange={(e) => setPart(it.ingredient_id, i, { gross: e.target.value })} /></label>
+                              <label className="xs muted" style={{ width: 70 }}>Số chai
+                                <input className="input sm num" inputMode="numeric" value={p.n ?? '1'} onChange={(e) => setPart(it.ingredient_id, i, { n: e.target.value.replace(/[^0-9]/g, '') })} /></label>
+                            </div>
+                            <span className="xs muted">Trừ vỏ {cfg.tare_g.toLocaleString('vi-VN')} g × {k} chai</span>
+                          </div>
+                        );
+                      })}
+                      <button type="button" className="small strong" style={{ border: 0, background: 'none', color: 'var(--ink-brand)', cursor: 'pointer', padding: '6px 0 0' }} onClick={() => addPart(it.ingredient_id)}>+ Cân thêm chai dở</button>
+                      <span className="xs muted" style={{ display: 'block' }}>Quy đổi {cfg.g_per_100ml.toLocaleString('vi-VN')} g = 100 ml (tạm, sửa ở Thiết lập).</span>
+                    </>
+                  )}
+                  {w.empty && <div className="row between small" style={{ marginTop: 6 }}><span className="muted">Đã dùng hết</span>
+                    <button type="button" className="btn secondary" style={{ minHeight: 36 }} onClick={() => set(it.ingredient_id, { empty: false })}>Còn, đếm lại</button></div>}
+                </div>
+              );
+            }
             const net = netOf(input[it.ingredient_id]);
             const parts = partsOf(w);
             return (
@@ -157,7 +203,7 @@ export default function WeighStep({ items, input, setInput, outletId, date, line
         {picking && (() => { const it = items.find((x) => x.ingredient_id === picking.id)!; const p = partsOf(input[picking.id] || blank(picking.id))[picking.i];
           return <BoxPicker title={`Hộp đựng ${it.name}`} boxes={boxes} tare={p.tare} n={p.n} onClose={() => setPicking(null)}
             onPick={(t, n) => { if (picking.i === 0) saveTare(picking.id, t, n); setPart(picking.id, picking.i, { tare: t, n }); setPicking(null); }} />; })()}
-        <span className="xs muted">Bột, syrup, vật tư hôm nay không phải cân. App nhớ khối lượng hộp của từng nguyên liệu trên máy này cho lần sau.</span>
+        <span className="xs muted">Bột, vật tư hôm nay không phải cân. App nhớ khối lượng hộp của từng nguyên liệu trên máy này cho lần sau.</span>
       </main>
       <div className="bar" style={{ bottom: 0, paddingBottom: 'calc(12px + var(--safe-b))' }}>
         {err && <span className="err">{err}</span>}

@@ -8,7 +8,27 @@ export type WeighItem = { ingredient_id: string; name: string; unit: string; coo
  * Một nguyên liệu đóng nhiều hộp thì cân nhiều lần: lần đầu ở gross, tare, n; các lần sau ở more. App cộng lại rồi gửi tổng cân, tổng bì.
  */
 export type WeighPart = { gross: string; tare: string; n?: string };
-export type WeighInput = { gross: string; tare: string; n?: string; more?: WeighPart[]; empty?: boolean; reason?: string; note?: string };
+export type WeighInput = { gross: string; tare: string; n?: string; more?: WeighPart[]; empty?: boolean; reason?: string; note?: string;
+  /** 0138: nước đường, số chai nguyên; gross, tare (vỏ), n, more là các lần cân chai dở */ full?: string };
+/** Quy đổi nước đường (Tùng 10/12 10:38): 1 chai = 330 ml, vỏ chai 19,9 g, 110 g = 100 ml; nằm ở Thiết lập. */
+export type SyrupCfg = { bottle_ml: number; tare_g: number; g_per_100ml: number };
+export const SYRUP_DEFAULT: SyrupCfg = { bottle_ml: 330, tare_g: 19.9, g_per_100ml: 110 };
+/**
+ * Nước đường đếm được (ml) = chai nguyên × ml mỗi chai + (cân chai dở − vỏ × số chai dở) × 100 ÷ gam mỗi 100 ml.
+ * Trả null khi chưa nhập gì hoặc nhập sai (số chai không phải số nguyên, cân nhẹ hơn vỏ).
+ */
+export function syrupNetOf(w: WeighInput | undefined, cfg: SyrupCfg = SYRUP_DEFAULT): number | null {
+  if (!w) return null;
+  if (w.empty) return 0;
+  const f = (w.full || '').trim();
+  if (f !== '' && !/^\d+$/.test(f)) return null;
+  const full = f === '' ? 0 : Number(f);
+  const parts = partsOf({ ...w, tare: String(cfg.tare_g) }).filter((p, i) => i === 0 ? (p.gross || '').trim() !== '' : true);
+  let g = 0;
+  for (const p of parts) { const x = partOf({ ...p, tare: String(cfg.tare_g) }); if (!x) return null; g += x.gross - x.tare; }
+  if (f === '' && !parts.length) return null;
+  return Math.round((full * cfg.bottle_ml + (g * 100) / cfg.g_per_100ml) * 10) / 10;
+}
 export type WeighCheck = { ingredient_id: string; name: string; unit: string; net_qty: number; expected_qty: number; diff_qty: number; used_qty: number; limit_qty: number; over: boolean };
 
 export const WEIGH_REASONS = ['Đổ, rơi', 'Múc tay nhiều hơn công thức', 'Chưa ghi hủy', 'Chưa ghi đơn', 'Khác'] as const;
@@ -52,10 +72,17 @@ export function totalsOf(w: WeighInput): { gross: number; tare: number } | null 
   return { gross: Math.round(gross * 10) / 10, tare: Math.round(tare * 10) / 10 };
 }
 /** Dòng gửi máy chủ. Trả lỗi bằng lời khi còn dòng chưa cân hoặc nhập sai. */
-export function buildWeighs(items: WeighItem[], input: Record<string, WeighInput>): { weighs: { ingredient_id: string; gross: number; tare: number; reason?: string; note?: string }[]; error: string | null } {
+export function buildWeighs(items: WeighItem[], input: Record<string, WeighInput>, cfg: SyrupCfg = SYRUP_DEFAULT): { weighs: { ingredient_id: string; gross: number; tare: number; reason?: string; note?: string }[]; error: string | null } {
   const weighs: { ingredient_id: string; gross: number; tare: number; reason?: string; note?: string }[] = [];
   for (const it of items) {
     const w = input[it.ingredient_id];
+    if (it.unit === 'ml') {
+      // 0138: nước đường đếm chai nguyên và cân chai dở, gửi số ml như một lần cân không bì
+      const ml = syrupNetOf(w, cfg);
+      if (ml == null) return { weighs: [], error: w && ((w.full || '').trim() || (w.gross || '').trim()) ? `Số nước đường chưa đúng: số chai là số nguyên, chai dở cân nặng hơn vỏ ${cfg.tare_g.toLocaleString('vi-VN')} g mỗi chai.` : `Chưa đếm ${it.name}. Nhập số chai nguyên, cân chai dở, hoặc bấm Hết.` };
+      weighs.push({ ingredient_id: it.ingredient_id, gross: ml, tare: 0, reason: w!.reason, note: w!.note });
+      continue;
+    }
     const net = netOf(w);
     if (net == null) {
       const ps = w ? partsOf(w) : [];
