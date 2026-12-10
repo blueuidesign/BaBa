@@ -1,3 +1,4 @@
+import { fetchCashGives, type CashGive } from '../lib/cashGive';
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useApp } from '../lib/app';
@@ -41,21 +42,25 @@ export default function StartDay({ kind = 'in' }: { kind?: 'in' | 'out' }) {
   useEffect(() => { const t = setInterval(() => setClock(nowHM()), 15000); return () => clearInterval(t); }, []);
 
   const { data, loading } = useLoad(async (oid) => {
-    const [st, rows, open, hand, lastEnd, pending] = await Promise.all([
+    const [st, rows, open, hand, lastEnd, pending, gives] = await Promise.all([
       fetchAttSettings(oid),
       fetchAttendance(oid, today, today),
       supabase.from('cash_opens').select('amount_vnd').eq('outlet_id', oid).eq('business_date', today).order('created_at', { ascending: false }).limit(1),
       fetchCashHandovers(oid, vnToday(-45)).catch(() => []),
       supabase.from('day_ends').select('business_date,cash_counted_vnd').eq('outlet_id', oid).eq('status', 'active').lt('business_date', today)
         .not('cash_counted_vnd', 'is', null).order('business_date', { ascending: false }).limit(1),
-      fetchPendingDay(oid)
+      fetchPendingDay(oid),
+      fetchCashGives(oid, today, today).catch(() => [] as CashGive[])
     ]);
     // Số có sẵn trong két: phần để lại ở lần giao tiền gần nhất; chưa có giao tiền thì số đếm lúc ghi cuối ngày gần nhất
     const kept = hand.find((h) => h.outlet_id === oid && h.business_date < today && h.state !== 'cancelled');
     const end = lastEnd.data?.[0];
-    const hint = kept && (!end || kept.business_date >= end.business_date) ? { amount: kept.keep_vnd, date: kept.business_date, kept: true }
+    // 0146 (Tùng 10/12 20:29): két đầu ca đếm gộp tiền chủ giao hôm nay, ghi rõ chủ giao bao nhiêu
+    const given = gives.filter((g) => g.outlet_id === oid && g.state !== 'cancelled').reduce((a, g) => a + g.effective_vnd, 0);
+    const base = kept && (!end || kept.business_date >= end.business_date) ? { amount: kept.keep_vnd, date: kept.business_date, kept: true }
       : end ? { amount: end.cash_counted_vnd || 0, date: end.business_date, kept: false } : null;
-    return { st, pending, me: rows.find((r) => r.user_id === profile?.id && !!r.in_id) || null, cashOpen: (open.data || [])[0]?.amount_vnd as number | undefined, hint };
+    const hint = base ? { ...base, prev: base.amount, given, amount: base.amount + given } : null;
+    return { given: gives.filter((g) => g.outlet_id === oid && g.state !== 'cancelled').reduce((a, g) => a + g.effective_vnd, 0), st, pending, me: rows.find((r) => r.user_id === profile?.id && !!r.in_id) || null, cashOpen: (open.data || [])[0]?.amount_vnd as number | undefined, hint };
   }, [ver, profile?.id]);
   if (!outlet) return null;
   if (outlet.model === 'KITCHEN') {
@@ -181,10 +186,15 @@ export default function StartDay({ kind = 'in' }: { kind?: 'in' | 'out' }) {
                     <span className="strong">Tiền có sẵn trong két</span>
                     {data?.hint ? (
                       <>
+                        {data.hint.given > 0 && <div className="small" style={{ background: '#fff4e0', borderRadius: 10, padding: '8px 10px' }}><b>Hôm nay chủ giao {vnd(data.hint.given)}.</b> Đếm gộp vào số tiền trong két.</div>}
                         <div className="row between">
                           <span>{data.hint.kept ? 'Hôm trước để lại' : 'Lần đếm cuối ngày gần nhất'} <span className="small muted">({ddmm(data.hint.date)})</span></span>
-                          <span className="num strong" style={{ fontSize: 18 }}>{vnd(data.hint.amount)}</span>
+                          <span className="num strong" style={{ fontSize: data.hint.given ? undefined : 18 }}>{vnd(data.hint.prev)}</span>
                         </div>
+                        {data.hint.given > 0 && <>
+                          <div className="row between"><span>Chủ giao tiền mặt</span><span className="num strong">+ {vnd(data.hint.given)}</span></div>
+                          <div className="row between"><span className="strong">Lẽ ra có trong két</span><span className="num strong" style={{ fontSize: 18 }}>{vnd(data.hint.amount)}</span></div>
+                        </>}
                         <span className="xs muted">Đếm lại rồi bấm. App lưu giờ và tên người bấm.</span>
                         <div className="row" style={{ gap: 8 }}>
                           <button className="btn secondary" style={{ flex: 1 }} disabled={busy} onClick={() => { setErr(null); setCashIn(''); setNote(''); setShortBox(true); }}>Không đủ</button>
@@ -193,7 +203,7 @@ export default function StartDay({ kind = 'in' }: { kind?: 'in' | 'out' }) {
                       </>
                     ) : (
                       <>
-                        <span className="small muted">Chưa có số của ngày trước. Đếm tiền trong két rồi nhập.</span>
+                        <span className="small muted">Chưa có số của ngày trước. Đếm tiền trong két rồi nhập.{data?.given ? ` Gồm cả ${vnd(data.given)} chủ giao hôm nay.` : ''}</span>
                         <MoneyInput value={cashIn} onChange={setCashIn} label="Tiền có sẵn trong két" big />
                         <button className="btn block" disabled={busy || cashIn === ''} onClick={() => saveCash(Number(cashIn), null, '')}>Xong, bắt đầu bán</button>
                       </>
@@ -221,7 +231,7 @@ export default function StartDay({ kind = 'in' }: { kind?: 'in' | 'out' }) {
           <div className="sheet" role="dialog" aria-label="Tiền trong két không đủ">
             <strong style={{ fontSize: 17 }}>Tiền trong két không đủ</strong>
             <span className="small muted">Ghi đúng số đang có. Két hôm nay bắt đầu bằng số này.</span>
-            <div className="row between"><span>Hôm trước để lại</span><span className="num strong">{vnd(data.hint.amount)}</span></div>
+            <div className="row between"><span>{data.hint.given ? 'Lẽ ra có (gồm chủ giao)' : 'Hôm trước để lại'}</span><span className="num strong">{vnd(data.hint.amount)}</span></div>
             <span className="small strong">Đếm được</span>
             <MoneyInput value={cashIn} onChange={setCashIn} label="Đếm được" big />
             {cashIn !== '' && Number(cashIn) !== data.hint.amount && (

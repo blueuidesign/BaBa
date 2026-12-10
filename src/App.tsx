@@ -27,7 +27,8 @@ import StartDay from './pages/StartDay';
 import ShopPhotos from './pages/ShopPhotos';
 import Labels from './pages/Labels';
 import SoakBatches from './pages/SoakBatches';
-import Prep from './pages/Prep';
+import Prep from './pages/Prep'
+import CashGivePage from './pages/CashGive';
 import KitchenStates from './pages/KitchenStates';
 import Syrup from './pages/Syrup';
 import Timesheet from './pages/Timesheet';
@@ -132,6 +133,7 @@ export default function App() {
       <Route path="/dan-tem" element={<Labels />} />
       <Route path="/bep/me-ngam" element={<SoakBatches />} />
       <Route path="/bep/che-bien" element={<Prep />} />
+      <Route path="/giao-tien" element={<CashGivePage />} />
       <Route path="/bep/kho-theo-loai" element={<KitchenStates />} />
       <Route path="/nuoc-duong" element={<Syrup />} />
       <Route path="/bang-cong" element={<Timesheet />} />

@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { fetchOrgSettings } from '../lib/settings';
+import { fetchCashGives, givenSplit, type CashGive } from '../lib/cashGive';
 import { fetchAttSettings, fetchPendingDay } from '../lib/attendance';
 import { LINES, useApp } from '../lib/app';
 import { supabase, errorText } from '../lib/supabase';
@@ -90,16 +91,17 @@ export default function DayEnd() {
   const needWeigh = weighItems.length > 0;
 
   const { data, loading } = useLoad(async (oid) => {
-    const [ex, sold, pays, open, dmg, shift] = await Promise.all([
-      supabase.from('day_ends').select('id,created_at,left_total,waste_total,cash_counted_vnd,transfer_counted_vnd,cash_open_vnd,expected_cash_vnd,expected_transfer_vnd,shift_expense_vnd,money_note,cash_diff_reason,day_end_lines(product_id,left_qty,waste_qty),day_end_leftovers(product_id,ml),day_end_leftover_uses!day_end_leftover_uses_day_end_id_fkey(product_id,action)')
+    const [ex, sold, pays, open, dmg, shift, gives] = await Promise.all([
+      supabase.from('day_ends').select('id,created_at,left_total,waste_total,cash_counted_vnd,transfer_counted_vnd,cash_open_vnd,expected_cash_vnd,expected_transfer_vnd,shift_expense_vnd,cash_given_vnd,cash_given_open_vnd,money_note,cash_diff_reason,day_end_lines(product_id,left_qty,waste_qty),day_end_leftovers(product_id,ml),day_end_leftover_uses!day_end_leftover_uses_day_end_id_fkey(product_id,action)')
         .eq('outlet_id', oid).eq('business_date', date).eq('status', 'active').maybeSingle(),
       supabase.from('v_sales_by_product').select('product_id,qty').eq('outlet_id', oid).eq('business_date', date),
       supabase.from('orders').select('total_vnd,payment_method').eq('outlet_id', oid).eq('business_date', date).eq('status', 'active').eq('is_gift', false),
-      supabase.from('cash_opens').select('amount_vnd').eq('outlet_id', oid).eq('business_date', date).order('created_at', { ascending: false }).limit(1),
+      supabase.from('cash_opens').select('amount_vnd,created_at').eq('outlet_id', oid).eq('business_date', date).order('created_at', { ascending: false }).limit(1),
       supabase.from('waste_records').select('day_end_id,total_vnd,destroyed_by,responsible_id,waste_record_lines(ingredient_id,qty,reason_code,cooked,note)')
         .eq('outlet_id', oid).eq('business_date', date).eq('status', 'active').not('day_end_id', 'is', null),
       // Chi trong ca (0141, Tùng 10/12 13:44): khoản chi người chấm công ghi hôm đó, trừ khỏi tiền mặt
-      supabase.rpc('fn_shift_expense', { p_outlet: oid, p_date: date })
+      supabase.rpc('fn_shift_expense', { p_outlet: oid, p_date: date }),
+      fetchCashGives(oid, date, date).catch(() => [] as CashGive[])
     ]);
     const ps = (pays.data || []) as any[];
     const sum = (m: string | null) => ps.filter((o) => (o.payment_method || null) === m).reduce((a, o) => a + o.total_vnd, 0);
@@ -114,7 +116,9 @@ export default function DayEnd() {
       damageWho: ((dmg.data || []) as any[]).find((w) => w.day_end_id === (ex.data as any)?.id) as { destroyed_by: string | null; responsible_id: string | null } | undefined,
       eCash: sum('cash'), eTransfer: sum('transfer'), unpaid: sum(null), nUnpaid: ps.filter((o) => !o.payment_method && o.total_vnd > 0).length,
       open: ((open.data || [])[0]?.amount_vnd as number | undefined) || 0,
-      shift: Number(shift.data) || 0
+      shift: Number(shift.data) || 0,
+      // 0146: tiền chủ giao, phần nằm trong két đầu ca và phần trong ca
+      given: givenSplit(gives, oid, date, ((open.data || [])[0]?.created_at as string | undefined) || null)
     };
   }, [ver, date]);
   // Tồn kho hiện tại để bước Hàng hỏng hiện "tồn … g"
@@ -150,7 +154,8 @@ export default function DayEnd() {
   const mode = cashMode ?? (open > 0 ? 'box' : 'collected');
   const cashBox = mode === 'box' ? Number(cash) || 0 : (Number(cash) || 0) + open;
   // Lẽ ra trong hộp = két đầu ca − chi trong ca + bán tiền mặt theo đơn; chuyển khoản chỉ ghi ra
-  const expectedBox = open - (data?.shift || 0) + (data?.eCash || 0);
+  const givenShift = data?.given.shift || 0, givenOpen = data?.given.open || 0;
+  const expectedBox = open + givenShift - (data?.shift || 0) + (data?.eCash || 0);
   const diff = hasMoney ? cashBox - expectedBox : null;
   const bigDiff = diff != null && Math.abs(diff) > ignoreVnd;
   const money = (v: number) => (v < 0 ? `− ${vnd(-v)}` : v > 0 ? `+ ${vnd(v)}` : vnd(0));
@@ -261,7 +266,7 @@ export default function DayEnd() {
   const ex = data?.existing;
   if (ex && !saved && !editId) {
     const exDiff = ex.cash_counted_vnd == null ? null
-      : ex.cash_counted_vnd - ((ex.cash_open_vnd || 0) - (ex.shift_expense_vnd || 0) + (ex.expected_cash_vnd || 0));
+      : ex.cash_counted_vnd - ((ex.cash_open_vnd || 0) + (ex.cash_given_vnd || 0) - (ex.shift_expense_vnd || 0) + (ex.expected_cash_vnd || 0));
     const ls = (ex.day_end_lines || []) as any[];
     return (
       <div className="screen">
@@ -282,7 +287,7 @@ export default function DayEnd() {
             <div className="h2">Kiểm tiền</div>
             {exDiff == null ? <span className="small muted">Không kiểm tiền.</span> : (
               <>
-                <div className="row between small"><span>Lẽ ra trong hộp</span><span className="num">{vnd((ex.cash_open_vnd || 0) - (ex.shift_expense_vnd || 0) + (ex.expected_cash_vnd || 0))}</span></div>
+                <div className="row between small"><span>Lẽ ra trong hộp</span><span className="num">{vnd((ex.cash_open_vnd || 0) + (ex.cash_given_vnd || 0) - (ex.shift_expense_vnd || 0) + (ex.expected_cash_vnd || 0))}</span></div>
                 <div className="row between small"><span>Đếm được</span><span className="num">{vnd(ex.cash_counted_vnd || 0)}</span></div>
                 <div className="row between small"><span>Tiền mặt</span><strong className="num" style={{ color: Math.abs(exDiff) > ignoreVnd ? 'var(--danger)' : exDiff ? 'var(--warn)' : 'var(--ink-brand)' }}>{diffWord(exDiff, ignoreVnd)}</strong></div>
                 {ex.cash_diff_reason && <span className="xs muted">Lý do lệch: {ex.cash_diff_reason}</span>}
@@ -492,9 +497,12 @@ export default function DayEnd() {
                 background: bigDiff ? '#fbe9e7' : diff ? '#fff4e0' : '#e6f2ea',
                 color: bigDiff ? 'var(--danger)' : diff ? 'var(--warn)' : 'var(--ink-brand)' }}>{diffWord(diff || 0, ignoreVnd)}</div>
               {!!diff && !bigDiff && <span className="xs" style={{ color: 'var(--warn)' }}>Lệch không quá {vnd(ignoreVnd)} nên bỏ qua, không cần ghi lý do. Đếm lại nếu kịp.</span>}
-              <div className="row between small"><span>1. Tiền két đầu ca</span><span className="num">{vnd(open)}</span></div>
-              <div className="row between small"><span>2. Chi trong ca</span><span className="num">− {vnd(data?.shift || 0)}</span></div>
-              <div className="row between small"><span>3. Bán tiền mặt theo đơn</span><span className="num">+ {vnd(data?.eCash || 0)}</span></div>
+              {/* 0146 (GT05): chủ giao trước lúc đếm két đầu ca thì nằm trong két đầu ca; giao sau là Chủ giao tiền mặt trong ca */}
+              {[['Tiền két đầu ca', vnd(open)], ...(givenShift ? [['Chủ giao tiền mặt trong ca', `+ ${vnd(givenShift)}`]] : []), ['Chi trong ca', `− ${vnd(data?.shift || 0)}`], ['Bán tiền mặt theo đơn', `+ ${vnd(data?.eCash || 0)}`]].map(([a, b], i) => (
+                <div key={a} style={{ display: 'contents' }}>
+                  <div className="row between small"><span>{i + 1}. {a}</span><span className="num">{b}</span></div>
+                  {i === 0 && givenOpen > 0 && <div className="row between xs muted" style={{ paddingLeft: 14 }}><span>gồm chủ giao</span><span className="num">{vnd(givenOpen)}</span></div>}
+                </div>))}
               <div className="row between" style={{ borderTop: '1px solid var(--border)', paddingTop: 6 }}><strong>Lẽ ra trong hộp</strong><strong className="num">{vnd(expectedBox)}</strong></div>
               <div className="row between"><strong>Đếm được</strong><strong className="num">{vnd(cashBox)}</strong></div>
             </section>
