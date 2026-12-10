@@ -10,6 +10,10 @@ Sổ ghi thông tin gốc, theo quy tắc trong `CLAUDE.md` (Tùng 07/12/2026): 
 
 | Ngày | Ai | Nội dung |
 | --- | --- | --- |
+| 10/12/2026 13:5x | Tùng | Trả lời: "chai nước dường cân được 400g là đã trừ vỏ chai, nếu cả vỏ là khoảng 420g" | Xong ở 0141: 360 ml nước đường = 400 g, Thiết lập có ô Nước đường trong chai đầy |
+| 10/12/2026 13:48 | Tùng | "ngoài ra nước đường mỗi chai đựng được 360ml, cân được 400g nhé => nhớ cập nhật thông tin này vào mọi chỗ cần thiết. chai dở vẫn cân lên như vậy. Thay đổi design chỗ cân nước đường chút: chữ chai nguyên và chai dở in đậm lên chút, 2 mục đó cách ra xa nhau tí để dễ phân biệt nhé." | Xong ở 0141 (PR bao-cao-chi-trong-ca), thiết kế CD01 |
+| 10/12/2026 13:44 | Tùng | "thiêt kế phần cân nguyên liệu đã ổn, làm đi nhé" | Đã làm sẵn ở PR 216 (đang chạy production) |
+| 10/12/2026 13:44 | Tùng | "Phần báo cáo cuối ngày này còn cần thêm tiền chi Trong ca nữa, ở chỗ tiền mặt. Tiền đó sẽ bị trừ đi khỏi số tiền mặt. Chữ TỔng bán đổi thành Bán hàng" | Tùng chọn: "Khoản chi người chấm công ghi hôm đó". Xong ở 0141 (PR bao-cao-chi-trong-ca), thiết kế CD03 |
 | 10/12/2026 13:36 | Tùng | "có thêm một tùy chọn 0g - Túi lynon" | Xong: dropdown có thêm "0g - Túi nilon" (PR can-hop-dropdown) |
 | 10/12/2026 13:36 | Tùng | "tôi thấy thiết kế như vậy ko ổn, tôi cần thay đổi cái ô input gram của hộp thành ô chọn hộp luôn. nó là dropdown luôn. ghi theo kiểu 20g- hộp trắng trung. Thu nhỏ chiều rộng ô Tổng cân lại để tăng chiều rộng ô chọn hộp. Trong các tùy chọn hộp, có tùy chọn cuối cùng là TÙy chọn và khi chọn tùy chọn đó thì được nhập tự do" | Xong: ô hộp là dropdown "140,2g - Hộp inox", cuối là Túi và Tùy chọn (hiện ô nhập gam); ô Tổng cân hẹp lại; thiết kế CD01 sửa theo (PR can-hop-dropdown) |
 | 10/12/2026 13:25 | Tùng | "lúc cân nguyên liệu cần chọn nhanh được hộp bao nhiêu g nhé, chỗ ô nhập gram cho hộp đổi thành chọn hộp bao nhiêu g, cũng cho phép nhập tự do số g của hộp. chỗ đối chiếu, thêm lý do: do app và đang thử nghiệm." | Xong: bước cân có ô Hộp (g) gõ tự do và hàng nút hộp có sẵn số gam (kèm Túi 0 g); lý do lệch thêm "Do app và đang thử nghiệm" (PR can-chon-hop) |

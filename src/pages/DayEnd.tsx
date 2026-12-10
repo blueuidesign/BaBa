@@ -80,14 +80,16 @@ export default function DayEnd() {
   const needWeigh = weighItems.length > 0;
 
   const { data, loading } = useLoad(async (oid) => {
-    const [ex, sold, pays, open, dmg] = await Promise.all([
-      supabase.from('day_ends').select('id,created_at,left_total,waste_total,cash_counted_vnd,transfer_counted_vnd,cash_open_vnd,expected_cash_vnd,expected_transfer_vnd,money_note,day_end_lines(product_id,left_qty,waste_qty),day_end_leftovers(product_id,ml),day_end_leftover_uses!day_end_leftover_uses_day_end_id_fkey(product_id,action)')
+    const [ex, sold, pays, open, dmg, shift] = await Promise.all([
+      supabase.from('day_ends').select('id,created_at,left_total,waste_total,cash_counted_vnd,transfer_counted_vnd,cash_open_vnd,expected_cash_vnd,expected_transfer_vnd,shift_expense_vnd,money_note,day_end_lines(product_id,left_qty,waste_qty),day_end_leftovers(product_id,ml),day_end_leftover_uses!day_end_leftover_uses_day_end_id_fkey(product_id,action)')
         .eq('outlet_id', oid).eq('business_date', date).eq('status', 'active').maybeSingle(),
       supabase.from('v_sales_by_product').select('product_id,qty').eq('outlet_id', oid).eq('business_date', date),
       supabase.from('orders').select('total_vnd,payment_method').eq('outlet_id', oid).eq('business_date', date).eq('status', 'active').eq('is_gift', false),
       supabase.from('cash_opens').select('amount_vnd').eq('outlet_id', oid).eq('business_date', date).order('created_at', { ascending: false }).limit(1),
       supabase.from('waste_records').select('day_end_id,total_vnd,destroyed_by,responsible_id,waste_record_lines(ingredient_id,qty,reason_code,cooked,note)')
-        .eq('outlet_id', oid).eq('business_date', date).eq('status', 'active').not('day_end_id', 'is', null)
+        .eq('outlet_id', oid).eq('business_date', date).eq('status', 'active').not('day_end_id', 'is', null),
+      // Chi trong ca (0141, Tùng 10/12 13:44): khoản chi người chấm công ghi hôm đó, trừ khỏi tiền mặt
+      supabase.rpc('fn_shift_expense', { p_outlet: oid, p_date: date })
     ]);
     const ps = (pays.data || []) as any[];
     const sum = (m: string | null) => ps.filter((o) => (o.payment_method || null) === m).reduce((a, o) => a + o.total_vnd, 0);
@@ -101,7 +103,8 @@ export default function DayEnd() {
       damageVnd: ((dmg.data || []) as any[]).filter((w) => w.day_end_id === (ex.data as any)?.id).reduce((a, w) => a + (w.total_vnd || 0), 0),
       damageWho: ((dmg.data || []) as any[]).find((w) => w.day_end_id === (ex.data as any)?.id) as { destroyed_by: string | null; responsible_id: string | null } | undefined,
       eCash: sum('cash'), eTransfer: sum('transfer'), unpaid: sum(null), nUnpaid: ps.filter((o) => !o.payment_method && o.total_vnd > 0).length,
-      open: ((open.data || [])[0]?.amount_vnd as number | undefined) || 0
+      open: ((open.data || [])[0]?.amount_vnd as number | undefined) || 0,
+      shift: Number(shift.data) || 0
     };
   }, [ver, date]);
   // Tồn kho hiện tại để bước Hàng hỏng hiện "tồn … g"
@@ -138,7 +141,7 @@ export default function DayEnd() {
   const cashGot = cash === '' ? 0 : mode === 'box' ? Math.max(0, Number(cash) - open) : Number(cash) || 0;
   const cashBox = mode === 'box' ? Number(cash) || 0 : (Number(cash) || 0) + open;
   const got = cashGot + (Number(transfer) || 0);
-  const expected = (data?.eCash || 0) + (data?.eTransfer || 0);
+  const expected = (data?.eCash || 0) + (data?.eTransfer || 0) - (data?.shift || 0);
   // Tiền mặt trong hộp gồm cả tiền đầu ngày, nên trừ ra trước khi so với đơn
   const diff = hasMoney ? got - expected : null;
   const money = (v: number) => (v < 0 ? `− ${vnd(-v)}` : v > 0 ? `+ ${vnd(v)}` : vnd(0));
@@ -247,7 +250,7 @@ export default function DayEnd() {
   const ex = data?.existing;
   if (ex && !saved && !editId) {
     const exDiff = ex.cash_counted_vnd == null && ex.transfer_counted_vnd == null ? null
-      : (ex.cash_counted_vnd || 0) + (ex.transfer_counted_vnd || 0) - (ex.cash_counted_vnd != null ? ex.cash_open_vnd || 0 : 0) - (ex.expected_cash_vnd || 0) - (ex.expected_transfer_vnd || 0);
+      : (ex.cash_counted_vnd || 0) + (ex.transfer_counted_vnd || 0) - (ex.cash_counted_vnd != null ? (ex.cash_open_vnd || 0) - (ex.shift_expense_vnd || 0) : 0) - (ex.expected_cash_vnd || 0) - (ex.expected_transfer_vnd || 0);
     const ls = (ex.day_end_lines || []) as any[];
     return (
       <div className="screen">
@@ -478,7 +481,8 @@ export default function DayEnd() {
             {hasMoney && (
               <div>
                 <div className="row between small"><span>Thu được</span><span className="num">{vnd(got)}</span></div>
-                <div className="row between small"><span>Theo đơn đã đánh dấu nhận tiền</span><span className="num">{vnd(expected)}</span></div>
+                <div className="row between small"><span>Theo đơn đã đánh dấu nhận tiền</span><span className="num">{vnd((data?.eCash || 0) + (data?.eTransfer || 0))}</span></div>
+                {!!data?.shift && <div className="row between small"><span>Chi trong ca (lấy từ két)</span><span className="num">− {vnd(data.shift)}</span></div>}
                 <div className="row between"><strong>Lệch</strong><strong className="num" style={{ color: diff ? 'var(--danger)' : 'var(--ink-brand)' }}>{money(diff || 0)}</strong></div>
               </div>
             )}
