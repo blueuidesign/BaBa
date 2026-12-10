@@ -10,6 +10,7 @@ Sổ ghi thông tin gốc, theo quy tắc trong `CLAUDE.md` (Tùng 07/12/2026): 
 
 | Ngày | Ai | Nội dung |
 | --- | --- | --- |
+| 10/12/2026 16:30 | Tùng | "tại sao màn hình kế hoạch giao sau khi tạo xong vẫn ra màn hình mẻ nấu cũ, nó phải ra màn hình chế biến mới làm xong chứ" | Xong: chốt kế hoạch chuyển sang /bep/che-bien, nút đổi thành "Chốt, bắt đầu chế biến"; Chia hàng và Tài khoản trỏ về Chế biến, Mẻ nấu cũ thành Lịch sử mẻ nấu (PR ke-hoach-sang-che-bien) |
 | 10/12/2026 16:07 | Tùng | "đưa tab Theo nguyên liệu lên trước tab Theo ly. Cập nhật design và code toàn bộ nhé" | Xong ở PR 219 (chờ chạy lên app): CB04 = Theo nguyên liệu (tab đầu, mặc định), CB07 = Theo ly, CB08 chi tiết món; fn_prep trả số ly từng món kèm công thức. Thanh long (CB09) chờ Hà trả lời công thức theo gam thịt hay còn vỏ, tỷ lệ bỏ vỏ |
 | 10/12/2026 15:41 | Tùng | Trả lời 3 điểm: "1. [Thanh long] Có thể giao thẳng cho chi nhánh hoặc tách vỏ nhé. 2. bạn hiểu đúng [chưa giao đi = chưa lập phiếu giao] 3. phải đối chiếu được cả với kế hoạch theo ly ban đầu nhé, Design phần này" | Đã vẽ CB04 (Rà soát theo ly), CB07 (theo nguyên liệu), CB08 (chi tiết một món), CB09 (kế hoạch: thanh long không giao, còn vỏ, bếp bỏ vỏ); chờ duyệt. Hỏi Hà: công thức thanh long theo gam thịt hay còn vỏ, tỷ lệ bỏ vỏ |
 | 10/12/2026 15:22 | Tùng | "Tốt rồi,làm đi nhé" (duyệt CB01–CB06, VB05–VB08: màn Chế biến 4 bước; món lấy từ Gốc lấy theo kế hoạch, có nút Sửa) | Xong ở 0143, màn /bep/che-bien (PR che-bien-4-buoc) |

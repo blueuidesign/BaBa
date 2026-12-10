@@ -87,8 +87,8 @@ export default function SharePlan() {
           <button type="button" className={tab === 'outlet' ? 'on' : ''} onClick={() => setTab('outlet')}>Theo chi nhánh</button>
         </div>
         {prog.done < prog.total && (
-          <Link to="/bep/me-nau" className="alert warn small" style={{ textDecoration: 'none', color: 'inherit' }}>
-            <Icon name="warn" size={18} sw={2} /><span><b>Còn {prog.total - prog.done} mẻ chưa xong.</b> Loại chưa nấu xong thì bếp chưa có hàng để chia. Mở Mẻ nấu ›</span>
+          <Link to="/bep/che-bien" className="alert warn small" style={{ textDecoration: 'none', color: 'inherit' }}>
+            <Icon name="warn" size={18} sw={2} /><span><b>Còn {prog.total - prog.done} mẻ chưa xong.</b> Loại chưa nấu xong thì bếp chưa có hàng để chia. Mở Chế biến ›</span>
           </Link>
         )}
         {tab === 'ing' ? (
