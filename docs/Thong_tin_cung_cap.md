@@ -10,6 +10,7 @@ Sổ ghi thông tin gốc, theo quy tắc trong `CLAUDE.md` (Tùng 07/12/2026): 
 
 | Ngày | Ai | Nội dung |
 | --- | --- | --- |
+| 10/12/2026 14:41 | Tùng | "bạn có thể sửa lại lần hủy hàng nhầm đó thành 84 và 60g được không? làm vậy thì đã đúng chưa?" | Đã trả lời: hai phiếu hủy đã được sửa thành 84 g, 60 g lúc 10/12 08:38; sửa lại nữa không giải quyết được vì lần kiểm kho 09/12 đã bù trước. Chờ Tùng chọn cách sửa |
 | 10/12/2026 14:10 | Tùng | "có vấn đề liên quan đến báo cáo. Báo cáo trong Phan Văn HỚn thì có vẻ đúng. Báo cáo ở Bếp chính thì có những số liệu rất lớn, vd ở dó Phan Văn Hớn lại có lãi ròng rất cao và lệch kho rất cao, cần phải xem lại. Kể cả Hao hụt cũng đang rất cao nữa" | Đã tìm ra: ở Phan Văn Hớn, hủy hạnh nhân 84.000 g (05/12) và hạt điều 60.000 g (06/12) gõ nhầm (đúng là 84 g, 60 g); kiểm kho 09/12 14:34 đã bù về 0, rồi 10/12 08:38 sửa phiếu hủy lại bù thêm lần nữa, nên sổ dư 83.916 g và 59.940 g, lệch kho +21 triệu. Chờ Tùng duyệt ghi phiếu kiểm kho chỉnh lại |
 | 10/12/2026 13:5x | Tùng | Trả lời: "chai nước dường cân được 400g là đã trừ vỏ chai, nếu cả vỏ là khoảng 420g" | Xong ở 0141: 360 ml nước đường = 400 g, Thiết lập có ô Nước đường trong chai đầy |
 | 10/12/2026 13:48 | Tùng | "ngoài ra nước đường mỗi chai đựng được 360ml, cân được 400g nhé => nhớ cập nhật thông tin này vào mọi chỗ cần thiết. chai dở vẫn cân lên như vậy. Thay đổi design chỗ cân nước đường chút: chữ chai nguyên và chai dở in đậm lên chút, 2 mục đó cách ra xa nhau tí để dễ phân biệt nhé." | Xong ở 0141 (PR bao-cao-chi-trong-ca), thiết kế CD01 |
