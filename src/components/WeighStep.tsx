@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react';
-import BoxPicker, { boxLabel } from './BoxPicker';
 import { fetchBoxes, type Box } from '../lib/settings';
 import { Header, Icon } from './ui';
 import { SYRUP_DEFAULT, WEIGH_REASONS, buildWeighs, checkWeighs, diffLabel, netOf, partOf, partsOf, syrupNetOf, type SyrupCfg, type WeighCheck, type WeighInput, type WeighItem, type WeighPart } from '../lib/weigh';
@@ -23,7 +22,6 @@ export default function WeighStep({ items, input, setInput, outletId, date, line
   const [busy, setBusy] = useState(false);
   const [tares] = useState(loadTare);
   const [boxes, setBoxes] = useState<Box[]>([]);
-  const [picking, setPicking] = useState<{ id: string; i: number } | null>(null);
   useEffect(() => { fetchBoxes(outletId).then(setBoxes).catch(() => setBoxes([])); }, [outletId]);
   // 0138: quy đổi nước đường lấy ở Thiết lập (330 ml mỗi chai, vỏ 19,9 g, 110 g = 100 ml)
   const [cfg, setCfg] = useState<SyrupCfg>(SYRUP_DEFAULT);
@@ -108,7 +106,7 @@ export default function WeighStep({ items, input, setInput, outletId, date, line
     <div className="screen">
       <Header title="CÂN NGUYÊN LIỆU" sub={sub} back={onBack} right={right} />
       <main className="main with-bar">
-        <span className="small muted">Cân cả hộp rồi nhập tổng cân, chọn hộp và số hộp đặt lên cân cùng lúc, app tự trừ bì. Một loại đựng nhiều hộp thì cân từng lần, bấm Cân thêm hộp khác. Đựng trong túi thì chọn Túi. Hết thì bấm Hết. Cân đủ mọi dòng rồi app mới cho xem số lẽ ra còn.</span>
+        <span className="small muted">Cân cả hộp rồi nhập tổng cân, bấm nút hộp có sẵn số gam hoặc gõ số gam của hộp, ghi số hộp đặt lên cân cùng lúc, app tự trừ bì. Một loại đựng nhiều hộp thì cân từng lần, bấm Cân thêm hộp khác. Đựng trong túi thì bấm Túi. Hết thì bấm Hết. Cân đủ mọi dòng rồi app mới cho xem số lẽ ra còn.</span>
         <section className="card tight">
           <div className="h2" style={{ padding: '12px 0 2px' }}>Đồ đã nấu</div>
           {items.map((it) => {
@@ -174,18 +172,19 @@ export default function WeighStep({ items, input, setInput, outletId, date, line
                       <div className="row" style={{ gap: 8 }}>
                         <label className="xs muted" style={{ flex: 1 }}>Tổng cân (g)
                           <input className="input sm" inputMode="decimal" placeholder="Tổng cân" value={p.gross} onChange={(e) => setPart(it.ingredient_id, i, { gross: e.target.value })} /></label>
-                        {boxes.length > 0 ? (
-                          <label className="xs muted" style={{ flex: 1.3 }}>Đựng trong
-                            <button type="button" className="input sm" onClick={() => setPicking({ id: it.ingredient_id, i })} style={{ textAlign: 'left', cursor: 'pointer', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{boxLabel(boxes, p.tare, p.n)} ▾</button></label>
-                        ) : (
-                          <>
-                            <label className="xs muted" style={{ flex: 1 }}>Hộp (g)
-                              <input className="input sm" inputMode="decimal" placeholder="0" value={p.tare} onChange={(e) => { if (i === 0) saveTare(it.ingredient_id, e.target.value, p.n || '1'); setPart(it.ingredient_id, i, { tare: e.target.value }); }} /></label>
-                            <label className="xs muted" style={{ width: 56 }}>Số hộp
-                              <input className="input sm num" inputMode="numeric" value={p.n ?? '1'} onChange={(e) => setPart(it.ingredient_id, i, { n: e.target.value.replace(/[^0-9]/g, '') })} /></label>
-                          </>
-                        )}
+                        {/* Tùng 10/12 13:25: ô hộp chọn nhanh bằng nút có sẵn số gam, vẫn gõ tự do được */}
+                        <label className="xs muted" style={{ flex: 1 }}>Hộp (g)
+                          <input className="input sm" inputMode="decimal" placeholder="0" value={p.tare} onChange={(e) => { if (i === 0) saveTare(it.ingredient_id, e.target.value, p.n || '1'); setPart(it.ingredient_id, i, { tare: e.target.value }); }} /></label>
+                        <label className="xs muted" style={{ width: 56 }}>Số hộp
+                          <input className="input sm num" inputMode="numeric" value={p.n ?? '1'} onChange={(e) => { const n = e.target.value.replace(/[^0-9]/g, ''); if (i === 0) saveTare(it.ingredient_id, p.tare, n || '1'); setPart(it.ingredient_id, i, { n }); }} /></label>
                         {i === 0 && <button type="button" className="btn secondary" style={{ alignSelf: 'flex-end', minHeight: 44 }} onClick={() => set(it.ingredient_id, { empty: true, gross: '', more: [] })}>Hết</button>}
+                      </div>
+                      <div className="chips" role="group" aria-label="Chọn nhanh hộp" style={{ marginTop: 6 }}>
+                        {boxes.map((b) => { const on = Number(p.tare.replace(',', '.')) === b.tare_g; return (
+                          <button key={b.id} type="button" className={on ? 'chip on' : 'chip'} style={{ whiteSpace: 'nowrap' }}
+                            onClick={() => { const t = String(b.tare_g); if (i === 0) saveTare(it.ingredient_id, t, p.n || '1'); setPart(it.ingredient_id, i, { tare: t }); }}>{b.name} · {b.tare_g.toLocaleString('vi-VN')} g</button>); })}
+                        <button type="button" className={p.tare.trim() === '' || Number(p.tare) === 0 ? 'chip on' : 'chip'} style={{ whiteSpace: 'nowrap' }}
+                          onClick={() => { if (i === 0) saveTare(it.ingredient_id, '0', '1'); setPart(it.ingredient_id, i, { tare: '0', n: '1' }); }}>Túi · 0 g</button>
                       </div>
                     </div>
                   );
@@ -200,9 +199,6 @@ export default function WeighStep({ items, input, setInput, outletId, date, line
             );
           })}
         </section>
-        {picking && (() => { const it = items.find((x) => x.ingredient_id === picking.id)!; const p = partsOf(input[picking.id] || blank(picking.id))[picking.i];
-          return <BoxPicker title={`Hộp đựng ${it.name}`} boxes={boxes} tare={p.tare} n={p.n} onClose={() => setPicking(null)}
-            onPick={(t, n) => { if (picking.i === 0) saveTare(picking.id, t, n); setPart(picking.id, picking.i, { tare: t, n }); setPicking(null); }} />; })()}
         <span className="xs muted">Bột, vật tư hôm nay không phải cân. App nhớ khối lượng hộp của từng nguyên liệu trên máy này cho lần sau.</span>
       </main>
       <div className="bar" style={{ bottom: 0, paddingBottom: 'calc(12px + var(--safe-b))' }}>

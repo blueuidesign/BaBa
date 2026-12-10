@@ -31,7 +31,8 @@ export function syrupNetOf(w: WeighInput | undefined, cfg: SyrupCfg = SYRUP_DEFA
 }
 export type WeighCheck = { ingredient_id: string; name: string; unit: string; net_qty: number; expected_qty: number; diff_qty: number; used_qty: number; limit_qty: number; over: boolean };
 
-export const WEIGH_REASONS = ['Đổ, rơi', 'Múc tay nhiều hơn công thức', 'Chưa ghi hủy', 'Chưa ghi đơn', 'Khác'] as const;
+// Tùng 10/12 13:25: thêm lý do 'Do app và đang thử nghiệm'
+export const WEIGH_REASONS = ['Đổ, rơi', 'Múc tay nhiều hơn công thức', 'Chưa ghi hủy', 'Chưa ghi đơn', 'Do app và đang thử nghiệm', 'Khác'] as const;
 
 export async function fetchWeighItems(outletId: string, date: string): Promise<WeighItem[]> {
   const { data, error } = await supabase.rpc('fn_day_end_weigh_items', { p_outlet: outletId, p_date: date });
