@@ -10,6 +10,8 @@ Sổ ghi thông tin gốc, theo quy tắc trong `CLAUDE.md` (Tùng 07/12/2026): 
 
 | Ngày | Ai | Nội dung |
 | --- | --- | --- |
+| 10/12/2026 10:52 | Tùng | "nhớ là không nhất thiết phải làm đủ bước 3,4,5,6 mới mở bước ghi cuối ngày nhé" | Xong: thẻ Hôm nay mở Ghi cuối ngày khi đã Ghi đầu ngày, Chụp ảnh và tới 10:40; không chờ Dán tem, Bán, Nấu nước đường, Chấm ra (PR ghi-cuoi-ngay-khong-cho-cham-ra) |
+| 10/12/2026 10:52 | Tùng | "tại sao Gò dầu vẫn chưa mở chức năng Ghi cuối ngày mặc dù đã sau 10h40" | Đã trả lời: Gò Dầu mới chấm vào 06:17, chưa chấm ra; thẻ Hôm nay lúc đó chờ chấm ra xong. Màn /cuoi-ngay không chặn |
 | 10/12/2026 10:4x | Tùng | Trả lời câu hỏi của Claude về đếm nước đường. Nơi đếm: "Ghi cuối ngày, chỉ chi nhánh dùng bếp". Sổ kho: "Chỉnh sổ về số đếm, lệch vào hao hụt" | Xong ở 0138 (PR nuoc-duong-dem-chai) |
 | 10/12/2026 10:39 | Tùng | "tức là cho phép nhập chai nguyên cộng với chai không đầy, chai không đầy thì cân lên" | Thay cách nhập chai dở 1/5–4/5 (09:1x). Xong ở 0138 |
 | 10/12/2026 10:38 | Tùng | "1 chai nước đường là 330ml nhé. Chai dư thì cho cân lên, trừ vỏ 19.9g, còn lại sẽ quy đổi ra ml. Tạm lấy tỷ lệ 100ml -> 110g nhé. Tôi sẽ cập nhật lại tỷ lệ sau." | Xong ở 0138: 330 ml, vỏ 19,9 g, 110 g = 100 ml, sửa ở Thiết lập |

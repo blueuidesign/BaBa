@@ -27,7 +27,10 @@ describe('thẻ Hôm nay', () => {
   });
   it('xong đầu ngày: đang bán; sau 11:00 tới lượt chấm ra; chấm ra xong tới lượt ghi cuối ngày', () => {
     expect(states(todaySteps({ me: me({}), st, pending: null, cashOpen: 200000, ended: false, nowHM: '08:00', photosDone: true }))).toBe('start:done photo:done sell:now out:todo end:todo report:todo');
-    expect(states(todaySteps({ me: me({}), st, pending: null, cashOpen: 200000, ended: false, nowHM: '11:05', photosDone: true }))).toBe('start:done photo:done sell:done out:now end:todo report:todo');
+    expect(states(todaySteps({ me: me({}), st, pending: null, cashOpen: 200000, ended: false, nowHM: '11:05', photosDone: true }))).toBe('start:done photo:done sell:done out:now end:now report:todo');
+    // Tùng 10/12 10:52: chưa chấm ra vẫn mở Ghi cuối ngày khi đã xong Ghi đầu ngày, Chụp ảnh và tới giờ
+    expect(states(todaySteps({ me: me({}), st: { ...st, day_end_open: '10:40' }, pending: null, cashOpen: 200000, ended: false, nowHM: '10:45', photosDone: true }))).toBe('start:done photo:done sell:now out:todo end:now report:todo');
+    expect(states(todaySteps({ me: me({}), st: { ...st, day_end_open: '10:40' }, pending: null, cashOpen: 200000, ended: false, nowHM: '10:30', photosDone: true }))).toBe('start:done photo:done sell:now out:todo end:todo report:todo');
     expect(states(todaySteps({ me: me({ out_id: 'o', out_time: '11:10', out_photos: ['c', 'd'] }), st, pending: null, cashOpen: 200000, ended: false, nowHM: '11:20', photosDone: true }))).toBe('start:done photo:done sell:done out:done end:now report:todo');
     expect(states(todaySteps({ me: me({ out_id: 'o', out_time: '11:10', out_photos: ['c', 'd'] }), st, pending: null, cashOpen: 200000, ended: true, nowHM: '12:00', photosDone: true }))).toBe('start:done photo:done sell:done out:done end:done report:now');
   });
