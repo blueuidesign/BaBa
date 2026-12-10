@@ -48,6 +48,7 @@ Dựng một database trống từ **toàn bộ** file trong `supabase/migration
 | `t_61_xem_nhu_nguoi_khac.sql` | Chỉ tài khoản trong `view_as_admins` xem như người khác được, admin khác và nhân viên bị chặn, mỗi lần xem ghi `view_as_logs` (0139) |
 | `t_62_chi_trong_ca.sql` | Chi trong ca chỉ tính khoản chi người chấm công ghi hôm đó, chụp vào `day_ends.shift_expense_vnd`, két khớp khi đã trừ (0141) |
 | `t_63_phieu_dat_lai_ton.sql` | Phiếu đặt lại tồn (`stock_counts.kind = reset`) vẫn chỉnh sổ nhưng không vào lệch kho, hao hụt; kiểm kho thật vẫn vào (0142) |
+| `t_64_doi_chieu_ghi_lai.sql` | Ghi lại báo cáo cuối ngày đã lưu: màn Đối chiếu không trừ chai hủy hai lần (0146) |
 
 Các file phụ:
 
