@@ -5,7 +5,7 @@ do $$
 declare f jsonb := t.fixture(); a uuid := (f->>'a')::uuid; r jsonb; r2 jsonb; y jsonb; g jsonb;
 begin
   perform t.login((f->>'staff')::uuid);
-  r := fn_post_day_end(jsonb_build_object('outlet_id', a, 'client_id', gen_random_uuid(), 'lines', '[]'::jsonb, 'cash_counted_vnd', 431000));
+  r := fn_post_day_end(jsonb_build_object('outlet_id', a, 'client_id', gen_random_uuid(), 'lines', '[]'::jsonb, 'cash_diff_reason', 'Không rõ', 'cash_counted_vnd', 431000));
   -- Đã gửi chủ: nhân viên không sửa, không hoàn tác, kể cả trong ngày
   perform t.throws(format($q$select fn_edit_day_end('%s', '{"client_id":"%s","lines":[]}')$q$, r->>'id', gen_random_uuid()), 'nhân viên không tự sửa báo cáo đã gửi', 'Cho sửa báo cáo');
   perform t.throws(format('select fn_reverse_day_end(%L)', r->>'id'), 'nhân viên không tự hoàn tác báo cáo đã gửi', 'Cho sửa báo cáo');
@@ -17,7 +17,7 @@ begin
   perform t.ok((g->>'id') is not null, 'chủ cho sửa');
   perform t.throws(format($q$select fn_grant_day_end_edit('{"outlet_id":"%s","business_date":"%s"}')$q$, a, vn_today()), 'đang cho sửa thì không cho thêm lần nữa', 'đã được cho sửa');
   perform t.login((f->>'staff')::uuid);
-  r2 := fn_edit_day_end((r->>'id')::uuid, jsonb_build_object('client_id', gen_random_uuid(), 'lines', '[]'::jsonb, 'cash_counted_vnd', 421000));
+  r2 := fn_edit_day_end((r->>'id')::uuid, jsonb_build_object('client_id', gen_random_uuid(), 'lines', '[]'::jsonb, 'cash_diff_reason', 'Không rõ', 'cash_counted_vnd', 421000));
   perform t.eq((select status from day_ends where id = (r->>'id')::uuid), 'reversed', 'bản 1 còn trong sổ, trạng thái đã thay');
   perform t.eq((select cash_counted_vnd from day_ends where id = (r2->>'id')::uuid), 421000, 'bản 2 có số mới');
   perform t.eq((select count(*)::int from day_ends where outlet_id = a and business_date = vn_today()), 2, 'ngày này có 2 bản');

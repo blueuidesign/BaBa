@@ -310,8 +310,9 @@ export default function Home() {
 
         {data.lastEnd && (() => {
           const e = data.lastEnd;
-          const counted = e.cash_counted_vnd != null || e.transfer_counted_vnd != null;
-          const diff = (e.cash_counted_vnd || 0) - (e.cash_counted_vnd != null ? (e.cash_open_vnd || 0) - (e.shift_expense_vnd || 0) : 0) + (e.transfer_counted_vnd || 0) - (e.expected_cash_vnd || 0) - (e.expected_transfer_vnd || 0);
+          // 0145: két lệch chỉ tính tiền mặt
+          const counted = e.cash_counted_vnd != null;
+          const diff = (e.cash_counted_vnd || 0) - ((e.cash_open_vnd || 0) - (e.shift_expense_vnd || 0) + (e.expected_cash_vnd || 0));
           return (
             <Link to={e.business_date === today ? '/cuoi-ngay' : `/cuoi-ngay?ngay=${e.business_date}`} className="card" style={{ textDecoration: 'none', color: 'inherit' }}>
               <div className="row between">

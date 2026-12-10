@@ -7,6 +7,7 @@ export type DayReport = {
   outletId: string; date: string;
   end: { id: string; created_at: string; created_by: string | null; cash_counted_vnd: number | null; transfer_counted_vnd: number | null; cash_open_vnd: number | null;
     expected_cash_vnd: number | null; expected_transfer_vnd: number | null; money_note: string | null; left_total: number; waste_total: number;
+    /** Lý do lệch tiền mặt (0145) */ cash_diff_reason?: string | null;
     /** Chi trong ca (0141, Tùng 10/12 13:44): khoản chi người chấm công ghi hôm đó, trừ khỏi tiền mặt trong két */ shift_expense_vnd?: number | null;
     day_end_lines: { product_id: string; left_qty: number; waste_qty: number }[];
     /** Sữa lẻ (0125): dư hôm nay và xử lý phần hôm trước, theo ml */
@@ -25,7 +26,7 @@ export type DayReport = {
 
 export async function fetchDayReport(outletId: string, date: string): Promise<DayReport> {
   const [end, sales, orders, byProduct, att, hand, dmg, exps, cats] = await Promise.all([
-    supabase.from('day_ends').select('id,created_at,created_by,cash_counted_vnd,transfer_counted_vnd,cash_open_vnd,expected_cash_vnd,expected_transfer_vnd,shift_expense_vnd,money_note,left_total,waste_total,day_end_lines(product_id,left_qty,waste_qty),day_end_leftovers(product_id,ml),day_end_leftover_uses!day_end_leftover_uses_day_end_id_fkey(product_id,ml,action)')
+    supabase.from('day_ends').select('id,created_at,created_by,cash_counted_vnd,transfer_counted_vnd,cash_open_vnd,expected_cash_vnd,expected_transfer_vnd,shift_expense_vnd,money_note,cash_diff_reason,left_total,waste_total,day_end_lines(product_id,left_qty,waste_qty),day_end_leftovers(product_id,ml),day_end_leftover_uses!day_end_leftover_uses_day_end_id_fkey(product_id,ml,action)')
       .eq('outlet_id', outletId).eq('business_date', date).eq('status', 'active').maybeSingle(),
     supabase.from('v_daily_sales').select('*').eq('outlet_id', outletId).eq('business_date', date).maybeSingle(),
     supabase.from('orders').select('total_vnd,payment_method').eq('outlet_id', outletId).eq('business_date', date).eq('status', 'active').eq('is_gift', false),
@@ -119,9 +120,10 @@ export function reportText(r: DayReport, outletName: string, productName: (id: s
     '4. Tiền bán hàng', row('   Tiền mặt', money(m.cash)), row('   Chuyển khoản', money(m.transfer)),
     row('5. Tổng tiền mặt cuối ca', money(m.total)));
   if (r.end) {
-    const d = cashDiff(r.end), t = transferDiff(r.end);
+    // 0145: chỉ đối chiếu tiền mặt; chuyển khoản chỉ ghi ra ở mục 4
+    const d = cashDiff(r.end);
     L.push(d == null ? 'Chưa đếm tiền' : row('Đếm được', `${money(r.end.cash_counted_vnd)}${d === 0 ? ' (khớp)' : d < 0 ? ` (thiếu ${money(-d)})` : ` (thừa ${money(d)})`}`));
-    L.push(t == null ? 'Chưa kiểm chuyển khoản' : row('Kiểm chuyển khoản', `${money(r.end.transfer_counted_vnd)}${t === 0 ? ' (khớp)' : t < 0 ? ` (thiếu ${money(-t)})` : ` (thừa ${money(t)})`}`));
+    if (r.end.cash_diff_reason) L.push(`Lý do lệch: ${r.end.cash_diff_reason}`);
     if (r.end.money_note) L.push(`Ghi chú tiền: ${r.end.money_note}`);
   }
   // Tùng 10/12 13:44: đổi chữ TỔNG BÁN thành BÁN HÀNG, gộp với số ly bán; tiền mặt, chuyển khoản đã ở mục 4
@@ -173,7 +175,7 @@ export type MyReportRow = { date: string; ended_at: string; late: boolean; reven
  */
 export async function fetchMyReports(outletId: string, userId: string, from: string, to: string, deadline: string) {
   const [ends, sales, hands, atts] = await Promise.all([
-    supabase.from('day_ends').select('id,business_date,created_at,cash_counted_vnd,cash_open_vnd,expected_cash_vnd,transfer_counted_vnd,expected_transfer_vnd')
+    supabase.from('day_ends').select('id,business_date,created_at,cash_counted_vnd,cash_open_vnd,expected_cash_vnd,shift_expense_vnd,transfer_counted_vnd,expected_transfer_vnd')
       .eq('outlet_id', outletId).eq('created_by', userId).eq('status', 'active').gte('business_date', from).lte('business_date', to),
     supabase.from('v_daily_sales').select('business_date,revenue_vnd').eq('outlet_id', outletId).gte('business_date', from).lte('business_date', to),
     fetchCashHandovers(outletId, from, to).catch(() => [] as CashHandover[]),

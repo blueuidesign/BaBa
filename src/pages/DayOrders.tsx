@@ -47,7 +47,7 @@ export default function Invoices() {
   const [more, setMore] = useState(false);
   const [days, setDays] = useState<Record<string, { orders: number; parts: number; revenue: number }>>({});
   const [unpaid, setUnpaid] = useState<{ n: number; vnd: number } | null>(null);
-  const [only, setOnly] = useState(false); // đang lọc đơn chưa nhận tiền
+  const [only, setOnly] = useState(sp.get('chua-nhan') === '1'); // đang lọc đơn chưa nhận tiền; ?chua-nhan=1 mở từ Kiểm tiền (KT01)
   const [busyId, setBusyId] = useState<string | null>(null);
   const [err, setErr] = useState<{ id: string; text: string } | null>(null);
   // Chọn nhiều đơn để đổi ngày bán (chủ cơ sở, quản trị; thiết kế X09)

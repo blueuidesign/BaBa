@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { fetchOrgSettings } from '../lib/settings';
 import { fetchAttSettings, fetchPendingDay } from '../lib/attendance';
 import { LINES, useApp } from '../lib/app';
 import { supabase, errorText } from '../lib/supabase';
@@ -14,6 +15,13 @@ import { damageLines, damageTotal, defaultWho, usePeople, useWasteCosts } from '
 import { fetchLeftoverPrev, leftoverLines, LeftoverPrevCard, LeftoverTodayCard, unhandled, type LeftoverUse } from '../components/MilkLeftover';
 
 const QUICK = [500000, 200000, 100000, 50000, 20000, 10000];
+/** KHỚP · THIẾU 199.300 đ · THỪA … ; lệch không quá mức bỏ qua thì ghi rõ bỏ qua */
+function diffWord(d: number, ignore: number) {
+  if (!d) return 'KHỚP';
+  return `${d < 0 ? 'THIẾU' : 'THỪA'} ${vnd(Math.abs(d))}${Math.abs(d) <= ignore ? ' · bỏ qua' : ''}`;
+}
+// Lý do lệch tiền mặt (thiết kế KT01, Tùng 10/12 19:59: lệch quá mức bỏ qua thì bắt buộc chọn)
+const CASH_REASONS = ['Thối nhầm', 'Rơi, mất tiền', 'Không rõ', 'Khác'];
 type Step = 1 | 2 | 3 | 4 | 5 | 6; // 6: Cân nguyên liệu và Đối chiếu (0099), chỉ ở chi nhánh dùng bếp, nằm giữa bước 3 và 4
 type Saved = { id: string; waste: number; left: number; diff: number | null; at: string; damage: number };
 
@@ -63,7 +71,9 @@ export default function DayEnd() {
   const [typing, setTyping] = useState(false); // gõ thẳng số
   const [cash, setCash] = useState('');
   const [cashMode, setCashMode] = useState<'collected' | 'box' | null>(null);
-  const [transfer, setTransfer] = useState('');
+  const [cashReason, setCashReason] = useState('');
+  const [countDone, setCountDone] = useState(false); // gõ xong số tiền mới hiện khớp hay lệch (Tùng 10/12 19:54)
+  const [ignoreVnd, setIgnoreVnd] = useState(1000);
   const [note, setNote] = useState('');
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
@@ -81,7 +91,7 @@ export default function DayEnd() {
 
   const { data, loading } = useLoad(async (oid) => {
     const [ex, sold, pays, open, dmg, shift] = await Promise.all([
-      supabase.from('day_ends').select('id,created_at,left_total,waste_total,cash_counted_vnd,transfer_counted_vnd,cash_open_vnd,expected_cash_vnd,expected_transfer_vnd,shift_expense_vnd,money_note,day_end_lines(product_id,left_qty,waste_qty),day_end_leftovers(product_id,ml),day_end_leftover_uses!day_end_leftover_uses_day_end_id_fkey(product_id,action)')
+      supabase.from('day_ends').select('id,created_at,left_total,waste_total,cash_counted_vnd,transfer_counted_vnd,cash_open_vnd,expected_cash_vnd,expected_transfer_vnd,shift_expense_vnd,money_note,cash_diff_reason,day_end_lines(product_id,left_qty,waste_qty),day_end_leftovers(product_id,ml),day_end_leftover_uses!day_end_leftover_uses_day_end_id_fkey(product_id,action)')
         .eq('outlet_id', oid).eq('business_date', date).eq('status', 'active').maybeSingle(),
       supabase.from('v_sales_by_product').select('product_id,qty').eq('outlet_id', oid).eq('business_date', date),
       supabase.from('orders').select('total_vnd,payment_method').eq('outlet_id', oid).eq('business_date', date).eq('status', 'active').eq('is_gift', false),
@@ -133,17 +143,16 @@ export default function DayEnd() {
   // Tên dòng hàng hỏng: nguyên liệu đã nấu ghi rõ "đã nấu"
   const damageName = (id: string, cooked: boolean) => `${ingById[id]?.name || 'Nguyên liệu đã bỏ'}${cooked ? ' (đã nấu)' : ''}`;
   const qtyText = (id: string, q: number) => `${num(q)} ${unitLabel(ingById[id]?.unit || '')}`;
-  const hasMoney = cash !== '' || transfer !== '';
-  // Hai cách nhập tiền mặt như màn đối chiếu cũ: số thu được, hoặc tổng trong hộp (app trừ tiền đầu ngày).
+  const hasMoney = cash !== '';
+  // Kiểm tiền chỉ đối chiếu tiền mặt (Tùng 10/12 19:47; 0145). Hai cách nhập: tổng trong hộp, hoặc số thu được (app cộng két đầu ca).
   // DB luôn lưu TỔNG tiền mặt trong hộp, để hôm sau điền sẵn vào Tiền đầu ngày.
   const open = data?.open || 0;
   const mode = cashMode ?? (open > 0 ? 'box' : 'collected');
-  const cashGot = cash === '' ? 0 : mode === 'box' ? Math.max(0, Number(cash) - open) : Number(cash) || 0;
   const cashBox = mode === 'box' ? Number(cash) || 0 : (Number(cash) || 0) + open;
-  const got = cashGot + (Number(transfer) || 0);
-  const expected = (data?.eCash || 0) + (data?.eTransfer || 0) - (data?.shift || 0);
-  // Tiền mặt trong hộp gồm cả tiền đầu ngày, nên trừ ra trước khi so với đơn
-  const diff = hasMoney ? got - expected : null;
+  // Lẽ ra trong hộp = két đầu ca − chi trong ca + bán tiền mặt theo đơn; chuyển khoản chỉ ghi ra
+  const expectedBox = open - (data?.shift || 0) + (data?.eCash || 0);
+  const diff = hasMoney ? cashBox - expectedBox : null;
+  const bigDiff = diff != null && Math.abs(diff) > ignoreVnd;
   const money = (v: number) => (v < 0 ? `− ${vnd(-v)}` : v > 0 ? `+ ${vnd(v)}` : vnd(0));
 
   async function quit() {
@@ -153,7 +162,7 @@ export default function DayEnd() {
   }
 
   function reset() {
-    setWeighIn({}); setStep(1); setWaste({}); setLeft({}); setDamage({}); setWho(null); setCash(''); setCashMode(null); setTransfer(''); setNote(''); setEditId(null); setErr(null); setRm(false); setTyping(false); setFillPast(false); setMilk({}); setUses({});
+    setWeighIn({}); setStep(1); setWaste({}); setLeft({}); setDamage({}); setWho(null); setCash(''); setCashMode(null); setCashReason(''); setCountDone(false); setNote(''); setEditId(null); setErr(null); setRm(false); setTyping(false); setFillPast(false); setMilk({}); setUses({});
   }
   function go(d: string) {
     reset();
@@ -189,10 +198,12 @@ export default function DayEnd() {
     if (data?.damageWho) setWho({ by: data.damageWho.destroyed_by, resp: data.damageWho.responsible_id });
     setCash(ex.cash_counted_vnd != null ? String(ex.cash_counted_vnd) : '');
     setCashMode('box'); // số đã lưu là tổng trong hộp
-    setTransfer(ex.transfer_counted_vnd != null ? String(ex.transfer_counted_vnd) : '');
+    setCashReason(ex.cash_diff_reason || ''); setCountDone(ex.cash_counted_vnd != null);
     setNote(ex.money_note || '');
     setErr(null); setStep(1); setEditId(ex.id);
   }
+
+  useEffect(() => { if (outlet) fetchOrgSettings(outlet.id).then((x) => setIgnoreVnd(Number(x.cash.diff_ignore_vnd ?? 1000))).catch(() => {}); }, [outlet?.id]);
 
   async function save() {
     if (busy) return;
@@ -204,7 +215,7 @@ export default function DayEnd() {
       p: {
         outlet_id: outlet!.id, client_id: uuid(), business_date: date,
         lines: [...ids].map((pid) => ({ product_id: pid, waste_qty: waste[pid] || 0, left_qty: left[pid] || 0 })),
-        ...(cash !== '' ? { cash_counted_vnd: cashBox } : {}), ...(transfer !== '' ? { transfer_counted_vnd: Number(transfer) || 0 } : {}),
+        ...(cash !== '' ? { cash_counted_vnd: cashBox } : {}), cash_diff_reason: bigDiff ? cashReason : '',
         money_note: note,
         damage: damageLines(damage), damage_by: whoNow.by, damage_resp: whoNow.resp,
         weighs: needWeigh ? buildWeighs(weighItems, weighIn).weighs : [],
@@ -249,8 +260,8 @@ export default function DayEnd() {
   // Ngày này đã ghi: xem lại và hoàn tác
   const ex = data?.existing;
   if (ex && !saved && !editId) {
-    const exDiff = ex.cash_counted_vnd == null && ex.transfer_counted_vnd == null ? null
-      : (ex.cash_counted_vnd || 0) + (ex.transfer_counted_vnd || 0) - (ex.cash_counted_vnd != null ? (ex.cash_open_vnd || 0) - (ex.shift_expense_vnd || 0) : 0) - (ex.expected_cash_vnd || 0) - (ex.expected_transfer_vnd || 0);
+    const exDiff = ex.cash_counted_vnd == null ? null
+      : ex.cash_counted_vnd - ((ex.cash_open_vnd || 0) - (ex.shift_expense_vnd || 0) + (ex.expected_cash_vnd || 0));
     const ls = (ex.day_end_lines || []) as any[];
     return (
       <div className="screen">
@@ -271,9 +282,11 @@ export default function DayEnd() {
             <div className="h2">Kiểm tiền</div>
             {exDiff == null ? <span className="small muted">Không kiểm tiền.</span> : (
               <>
-                <div className="row between small"><span>Thu được</span><span className="num">{vnd(Math.max(0, (ex.cash_counted_vnd || 0) - (ex.cash_counted_vnd != null ? ex.cash_open_vnd || 0 : 0)) + (ex.transfer_counted_vnd || 0))}</span></div>
-                {ex.cash_counted_vnd != null && <div className="row between small"><span>Tổng tiền mặt trong hộp</span><span className="num">{vnd(ex.cash_counted_vnd)}</span></div>}
-                <div className="row between small"><span>Lệch so với đơn</span><strong className="num" style={{ color: exDiff ? 'var(--danger)' : 'var(--ink-brand)' }}>{money(exDiff)}</strong></div>
+                <div className="row between small"><span>Lẽ ra trong hộp</span><span className="num">{vnd((ex.cash_open_vnd || 0) - (ex.shift_expense_vnd || 0) + (ex.expected_cash_vnd || 0))}</span></div>
+                <div className="row between small"><span>Đếm được</span><span className="num">{vnd(ex.cash_counted_vnd || 0)}</span></div>
+                <div className="row between small"><span>Tiền mặt</span><strong className="num" style={{ color: Math.abs(exDiff) > ignoreVnd ? 'var(--danger)' : exDiff ? 'var(--warn)' : 'var(--ink-brand)' }}>{diffWord(exDiff, ignoreVnd)}</strong></div>
+                {ex.cash_diff_reason && <span className="xs muted">Lý do lệch: {ex.cash_diff_reason}</span>}
+                <div className="row between small"><span>Chuyển khoản theo đơn (chỉ ghi ra)</span><span className="num">{vnd(ex.expected_transfer_vnd || 0)}</span></div>
                 {ex.money_note && <span className="xs muted">Ghi chú: {ex.money_note}</span>}
               </>
             )}
@@ -453,49 +466,72 @@ export default function DayEnd() {
         <main className="main with-bar">
           {stepsBar(4)}
           <section className="card">
-            <div className="h2">Kiểm tiền</div>
-            {/* Tiền mặt bắt buộc; Tổng tiền trong hộp đứng trước (Tùng 09/12 17:02). Chuyển khoản vẫn không bắt buộc. */}
-            <span className="small muted">Bắt buộc đếm tiền mặt. Không có đồng nào thì gõ 0. Chuyển khoản để trống nếu không kiểm.</span>
+            <div className="h2">Kiểm tiền mặt</div>
+            {/* Chỉ đếm tiền mặt; chuyển khoản app tự ghi theo đơn (Tùng 10/12 19:47, thiết kế KT00–KT02) */}
+            <span className="small muted">Chỉ đếm tiền mặt. Không có đồng nào thì gõ 0. Chuyển khoản app tự ghi theo đơn, không cần kiểm.</span>
             <div className="seg" role="tablist" aria-label="Cách nhập tiền mặt">
               <button type="button" className={mode === 'box' ? 'on' : ''} onClick={() => setCashMode('box')}>Tổng tiền trong hộp</button>
               <button type="button" className={mode === 'collected' ? 'on' : ''} onClick={() => setCashMode('collected')}>Số tiền thu được</button>
             </div>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }} onFocus={() => setCountDone(false)} onBlur={() => setCountDone(true)}>
               <span className="small strong">{mode === 'box' ? 'Tổng tiền mặt trong hộp' : 'Tiền mặt thu được hôm nay'}</span>
-              <MoneyInput label={mode === 'box' ? 'Tổng tiền mặt trong hộp' : 'Tiền mặt thu được hôm nay'} value={cash} onChange={(v) => { setCash(v); setErr(null); }} placeholder="Bắt buộc" />
-              <span className="xs muted">
-                {mode === 'box'
-                  ? open > 0 ? `App trừ tiền đầu ngày ${vnd(open)} → thu được ${vnd(cashGot)}.` : 'Hôm nay chưa ghi tiền đầu ngày nên app không trừ gì. Nếu trong hộp có tiền lẻ sẵn, chọn "Số tiền thu được".'
-                  : open > 0 ? `Không tính ${vnd(open)} tiền đầu ngày. Tổng trong hộp sẽ là ${vnd(cashBox)}.` : 'Đã trừ tiền lẻ có sẵn lúc mở bán.'}
-              </span>
+              <MoneyInput label={mode === 'box' ? 'Tổng tiền mặt trong hộp' : 'Tiền mặt thu được hôm nay'} value={cash} onChange={(v) => { setCash(v); setErr(null); }} placeholder="Đếm rồi gõ số" />
+              {mode === 'collected' && open > 0 && <span className="xs muted">App cộng thêm {vnd(open)} két đầu ca. Tổng trong hộp sẽ là {vnd(cashBox)}.</span>}
               <div className="chips wrap">
                 <span className="xs muted strong" style={{ alignSelf: 'center' }}>Cộng nhanh</span>
                 {QUICK.map((q) => <button type="button" key={q} className="chip action" style={{ minHeight: 34, fontSize: 13, padding: '0 10px' }} onClick={() => setCash(String(Number(cash || 0) + q))}>+{q / 1000}k</button>)}
                 {cash && <button type="button" className="chip action" style={{ minHeight: 34, fontSize: 13, padding: '0 10px' }} onClick={() => setCash('')}>Xóa</button>}
               </div>
             </div>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-              <span className="small strong">Chuyển khoản nhận được</span>
-              <MoneyInput label="Chuyển khoản nhận được" value={transfer} onChange={setTransfer} placeholder="Để trống nếu không kiểm" />
-            </div>
-            {hasMoney && (
+          </section>
+          {!hasMoney || !countDone ? (
+            <section className="card"><span className="small muted">Gõ xong số tiền đếm được thì app mới hiện khớp hay lệch, để đếm không bị số trên app dẫn dắt.</span></section>
+          ) : (
+            <section className="card">
+              <div style={{ textAlign: 'center', borderRadius: 10, padding: '5px 8px', fontWeight: 800, fontSize: 17,
+                background: bigDiff ? '#fbe9e7' : diff ? '#fff4e0' : '#e6f2ea',
+                color: bigDiff ? 'var(--danger)' : diff ? 'var(--warn)' : 'var(--ink-brand)' }}>{diffWord(diff || 0, ignoreVnd)}</div>
+              {!!diff && !bigDiff && <span className="xs" style={{ color: 'var(--warn)' }}>Lệch không quá {vnd(ignoreVnd)} nên bỏ qua, không cần ghi lý do. Đếm lại nếu kịp.</span>}
+              <div className="row between small"><span>1. Tiền két đầu ca</span><span className="num">{vnd(open)}</span></div>
+              <div className="row between small"><span>2. Chi trong ca</span><span className="num">− {vnd(data?.shift || 0)}</span></div>
+              <div className="row between small"><span>3. Bán tiền mặt theo đơn</span><span className="num">+ {vnd(data?.eCash || 0)}</span></div>
+              <div className="row between" style={{ borderTop: '1px solid var(--border)', paddingTop: 6 }}><strong>Lẽ ra trong hộp</strong><strong className="num">{vnd(expectedBox)}</strong></div>
+              <div className="row between"><strong>Đếm được</strong><strong className="num">{vnd(cashBox)}</strong></div>
+            </section>
+          )}
+          {hasMoney && countDone && bigDiff && (
+            <section className="card" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+              <strong>Không khớp thì làm lần lượt</strong>
               <div>
-                <div className="row between small"><span>Thu được</span><span className="num">{vnd(got)}</span></div>
-                <div className="row between small"><span>Theo đơn đã đánh dấu nhận tiền</span><span className="num">{vnd((data?.eCash || 0) + (data?.eTransfer || 0))}</span></div>
-                {!!data?.shift && <div className="row between small"><span>Chi trong ca (lấy từ két)</span><span className="num">− {vnd(data.shift)}</span></div>}
-                <div className="row between"><strong>Lệch</strong><strong className="num" style={{ color: diff ? 'var(--danger)' : 'var(--ink-brand)' }}>{money(diff || 0)}</strong></div>
+                <div className="small strong">1. Xem lại đơn</div>
+                <span className="xs muted">Đơn chưa đánh dấu tiền mặt hay chuyển khoản, hoặc đánh dấu nhầm. Sửa xong quay lại đây, app tự tính lại.</span>
+                {!!data?.nUnpaid && <div><Link className="small strong" style={{ color: 'var(--ink-brand)' }} to={`/hoa-don?d=${date}&chua-nhan=1`}>{data.nUnpaid} đơn chưa đánh dấu ({vnd(data.unpaid)}) ›</Link></div>}
+                <div><Link className="small strong" style={{ color: 'var(--ink-brand)' }} to={`/hoa-don?d=${date}`}>Đơn tiền mặt, chuyển khoản hôm nay ›</Link></div>
               </div>
-            )}
-            <span className="xs muted">
-              Theo đơn: tiền mặt {vnd(data?.eCash || 0)} · chuyển khoản {vnd(data?.eTransfer || 0)}.
-              {data?.nUnpaid ? ` Còn ${data.nUnpaid} đơn ${vnd(data.unpaid)} chưa đánh dấu nhận tiền, chưa tính vào đây.` : ''}
-            </span>
-            {hasMoney && <label className="input-wrap"><input value={note} onChange={(e) => setNote(e.target.value)} placeholder="Ghi chú nếu lệch, vd: thối nhầm" aria-label="Ghi chú kiểm tiền" maxLength={120} /></label>}
+              <div>
+                <div className="small strong">2. Đếm lại tiền trong hộp</div>
+                <span className="xs muted">Đếm lại rồi sửa số ở ô trên.</span>
+              </div>
+              <div>
+                <div className="small strong">3. Vẫn lệch thì ghi lý do</div>
+                <span className="xs muted">Bắt buộc chọn một lý do mới sang bước sau. Báo cáo ghi rõ số lệch, chủ nhận thông báo và thấy ở Cần xử lý.</span>
+                <div className="chips wrap" style={{ marginTop: 6 }}>
+                  {CASH_REASONS.map((x) => <button type="button" key={x} className={`chip ${cashReason === x ? 'on' : ''}`} onClick={() => { setCashReason(x); setErr(null); }}>{x}</button>)}
+                </div>
+                <label className="input-wrap" style={{ marginTop: 6 }}><input value={note} onChange={(e) => setNote(e.target.value)} placeholder="Ghi chú thêm, vd: thối nhầm 10k cho khách" aria-label="Ghi chú kiểm tiền" maxLength={120} /></label>
+              </div>
+            </section>
+          )}
+          <section className="card">
+            <strong>Chuyển khoản (chỉ ghi ra)</strong>
+            <div className="row between small"><span>Theo đơn chuyển khoản</span><span className="num">{vnd(data?.eTransfer || 0)}</span></div>
+            <span className="xs muted">Không đối chiếu. Số này đi vào báo cáo cuối ca, mục 4.</span>
           </section>
         </main>
         <div className="bar" style={{ bottom: 0, paddingBottom: 'calc(12px + var(--safe-b))' }}>
           {err && <span className="err">{err}</span>}
-          <button className="btn lg block" onClick={() => (cash.trim() === '' ? setErr(`Chưa sang bước sau: chưa ghi ${mode === 'box' ? 'tổng tiền mặt trong hộp' : 'tiền mặt thu được'}. Đếm rồi gõ số, không có đồng nào thì gõ 0.`) : (setErr(null), setStep(5)))}>Tiếp theo <Icon name="chev" size={20} sw={2.4} /></button>
+          <button className="btn lg block" onClick={() => (cash.trim() === '' ? setErr(`Chưa sang bước sau: chưa ghi ${mode === 'box' ? 'tổng tiền mặt trong hộp' : 'tiền mặt thu được'}. Đếm rồi gõ số, không có đồng nào thì gõ 0.`)
+            : bigDiff && !cashReason ? (setCountDone(true), setErr(`Tiền mặt lệch ${vnd(Math.abs(diff!))}. Xem lại đơn, đếm lại; vẫn lệch thì chọn lý do rồi bấm Tiếp theo.`)) : (setErr(null), setStep(5)))}>Tiếp theo <Icon name="chev" size={20} sw={2.4} /></button>
         </div>
       </div>
     );
@@ -589,9 +625,11 @@ export default function DayEnd() {
           <div className="row"><span className="h2 grow">Kiểm tiền</span>{editBtn(4)}</div>
           {diff == null ? <span className="small muted">Không kiểm tiền.</span> : (
             <>
-              <div className="row between small"><span>Thu được</span><span className="num">{vnd(got)}</span></div>
-              {cash !== '' && <div className="row between small"><span>Tổng tiền mặt trong hộp</span><span className="num">{vnd(cashBox)}</span></div>}
-              <div className="row between small"><span>Lệch so với đơn</span><strong className="num" style={{ color: diff ? 'var(--danger)' : 'var(--ink-brand)' }}>{money(diff)}</strong></div>
+              <div className="row between small"><span>Lẽ ra trong hộp</span><span className="num">{vnd(expectedBox)}</span></div>
+              <div className="row between small"><span>Đếm được</span><span className="num">{vnd(cashBox)}</span></div>
+              <div className="row between small"><span>Tiền mặt</span><strong className="num" style={{ color: bigDiff ? 'var(--danger)' : diff ? 'var(--warn)' : 'var(--ink-brand)' }}>{diffWord(diff, ignoreVnd)}</strong></div>
+              {bigDiff && cashReason && <span className="xs muted">Lý do lệch: {cashReason}{note ? ` · ${note}` : ''}</span>}
+              <div className="row between small"><span>Chuyển khoản theo đơn (chỉ ghi ra)</span><span className="num">{vnd(data?.eTransfer || 0)}</span></div>
             </>
           )}
         {cash !== '' && <span className="xs muted">Tổng tiền mặt trong hộp sẽ được điền sẵn vào Tiền đầu ngày của hôm sau, bạn bấm Lưu thì mới ghi.</span>}

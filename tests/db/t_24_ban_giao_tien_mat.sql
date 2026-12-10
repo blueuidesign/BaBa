@@ -10,7 +10,7 @@ begin
   -- Chưa ghi cuối ngày, không nhập số trong két: chặn
   perform t.throws(format($q$select fn_declare_cash_handover('{"outlet_id":"%s","client_id":"%s"}')$q$, a, gen_random_uuid()), 'chưa có số tiền trong két bị chặn', 'trong két');
   -- Ghi cuối ngày đếm 431.000 rồi báo giao: mặc định để lại 200.000, giao 231.000
-  perform fn_post_day_end(jsonb_build_object('outlet_id', a, 'client_id', gen_random_uuid(), 'lines', '[]'::jsonb, 'cash_counted_vnd', 431000));
+  perform fn_post_day_end(jsonb_build_object('outlet_id', a, 'client_id', gen_random_uuid(), 'lines', '[]'::jsonb, 'cash_diff_reason', 'Không rõ', 'cash_counted_vnd', 431000));
   r := fn_declare_cash_handover(jsonb_build_object('outlet_id', a, 'client_id', gen_random_uuid()));
   h := (r->>'id')::uuid;
   perform t.eq((r->>'keep_vnd')::int, 200000, 'để lại 200.000');

@@ -7,7 +7,7 @@ export type OrgSettings = {
   can_edit: boolean; is_admin: boolean;
   kitchen: { cooked_sell_days: number; low_cups: number; diff_pct: number; diff_min_g: number; plan_cups_per_day: number; plan_days: number; frozen_alert_days?: number; syrup_bottle_ml?: number; syrup_bottle_tare_g?: number; syrup_g_per_100ml?: number; syrup_bottle_net_g?: number };
   attendance: { checkout_open?: string; day_end_open?: string; photo_from?: string; photo_until?: string; checkin_earliest?: string; late_cutoff?: string; late_penalty_vnd?: number; hourly_wage_vnd?: number; checkin_deadline: string; work_start: string; work_end: string; checkout_deadline: string; checkout_last: string; day_end_deadline: string; owner_alert_time: string; photos_per_check: number; photo_keep_days: number };
-  cash: { keep_vnd: number };
+  cash: { keep_vnd: number; diff_ignore_vnd?: number };
   outlets: { id: string; name: string; model: string; sells_cooked: boolean; kitchen_id?: string | null }[];
   boxes: Box[];
   ratios: { name: string; batches: number; ratio: number }[];
@@ -43,7 +43,7 @@ export const SETTING_LABEL: Record<string, string> = {
   'kitchen.diff_min_g': 'Mức gam tối thiểu', 'kitchen.syrup_bottle_ml': 'Một chai nước đường (ml)', 'kitchen.syrup_bottle_tare_g': 'Vỏ chai nước đường (g)', 'kitchen.syrup_g_per_100ml': 'Nước đường: gam mỗi 100 ml', 'kitchen.syrup_bottle_net_g': 'Nước đường trong chai đầy (g)', 'kitchen.plan_cups_per_day': 'Số ly mỗi món mỗi ngày', 'kitchen.plan_days': 'Giao mấy ngày một lần',
   'attendance.checkout_open': 'Mở chấm công cuối ngày từ', 'attendance.day_end_open': 'Mở ghi cuối ngày từ', 'attendance.photo_from': 'Chụp ảnh cơ sở từ', 'attendance.photo_until': 'Chụp ảnh cơ sở trước', 'attendance.checkin_earliest': 'Chấm vào sớm nhất', 'attendance.late_cutoff': 'Chấm vào sau giờ này không tính công', 'attendance.late_penalty_vnd': 'Trừ tiền khi chấm vào muộn', 'attendance.hourly_wage_vnd': 'Lương một giờ', 'kitchen.frozen_alert_days': 'Báo đồ cấp đông để quá', 'attendance.checkin_deadline': 'Chấm vào trước', 'attendance.work_start': 'Tính công từ', 'attendance.work_end': 'Bán đến', 'attendance.checkout_deadline': 'Chấm ra trước',
   'attendance.checkout_last': 'Hạn chấm công cuối cùng', 'attendance.day_end_deadline': 'Ghi cuối ngày trước', 'attendance.owner_alert_time': 'Báo chủ lúc',
-  'attendance.photos_per_check': 'Ảnh mỗi lần chấm', 'cash.keep_vnd': 'Tiền để lại trong két', box: 'Danh sách hộp'
+  'attendance.photos_per_check': 'Ảnh mỗi lần chấm', 'cash.keep_vnd': 'Tiền để lại trong két', 'cash.diff_ignore_vnd': 'Tiền mặt lệch bỏ qua', box: 'Danh sách hộp'
 };
 export const settingLabel = (key: string, outlets: { id: string; name: string }[]) =>
   key.startsWith('cook_ratio:') ? 'Tỷ lệ nấu' : key.startsWith('needs_soak:') ? 'Cần ngâm' : key.startsWith('needs_boil:') ? 'Luộc trước' : key.startsWith('prep_final:') ? 'Bước cuối' : key.startsWith('soak_ratio:') ? 'Tỷ lệ ngâm' : key.startsWith('kitchen_of:') ? `Bếp của ${outlets.find((o) => o.id === key.slice(11))?.name || 'chi nhánh'}` : key.startsWith('sells_cooked:') ? `Dùng bếp: ${outlets.find((o) => o.id === key.slice(13))?.name || 'chi nhánh'}` : SETTING_LABEL[key] || key;

@@ -30,7 +30,7 @@ begin
 
   -- Ghi cuối ngày, báo giao tiền, chủ nhận thiếu, chủ cho sửa
   perform t.login(staff);
-  perform fn_post_day_end(jsonb_build_object('outlet_id', a, 'client_id', gen_random_uuid(), 'lines', '[]'::jsonb, 'cash_counted_vnd', 431000));
+  perform fn_post_day_end(jsonb_build_object('outlet_id', a, 'client_id', gen_random_uuid(), 'lines', '[]'::jsonb, 'cash_diff_reason', 'Không rõ', 'cash_counted_vnd', 431000));
   perform t.eq((select count(*)::int from notifications where outlet_id = a and kind = 'day_end_posted' and audience = 'managers'), 1, 'ghi cuối ngày: báo chủ');
   r := fn_declare_cash_handover(jsonb_build_object('outlet_id', a, 'client_id', gen_random_uuid()));
   h := (r->>'id')::uuid;
