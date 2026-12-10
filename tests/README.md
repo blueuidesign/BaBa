@@ -43,6 +43,7 @@ Dựng một database trống từ **toàn bộ** file trong `supabase/migration
 | `t_58_ngam_kho_4_loai.sql` | Kho 4 loại: mặt hàng đã ngâm, đã nấu, cấp đông theo loại khô; mẻ ngâm hai lần, chỉ loại cần ngâm, chỉ ở bếp, hoàn tác có lý do; mẻ nấu loại cần ngâm lấy từ đã ngâm, loại khác từ khô, hoàn tác trả đúng kho; nhập thẳng đã ngâm hiện riêng ở kho theo loại; hủy đã ngâm trừ đúng kho, tiền theo giá khô; kế hoạch có gợi ý bán, vật tư, chốt có vật tư (0136) |
 | `t_59_gio_mo_cham_ra_cuoi_ngay.sql` | Chấm ra chưa tới giờ mở thì bị chặn; ghi cuối ngày hôm nay chưa tới giờ mở thì bị chặn; app nhận giờ mở (0137). `after_0137.sql` đặt giờ mở 00:00 cho kiểm thử khác không phụ thuộc giờ chạy |
 | `t_60_nuoc_duong_dem_chai.sql` | Chi nhánh dùng bếp có dòng nước đường ở bước cân cuối ngày, lẽ ra còn trừ syrup trong chai tồn; chi nhánh không dùng bếp thì không (0138) |
+| `t_61_xem_nhu_nguoi_khac.sql` | Chỉ tài khoản trong `view_as_admins` xem như người khác được, admin khác và nhân viên bị chặn, mỗi lần xem ghi `view_as_logs` (0139) |
 
 Các file phụ:
 

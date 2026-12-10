@@ -55,6 +55,7 @@ File này gom các quyết định **đang còn hiệu lực**, xếp theo chủ
 | **Đổi tên Tân Phú thành Gò Dầu** (Tùng 08/12 22:26, `0107`) | 08/12 | |
 | **Bếp chính không bán** (Tùng 08/12 21:59): ở cơ sở bếp không có ghi đơn, không có danh sách đơn; các đường dẫn đơn mở ở bếp thì về Trang chủ | 08/12 | |
 | **Trả về bếp và cấp đông** (`0104`, thiết kế BC06–BC10, CN12; biên bản 08/12 mục 10, 21): phiếu có loại giao đi (PG-), trả về vì hết hạn, trả về vì lý do khác (TV-). Ghi cuối ngày ở chi nhánh dùng bếp: mặt hàng đã nấu có lô mới nhất hết hạn bán trong ngày (ngày nấu + `cooked_sell_days`) thì số vừa cân được trả về bếp đã giao lô đó; hoàn tác cuối ngày thì hủy phiếu trả nếu bếp chưa nhận. Bếp nhận thì hàng vào mặt hàng cấp đông (`ingredients.frozen_of`), không tính vào lượng có thể giao. Người gửi nhắc nơi nhận được (`fn_remind_transfer`). Phiếu từ Chia hàng gắn kế hoạch để hiện "Đủ cho" | 08/12 | |
+| **Xem như người khác** (0139): chỉ xem, không lưu được; riêng mr.tungvx@gmail.com; mục ở Tài khoản; mỗi lần xem ghi nhật ký `view_as_logs` | 10/12 11:05 | — |
 
 ## 3. Ghi đơn
 

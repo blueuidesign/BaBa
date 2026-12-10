@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import type { Session } from '@supabase/supabase-js';
 import { useSearchParams } from 'react-router-dom';
-import { supabase } from './supabase';
+import { readViewAs, supabase, VIEW_AS_KEY } from './supabase';
 import { NET_FAIL_EVENT, pingServer, readQueue, subscribeQueue, type QueuedCall } from './queue';
 import { vnToday } from './format';
 
@@ -47,6 +47,9 @@ type Ctx = {
   loading: boolean;
   profile: { id: string; email: string; full_name: string | null } | null;
   isAdmin: boolean;
+  /** 0139: đang xem như người khác (chỉ xem); realId là tài khoản thật đang đăng nhập */
+  viewAs: { id: string; name: string } | null;
+  canViewAs: boolean;
   outlets: OutletAccess[];
   outlet: OutletAccess | null;
   canManage: boolean;
@@ -126,6 +129,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [loading, setLoading] = useState(true);
   const [profile, setProfile] = useState<Ctx['profile']>(null);
   const [isAdmin, setIsAdmin] = useState(false);
+  const [viewAs, setViewAs] = useState<Ctx['viewAs']>(null);
+  const [canViewAs, setCanViewAs] = useState(false);
   const [outlets, setOutlets] = useState<OutletAccess[]>([]);
   const [outletId, setOutletId] = useState<string | null>(() => localStorage.getItem(OUTLET_KEY));
   const [chain, setChain] = useState<boolean>(() => localStorage.getItem(CHAIN_KEY) === '1');
@@ -194,12 +199,26 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const reloadOutlets = useCallback(async () => {
     if (!session) return;
     const uid = session.user.id;
-    const [{ data: prof }, { data: om }, { data: mem }] = await Promise.all([
+    let [{ data: prof }, { data: om }, { data: mem }] = await Promise.all([
       supabase.from('profiles').select('id,email,full_name').eq('id', uid).maybeSingle(),
       supabase.from('org_memberships').select('role,status').eq('user_id', uid).eq('status', 'active'),
       supabase.from('memberships').select('role,outlet_id').eq('user_id', uid).eq('status', 'active')
-    ]);
-    const admin = (om || []).some((r: any) => r.role === 'admin');
+    ]) as any[];
+    let admin = (om || []).some((r: any) => r.role === 'admin');
+    const { data: can } = await supabase.rpc('fn_can_view_as');
+    setCanViewAs(!!can);
+    // 0139 (Tùng 10/12 11:05): xem như người khác. Dựng app theo hồ sơ, vai trò, cơ sở của người đó; dữ liệu vẫn đọc bằng quyền admin.
+    const va = can ? readViewAs() : null;
+    let onlyOutlets: Set<string> | null = null;
+    if (va) {
+      const { data: ctx, error } = await supabase.rpc('fn_view_as_context', { p_user: va.id });
+      if (error || !ctx) { sessionStorage.removeItem(VIEW_AS_KEY); setViewAs(null); }
+      else {
+        prof = ctx.profile; mem = ctx.memberships; admin = !!ctx.admin;
+        if (!admin) onlyOutlets = new Set((ctx.memberships || []).map((m: any) => m.outlet_id));
+        setViewAs(va);
+      }
+    } else { if (readViewAs()) sessionStorage.removeItem(VIEW_AS_KEY); setViewAs(null); }
     setProfile(prof as any);
     setIsAdmin(admin);
     // RLS đã lọc: admin thấy mọi cơ sở, người khác chỉ thấy cơ sở mình thuộc về
@@ -209,7 +228,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       .neq('status', 'closed')
       .order('name');
     const roleOf = new Map((mem || []).map((m: any) => [m.outlet_id, m.role]));
-    const list: OutletAccess[] = (outs || []).map((o: any) => ({ ...o, role: roleOf.get(o.id) || (admin ? 'admin' : 'staff') }));
+    const list: OutletAccess[] = (outs || []).filter((o: any) => !onlyOutlets || onlyOutlets.has(o.id)).map((o: any) => ({ ...o, role: roleOf.get(o.id) || (admin ? 'admin' : 'staff') }));
     setOutlets(list);
     if (list.length === 1) setOutletId(list[0].id);
     else if (outletId && !list.some((o) => o.id === outletId)) setOutletId(null);
@@ -304,6 +323,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
     loading,
     profile,
     isAdmin,
+    viewAs,
+    canViewAs,
     outlets,
     outlet,
     canManage: !!outlet && (outlet.role === 'owner' || outlet.role === 'admin' || isAdmin),

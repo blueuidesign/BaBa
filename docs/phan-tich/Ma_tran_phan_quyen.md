@@ -21,6 +21,7 @@ Bảng này ghi **app đang làm gì** (đọc từ hàm `fn_*` bản mới nh�
 | Hủy đơn (bản ghi đảo) | ✓ | ✓ | ✓ đơn trong 7 ngày | `fn_reverse_order` | 0064 |
 | Xem doanh thu | ✓ | ✓ | ✓ | | |
 | Xem giá vốn, lãi, chi tiết giá vốn | ✓ | ✓ | – | | Tùng 09/12 14:39, 14:42 |
+| Xem như người khác (chỉ xem) | Chỉ mr.tungvx@gmail.com | – | – | `fn_view_as_context` | 0139, Tùng 10/12 11:05; app chặn mọi lệnh ghi khi đang xem |
 
 ## Đầu ngày, cuối ngày, tiền
 
