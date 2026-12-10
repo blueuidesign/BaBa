@@ -21,22 +21,34 @@ def boxchips(items, on=None):
 
 PVH = ['Hộp inox · 140,2 g', 'Hộp trắng trung · 37,2 g', 'Hộp trắng nhỏ · 15,4 g', 'Túi · 0 g']
 
-boards['CD01'] = ('Cân nguyên liệu: ô Hộp (g) gõ tự do, dưới mỗi lần cân là hàng nút hộp của chi nhánh kèm số gam và Túi 0 g; nước đường đếm chai nguyên và cân chai dở',
+def drop(v, label=None):
+    l = f'<small style="display: block;color: #666;font-size: 11px;line-height: 14px;margin-bottom: 3px;">{label}</small>' if label else ''
+    return f'<div style="flex: 1;min-width: 0;">{l}<div style="border: 1.5px solid #d6d6d6;border-radius: 10px;padding: 9px 11px;background: #fff;display: flex;justify-content: space-between;gap: 6px;white-space: nowrap;overflow: hidden;"><span style="overflow: hidden;text-overflow: ellipsis;">{v}</span><span style="color: #777;">▾</span></div></div>'
+
+
+def menu(items, on):
+    out = ''.join(f'<div style="padding: 9px 12px;border-bottom: 1px solid #f0f0f0;{"font-weight: 700;color: " + G + ";background: #f2f8f4;" if t == on else ""}">{t}</div>' for t in items)
+    return f'<div style="border: 1.5px solid #d6d6d6;border-radius: 12px;background: #fff;overflow: hidden;margin-top: 6px;box-shadow: 0 6px 18px rgba(0,0,0,.12);outline: 2px dashed #e08a1e;outline-offset: 2px;">{out}</div>'
+
+
+HET = f'<span style="border: 1.5px solid {G};color: {G};border-radius: 10px;padding: 9px 10px;font-weight: 700;font-size: 12.5px;">Hết</span>'
+OPTS = ['140,2g - Hộp inox', '37,2g - Hộp trắng trung', '15,4g - Hộp trắng nhỏ', '0g - Túi nilon', 'Tùy chọn']
+
+boards['CD01'] = ('Cân nguyên liệu: ô Tổng cân hẹp, ô Hộp là dropdown "37,2g - Hộp trắng trung", có "0g - Túi nilon", cuối là Tùy chọn để gõ số gam; nước đường đếm chai',
  header('CÂN NGUYÊN LIỆU', 'Phan Văn Hớn · 10/12', back=True) +
- card(row('Hạt điều', '= 701,8 g', color=G) +
-      '<div style="display: flex;gap: 8px;margin-top: 4px;align-items: flex-end;">' + box('842', label='Tổng cân (g)') + box('140,2', label='Hộp (g)') + box('1', 'width: 52px;', label='Số hộp') +
-      f'<span style="border: 1.5px solid {G};color: {G};border-radius: 10px;padding: 9px 10px;font-weight: 700;font-size: 12.5px;">Hết</span></div>' +
-      boxchips(PVH, 'Hộp inox · 140,2 g') +
+ card(row('Hạt điều', f'<span style="border: 1.5px solid {G};color: {G};border-radius: 9px;padding: 3px 10px;font-size: 12px;margin-right: 8px;">Hết</span>= 701,8 g', color=G) +
+      '<div style="display: flex;gap: 8px;margin-top: 4px;align-items: flex-end;">' + box('842', 'width: 76px;', label='Tổng cân (g)') + drop('140,2g - Hộp inox', 'Hộp') + box('1', 'width: 44px;', label='Số hộp') + '</div>' +
       note('Lần cân 2 · còn 270,6 g · <span style="color: #b3261e;">Bỏ lần cân này</span>') +
-      '<div style="display: flex;gap: 8px;margin-top: 4px;">' + box('345') + box('37,2') + box('2', 'width: 52px;') + '<span style="width: 52px;"></span></div>' +
-      boxchips(PVH, 'Hộp trắng trung · 37,2 g') +
+      '<div style="display: flex;gap: 8px;margin-top: 4px;">' + box('345', 'width: 76px;') + drop('37,2g - Hộp trắng trung') + box('2', 'width: 44px;') + '</div>' +
+      menu(OPTS, '37,2g - Hộp trắng trung') +
+      note('Lần cân 3 · chọn Tùy chọn') +
+      '<div style="display: flex;gap: 8px;margin-top: 4px;">' + box('120', 'width: 76px;') + drop('Tùy chọn') + box('1', 'width: 44px;') + '</div>' +
+      box('52,5', 'width: auto;margin-top: 6px;', label='Khối lượng hộp tự nhập (g)') +
       f'<div style="margin-top: 8px;color: {G};font-weight: 700;font-size: 12.5px;">+ Cân thêm hộp khác</div>', 'Đồ đã nấu', mark=True) +
  card(row('Syrup ngọt lành', '= 430,1 ml', color=G) +
-      '<div style="display: flex;gap: 8px;margin-top: 4px;align-items: flex-end;">' + box('1', label='Chai nguyên (330 ml)') +
-      f'<span style="border: 1.5px solid {G};color: {G};border-radius: 10px;padding: 9px 10px;font-weight: 700;font-size: 12.5px;">Hết</span></div>' +
+      '<div style="display: flex;gap: 8px;margin-top: 4px;align-items: flex-end;">' + box('1', label='Chai nguyên (330 ml)') + HET + '</div>' +
       note('Chai dở · 100,1 ml') + '<div style="display: flex;gap: 8px;margin-top: 4px;">' + box('130', label='Cân cả vỏ (g)') + box('1', 'width: 70px;', label='Số chai') + '</div>' +
-      note('Trừ vỏ 19,9 g × 1 chai. Quy đổi 110 g = 100 ml (tạm, sửa ở Thiết lập).') +
-      f'<div style="margin-top: 6px;color: {G};font-weight: 700;font-size: 12.5px;">+ Cân thêm chai dở</div>', 'Nước đường', mark=True) +
+      note('Trừ vỏ 19,9 g × 1 chai. Quy đổi 110 g = 100 ml (tạm, sửa ở Thiết lập).'), 'Nước đường') +
  btn('Đối chiếu'), None)
 
 REASONS = ['Đổ, rơi', 'Múc tay nhiều hơn công thức', 'Chưa ghi hủy', 'Chưa ghi đơn', 'Do app và đang thử nghiệm', 'Khác']

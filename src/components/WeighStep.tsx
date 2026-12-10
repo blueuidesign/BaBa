@@ -26,6 +26,17 @@ export default function WeighStep({ items, input, setInput, outletId, date, line
   // 0138: quy đổi nước đường lấy ở Thiết lập (330 ml mỗi chai, vỏ 19,9 g, 110 g = 100 ml)
   const [cfg, setCfg] = useState<SyrupCfg>(SYRUP_DEFAULT);
   useEffect(() => { fetchOrgSettings(outletId).then((x) => setCfg({ bottle_ml: Number(x.kitchen.syrup_bottle_ml) || 330, tare_g: Number(x.kitchen.syrup_bottle_tare_g ?? 19.9), g_per_100ml: Number(x.kitchen.syrup_g_per_100ml) || 110 })).catch(() => {}); }, [outletId]);
+  // Ô hộp dạng dropdown (Tùng 10/12 13:36): giá trị là mã hộp, 'bag' (túi nilon 0 g), 'custom' (tự nhập) hoặc '' (chưa chọn)
+  const [custom, setCustom] = useState<Record<string, boolean>>({});
+  const gs = (n: number) => n.toLocaleString('vi-VN');
+  const boxValue = (tare: string, key: string) => {
+    if (custom[key]) return 'custom';
+    const t = tare.trim();
+    if (t === '') return '';
+    const n = Number(t.replace(',', '.'));
+    if (n === 0) return 'bag';
+    return boxes.find((b) => b.tare_g === n)?.id || 'custom';
+  };
   const net = (it: WeighItem) => (it.unit === 'ml' ? syrupNetOf(input[it.ingredient_id], cfg) : netOf(input[it.ingredient_id]));
   const blank = (id: string): WeighInput => ({ gross: '', tare: tares[id] || '', n: tares[`${id}#n`] || '1' });
   const set = (id: string, patch: Partial<WeighInput>) => { setErr(null); const base: WeighInput = input[id] || blank(id); setInput({ ...input, [id]: { ...base, ...patch } }); };
@@ -106,7 +117,7 @@ export default function WeighStep({ items, input, setInput, outletId, date, line
     <div className="screen">
       <Header title="CÂN NGUYÊN LIỆU" sub={sub} back={onBack} right={right} />
       <main className="main with-bar">
-        <span className="small muted">Cân cả hộp rồi nhập tổng cân, bấm nút hộp có sẵn số gam hoặc gõ số gam của hộp, ghi số hộp đặt lên cân cùng lúc, app tự trừ bì. Một loại đựng nhiều hộp thì cân từng lần, bấm Cân thêm hộp khác. Đựng trong túi thì bấm Túi. Hết thì bấm Hết. Cân đủ mọi dòng rồi app mới cho xem số lẽ ra còn.</span>
+        <span className="small muted">Cân cả hộp rồi nhập tổng cân, chọn hộp trong danh sách (hộp không có thì chọn Tùy chọn rồi gõ số gam), ghi số hộp đặt lên cân cùng lúc, app tự trừ bì. Một loại đựng nhiều hộp thì cân từng lần, bấm Cân thêm hộp khác. Đựng trong túi nilon thì chọn 0g - Túi nilon. Hết thì bấm Hết. Cân đủ mọi dòng rồi app mới cho xem số lẽ ra còn.</span>
         <section className="card tight">
           <div className="h2" style={{ padding: '12px 0 2px' }}>Đồ đã nấu</div>
           {items.map((it) => {
@@ -161,7 +172,10 @@ export default function WeighStep({ items, input, setInput, outletId, date, line
                     <span className="strong">{it.name}</span>
                     {it.returns && <span className="xs" style={{ color: 'var(--danger)' }}>Nấu {it.cooked_on?.slice(8, 10)}/{it.cooked_on?.slice(5, 7)}, hết hạn bán hôm nay · lưu xong trả về {it.kitchen || 'bếp'}</span>}
                   </span>
-                  <span className="num strong" style={{ color: net == null ? 'var(--ink-muted)' : undefined }}>{net == null ? 'chưa cân' : `= ${g(net)}`}</span>
+                  <span className="row" style={{ gap: 8, alignItems: 'center' }}>
+                    {!w.empty && <button type="button" className="btn secondary" style={{ minHeight: 32, padding: '0 12px' }} onClick={() => set(it.ingredient_id, { empty: true, gross: '', more: [] })}>Hết</button>}
+                    <span className="num strong" style={{ color: net == null ? 'var(--ink-muted)' : undefined }}>{net == null ? 'chưa cân' : `= ${g(net)}`}</span>
+                  </span>
                 </div>
                 {!w.empty && parts.map((p, i) => {
                   const x = partOf(p);
@@ -170,22 +184,29 @@ export default function WeighStep({ items, input, setInput, outletId, date, line
                       {parts.length > 1 && <div className="row between xs muted"><span>Lần cân {i + 1}{x ? ` · còn ${g(x.gross - x.tare)}` : ''}</span>
                         {i > 0 && <button type="button" className="xs" style={{ border: 0, background: 'none', color: 'var(--danger)', cursor: 'pointer', padding: 0 }} onClick={() => dropPart(it.ingredient_id, i)}>Bỏ lần cân này</button>}</div>}
                       <div className="row" style={{ gap: 8 }}>
-                        <label className="xs muted" style={{ flex: 1 }}>Tổng cân (g)
+                        <label className="xs muted" style={{ flex: '0 0 76px' }}>Tổng cân (g)
                           <input className="input sm" inputMode="decimal" placeholder="Tổng cân" value={p.gross} onChange={(e) => setPart(it.ingredient_id, i, { gross: e.target.value })} /></label>
-                        {/* Tùng 10/12 13:25: ô hộp chọn nhanh bằng nút có sẵn số gam, vẫn gõ tự do được */}
-                        <label className="xs muted" style={{ flex: 1 }}>Hộp (g)
-                          <input className="input sm" inputMode="decimal" placeholder="0" value={p.tare} onChange={(e) => { if (i === 0) saveTare(it.ingredient_id, e.target.value, p.n || '1'); setPart(it.ingredient_id, i, { tare: e.target.value }); }} /></label>
-                        <label className="xs muted" style={{ width: 56 }}>Số hộp
+                        {/* Tùng 10/12 13:36: ô hộp là dropdown "140,2g - Hộp inox"; có "0g - Túi nilon"; cuối là Tùy chọn (nhập tự do) */}
+                        <label className="xs muted" style={{ flex: 1, minWidth: 0 }}>Hộp
+                          <select className="input sm" style={{ width: '100%' }} value={boxValue(p.tare, `${it.ingredient_id}#${i}`)}
+                            onChange={(e) => { const v = e.target.value; const key = `${it.ingredient_id}#${i}`;
+                              if (v === 'custom') { setCustom((c) => ({ ...c, [key]: true })); return; }
+                              setCustom((c) => ({ ...c, [key]: false }));
+                              const t = v === 'bag' ? '0' : String(boxes.find((b) => b.id === v)?.tare_g ?? '');
+                              if (i === 0) saveTare(it.ingredient_id, t, p.n || '1'); setPart(it.ingredient_id, i, { tare: t }); }}>
+                            {boxValue(p.tare, `${it.ingredient_id}#${i}`) === '' && <option value="">Chọn hộp</option>}
+                            {boxes.map((b) => <option key={b.id} value={b.id}>{gs(b.tare_g)}g - {b.name}</option>)}
+                            <option value="bag">0g - Túi nilon</option>
+                            <option value="custom">Tùy chọn</option>
+                          </select></label>
+                        <label className="xs muted" style={{ width: 52 }}>Số hộp
                           <input className="input sm num" inputMode="numeric" value={p.n ?? '1'} onChange={(e) => { const n = e.target.value.replace(/[^0-9]/g, ''); if (i === 0) saveTare(it.ingredient_id, p.tare, n || '1'); setPart(it.ingredient_id, i, { n }); }} /></label>
-                        {i === 0 && <button type="button" className="btn secondary" style={{ alignSelf: 'flex-end', minHeight: 44 }} onClick={() => set(it.ingredient_id, { empty: true, gross: '', more: [] })}>Hết</button>}
+
                       </div>
-                      <div className="chips" role="group" aria-label="Chọn nhanh hộp" style={{ marginTop: 6 }}>
-                        {boxes.map((b) => { const on = Number(p.tare.replace(',', '.')) === b.tare_g; return (
-                          <button key={b.id} type="button" className={on ? 'chip on' : 'chip'} style={{ whiteSpace: 'nowrap' }}
-                            onClick={() => { const t = String(b.tare_g); if (i === 0) saveTare(it.ingredient_id, t, p.n || '1'); setPart(it.ingredient_id, i, { tare: t }); }}>{b.name} · {b.tare_g.toLocaleString('vi-VN')} g</button>); })}
-                        <button type="button" className={p.tare.trim() === '' || Number(p.tare) === 0 ? 'chip on' : 'chip'} style={{ whiteSpace: 'nowrap' }}
-                          onClick={() => { if (i === 0) saveTare(it.ingredient_id, '0', '1'); setPart(it.ingredient_id, i, { tare: '0', n: '1' }); }}>Túi · 0 g</button>
-                      </div>
+                      {boxValue(p.tare, `${it.ingredient_id}#${i}`) === 'custom' && (
+                        <label className="xs muted" style={{ display: 'block', marginTop: 6 }}>Khối lượng hộp tự nhập (g)
+                          <input className="input sm" inputMode="decimal" autoFocus placeholder="Gõ số gam của hộp" value={p.tare} onChange={(e) => { if (i === 0) saveTare(it.ingredient_id, e.target.value, p.n || '1'); setPart(it.ingredient_id, i, { tare: e.target.value }); }} /></label>
+                      )}
                     </div>
                   );
                 })}
