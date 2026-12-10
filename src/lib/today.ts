@@ -66,7 +66,8 @@ export function todaySteps(a: { me: AttRow | null; st: AttSettings; pending: str
   steps.push({
     key: 'end', title: 'Ghi cuối ngày', to: '/cuoi-ngay', action: 'Ghi cuối ngày',
     // 0137: ghi cuối ngày hôm nay mở từ day_end_open (10:40)
-    state: ended ? 'done' : outDone && nowHM >= (st.day_end_open || '00:00') ? 'now' : 'todo',
+    // Tùng 10/12 10:52: không cần xong bước 3–6 (Dán tem, Bán, Nấu nước đường, Chấm ra); chỉ cần Ghi đầu ngày, Chụp ảnh và tới giờ
+    state: ended ? 'done' : startDone && photosDone && nowHM >= (st.day_end_open || '10:40') ? 'now' : 'todo',
     late: !!me && !ended && nowHM > st.day_end_deadline,
     sub: ended ? 'Đã ghi' : `Mở từ ${st.day_end_open || '10:40'}, trước ${st.day_end_deadline}. Chưa ghi thì ngày mai chưa chấm công được`
   });
