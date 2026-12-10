@@ -6,6 +6,7 @@ import { fetchBottles, fetchDaySales, fetchStock, useLoad } from '../lib/data';
 import { fetchCashHandovers, isWaiting } from '../lib/cash';
 import { fetchAttendance, fetchAttSettings, fetchPendingDay } from '../lib/attendance';
 import { todaySteps } from '../lib/today';
+import { fetchLabelDay } from '../lib/label';
 import { fetchTransfers, qtyLabel, waitingToReceive, waitingToResolve } from '../lib/transfers';
 import { fetchCookBatches, kitchenSteps } from '../lib/cookBatch';
 import { fetchKitchenStock, freshGrams, frozenGrams } from '../lib/kitchenStock';
@@ -40,7 +41,7 @@ export default function Home() {
   const { data, loading } = useLoad(async (oid) => {
     // Bước Báo cáo cuối ngày xong khi đã bấm Sao chép báo cáo (0123, Tùng 09/12 16:36)
     const copiedP = supabase.from('day_end_copies').select('at').eq('outlet_id', oid).eq('business_date', today).order('at').limit(1);
-    const [sales, stock, recent, closes, cashOpen, handovers, att, attSt, pendingDay, grants, transfers, kitchen, kstock, photos, attn] = await Promise.all([
+    const [sales, stock, recent, closes, cashOpen, handovers, att, attSt, pendingDay, grants, transfers, kitchen, kstock, photos, attn, labels] = await Promise.all([
       fetchDaySales(oid, today),
       fetchStock(oid),
       supabase
@@ -68,7 +69,9 @@ export default function Home() {
       outlet?.model === 'KITCHEN' ? fetchCookBatches(oid).catch(() => null) : Promise.resolve(null),
       outlet?.model === 'KITCHEN' ? fetchKitchenStock(oid).catch(() => null) : Promise.resolve(null),
       outlet?.model !== 'KITCHEN' ? fetchOutletPhotos(oid).catch(() => null) : Promise.resolve(null),
-      fetchAttention().then((x) => ({ ...x, items: attentionIn(x.items, viewIds) })).catch(() => null)
+      fetchAttention().then((x) => ({ ...x, items: attentionIn(x.items, viewIds) })).catch(() => null),
+      // Dán tem (0135). Lỗi thì coi như chưa ghi.
+      outlet?.model !== 'KITCHEN' ? fetchLabelDay(oid).catch(() => null) : Promise.resolve(null)
     ]);
     // Gợi ý tiền đầu ngày: số tiền mặt đếm được trong hộp ở lần ghi cuối ngày gần nhất
     let cashHint: { amount: number; date: string; kept?: boolean } | null = null;
@@ -89,7 +92,7 @@ export default function Home() {
       cashHint,
       cashWaiting: { count: waiting.length, total: waiting.reduce((a, h) => a + h.declared_vnd, 0) },
       cashToday: handovers.find((h) => h.outlet_id === oid && h.business_date === today && h.state !== 'cancelled') || null,
-      sales, stock, recent: recent.data || [],
+      sales, stock, recent: recent.data || [], labels,
       ended: (closes.data || [])[0]?.business_date === today, lastEnd: ((closes.data || [])[0] as any) || null,
       cashOpen: (cashOpen.data || [])[0]?.amount_vnd as number | undefined,
       reportCopiedAt: (((await copiedP).data || [])[0] as { at: string } | undefined)?.at || null
@@ -214,7 +217,7 @@ export default function Home() {
         {data.att && outlet.model !== 'KITCHEN' && (() => {
           // Thẻ Hôm nay (thiết kế CN01): các việc trong ngày theo thứ tự, việc tới lượt có nút bấm
           const nowHM = data.att.st.server_now || new Date(Date.now() + 7 * 3600000).toISOString().slice(11, 16); // giờ máy chủ, dạng HH:MM
-          const steps = todaySteps({ me: data.att.me, st: data.att.st, pending: data.att.pending, cashOpen: data.cashOpen ?? null, ended: data.ended, reportCopiedAt: data.reportCopiedAt, reportTo: `/bao-cao-ngay?o=${outlet.id}&d=${today}`, nowHM, photosDone: data.att.photosDone, photosCount: data.att.photosCount,
+          const steps = todaySteps({ me: data.att.me, st: data.att.st, pending: data.att.pending, cashOpen: data.cashOpen ?? null, ended: data.ended, reportCopiedAt: data.reportCopiedAt, reportTo: `/bao-cao-ngay?o=${outlet.id}&d=${today}`, nowHM, photosDone: data.att.photosDone, photosCount: data.att.photosCount, labels: data.labels ? { cups: data.labels.cups, bottles: data.labels.bottles } : null,
             syrupMl: (() => { const sid = catalog?.ingredients.find((i) => i.code === 'syrup')?.id; return sid ? Number(data.stock.find((r) => r.ingredient_id === sid)?.qty_on_hand ?? 0) : null; })() });
           if (steps.every((x) => x.state === 'done' || x.state === 'optional')) return null;
           return (

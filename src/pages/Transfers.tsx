@@ -233,8 +233,11 @@ function ReweighSheet({ line, value, from, boxes, onSave, onKeep, onClose }: { l
   const [box, setBox] = useState(false);
   const [gross, setGross] = useState(value);
   const [tare, setTare] = useState(() => { try { return localStorage.getItem('baba-box-tare') || ''; } catch { return ''; } });
+  const [count, setCount] = useState('1');
   const num = (s: string) => Number(s.trim().replace(',', '.'));
-  const net = gross.trim() === '' ? null : num(gross) - (box ? num(tare || '0') : 0);
+  // Cân nhiều hộp cùng lúc (Tùng 10/12 08:56): trừ bì = khối lượng hộp × số hộp
+  const k = /^\d+$/.test(count.trim()) && Number(count) >= 1 ? Number(count) : NaN;
+  const net = gross.trim() === '' ? null : Math.round((num(gross) - (box ? num(tare || '0') * k : 0)) * 10) / 10;
   const ok = net != null && Number.isFinite(net) && net >= 0;
   const diff = ok ? net! - line.qty : 0;
   return (
@@ -255,6 +258,8 @@ function ReweighSheet({ line, value, from, boxes, onSave, onKeep, onClose }: { l
         )}
         {box && <label className="row between small" style={{ gap: 8 }}><span>Khối lượng hộp</span>
           <span className="row" style={{ gap: 4 }}><input className="input sm num" inputMode="decimal" style={{ width: 110, textAlign: 'right' }} value={tare} onChange={(e) => setTare(e.target.value)} /><span className="xs muted">{unitLabel(line.unit)}</span></span></label>}
+        {box && <label className="row between small" style={{ gap: 8 }}><span>Số hộp cân cùng lúc</span>
+          <input className="input sm num" inputMode="numeric" aria-label="Số hộp" style={{ width: 110, textAlign: 'right' }} value={count} onChange={(e) => setCount(e.target.value.replace(/[^0-9]/g, ''))} /></label>}
         {ok && <div className="row between small"><span>Lệch so với {from.toLowerCase()}</span><strong className="num" style={diff ? { color: 'var(--warn)' } : undefined}>{diff > 0 ? '+' : ''}{g(diff)} {unitLabel(line.unit)}{line.qty ? ` · ${diff > 0 ? '+' : ''}${(Math.round((diff / line.qty) * 1000) / 10).toLocaleString('vi-VN')}%` : ''}</strong></div>}
         <span className="xs muted">Số cân lại sẽ gửi chủ. Chủ chọn lấy số nào làm chuẩn.</span>
         <div className="row" style={{ gap: 8 }}>
@@ -283,7 +288,7 @@ export function TransferDetail() {
   const [err, setErr] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const { data, loading, reload } = useLoad(async (oid) => {
-    const [list, sellDays, boxes] = await Promise.all([fetchTransfers(oid, id), fetchSellDays(), fetchBoxes().catch(() => [] as Box[])]);
+    const [list, sellDays, boxes] = await Promise.all([fetchTransfers(oid, id), fetchSellDays(), fetchBoxes(oid).catch(() => [] as Box[])]);
     return { t: list[0] || null, sellDays, boxes };
   }, [id]);
   if (!outlet) return null;

@@ -22,6 +22,17 @@ describe('cân nguyên liệu cuối ngày', () => {
     expect(ok.error).toBeNull();
     expect(ok.weighs).toEqual([{ ingredient_id: 'a', gross: 842, tare: 110, reason: 'Đổ, rơi', note: undefined }, { ingredient_id: 'b', gross: 0, tare: 0, reason: undefined, note: undefined }]);
   });
+  it('cân nhiều hộp một lần: trừ bì = hộp × số hộp; một nguyên liệu cân nhiều lần thì cộng lại (Tùng 10/12 08:56)', () => {
+    expect(netOf({ gross: '500', tare: '38.1', n: '3' })).toBe(385.7);
+    expect(netOf({ gross: '500', tare: '38,1', n: '0' })).toBeNull();
+    expect(netOf({ gross: '100', tare: '38.1', n: '3' })).toBeNull();
+    expect(netOf({ gross: '842', tare: '140.2', more: [{ gross: '300', tare: '15.4', n: '2' }] })).toBe(971);
+    expect(netOf({ gross: '842', tare: '140.2', more: [{ gross: '', tare: '15.4' }] })).toBeNull();
+    const b = buildWeighs(items, { a: { gross: '842', tare: '140.2', more: [{ gross: '300', tare: '15.4', n: '2' }] }, b: { gross: '200', tare: '', more: [{ gross: '', tare: '' }] } });
+    expect(b.error).toContain('Đậu đen còn lần cân thứ 2');
+    const ok = buildWeighs(items, { a: { gross: '842', tare: '140.2', more: [{ gross: '300', tare: '15.4', n: '2' }] }, b: { gross: '', tare: '', empty: true } });
+    expect(ok.weighs[0]).toMatchObject({ gross: 1142, tare: 171 });
+  });
   it('ghi lệch bằng lời', () => {
     expect(diffLabel(-28)).toBe('thiếu 28 g');
     expect(diffLabel(40)).toBe('thừa 40 g');

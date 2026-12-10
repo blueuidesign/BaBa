@@ -16,7 +16,7 @@ export default function Settings() {
   const { outlet } = useApp();
   const toast = useToast();
   const [edit, setEdit] = useState<{ key: string; label: string; value: string; hint?: string; kind: 'num' | 'time' } | null>(null);
-  const [box, setBox] = useState<{ id?: string; name: string; tare: string } | null>(null);
+  const [box, setBox] = useState<{ id?: string; name: string; tare: string; outlet?: string | null; where?: string } | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const { data: s, loading, reload } = useLoad((oid) => fetchOrgSettings(oid), []);
@@ -41,7 +41,7 @@ export default function Settings() {
   async function saveBoxNow(retire = false) {
     if (!box) return;
     setBusy(true); setErr(null);
-    try { await saveBox(outlet!.id, { id: box.id, name: box.name, tare_g: box.tare, retire }); toast.show(retire ? `Đã bỏ ${box.name}.` : `Đã lưu ${box.name}.`); setBox(null); reload(); }
+    try { await saveBox(outlet!.id, { id: box.id, name: box.name, tare_g: box.tare, retire, box_outlet: box.outlet || null }); toast.show(retire ? `Đã bỏ ${box.name}.` : `Đã lưu ${box.name}.`); setBox(null); reload(); }
     catch (e) { setErr(`Chưa lưu: ${errMsg(e)}.`); }
     finally { setBusy(false); }
   }
@@ -127,18 +127,33 @@ export default function Settings() {
               {row('cash.keep_vnd', 'Tiền để lại trong két cho hôm sau', String(s.cash.keep_vnd), vnd(s.cash.keep_vnd), 'Dùng chung mọi cơ sở')}
             </section>
 
-            <section className="card tight">
-              <div className="row between" style={{ padding: '12px 0 2px' }}><span className="strong">Danh sách hộp</span>
-                {s.can_edit && <button type="button" className="small strong" style={{ border: 0, background: 'none', color: 'var(--ink-brand)', cursor: 'pointer' }} onClick={() => { setErr(null); setBox({ name: '', tare: '' }); }}>+ Thêm hộp</button>}</div>
-              {s.boxes.map((b: Box) => (
-                <button key={b.id} type="button" disabled={!s.can_edit} onClick={() => { setErr(null); setBox({ id: b.id, name: b.name, tare: String(b.tare_g) }); }}
-                  style={{ all: 'unset', display: 'flex', justifyContent: 'space-between', width: '100%', minHeight: 40, alignItems: 'center', borderBottom: '1px solid var(--border)', cursor: s.can_edit ? 'pointer' : 'default', boxSizing: 'border-box' }}>
-                  <span className="small">{b.name}</span><strong className="small num">{b.tare_g.toLocaleString('vi-VN')} g{s.can_edit ? ' ›' : ''}</strong>
-                </button>
-              ))}
-              {!s.boxes.length && <span className="small muted" style={{ display: 'block', padding: '8px 0' }}>Chưa có hộp nào. Nhân viên đang gõ khối lượng hộp bằng tay.</span>}
-              <span className="xs muted" style={{ display: 'block', padding: '6px 0' }}>Khối lượng hộp rỗng, không có nguyên liệu. Nhân viên chọn hộp lúc cân cuối ngày và lúc cân lại hàng nhận.</span>
-            </section>
+            {/* Hộp theo từng chi nhánh (0135, Tùng 10/12 08:56): ở bếp chính thấy và đặt hộp cho từng chi nhánh của bếp; ở chi nhánh chỉ thấy hộp của mình */}
+            {(() => {
+              const groups = (outlet.model === 'KITCHEN' ? branches.filter((b) => b.kitchen_id === outlet.id) : branches.filter((b) => b.id === outlet.id))
+                .map((b) => ({ id: b.id as string | null, name: b.name, boxes: s.boxes.filter((x: Box) => x.outlet_id === b.id) }));
+              const shared = s.boxes.filter((x: Box) => !x.outlet_id);
+              if (shared.length) groups.push({ id: null, name: 'Hộp chung mọi chi nhánh', boxes: shared });
+              return (
+                <section className="card tight">
+                  <div className="strong" style={{ padding: '12px 0 2px' }}>Danh sách hộp</div>
+                  {!groups.length && <span className="small muted" style={{ display: 'block', padding: '8px 0' }}>{outlet.model === 'KITCHEN' ? 'Bếp này chưa cấp hàng cho chi nhánh nào. Gắn chi nhánh vào bếp ở mục Chi nhánh thuộc bếp nào.' : 'Chưa có hộp nào.'}</span>}
+                  {groups.map((gr) => (
+                    <div key={gr.id || 'chung'} style={{ paddingTop: 8 }}>
+                      <div className="row between"><span className="small strong">{gr.name}</span>
+                        {s.can_edit && <button type="button" className="small strong" style={{ border: 0, background: 'none', color: 'var(--ink-brand)', cursor: 'pointer' }} onClick={() => { setErr(null); setBox({ name: '', tare: '', outlet: gr.id, where: gr.name }); }}>+ Thêm hộp</button>}</div>
+                      {gr.boxes.map((b: Box) => (
+                        <button key={b.id} type="button" disabled={!s.can_edit} onClick={() => { setErr(null); setBox({ id: b.id, name: b.name, tare: String(b.tare_g), outlet: gr.id, where: gr.name }); }}
+                          style={{ all: 'unset', display: 'flex', justifyContent: 'space-between', width: '100%', minHeight: 40, alignItems: 'center', borderBottom: '1px solid var(--border)', cursor: s.can_edit ? 'pointer' : 'default', boxSizing: 'border-box' }}>
+                          <span className="small">{b.name}</span><strong className="small num">{b.tare_g.toLocaleString('vi-VN')} g{s.can_edit ? ' ›' : ''}</strong>
+                        </button>
+                      ))}
+                      {!gr.boxes.length && <span className="xs muted" style={{ display: 'block', padding: '6px 0' }}>Chưa có hộp. Nhân viên đang gõ khối lượng hộp bằng tay.</span>}
+                    </div>
+                  ))}
+                  <span className="xs muted" style={{ display: 'block', padding: '6px 0' }}>Khối lượng hộp rỗng, không có nguyên liệu. Nhân viên mỗi chi nhánh chỉ thấy hộp của chi nhánh mình, chọn hộp lúc cân cuối ngày và lúc cân lại hàng nhận.</span>
+                </section>
+              );
+            })()}
 
             <section className="card tight">
               <div className="strong" style={{ padding: '12px 0 2px' }}>Tỷ lệ nấu dùng để tính</div>
@@ -186,6 +201,7 @@ export default function Settings() {
           <div className="sheet-back" onClick={() => setBox(null)} />
           <div className="sheet" role="dialog" aria-label="Hộp">
             <strong style={{ fontSize: 17 }}>{box.id ? 'Sửa hộp' : 'Thêm hộp'}</strong>
+            {box.where && <span className="small muted">{box.where}</span>}
             <label className="small">Tên hộp<input className="input" autoFocus placeholder="Ví dụ: Hộp vuông lớn" maxLength={60} value={box.name} onChange={(e) => { setErr(null); setBox({ ...box, name: e.target.value }); }} /></label>
             <label className="small">Khối lượng hộp rỗng (g)<input className="input num" inputMode="decimal" placeholder="Ví dụ: 110" value={box.tare} onChange={(e) => { setErr(null); setBox({ ...box, tare: e.target.value }); }} /></label>
             {err && <span className="err">{err}</span>}

@@ -2,11 +2,11 @@ import { useEffect, useState } from 'react';
 import BoxPicker, { boxLabel } from './BoxPicker';
 import { fetchBoxes, type Box } from '../lib/settings';
 import { Header, Icon } from './ui';
-import { WEIGH_REASONS, buildWeighs, checkWeighs, diffLabel, netOf, type WeighCheck, type WeighInput, type WeighItem } from '../lib/weigh';
+import { WEIGH_REASONS, buildWeighs, checkWeighs, diffLabel, netOf, partOf, partsOf, type WeighCheck, type WeighInput, type WeighItem, type WeighPart } from '../lib/weigh';
 
 const TARE_KEY = 'baba.weigh.tare';
 const loadTare = (): Record<string, string> => { try { return JSON.parse(localStorage.getItem(TARE_KEY) || '{}'); } catch { return {}; } };
-const saveTare = (id: string, v: string) => { try { localStorage.setItem(TARE_KEY, JSON.stringify({ ...loadTare(), [id]: v })); } catch { /* máy không cho lưu thì thôi, lần sau gõ lại */ } };
+const saveTare = (id: string, v: string, n = '1') => { try { localStorage.setItem(TARE_KEY, JSON.stringify({ ...loadTare(), [id]: v, [`${id}#n`]: n })); } catch { /* máy không cho lưu thì thôi, lần sau gõ lại */ } };
 const g = (n: number) => `${(Math.round(n * 10) / 10).toLocaleString('vi-VN')} g`;
 
 /**
@@ -22,9 +22,19 @@ export default function WeighStep({ items, input, setInput, outletId, date, line
   const [busy, setBusy] = useState(false);
   const [tares] = useState(loadTare);
   const [boxes, setBoxes] = useState<Box[]>([]);
-  const [picking, setPicking] = useState<string | null>(null);
-  useEffect(() => { fetchBoxes().then(setBoxes).catch(() => setBoxes([])); }, []);
-  const set = (id: string, patch: Partial<WeighInput>) => { setErr(null); const base: WeighInput = input[id] || { gross: '', tare: tares[id] || '' }; setInput({ ...input, [id]: { ...base, ...patch } }); };
+  const [picking, setPicking] = useState<{ id: string; i: number } | null>(null);
+  useEffect(() => { fetchBoxes(outletId).then(setBoxes).catch(() => setBoxes([])); }, [outletId]);
+  const blank = (id: string): WeighInput => ({ gross: '', tare: tares[id] || '', n: tares[`${id}#n`] || '1' });
+  const set = (id: string, patch: Partial<WeighInput>) => { setErr(null); const base: WeighInput = input[id] || blank(id); setInput({ ...input, [id]: { ...base, ...patch } }); };
+  /** Sửa lần cân thứ i (0 là lần đầu nằm ở gross, tare, n; từ 1 nằm ở more). */
+  const setPart = (id: string, i: number, patch: Partial<WeighPart>) => {
+    const w = input[id] || blank(id);
+    if (i === 0) return set(id, { ...patch, empty: false });
+    const more = [...(w.more || [])]; more[i - 1] = { ...more[i - 1], ...patch };
+    set(id, { more, empty: false });
+  };
+  const addPart = (id: string) => { const w = input[id] || blank(id); set(id, { more: [...(w.more || []), { gross: '', tare: w.tare, n: '1' }], empty: false }); };
+  const dropPart = (id: string, i: number) => { const w = input[id] || blank(id); set(id, { more: (w.more || []).filter((_, j) => j !== i - 1) }); };
   const done = items.filter((it) => netOf(input[it.ingredient_id]) != null).length;
 
   async function compare() {
@@ -93,12 +103,13 @@ export default function WeighStep({ items, input, setInput, outletId, date, line
     <div className="screen">
       <Header title="CÂN NGUYÊN LIỆU" sub={sub} back={onBack} right={right} />
       <main className="main with-bar">
-        <span className="small muted">Cân cả hộp rồi nhập tổng cân và khối lượng hộp, app tự trừ. Đựng trong túi thì để trống ô hộp. Hết thì bấm Hết. Cân đủ mọi dòng rồi app mới cho xem số lẽ ra còn.</span>
+        <span className="small muted">Cân cả hộp rồi nhập tổng cân, chọn hộp và số hộp đặt lên cân cùng lúc, app tự trừ bì. Một loại đựng nhiều hộp thì cân từng lần, bấm Cân thêm hộp khác. Đựng trong túi thì chọn Túi. Hết thì bấm Hết. Cân đủ mọi dòng rồi app mới cho xem số lẽ ra còn.</span>
         <section className="card tight">
           <div className="h2" style={{ padding: '12px 0 2px' }}>Đồ đã nấu</div>
           {items.map((it) => {
-            const w = input[it.ingredient_id] || { gross: '', tare: tares[it.ingredient_id] || '' };
+            const w = input[it.ingredient_id] || blank(it.ingredient_id);
             const net = netOf(input[it.ingredient_id]);
+            const parts = partsOf(w);
             return (
               <div key={it.ingredient_id} style={{ padding: '10px 0', borderBottom: '1px solid var(--border)' }}>
                 <div className="row between">
@@ -108,25 +119,44 @@ export default function WeighStep({ items, input, setInput, outletId, date, line
                   </span>
                   <span className="num strong" style={{ color: net == null ? 'var(--ink-muted)' : undefined }}>{net == null ? 'chưa cân' : `= ${g(net)}`}</span>
                 </div>
-                <div className="row" style={{ gap: 8, marginTop: 6 }}>
-                  <label className="xs muted" style={{ flex: 1 }}>Tổng cân (g)
-                    <input className="input sm" inputMode="decimal" placeholder="Tổng cân" disabled={!!w.empty} value={w.empty ? '' : w.gross} onChange={(e) => set(it.ingredient_id, { gross: e.target.value, empty: false })} /></label>
-                  {boxes.length > 0 ? (
-                    <label className="xs muted" style={{ flex: 1 }}>Đựng trong
-                      <button type="button" className="input sm" disabled={!!w.empty} onClick={() => setPicking(it.ingredient_id)} style={{ textAlign: 'left', cursor: 'pointer', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{boxLabel(boxes, w.tare)} ▾</button></label>
-                  ) : (
-                    <label className="xs muted" style={{ flex: 1 }}>Hộp (g)
-                      <input className="input sm" inputMode="decimal" placeholder="0" disabled={!!w.empty} value={w.empty ? '' : w.tare} onChange={(e) => { saveTare(it.ingredient_id, e.target.value); set(it.ingredient_id, { tare: e.target.value, empty: false }); }} /></label>
-                  )}
-                  <button type="button" className={`btn ${w.empty ? '' : 'secondary'}`} style={{ alignSelf: 'flex-end', minHeight: 44 }} onClick={() => set(it.ingredient_id, { empty: !w.empty, gross: '' })}>Hết</button>
-                </div>
+                {!w.empty && parts.map((p, i) => {
+                  const x = partOf(p);
+                  return (
+                    <div key={i} style={{ marginTop: 6 }}>
+                      {parts.length > 1 && <div className="row between xs muted"><span>Lần cân {i + 1}{x ? ` · còn ${g(x.gross - x.tare)}` : ''}</span>
+                        {i > 0 && <button type="button" className="xs" style={{ border: 0, background: 'none', color: 'var(--danger)', cursor: 'pointer', padding: 0 }} onClick={() => dropPart(it.ingredient_id, i)}>Bỏ lần cân này</button>}</div>}
+                      <div className="row" style={{ gap: 8 }}>
+                        <label className="xs muted" style={{ flex: 1 }}>Tổng cân (g)
+                          <input className="input sm" inputMode="decimal" placeholder="Tổng cân" value={p.gross} onChange={(e) => setPart(it.ingredient_id, i, { gross: e.target.value })} /></label>
+                        {boxes.length > 0 ? (
+                          <label className="xs muted" style={{ flex: 1.3 }}>Đựng trong
+                            <button type="button" className="input sm" onClick={() => setPicking({ id: it.ingredient_id, i })} style={{ textAlign: 'left', cursor: 'pointer', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{boxLabel(boxes, p.tare, p.n)} ▾</button></label>
+                        ) : (
+                          <>
+                            <label className="xs muted" style={{ flex: 1 }}>Hộp (g)
+                              <input className="input sm" inputMode="decimal" placeholder="0" value={p.tare} onChange={(e) => { if (i === 0) saveTare(it.ingredient_id, e.target.value, p.n || '1'); setPart(it.ingredient_id, i, { tare: e.target.value }); }} /></label>
+                            <label className="xs muted" style={{ width: 56 }}>Số hộp
+                              <input className="input sm num" inputMode="numeric" value={p.n ?? '1'} onChange={(e) => setPart(it.ingredient_id, i, { n: e.target.value.replace(/[^0-9]/g, '') })} /></label>
+                          </>
+                        )}
+                        {i === 0 && <button type="button" className="btn secondary" style={{ alignSelf: 'flex-end', minHeight: 44 }} onClick={() => set(it.ingredient_id, { empty: true, gross: '', more: [] })}>Hết</button>}
+                      </div>
+                    </div>
+                  );
+                })}
+                {w.empty ? (
+                  <div className="row between small" style={{ marginTop: 6 }}><span className="muted">Đã dùng hết</span>
+                    <button type="button" className="btn secondary" style={{ minHeight: 36 }} onClick={() => set(it.ingredient_id, { empty: false })}>Còn hàng, cân lại</button></div>
+                ) : (
+                  <button type="button" className="small strong" style={{ border: 0, background: 'none', color: 'var(--ink-brand)', cursor: 'pointer', padding: '6px 0 0' }} onClick={() => addPart(it.ingredient_id)}>+ Cân thêm hộp khác</button>
+                )}
               </div>
             );
           })}
         </section>
-        {picking && (() => { const it = items.find((x) => x.ingredient_id === picking)!; const w = input[picking] || { gross: '', tare: tares[picking] || '' };
-          return <BoxPicker title={`Hộp đựng ${it.name}`} boxes={boxes} tare={w.tare} onClose={() => setPicking(null)}
-            onPick={(t) => { saveTare(picking, t); set(picking, { tare: t, empty: false }); setPicking(null); }} />; })()}
+        {picking && (() => { const it = items.find((x) => x.ingredient_id === picking.id)!; const p = partsOf(input[picking.id] || blank(picking.id))[picking.i];
+          return <BoxPicker title={`Hộp đựng ${it.name}`} boxes={boxes} tare={p.tare} n={p.n} onClose={() => setPicking(null)}
+            onPick={(t, n) => { if (picking.i === 0) saveTare(picking.id, t, n); setPart(picking.id, picking.i, { tare: t, n }); setPicking(null); }} />; })()}
         <span className="xs muted">Bột, syrup, vật tư hôm nay không phải cân. App nhớ khối lượng hộp của từng nguyên liệu trên máy này cho lần sau.</span>
       </main>
       <div className="bar" style={{ bottom: 0, paddingBottom: 'calc(12px + var(--safe-b))' }}>
