@@ -159,7 +159,7 @@ export default function DamageStep({ ingredients, onHand, value, onChange, costs
   };
   const nRest = packRest.filter((i) => value[damageKey('pack', i.id)]).length;
   const tabs: [DamageKind, string, number][] = kitchen
-    ? [['raw', 'Khô', c.raw], ['soaked', 'Đã ngâm', c.soaked], ['cookeditem', 'Đã nấu', c.cookeditem], ['frozen', 'Cấp đông', c.frozen], ['pack', 'Vật tư', c.pack]]
+    ? [['raw', 'Gốc', c.raw], ['soaked', 'Sơ chế', c.soaked], ['cookeditem', 'Sẵn dùng', c.cookeditem], ['frozen', 'Cấp đông', c.frozen], ['pack', 'Vật tư', c.pack]]
     : [['cooked', 'Đã nấu', c.cooked], ['raw', 'Khô', c.raw], ['pack', 'Vật tư', c.pack]];
 
   return (

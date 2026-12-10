@@ -12,6 +12,8 @@ begin
   select id into raw from ingredients where org_id = (f->>'org')::uuid and grp = 'main' and unit = 'g' and status = 'active' order by code limit 1;
   select id into add_i from ingredients where org_id = (f->>'org')::uuid and grp <> 'main' and status = 'active' order by code limit 1;
   update ingredients set cooked_at_kitchen = (id = raw) where org_id = (f->>'org')::uuid;
+  -- 0143: bắp luộc trước khi tách hạt; kiểm thử này nấu thẳng từ hàng gốc
+  update ingredients set needs_boil = false, needs_soak = false where id = raw;
   select count(*) into n from ingredients where cooked_of is not null;
   perform t.eq(n, 0, 'chưa ai nấu thì chưa có mặt hàng đã nấu nào');
 

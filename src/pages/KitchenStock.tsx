@@ -13,7 +13,8 @@ import { fetchKitchenStates } from '../lib/kitchenStates';
 const g = (n: number) => Math.round(n).toLocaleString('vi-VN');
 type Tab = 'overview' | 'raw' | 'soaked' | 'cooked' | 'frozen' | 'packaging';
 // Tùng 10/12 09:38, 10:06 (KH10, KH12): tab Tổng quan đứng đầu; "Gốc" đổi thành "Khô"; thêm Đã ngâm
-const TABS: [Tab, string][] = [['overview', 'Tổng quan'], ['raw', 'Khô'], ['soaked', 'Đã ngâm'], ['cooked', 'Đã nấu'], ['frozen', 'Cấp đông'], ['packaging', 'Vật tư']];
+// 0143 (Tùng 10/12 14:46): Gốc · Sơ chế · Sẵn dùng · Cấp đông
+const TABS: [Tab, string][] = [['overview', 'Tổng quan'], ['raw', 'Gốc'], ['soaked', 'Sơ chế'], ['cooked', 'Sẵn dùng'], ['frozen', 'Cấp đông'], ['packaging', 'Vật tư']];
 /** Nút Nhập hàng mỗi tab mở màn Nhập hàng chọn sẵn loại kho của tab đó (KH12) */
 const BUY: Partial<Record<Tab, [string, string]>> = { overview: ['', 'Nhập hàng'], raw: ['kho', 'Nhập hàng khô'], soaked: ['da-ngam', 'Nhập hàng đã ngâm'], cooked: ['da-nau', 'Nhập hàng đã nấu'], frozen: ['cap-dong', 'Nhập hàng cấp đông'], packaging: ['kho', 'Nhập vật tư'] };
 

@@ -111,9 +111,9 @@ export function shareRest(b: ShareBlock, vals: Record<string, string>, defs: Rec
 /** wait: việc của nơi khác bếp chỉ theo dõi (chi nhánh chưa ghi cuối ngày), không có nút, không chặn việc sau. */
 export type KitchenStep = { key: string; title: string; sub: string; state: 'done' | 'now' | 'todo' | 'wait' | 'none'; to: string; action: string };
 const dm = (d: string) => `${d.slice(8, 10)}/${d.slice(5, 7)}`;
-/** soak (0136, KH08): bước Ngâm hạt trước Nấu; more là các loại còn phải ngâm thêm (gam đã ngâm), ok là số loại đã đủ. */
 export function kitchenSteps(a: { plan: ActivePlan | null; returns: { from_name: string; lines: unknown[] }[]; returnTo: string; branches?: { name: string; ended_at: string | null }[];
-  soak?: { more: { name: string; g: number }[]; ok: number; soaking: number } | null }): KitchenStep[] {
+  /** 0143: tiến độ màn Chế biến (Ngâm · Nấu · Rang, tách), closed là đã chốt ở bước Rà soát */
+  prep?: { steps: { label: string; done: number; total: number }[]; closed: boolean } | null }): KitchenStep[] {
   const { plan, returns } = a;
   // Kế hoạch đã lập đủ phiếu giao cho mọi chi nhánh thì coi như xong một vòng: việc tiếp theo là lên kế hoạch mới.
   const shared = !!plan && plan.outlets.length > 0 && plan.outlets.every((o) => !!o.transfer);
@@ -128,11 +128,10 @@ export function kitchenSteps(a: { plan: ActivePlan | null; returns: { from_name:
   const steps: KitchenStep[] = [
     { key: 'plan', title: 'Lên kế hoạch giao', to: '/bep/ke-hoach', action: 'Lên kế hoạch', state: cur ? 'done' : 'todo',
       sub: cur ? `Đã chốt ${cur.cups} ly cho ${cur.outlets.length} chi nhánh, ngày ${dm(cur.date)}` : plan ? `Lần trước chốt ngày ${dm(plan.date)}, đã lập đủ phiếu giao` : 'Chưa có kế hoạch nào' },
-    ...(a.soak && (a.soak.more.length || a.soak.ok || a.soak.soaking) ? [{ key: 'soak', title: 'Ngâm hạt', to: '/bep/me-ngam', action: 'Ghi mẻ ngâm',
-      state: (!cur ? 'todo' : a.soak.more.length || a.soak.soaking ? 'todo' : 'done') as KitchenStep['state'],
-      sub: !cur ? 'Chưa có kế hoạch' : [...a.soak.more.map((x) => `${x.name} cần ngâm thêm ${Math.round(x.g).toLocaleString('vi-VN')} g`), a.soak.soaking ? `${a.soak.soaking} mẻ đang ngâm` : '', a.soak.ok ? `${a.soak.ok} loại đủ` : ''].filter(Boolean).join(' · ') }] : []),
-    { key: 'cook', title: 'Nấu, ghi mẻ nấu', to: '/bep/me-nau', action: 'Ghi mẻ nấu', state: !cur ? 'todo' : cooked ? 'done' : 'todo',
-      sub: !cur ? 'Chưa có kế hoạch' : !prog.total ? 'Bếp có sẵn đủ, không cần nấu' : `Xong ${prog.done} / ${prog.total} mẻ${prog.cooking ? ` · ${prog.cooking} đang nấu` : ''}` },
+    // 0143 (Tùng 10/12 15:06): một việc Chế biến 4 bước thay cho Ngâm hạt và Nấu, ghi mẻ nấu
+    { key: 'cook', title: 'Chế biến: ngâm, nấu, rang', to: '/bep/che-bien', action: 'Mở chế biến', state: !cur ? 'todo' : (a.prep ? a.prep.closed : cooked) ? 'done' : 'todo',
+      sub: !cur ? 'Chưa có kế hoạch' : a.prep ? (a.prep.closed ? 'Đã chốt, sẵn sàng chia hàng' : a.prep.steps.filter((x) => x.total).map((x) => `${x.label} ${x.done}/${x.total}`).join(' · ') || 'Bếp có sẵn đủ, chỉ cần rà soát')
+        : !prog.total ? 'Bếp có sẵn đủ, không cần nấu' : `Xong ${prog.done} / ${prog.total} mẻ${prog.cooking ? ` · ${prog.cooking} đang nấu` : ''}` },
     { key: 'share', title: 'Chia hàng, lập phiếu giao', to: '/bep/chia-hang', action: 'Chia hàng', state: 'todo',
       sub: !cur ? 'Làm sau khi nấu xong' : `Còn ${left} chi nhánh chưa có phiếu giao` },
     ...(br.length ? [{ key: 'ended', title: 'Chi nhánh đã ghi cuối ngày', to: '/giao-hang', action: '', state: (br.every((b) => b.ended_at) ? 'done' : 'wait') as KitchenStep['state'],

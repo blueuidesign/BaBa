@@ -38,6 +38,11 @@ export default function Settings() {
     try { await setOrgSetting(outlet!.id, `needs_soak:${id}`, on ? 'true' : 'false'); toast.show(on ? `${name} cần ngâm: Mẻ nấu lấy từ kho đã ngâm.` : `${name} không ngâm: Mẻ nấu lấy từ kho khô.`); reload(); }
     catch (e) { toast.show(`Chưa đổi được: ${errMsg(e)}`); }
   }
+  // 0143: chuỗi chế biến từng loại: bước cuối (Nấu, Rang, Tách hạt), luộc trước (chỉ admin)
+  async function prepSet(key: 'prep_final' | 'needs_boil', id: string, v: string, name: string) {
+    try { await setOrgSetting(outlet!.id, `${key}:${id}`, v); toast.show(`Đã đổi chuỗi chế biến của ${name}.`); reload(); }
+    catch (e) { toast.show(`Chưa đổi được: ${errMsg(e)}`); }
+  }
   // 0117: chi nhánh thuộc bếp nào (chỉ admin)
   async function link(id: string, kitchen: string, name: string) {
     try { await setOrgSetting(outlet!.id, `kitchen_of:${id}`, kitchen); toast.show(kitchen ? `${name} nhận hàng từ ${kitchenName(kitchen)}.` : `${name} chưa gắn bếp nào.`); reload(); }
@@ -178,19 +183,38 @@ export default function Settings() {
             </section>
 
             <section className="card tight">
-              <div className="strong" style={{ padding: '12px 0 2px' }}>Ngâm hạt</div>
-              {/* Loại cần ngâm và tỷ lệ ngâm (0136, Tùng 10/12 09:46, 09:54; thiết kế KH09): chỉ admin sửa */}
-              {(s.cook_items || []).map((c) => (
-                <div key={c.id} style={{ borderBottom: '1px solid var(--border)' }}>
-                  <div className="row between" style={{ minHeight: 44, gap: 8 }}>
-                    <span className="small">{c.name}</span>
-                    <button type="button" role="switch" aria-checked={!!c.needs_soak} aria-label={`${c.name} cần ngâm`} disabled={!s.is_admin}
-                      className={`switch ${c.needs_soak ? 'on' : ''}`} onClick={() => soak(c.id, !c.needs_soak, c.name)} />
+              <div className="strong" style={{ padding: '12px 0 2px' }}>Chuỗi chế biến từng loại</div>
+              {/* 0136 (KH09) và 0143 (VB07, VB08; Tùng 10/12 13:57, 14:46): cần ngâm, luộc trước, bước cuối Nấu · Rang · Tách hạt; chỉ admin sửa */}
+              {(s.cook_items || []).map((c) => {
+                const fin = c.prep_final || 'nau';
+                const verb = fin === 'rang' ? 'Rang' : fin === 'tach' ? 'Tách hạt' : 'Nấu';
+                const chain = [c.needs_soak ? 'Gốc → Ngâm → Sơ chế' : c.needs_boil ? 'Gốc → Luộc → Sơ chế' : 'Gốc', `${verb} → Sẵn dùng`].join(' → ');
+                return (
+                  <div key={c.id} style={{ borderBottom: '1px solid var(--border)', padding: '6px 0' }}>
+                    <span className="small strong" style={{ display: 'block' }}>{c.name}</span>
+                    <span className="xs muted" style={{ display: 'block' }}>{chain}</span>
+                    <div className="row between" style={{ minHeight: 40, gap: 8 }}>
+                      <span className="small">Cần ngâm (bước 1)</span>
+                      <button type="button" role="switch" aria-checked={!!c.needs_soak} aria-label={`${c.name} cần ngâm`} disabled={!s.is_admin}
+                        className={`switch ${c.needs_soak ? 'on' : ''}`} onClick={() => soak(c.id, !c.needs_soak, c.name)} />
+                    </div>
+                    {!c.needs_soak && (
+                      <div className="row between" style={{ minHeight: 40, gap: 8 }}>
+                        <span className="small">Luộc trước (bước 2, ra Sơ chế)</span>
+                        <button type="button" role="switch" aria-checked={!!c.needs_boil} aria-label={`${c.name} luộc trước`} disabled={!s.is_admin}
+                          className={`switch ${c.needs_boil ? 'on' : ''}`} onClick={() => prepSet('needs_boil', c.id, c.needs_boil ? 'false' : 'true', c.name)} />
+                      </div>
+                    )}
+                    <label className="row between small" style={{ minHeight: 40, gap: 8 }}>Bước cuối
+                      <select className="input sm" style={{ width: 150 }} value={fin} disabled={!s.is_admin} onChange={(e) => prepSet('prep_final', c.id, e.target.value, c.name)}>
+                        <option value="nau">Nấu (bước 2)</option><option value="rang">Rang (bước 3)</option><option value="tach">Tách hạt (bước 3)</option>
+                      </select>
+                    </label>
+                    {c.needs_soak && row(`soak_ratio:${c.id}`, `Tỷ lệ ngâm ${c.name}`, String(c.soak_ratio ?? 1), `1 g khô ra ${(c.soak_ratio ?? 1).toLocaleString('vi-VN')} g`, 'Gam đã ngâm từ 1 g khô; tạm 1, Tùng báo số thật sau', 'num', true)}
                   </div>
-                  {c.needs_soak && row(`soak_ratio:${c.id}`, `Tỷ lệ ngâm ${c.name}`, String(c.soak_ratio ?? 1), `1 g khô ra ${(c.soak_ratio ?? 1).toLocaleString('vi-VN')} g`, 'Gam đã ngâm từ 1 g khô; tạm 1, Tùng báo số thật sau', 'num', true)}
-                </div>
-              ))}
-              <span className="xs muted" style={{ display: 'block', padding: '6px 0' }}>Loại cần ngâm: ghi Mẻ ngâm (khô → đã ngâm), Mẻ nấu lấy từ kho đã ngâm. Chỉ admin bật, tắt.</span>
+                );
+              })}
+              <span className="xs muted" style={{ display: 'block', padding: '6px 0' }}>Màn Chế biến xếp việc theo chuỗi này: Ngâm ở bước 1; Nấu, Luộc ở bước 2; Rang, Tách hạt ở bước 3. Chỉ admin sửa.</span>
             </section>
 
             {s.log.length > 0 && (
