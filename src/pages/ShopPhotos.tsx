@@ -10,7 +10,7 @@ import { Empty, Header, Icon, Loading, useToast } from '../components/ui';
 
 const localHM = (iso: string) => new Date(new Date(iso).getTime() + 7 * 3600000).toISOString().slice(11, 16);
 
-/** Chụp ảnh cơ sở (Tùng 09/12/2026 15:25): bước riêng sau Ghi đầu ngày, 3 ảnh, chụp từ 07:00 tới 07:15. Chủ mở bằng ?d= để xem ngày cũ. */
+/** Chụp ảnh cơ sở (Tùng 09/12/2026 15:25): bước riêng sau Ghi đầu ngày, 3 ảnh (từ 0140 chỉ quầy, bảng hiệu bắt buộc), chụp từ 07:00 tới 07:15. Chủ mở bằng ?d= để xem ngày cũ. */
 export default function ShopPhotos() {
   const { outlet, bump } = useApp();
   const nav = useNavigate();
@@ -48,7 +48,7 @@ export default function ShopPhotos() {
       const r = await uploadOutletPhoto(outlet.id, today, kind, file, uuid());
       setUrls((old) => ({ ...old, [r.path]: URL.createObjectURL(file) }));
       setVer((v) => v + 1); bump();
-      if (r.done) toast.show('Đã đủ 3 ảnh cơ sở hôm nay.');
+      if (r.done) toast.show('Đã đủ ảnh quầy và bảng hiệu hôm nay.');
     } catch (e) {
       setErr(`Chưa tải được ảnh: ${errorText(e as any)}. Kiểm tra mạng rồi chụp lại.`);
     }
@@ -59,7 +59,8 @@ export default function ShopPhotos() {
 
   const st = data?.st;
   const ph = data?.ph;
-  const count = PHOTO_KINDS.filter((k) => ph?.photos[k.kind]).length;
+  const count = PHOTO_KINDS.filter((k) => !k.optional && ph?.photos[k.kind]).length;
+  const need = PHOTO_KINDS.filter((k) => !k.optional).length;
   const late = ph?.done_at ? !!st?.photo_until && localHM(ph.done_at) > st.photo_until : false;
 
   return (
@@ -70,7 +71,7 @@ export default function ShopPhotos() {
         {loading && !data ? <Loading /> : !st || !ph ? null : (
           <>
             <section className="card" style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-              <div className="row between"><span className="strong">{ph.done_at ? 'Đã chụp đủ' : `Đã chụp ${count}/3 ảnh`}</span>
+              <div className="row between"><span className="strong">{ph.done_at ? 'Đã chụp đủ' : `Đã chụp ${count}/${need} ảnh bắt buộc`}</span>
                 {ph.done_at && <span className="small strong" style={{ color: late ? 'var(--danger)' : 'var(--ink-brand)' }}>{localHM(ph.done_at)}{late ? ' · trễ' : ' · đúng giờ'}</span>}</div>
               <span className="small muted">Chụp từ {st.photo_from || '07:00'} đến {st.photo_until || '07:15'}. Chụp sau giờ đó hoặc không chụp thì app báo chủ cơ sở.</span>
             </section>
@@ -79,7 +80,7 @@ export default function ShopPhotos() {
               const p = ph.photos[k.kind];
               return (
                 <section key={k.kind} className="card" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-                  <div className="row between"><span className="strong">{k.title}</span>{p && <span className="xs muted">{localHM(p.at)} · {p.by}</span>}</div>
+                  <div className="row between"><span className="strong">{k.title}{k.optional ? <span className="xs muted"> · không bắt buộc</span> : null}</span>{p && <span className="xs muted">{localHM(p.at)} · {p.by}</span>}</div>
                   <span className="xs muted">{k.hint}</span>
                   {p ? <div style={{ height: 180, borderRadius: 14, background: `#dfe5e1 center / cover no-repeat ${urls[p.path] ? `url("${urls[p.path]}")` : ''}` }} role="img" aria-label={`Ảnh ${k.title}`} />
                     : !isToday ? <span className="small muted">Ngày {ddmm(date)} không có ảnh này.</span> : null}
