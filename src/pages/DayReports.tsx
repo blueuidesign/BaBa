@@ -144,13 +144,18 @@ export default function DayReports() {
                   {/* Tùng 10/12 19:38: phần tiền đánh số 1–5 (moneyBlock) */}
                   {(() => { const m = moneyBlock(r); return (
                     <Sec t="TIỀN">
-                      <Row a="1. Tiền két đầu ca" b={m.open == null ? 'chưa ghi' : vnd(m.open)} />
-                      <Row a={<>2. Tiền chi{m.spentNote ? <span className="muted"> ({m.spentNote})</span> : null}</>} b={vnd(m.spent)} />
-                      <Row a="3. Két còn lại sau chi" b={vnd(m.after)} />
-                      <Row a="4. Tiền bán hàng" b="" />
-                      <Row sub a="Tiền mặt" b={vnd(m.cash)} />
-                      <Row sub a="Chuyển khoản" b={vnd(m.transfer)} />
-                      <Row total a="5. Tổng tiền mặt cuối ca" b={vnd(m.total)} />
+                      {/* 0148 (GT06): két đầu ca gồm chủ cơ sở giao; Chủ giao tiền mặt trong ca thì đánh số lại */}
+                      {(() => { let n = 0; const k = () => `${++n}.`; return (<>
+                        <Row a={`${k()} Tiền két đầu ca`} b={m.open == null ? 'chưa ghi' : vnd(m.open)} />
+                        {m.givenOpen > 0 && <Row sub a="gồm chủ cơ sở giao" b={vnd(m.givenOpen)} />}
+                        {m.givenShift > 0 && <Row a={`${k()} Chủ giao tiền mặt trong ca`} b={vnd(m.givenShift)} />}
+                        <Row a={<>{k()} Tiền chi{m.spentNote ? <span className="muted"> ({m.spentNote})</span> : null}</>} b={vnd(m.spent)} />
+                        <Row a={`${k()} Két còn lại sau chi`} b={vnd(m.after)} />
+                        <Row a={`${k()} Tiền bán hàng`} b="" />
+                        <Row sub a="Tiền mặt" b={vnd(m.cash)} />
+                        <Row sub a="Chuyển khoản" b={vnd(m.transfer)} />
+                        <Row total a={`${k()} Tổng tiền mặt cuối ca`} b={vnd(m.total)} />
+                      </>); })()}
                       {r.end && <Row a="Đếm được" b={r.end.cash_counted_vnd != null ? vnd(r.end.cash_counted_vnd) : 'chưa đếm'} />}
                       {/* Tùng 10/12 20:19: thiếu, thừa ghi ở dòng dưới Đếm được, căn phải */}
                       {r.end && r.end.cash_counted_vnd != null && <div style={{ textAlign: 'right' }}>{diffLabel(cashDiff(r.end))}</div>}

@@ -49,4 +49,12 @@ describe('báo cáo cuối ngày', () => {
     const t = reportText(r2, 'Phan Văn Hớn', () => 'Món', () => 'Hà');
     for (const x of ['1. Tiền két đầu ca', '2. Tiền chi', '5.000 (Đá)', '3. Két còn lại sau chi', '195.000', '4. Tiền bán hàng', '300.000', '80.000', '5. Tổng tiền mặt cuối ca', 'Khớp']) expect(t).toContain(x);
   });
+  it('chủ giao tiền mặt: két đầu ca ghi rõ phần chủ giao, thêm dòng Chủ giao tiền mặt trong ca (GT06)', () => {
+    const e3 = { ...end, cash_open_vnd: 300000, cash_given_open_vnd: 100000, cash_given_vnd: 50000, shift_expense_vnd: 5000, expected_cash_vnd: 100000, expected_transfer_vnd: 80000, cash_counted_vnd: 445000 };
+    const r3 = { ...rep, end: e3, shiftExpenses: [{ name: 'Đá', amount: 5000 }] };
+    expect(moneyBlock(r3)).toMatchObject({ after: 345000, total: 445000 });
+    expect(cashDiff(e3)).toBe(0);
+    const t = reportText(r3, 'Gò Dầu', () => 'Món', () => 'Hà');
+    for (const x of ['1. Tiền két đầu ca', 'gồm chủ cơ sở giao', '2. Chủ giao tiền mặt trong ca', '3. Tiền chi', '6. Tổng tiền mặt cuối ca']) expect(t).toContain(x);
+  });
 });

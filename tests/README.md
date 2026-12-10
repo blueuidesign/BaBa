@@ -40,6 +40,7 @@ Dựng một database trống từ **toàn bộ** file trong `supabase/migration
 | `t_55_sua_phieu_tu_chi_phi.sql` | Phiếu ghi từ Chi phí sửa được, đổi sang đồ đã nấu: kho đúng, còn một khoản chi, giữ loại chi, theo số tiền mới; đồ đã nấu có giá vào Nguyên liệu chính |
 | `t_64_che_bien.sql` | Chế biến 4 bước: bước cuối từng loại, bắp luộc ra sơ chế rồi tách hạt, mẻ ngâm gắn kế hoạch, sửa một mẻ trong một lần, chốt thì khóa, mở lại khi chưa có phiếu giao |
 | `t_65_kiem_tien_mat.sql` | Kiểm tiền chỉ tiền mặt: lệch quá 1.000 đ mà không có lý do thì chặn; lệch 500 đ bỏ qua, thông báo ok, không vào Cần xử lý; chuyển khoản không tính vào két |
+| `t_66_chu_giao_tien.sql` | Chủ giao tiền mặt: nhân viên không lập phiếu; nhận đủ, nhận thiếu phải có lý do, không nhận hai lần; hủy phiếu chờ; tách phần trong két đầu ca và trong ca; két khớp khi cộng chủ giao trong ca; Cần xử lý báo nhận thiếu |
 | `t_56_ke_hoach_tuoi_sua_xoa.sql` | Kế hoạch có nguyên liệu tươi (mặc định giao, bỏ chọn thì không), không tính Đá; sửa kế hoạch giữ mẻ nấu; xóa phải có lý do, chặn khi còn phiếu giao, lịch sử bỏ kế hoạch đã xóa; chốt kế hoạch mới thì mẻ nấu của kế hoạch đã xóa gắn sang (0133) |
 | `t_57_dan_tem_hop_chi_nhanh.sql` | Dán tem: chặn số âm và số 0, gửi lại không trùng, không trừ kho, so với số ly, chai đã bán, hoàn tác có lý do và một lần; hộp theo chi nhánh: chủ bếp đặt hộp cho chi nhánh của bếp, nhân viên chi nhánh khác không thấy, nhân viên không sửa, sửa hộp giữ chi nhánh (0135) |
 | `t_58_ngam_kho_4_loai.sql` | Kho 4 loại: mặt hàng đã ngâm, đã nấu, cấp đông theo loại khô; mẻ ngâm hai lần, chỉ loại cần ngâm, chỉ ở bếp, hoàn tác có lý do; mẻ nấu loại cần ngâm lấy từ đã ngâm, loại khác từ khô, hoàn tác trả đúng kho; nhập thẳng đã ngâm hiện riêng ở kho theo loại; hủy đã ngâm trừ đúng kho, tiền theo giá khô; kế hoạch có gợi ý bán, vật tư, chốt có vật tư (0136) |
@@ -48,7 +49,7 @@ Dựng một database trống từ **toàn bộ** file trong `supabase/migration
 | `t_61_xem_nhu_nguoi_khac.sql` | Chỉ tài khoản trong `view_as_admins` xem như người khác được, admin khác và nhân viên bị chặn, mỗi lần xem ghi `view_as_logs` (0139) |
 | `t_62_chi_trong_ca.sql` | Chi trong ca chỉ tính khoản chi người chấm công ghi hôm đó, chụp vào `day_ends.shift_expense_vnd`, két khớp khi đã trừ (0141) |
 | `t_63_phieu_dat_lai_ton.sql` | Phiếu đặt lại tồn (`stock_counts.kind = reset`) vẫn chỉnh sổ nhưng không vào lệch kho, hao hụt; kiểm kho thật vẫn vào (0142) |
-| `t_64_doi_chieu_ghi_lai.sql` | Ghi lại báo cáo cuối ngày đã lưu: màn Đối chiếu không trừ chai hủy hai lần (0146) |
+| `t_64_doi_chieu_ghi_lai.sql` | Ghi lại báo cáo cuối ngày đã lưu: màn Đối chiếu không trừ chai hủy hai lần (0148) |
 
 Các file phụ:
 

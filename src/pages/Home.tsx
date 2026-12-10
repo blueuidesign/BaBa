@@ -15,6 +15,7 @@ import { fetchKitchenStock, freshGrams, frozenGrams } from '../lib/kitchenStock'
 import { attentionIn, fetchAttention, KIND_LABEL } from '../lib/ownerReports';
 import { fetchOutletPhotos } from '../lib/shopPhotos';
 import { ddmm, timeHM, uuid, vnd, vnToday, weekdayLabel } from '../lib/format';
+import CashGiveInbox from '../components/CashGiveInbox';
 import { BellLink, Icon, Loading, MoneyInput, Nav, Header } from '../components/ui';
 
 function Task({ icon, title, sub, to, kind }: { icon: string; title: string; sub: string; to: string; kind?: string }) {
@@ -55,7 +56,7 @@ export default function Home() {
         .order('placed_at', { ascending: false })
         .limit(5),
       // Bản ghi cuối ngày gần nhất (hôm nay hoặc ngày trước) để hiện báo cáo trên Trang chủ
-      supabase.from('day_ends').select('id,business_date,left_total,waste_total,cash_counted_vnd,transfer_counted_vnd,cash_open_vnd,expected_cash_vnd,expected_transfer_vnd,shift_expense_vnd')
+      supabase.from('day_ends').select('id,business_date,left_total,waste_total,cash_counted_vnd,transfer_counted_vnd,cash_open_vnd,expected_cash_vnd,expected_transfer_vnd,shift_expense_vnd,cash_given_vnd')
         .eq('outlet_id', oid).eq('status', 'active').lte('business_date', today).order('business_date', { ascending: false }).limit(1),
       supabase.from('cash_opens').select('amount_vnd').eq('outlet_id', oid).eq('business_date', today).order('created_at', { ascending: false }).limit(1),
       // Bàn giao tiền mặt (0088): chủ thấy mọi cơ sở mình quản lý, nhân viên thấy cơ sở của mình. Lỗi thì coi như chưa có.
@@ -130,6 +131,8 @@ export default function Home() {
     <div className="screen">
       {header}
       <main className="main">
+        {/* Chủ giao tiền mặt chờ nhân viên xác nhận (GT02, 0148) */}
+        <CashGiveInbox />
         {outlet.model === 'KITCHEN' ? null : (
           // Đã bán hôm nay gộp Đơn gần đây (Tùng 09/12 15:25): bấm cả thẻ mở trang Hóa đơn
           <Link to="/hoa-don" className="card" style={{ padding: 20, display: 'flex', alignItems: 'center', gap: 8, textDecoration: 'none', color: 'inherit' }} aria-label="Đã bán hôm nay. Mở danh sách hóa đơn">
@@ -287,6 +290,8 @@ export default function Home() {
         )}
 
         {/* Nấu nước đường (0120, Tùng 09/12 15:57): chi nhánh và bếp ghi số ml nấu ra */}
+        {/* Giao tiền mặt cho chi nhánh (GT01, Tùng 10/12 20:26): chủ ở bếp chính */}
+        {outlet.model === 'KITCHEN' && canManage && <section className="card tight"><Task icon="coin" title="Giao tiền mặt" sub="Đưa tiền lẻ cho chi nhánh, nhân viên xác nhận trên app" to="/giao-tien" /></section>}
         {outlet.model === 'KITCHEN' && <section className="card tight"><Task icon="blender" title="Nấu nước đường" sub="Gõ số ml syrup nấu ra, kho tự trừ đường thốt nốt và hoa nhài" to="/nuoc-duong" /></section>}
 
         {canManage && outlet.model !== 'KITCHEN' && (
@@ -312,7 +317,7 @@ export default function Home() {
           const e = data.lastEnd;
           // 0145: két lệch chỉ tính tiền mặt
           const counted = e.cash_counted_vnd != null;
-          const diff = (e.cash_counted_vnd || 0) - ((e.cash_open_vnd || 0) - (e.shift_expense_vnd || 0) + (e.expected_cash_vnd || 0));
+          const diff = (e.cash_counted_vnd || 0) - ((e.cash_open_vnd || 0) + (e.cash_given_vnd || 0) - (e.shift_expense_vnd || 0) + (e.expected_cash_vnd || 0));
           return (
             <Link to={e.business_date === today ? '/cuoi-ngay' : `/cuoi-ngay?ngay=${e.business_date}`} className="card" style={{ textDecoration: 'none', color: 'inherit' }}>
               <div className="row between">
