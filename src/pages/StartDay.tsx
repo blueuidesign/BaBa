@@ -103,6 +103,13 @@ export default function StartDay({ kind = 'in' }: { kind?: 'in' | 'out' }) {
                 <span className="small">Hạn chấm công hôm nay: <b>{st.checkin_deadline}</b> · bây giờ <b className="num">{clock}</b></span>
                 <button className="btn lg block" onClick={() => nav(`/cuoi-ngay?ngay=${data.pending}`)}>Ghi cuối ngày {ddmm(data.pending)}</button>
               </section>
+            ) : kind === 'out' && !me?.out_id && me && st.checkout_open && minutesBetween(clock, st.checkout_open) > 0 ? (
+              // 0137 (Tùng 10/12 10:36): chấm công cuối ngày mở từ checkout_open
+              <section className="card" style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+                <span className="strong">Chấm công cuối ngày mở từ {st.checkout_open}</span>
+                <span className="small muted">Bây giờ <b className="num">{clock}</b>. Từ {st.checkout_open} chấm ra được; chấm trước {st.work_end} thì công tính tới giờ chấm ra.</span>
+                <button className="btn secondary block" onClick={() => nav('/ban')}>Về màn Bán</button>
+              </section>
             ) : kind === 'out' && !me?.out_id && me && minutesBetween(clock, st.checkout_last) < 0 ? (
               <section className="card" style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
                 <span className="strong" style={{ color: 'var(--danger)' }}>Đã quá hạn chấm công cuối cùng {st.checkout_last}</span>

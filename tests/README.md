@@ -41,6 +41,7 @@ Dựng một database trống từ **toàn bộ** file trong `supabase/migration
 | `t_56_ke_hoach_tuoi_sua_xoa.sql` | Kế hoạch có nguyên liệu tươi (mặc định giao, bỏ chọn thì không), không tính Đá; sửa kế hoạch giữ mẻ nấu; xóa phải có lý do, chặn khi còn phiếu giao, lịch sử bỏ kế hoạch đã xóa; chốt kế hoạch mới thì mẻ nấu của kế hoạch đã xóa gắn sang (0133) |
 | `t_57_dan_tem_hop_chi_nhanh.sql` | Dán tem: chặn số âm và số 0, gửi lại không trùng, không trừ kho, so với số ly, chai đã bán, hoàn tác có lý do và một lần; hộp theo chi nhánh: chủ bếp đặt hộp cho chi nhánh của bếp, nhân viên chi nhánh khác không thấy, nhân viên không sửa, sửa hộp giữ chi nhánh (0135) |
 | `t_58_ngam_kho_4_loai.sql` | Kho 4 loại: mặt hàng đã ngâm, đã nấu, cấp đông theo loại khô; mẻ ngâm hai lần, chỉ loại cần ngâm, chỉ ở bếp, hoàn tác có lý do; mẻ nấu loại cần ngâm lấy từ đã ngâm, loại khác từ khô, hoàn tác trả đúng kho; nhập thẳng đã ngâm hiện riêng ở kho theo loại; hủy đã ngâm trừ đúng kho, tiền theo giá khô; kế hoạch có gợi ý bán, vật tư, chốt có vật tư (0136) |
+| `t_59_gio_mo_cham_ra_cuoi_ngay.sql` | Chấm ra chưa tới giờ mở thì bị chặn; ghi cuối ngày hôm nay chưa tới giờ mở thì bị chặn; app nhận giờ mở (0137). `after_0137.sql` đặt giờ mở 00:00 cho kiểm thử khác không phụ thuộc giờ chạy |
 
 Các file phụ:
 

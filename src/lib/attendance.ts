@@ -11,6 +11,8 @@ export type AttSettings = {
   /** 0118: chụp ảnh cơ sở từ photo_from tới photo_until */
   photo_from?: string; photo_until?: string; work_start: string; work_end: string; checkout_deadline: string; checkout_last: string; day_end_deadline: string; owner_alert_time: string;
   photos_per_check: number; photo_keep_days: number; server_now: string;
+  /** 0137 (Tùng 10/12 10:36): chấm ra mở từ checkout_open, ghi cuối ngày hôm nay mở từ day_end_open */
+  checkout_open?: string; day_end_open?: string;
 };
 export type AttRow = {
   user_id: string; name: string; business_date: string;
