@@ -65,6 +65,7 @@ import AdminOverview from './pages/AdminOverview';
 import ProfitByProduct from './pages/ProfitByProduct';
 import HourReport from './pages/HourReport';
 import OutletModel from './pages/OutletModel';
+import ViewAs, { ViewAsBar } from './pages/ViewAs';
 
 export default function App() {
   const { session, loading, outlet, outlets, online, chain } = useApp();
@@ -76,7 +77,7 @@ export default function App() {
   if (loading) return <Loading text="Đang mở Kho BaBa…" />;
   if (!session) return <Login />;
   // Chưa chọn cơ sở (hoặc thuộc nhiều cơ sở): vào màn chọn cơ sở trước
-  if (!outlet && loc.pathname !== '/co-so' && loc.pathname !== '/tai-khoan') return <Navigate to="/co-so" replace />;
+  if (!outlet && loc.pathname !== '/co-so' && !loc.pathname.startsWith('/tai-khoan')) return <Navigate to="/co-so" replace />;
 
   // Bếp chính không bán: không ghi đơn, không có danh sách đơn (Tùng 08/12 21:59). Mở các đường dẫn đơn ở bếp thì về Trang chủ.
   const kitchenNoOrders = outlet?.model === 'KITCHEN' && /^\/(ban|hoa-don|lich-su-don|bao-cao\/don)(\/|$)/.test(loc.pathname);
@@ -100,7 +101,9 @@ export default function App() {
   return (
     <>
     <DialogHost />
+    <ViewAsBar />
     <Routes>
+      <Route path="/tai-khoan/xem-nhu" element={<ViewAs />} />
       <Route path="/co-so" element={<Outlets />} />
       <Route path="/" element={chain ? <ChainHome /> : <Home />} />
       <Route path="/ban" element={<Order />} />

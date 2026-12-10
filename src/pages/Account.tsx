@@ -26,7 +26,7 @@ const ROLE: Record<string, string> = { owner: 'Chủ cơ sở', staff: 'Nhân vi
 const roleAt = (o: { role: string; model: string }) => (o.model === 'KITCHEN' ? (o.role === 'staff' ? 'Nhân viên bếp' : o.role === 'owner' ? 'Chủ bếp' : ROLE[o.role]) : ROLE[o.role]);
 
 export default function Account() {
-  const { profile, outlet, isAdmin, canManage } = useApp();
+  const { profile, outlet, isAdmin, canManage, canViewAs, viewAs } = useApp();
   const nav = useNavigate();
   const [admins, setAdmins] = useState<string[]>([]);
   const [members, setMembers] = useState<number>(0);
@@ -126,6 +126,10 @@ export default function Account() {
               <span className="badge ok">Admin</span>
             </div>
           ))}
+        </section>}
+
+        {canViewAs && <section className="card tight">
+          <Item icon="user" title="Xem như người khác" sub={viewAs ? `Đang xem như ${viewAs.name}. Chỉ xem, không lưu được.` : 'Chọn nhân viên, chủ cơ sở để xem app đúng như họ thấy. Chỉ xem.'} to="/tai-khoan/xem-nhu" />
         </section>}
 
         <section className="card tight">
