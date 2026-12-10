@@ -37,7 +37,7 @@ export function readViewAs(): ViewAs | null {
   try { const v = sessionStorage.getItem(VIEW_AS_KEY); return v ? JSON.parse(v) : null; } catch { return null; }
 }
 /** Hàm ghi: tên bắt đầu bằng các động từ ghi. Hàm đọc (fn_day_end_weigh_check, fn_delivery_plan, fn_org_settings…) không khớp. */
-export const WRITE_FN = /^fn_(post|reverse|save|set|add|adjust|admin|cancel|check_attendance|close|confirm|create|declare|delete|edit|finish|grant|invite|lock|log|mark|move|push|receive|remind|remove|resolve|send|share|thaw|unlock|unreceive|state_item|job|view_as_context)/;
+export const WRITE_FN = /^fn_(post|reverse|save|set|add|adjust|admin|cancel|check_attendance|close|confirm|create|declare|delete|edit|finish|grant|invite|lock|log|mark|move|push|receive|remind|remove|resolve|send|share|thaw|unlock|unreceive|state_item|job|view_as_context|prep_close|prep_reopen|prep_redo)/;
 export function isWriteFn(name: string): boolean { return WRITE_FN.test(name) && name !== 'fn_view_as_context'; }
 
 const roError = () => ({ data: null, error: { message: `Đang xem như ${readViewAs()?.name || 'người khác'}: chỉ xem, không lưu được. Bấm Thoát ở băng đỏ trên cùng để về tài khoản của anh.`, code: 'VIEW_AS' }, count: null, status: 403, statusText: 'view-as' });
