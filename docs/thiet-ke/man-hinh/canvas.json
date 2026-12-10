@@ -2009,6 +2009,13 @@
    "w": 390,
    "h": 844,
    "title": "KH10 · Kho bếp"
+  },
+  "KH11.dc.html": {
+   "x": 15040,
+   "y": 43500,
+   "w": 390,
+   "h": 844,
+   "title": "KH11 · Hủy hàng ở bếp"
   }
  },
  "order": [
@@ -2280,7 +2287,8 @@
   "KH07.dc.html",
   "KH08.dc.html",
   "KH09.dc.html",
-  "KH10.dc.html"
+  "KH10.dc.html",
+  "KH11.dc.html"
  ],
  "notes": {
   "row0": {
@@ -2659,15 +2667,15 @@
   "row33": {
    "x": 0,
    "y": 43260,
-   "text": "KH01–KH10 · CHỜ DUYỆT 10/12: kế hoạch giao mặc định theo chi nhánh, vật tư trong kế hoạch, kho 4 loại Khô · Đã ngâm · Đã nấu · Cấp đông, mẻ ngâm (Tùng 10/12 09:38–09:47)",
+   "text": "KH01–KH11 · CHỜ DUYỆT 10/12: kế hoạch giao mặc định theo chi nhánh, vật tư trong kế hoạch, kho 4 loại Khô · Đã ngâm · Đã nấu · Cấp đông, mẻ ngâm, hủy hàng ở bếp (Tùng 10/12 09:38–09:54)",
    "kind": "title1",
-   "maxW": 15460
+   "maxW": 15930
   },
   "khghi": {
-   "x": 15040,
+   "x": 15510,
    "y": 43500,
    "w": 420,
-   "text": "Chờ duyệt (Tùng 10/12 09:38–09:47)\n• Nguồn: docs/Thong_tin_cung_cap.md, các dòng 10/12 09:38, 09:4x, 09:46, 09:47.\n• Viền cam nét đứt = phần mới hoặc đổi.\n• Mọi con số trên màn là số ví dụ để xem bố cục, không phải số thật (tỷ lệ ngâm 2,0, tỷ lệ nấu 1,2 chỉ là ví dụ).\n• Loại cần ngâm (Tùng 09:46): đậu đỏ, hạt điều, hạnh nhân, đậu đen, gạo lứt, óc chó.\n• Câu hỏi còn mở: tỷ lệ ngâm thật từng loại (tạm 1,0); đồ đã ngâm giữ được mấy ngày; tỷ lệ nấu của loại cần ngâm đổi sang tính từ đã ngâm (đang tính từ khô)."
+   "text": "Chờ duyệt (Tùng 10/12 09:38–09:54)\n• Nguồn: docs/Thong_tin_cung_cap.md, các dòng 10/12 09:38 tới 09:54.\n• Viền cam nét đứt = phần mới hoặc đổi.\n• Mọi con số trên màn là số ví dụ để xem bố cục, không phải số thật.\n• Loại cần ngâm (Tùng 09:46): đậu đỏ, hạt điều, hạnh nhân, đậu đen, gạo lứt, óc chó. Loại cần ngâm nấu từ đã ngâm; loại khác nấu thẳng từ khô (Tùng 09:54).\n• Tỷ lệ ngâm, tỷ lệ nấu tạm 1,0, Tùng báo sau. Chưa cảnh báo đồ đã ngâm để lâu (Tùng 09:54).\n• KH11: bếp hủy được mọi loại (Tùng 09:54)."
   }
  },
  "designSystems": [

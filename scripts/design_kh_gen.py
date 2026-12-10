@@ -60,9 +60,9 @@ boards['KH02'] = ('Kế hoạch giao bước 2: Vật tư gửi kèm từng chi 
  seg(['Gò Dầu', 'Phan Văn Hớn'], 0) +
  card(row('Chai 330 ml + nắp', box('60', 'width: 70px;text-align: right;'), small='Gò Dầu còn 24 · bếp còn 400') +
       row('Ly giấy 360 ml', box('20', 'width: 70px;text-align: right;'), small='Gò Dầu còn 35 · bếp còn 250') +
-      row('Nắp ly', box('', 'width: 70px;', ph=True), small='Gò Dầu còn 40 · bếp còn 300') +
+      row('Nắp ly', box('0', 'width: 70px;text-align: right;', ph=True), small='Gò Dầu còn 40 · bếp còn 300') +
       row('Tem dán ly', box('100', 'width: 70px;text-align: right;'), small='Gò Dầu còn 12 · bếp còn 900') +
-      row('Card xanh – Mầm Đỏ', box('', 'width: 70px;', ph=True), small='Gò Dầu còn 80 · bếp còn 500') +
+      row('Card xanh – Mầm Đỏ', box('0', 'width: 70px;text-align: right;', ph=True), small='Gò Dầu còn 80 · bếp còn 500') +
       f'<div style="margin-top: 6px;color: {G};font-weight: 700;font-size: 12.5px;">Xem thêm 14 loại vật tư ›</div>', 'Vật tư gửi kèm · Gò Dầu', mark=True) +
  card(note('Để trống là không gửi. Số vật tư nằm trong kế hoạch, sang Chia hàng thì điền sẵn vào phiếu giao, bếp sửa được trước khi gửi. Kho bếp trừ lúc lập phiếu, không trừ lúc chốt kế hoạch.', '#444')) +
  '<div style="display: flex;gap: 8px;margin: 10px 12px 0;"><span style="flex: 1;text-align: center;border: 1.5px solid ' + G + ';color: ' + G + ';border-radius: 12px;padding: 12px 0;font-weight: 700;">Sửa số chai</span><span style="flex: 1;text-align: center;background: ' + G + ';color: #fff;border-radius: 12px;padding: 12px 0;font-weight: 700;">Chốt, bắt đầu nấu</span></div>', None)
@@ -141,12 +141,13 @@ boards['KH08'] = ('Trang chủ bếp: Việc của bếp có bước Ngâm hạt
       note('Khô · Đã ngâm · Đã nấu · Cấp đông (gam).'), 'Kho theo loại', link='Xem tất cả ›', mark=True), 'Trang chủ')
 
 # KH09 Thiết lập: cần ngâm, tỷ lệ ngâm
-boards['KH09'] = ('Thiết lập (admin): loại nào cần ngâm, tỷ lệ ngâm (gam đã ngâm từ 1 g khô); tỷ lệ nấu của loại cần ngâm tính từ đã ngâm',
+boards['KH09'] = ('Thiết lập (admin): loại nào cần ngâm, tỷ lệ ngâm (gam đã ngâm từ 1 g khô); loại cần ngâm thì tỷ lệ nấu tính từ đã ngâm, loại khác tính từ khô',
  header('Thiết lập', 'Bếp chính 01', back=True) +
- card(row('Đậu đỏ', 'Cần ngâm · 2,0 ›', small='Tỷ lệ nấu 1,2 (từ đã ngâm)') + row('Hạt điều', 'Cần ngâm · 1,0 ›', small='Tỷ lệ nấu 1,0 (từ đã ngâm)') +
-      row('Hạnh nhân', 'Cần ngâm · 1,0 ›') + row('Đậu đen', 'Cần ngâm · 1,0 ›') + row('Gạo lứt', 'Cần ngâm · 1,0 ›') + row('Óc chó', 'Cần ngâm · 1,0 ›') +
-      row('Bắp Mỹ hạt', 'Không ngâm ›', small='Tỷ lệ nấu 1,0 (từ khô)', last=True) +
-      note('Tỷ lệ ngâm tạm 1,0 cho tới khi có số thật; Mẻ ngâm hiện tỷ lệ thật từ số cân. Chỉ admin sửa.'), 'Ngâm và nấu từng loại hạt', mark=True), None)
+ card(row('Đậu đỏ', 'Cần ngâm ›', small='Ngâm 1,0 · nấu 1,0 (từ đã ngâm)') + row('Hạt điều', 'Cần ngâm ›', small='Ngâm 1,0 · nấu 1,0 (từ đã ngâm)') +
+      row('Hạnh nhân', 'Cần ngâm ›', small='Ngâm 1,0 · nấu 1,0 (từ đã ngâm)') + row('Đậu đen', 'Cần ngâm ›', small='Ngâm 1,0 · nấu 1,0 (từ đã ngâm)') +
+      row('Gạo lứt', 'Cần ngâm ›', small='Ngâm 1,0 · nấu 1,0 (từ đã ngâm)') + row('Óc chó', 'Cần ngâm ›', small='Ngâm 1,0 · nấu 1,0 (từ đã ngâm)') +
+      row('Bắp Mỹ hạt', 'Không ngâm ›', small='Nấu 1,0 (từ khô)', last=True) +
+      note('Tỷ lệ ngâm và tỷ lệ nấu tạm 1,0, Tùng báo số thật sau. Mẻ ngâm, Mẻ nấu hiện tỷ lệ thật từ số cân. Chỉ admin sửa.'), 'Ngâm và nấu từng loại hạt', mark=True), None)
 
 # KH10 Kho bếp: 4 nhóm đổi tên
 boards['KH10'] = ('Kho bếp: tab Khô (đổi tên từ Gốc) · Đã ngâm · Đã nấu · Cấp đông · Vật tư',
@@ -156,6 +157,23 @@ boards['KH10'] = ('Kho bếp: tab Khô (đổi tên từ Gốc) · Đã ngâm ·
  card(row('Đậu đỏ (đã ngâm)', '900 g', small='Mẻ ngâm 10/12 · 400 g khô → 800 g; nhập thẳng 09/12 100 g') + row('Hạt điều (đã ngâm)', '1.250 g', small='Mẻ ngâm 09/12') +
       row('Hạnh nhân (đã ngâm)', '500 g', small='Đang ngâm 500 g khô', last=True), mark=True) +
  card(note('Đổi tên chữ "Gốc" thành "Khô" ở mọi màn: Kho, Nhập hàng, Mẻ nấu, Kế hoạch, Hủy hàng hỏng, Kiểm kho, Báo cáo bếp.', '#444')), 'Tài khoản')
+
+# KH11 Hủy hàng ở bếp
+def dmg(name, have, qty, reason=None, last=False):
+    bd = '' if last else 'border-bottom: 1px solid #f0f0f0;'
+    chips = ''.join(f'<span style="padding: 4px 9px;border-radius: 999px;font-size: 11.5px;font-weight: 600;{"background: " + G + ";color: #fff;" if r == reason else "border: 1px solid #ddd;background: #fff;"}">{r}</span>' for r in ['Quá hạn', 'Hỏng', 'Đổ, rơi'])
+    return (f'<div style="padding: 8px 0;{bd}"><div style="display: flex;align-items: center;gap: 8px;"><div style="flex: 1;min-width: 0;"><b style="display: block;">{name}</b>{hint("Bếp còn " + have)}</div>'
+            + box(qty or 'Số g hủy', 'width: 96px;text-align: right;', ph=not qty) + '</div>'
+            + (f'<div style="display: flex;gap: 6px;margin-top: 6px;">{chips}</div>' if qty else '') + '</div>')
+
+boards['KH11'] = ('Hủy hàng ở bếp: tab Khô · Đã ngâm · Đã nấu · Cấp đông · Vật tư; lý do từng dòng, người hủy, người phụ trách, ngày hủy trong 7 ngày; trừ kho bếp, tiền theo giá chuẩn vào Hao hụt',
+ header('Hủy hàng hỏng', 'Bếp chính 01', back=True, right=f'<span style="font-size: 12.5px;font-weight: 700;color: {G};">Phiếu đã hủy</span>') +
+ '<div style="display: flex;gap: 3px;background: #e9e9e9;border-radius: 11px;padding: 3px;margin: 10px 12px 0;">' +
+ ''.join(f'<span style="flex: 1;text-align: center;padding: 7px 0;border-radius: 9px;font-size: 11.5px;font-weight: 600;{"background: #fff;box-shadow: 0 1px 2px rgba(0,0,0,.12);" if i == 1 else "color: #555;"}">{t}</span>' for i, t in enumerate(['Khô', 'Đã ngâm · 1', 'Đã nấu', 'Cấp đông', 'Vật tư'])) + '</div>' +
+ card(dmg('Đậu đỏ (đã ngâm)', '900 g', '150', 'Hỏng') + dmg('Hạt điều (đã ngâm)', '1.250 g', '') + dmg('Hạnh nhân (đã ngâm)', '500 g', '', last=True), mark=True) +
+ card(row('Ngày hủy', '10/12 ▾', bold=False) + row('Người hủy', 'Khánh Hà ▾', bold=False) + row('Người phụ trách', 'Khánh Hà ▾', bold=False) + row('Tiền ước tính', '6.300 đ', last=True) +
+      note('Đã ngâm, đã nấu, cấp đông tính tiền theo giá chuẩn hàng khô, tạm 1:1. Giống màn Hủy hàng hỏng của chi nhánh, thêm tab Đã ngâm và Cấp đông.')) +
+ btn('Ghi phiếu hủy'), None)
 
 os.makedirs(OUT, exist_ok=True)
 for code, (title, body, *nav) in boards.items():
