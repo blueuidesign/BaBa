@@ -11,7 +11,7 @@ import { uuid } from '../lib/format';
 import { usePeople } from '../lib/waste';
 import { fetchAttSettings, hoursLabel } from '../lib/attendance';
 import { isWaiting } from '../lib/cash';
-import { cashDiff, fetchDayReport, moneyBlock, fetchMonthSummaries, handoverLine, localDate, localHM, reportText, transferDiff } from '../lib/dayReport';
+import { cashDiff, fetchDayReport, moneyBlock, fetchMonthSummaries, handoverLine, localDate, localHM, reportText } from '../lib/dayReport';
 
 const shiftDay = (d: string, n: number) => { const t = new Date(`${d}T00:00:00Z`); t.setUTCDate(t.getUTCDate() + n); return t.toISOString().slice(0, 10); };
 const monthEnd = (m: string) => { const [y, mo] = m.split('-').map(Number); return new Date(Date.UTC(y, mo, 0)).toISOString().slice(0, 10); };
@@ -157,7 +157,7 @@ export default function DayReports() {
                       <Row sub a="Chuyển khoản" b={vnd(m.transfer)} />
                       <Row total a="5. Tổng tiền mặt cuối ca" b={vnd(m.total)} />
                       {r.end && <Row a="Đếm được" b={<>{r.end.cash_counted_vnd != null ? `${vnd(r.end.cash_counted_vnd)} · ` : ''}{diffLabel(cashDiff(r.end))}</>} />}
-                      {r.end && <Row a="Kiểm chuyển khoản" b={<>{r.end.transfer_counted_vnd != null ? `${vnd(r.end.transfer_counted_vnd)} · ` : ''}{diffLabel(transferDiff(r.end))}</>} />}
+                      {r.end?.cash_diff_reason && <div className="small muted">Lý do lệch: {r.end.cash_diff_reason}</div>}
                       {r.end?.money_note && <div className="small muted">Ghi chú tiền: {r.end.money_note}</div>}
                     </Sec>); })()}
                   <Sec t="BÁN HÀNG">

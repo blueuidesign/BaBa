@@ -11,7 +11,7 @@ begin
   perform t.eq(t.stock(a, 'dau_do'), -120::numeric, 'trước khi ghi cuối ngày: đã trừ theo đơn');
 
   -- Ghi cuối ngày: hủy 2 Mầm Đỏ, tồn 3 Matcha, đếm 80.000 tiền mặt (lệch +50.000)
-  r := fn_post_day_end(jsonb_build_object('outlet_id', a, 'client_id', gen_random_uuid(), 'cash_counted_vnd', 80000, 'money_note', 'thối nhầm',
+  r := fn_post_day_end(jsonb_build_object('outlet_id', a, 'client_id', gen_random_uuid(), 'cash_diff_reason', 'Không rõ', 'cash_counted_vnd', 80000, 'money_note', 'thối nhầm',
         'lines', jsonb_build_array(jsonb_build_object('product_id', md, 'waste_qty', 2), jsonb_build_object('product_id', tmc, 'left_qty', 3))));
   perform t.eq((r->>'waste_total')::int, 2, 'tổng chai hủy');
   perform t.eq((r->>'left_total')::int, 3, 'tổng chai tồn');

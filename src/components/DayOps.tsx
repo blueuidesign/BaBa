@@ -2,7 +2,7 @@ import { Link } from 'react-router-dom';
 import { supabase } from '../lib/supabase';
 import { useLoad } from '../lib/data';
 import { ddmm, vnd } from '../lib/format';
-import { cashDiff, fetchDayReport, handoverLine, localDate, localHM, transferDiff } from '../lib/dayReport';
+import { cashDiff, fetchDayReport, handoverLine, localDate, localHM } from '../lib/dayReport';
 
 const ok = { color: 'var(--ink-brand)', fontWeight: 700 } as const;
 const bad = { color: 'var(--danger)', fontWeight: 700 } as const;
@@ -39,7 +39,6 @@ export function DayOps({ outletId, date, part }: { outletId: string; date: strin
     <div className="row between small" style={{ padding: '3px 0' }}><span>{a}</span><span className="num" style={{ whiteSpace: 'nowrap', paddingLeft: 8, ...style }}>{b}</span></div>
   );
   const cd = e ? cashDiff(e) : null;
-  const td = e ? transferDiff(e) : null;
   const over = data.weighs.filter((w) => w.over);
   const g = (n: number) => `${n > 0 ? '+' : n < 0 ? '−' : ''}${Math.abs(Math.round(n)).toLocaleString('vi-VN')} g`;
   const wname = (w: any) => w.ingredients?.name || '';
@@ -57,7 +56,7 @@ export function DayOps({ outletId, date, part }: { outletId: string; date: strin
           {row('Bán tiền mặt', `+ ${vnd(r.cash)}`)}
           {!!e.shift_expense_vnd && row('Chi trong ca', `− ${vnd(e.shift_expense_vnd)}`)}
           {row('Két cuối ngày, đếm được', e.cash_counted_vnd != null ? <>{vnd(e.cash_counted_vnd)} <span style={cd ? bad : ok}>{cd ? `(${cd > 0 ? '+' : '−'}${vnd(Math.abs(cd))})` : '✓'}</span></> : 'chưa đếm')}
-          {r.transfer > 0 && row('Chuyển khoản', <>{vnd(r.transfer)} <span style={td ? bad : ok}>{td == null ? '' : td ? `(${td > 0 ? '+' : '−'}${vnd(Math.abs(td))})` : '✓'}</span></>)}
+          {r.transfer > 0 && row('Chuyển khoản (chỉ ghi ra)', vnd(r.transfer))}
           <span className="xs muted">{handoverLine(r.handover)}</span>
         </section>
       )}

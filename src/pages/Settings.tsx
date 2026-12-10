@@ -141,6 +141,7 @@ export default function Settings() {
             <section className="card tight">
               <div className="strong" style={{ padding: '12px 0 2px' }}>Tiền mặt</div>
               {row('cash.keep_vnd', 'Tiền để lại trong két cho hôm sau', String(s.cash.keep_vnd), vnd(s.cash.keep_vnd), 'Dùng chung mọi cơ sở')}
+              {row('cash.diff_ignore_vnd', 'Tiền mặt lệch không quá mức này thì bỏ qua', String(s.cash.diff_ignore_vnd ?? 1000), vnd(s.cash.diff_ignore_vnd ?? 1000), 'Vẫn cảnh báo, không bắt ghi lý do (Tùng 10/12)')}
             </section>
 
             {/* Hộp theo từng chi nhánh (0135, Tùng 10/12 08:56): ở bếp chính thấy và đặt hộp cho từng chi nhánh của bếp; ở chi nhánh chỉ thấy hộp của mình */}
