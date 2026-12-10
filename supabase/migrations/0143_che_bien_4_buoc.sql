@@ -214,7 +214,6 @@ begin
   if pl.id is null then return jsonb_build_object('plan', null); end if;
   return jsonb_build_object('plan', jsonb_build_object(
     'id', pl.id, 'created_at', pl.created_at,
-    'cups', (select coalesce(sum(cups), 0) from delivery_plan_cups where plan_id = pl.id),
     'outlets', coalesce((select jsonb_agg(o.name order by o.name) from outlets o where exists (select 1 from delivery_plan_cups c where c.plan_id = pl.id and c.outlet_id = o.id)), '[]'::jsonb),
     'closed', case when public._prep_closed(pl.id) then (select jsonb_build_object('at', e.created_at, 'by', public._person_label(e.created_by))
                 from prep_events e where e.plan_id = pl.id order by e.created_at desc, e.id desc limit 1) end,
