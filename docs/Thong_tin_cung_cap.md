@@ -10,6 +10,7 @@ Sổ ghi thông tin gốc, theo quy tắc trong `CLAUDE.md` (Tùng 07/12/2026): 
 
 | Ngày | Ai | Nội dung |
 | --- | --- | --- |
+| 10/12/2026 11:05 | Tùng | "vậy bạn hãy cho tôi (admin) chức năng chuyển tài khoản sang tài khoản của người khác nhé để tôi theo dõi được họ xem được gì, chức năng này riêng tôi dùng được thôi nhé. để ở mục tài khoản" | Đổi quyền truy cập nên hỏi Tùng chọn cách làm trước khi code |
 | 10/12/2026 10:59 | Tùng | "bạn có chắc ko? tôi vẫn chưa thấy chấm công cuối ngày và ghi cuối ngày mở chỏ cả 2 cơ sở" | Lỗi: thẻ Hôm nay chỉ đọc dòng chấm công của chính người đang xem; Tùng không chấm công nên mọi bước sau Ghi đầu ngày bị khóa. Sửa: người khác xem theo dòng của người đã chấm (PR hom-nay-theo-nguoi-cham-cong). Phan Văn Hớn chưa chụp ảnh cơ sở nên Ghi cuối ngày chưa mở, hỏi Tùng |
 | 10/12/2026 10:52 | Tùng | "nhớ là không nhất thiết phải làm đủ bước 3,4,5,6 mới mở bước ghi cuối ngày nhé" | Xong: thẻ Hôm nay mở Ghi cuối ngày khi đã Ghi đầu ngày, Chụp ảnh và tới 10:40; không chờ Dán tem, Bán, Nấu nước đường, Chấm ra (PR ghi-cuoi-ngay-khong-cho-cham-ra) |
 | 10/12/2026 10:52 | Tùng | "tại sao Gò dầu vẫn chưa mở chức năng Ghi cuối ngày mặc dù đã sau 10h40" | Đã trả lời: Gò Dầu mới chấm vào 06:17, chưa chấm ra; thẻ Hôm nay lúc đó chờ chấm ra xong. Màn /cuoi-ngay không chặn |
