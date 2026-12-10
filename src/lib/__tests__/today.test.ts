@@ -61,4 +61,9 @@ describe('thẻ Hôm nay', () => {
     expect(todaySteps({ me: done, st: st2, pending: null, cashOpen: 200000, ended: false, nowHM: '10:20', photosDone: true }).find((x) => x.key === 'end')!.state).toBe('todo');
     expect(todaySteps({ me: done, st: st2, pending: null, cashOpen: 200000, ended: false, nowHM: '10:41', photosDone: true }).find((x) => x.key === 'end')!.state).toBe('now');
   });
+  it('người xem không phải người chấm công: theo dòng của người đã chấm, chấm ra không có nút (Tùng 10/12 10:59)', () => {
+    const s = todaySteps({ me: me({ name: 'Lan' }), st: { ...st, checkout_open: '10:00', day_end_open: '10:40' }, pending: null, cashOpen: 200000, ended: false, nowHM: '10:59', photosDone: true, other: true });
+    expect(states(s)).toBe('start:done photo:done sell:now out:todo end:now report:todo');
+    expect(s.find((x) => x.key === 'out')!.action).toBeUndefined();
+  });
 });
