@@ -1904,6 +1904,41 @@
    "w": 390,
    "h": 844,
    "title": "XB30 · Lịch sử kế hoạch: Xem chi tiết, Sửa kế hoạch, Xóa"
+  },
+  "XB31.dc.html": {
+   "x": 14100,
+   "y": 42300,
+   "w": 390,
+   "h": 844,
+   "title": "XB31 · Thẻ Hôm nay"
+  },
+  "XB32.dc.html": {
+   "x": 14570,
+   "y": 42300,
+   "w": 390,
+   "h": 844,
+   "title": "XB32 · Dán tem"
+  },
+  "XB33.dc.html": {
+   "x": 15040,
+   "y": 42300,
+   "w": 390,
+   "h": 844,
+   "title": "XB33 · Cân nguyên liệu"
+  },
+  "XB34.dc.html": {
+   "x": 15510,
+   "y": 42300,
+   "w": 390,
+   "h": 844,
+   "title": "XB34 · Thiết lập ở bếp chính"
+  },
+  "XB35.dc.html": {
+   "x": 15980,
+   "y": 42300,
+   "w": 390,
+   "h": 844,
+   "title": "XB35 · Chia hàng, tab Theo chi nhánh"
   }
  },
  "order": [
@@ -2160,7 +2195,12 @@
   "XB27.dc.html",
   "XB28.dc.html",
   "XB29.dc.html",
-  "XB30.dc.html"
+  "XB30.dc.html",
+  "XB31.dc.html",
+  "XB32.dc.html",
+  "XB33.dc.html",
+  "XB34.dc.html",
+  "XB35.dc.html"
  ],
  "notes": {
   "row0": {
@@ -2526,15 +2566,15 @@
   "row32": {
    "x": 0,
    "y": 42060,
-   "text": "XB01–XB30 · ĐÃ LÀM 09/12 (vẽ theo app đang chạy): các màn Tùng yêu cầu 09/12 14:29–21:10",
+   "text": "XB01–XB35 · ĐÃ LÀM 09/12–10/12 (vẽ theo app đang chạy): các màn Tùng yêu cầu 09/12 14:29 – 10/12 08:56",
    "kind": "title1",
-   "maxW": 14020
+   "maxW": 16870
   },
   "xbghi": {
-   "x": 14100,
+   "x": 16450,
    "y": 42300,
    "w": 420,
-   "text": "Vẽ bù 09/12 (Tùng 09/12 17:31: rà lại thiết kế)\n• Vẽ đúng như app đang chạy, không phải đề xuất mới.\n• Viền cam nét đứt = phần mới so với CN, CC, BK.\n• Nguồn từng màn: docs/Thong_tin_cung_cap.md, dòng 09/12.\n• Tùng 09/12: vật tư, card giao riêng bằng phiếu giao thường, không nằm trong kế hoạch giao; đối chiếu chai làm cuối tháng ở Kiểm kho (XB14).\n• Sữa lẻ (Tùng 17:47: đếm bằng ml) làm ở XB15, XB16, XB18 thay CN07, CN08, CN14; nút Đã xem ở XB17 theo BK02."
+   "text": "Vẽ bù 09/12 (Tùng 09/12 17:31: rà lại thiết kế)\n• Vẽ đúng như app đang chạy, không phải đề xuất mới.\n• Viền cam nét đứt = phần mới so với CN, CC, BK.\n• Nguồn từng màn: docs/Thong_tin_cung_cap.md, dòng 09/12.\n• Tùng 09/12: vật tư, card giao riêng bằng phiếu giao thường, không nằm trong kế hoạch giao; đối chiếu chai làm cuối tháng ở Kiểm kho (XB14).\n• Sữa lẻ (Tùng 17:47: đếm bằng ml) làm ở XB15, XB16, XB18 thay CN07, CN08, CN14; nút Đã xem ở XB17 theo BK02.\n• Tùng 10/12 08:56: Dán tem (XB31, XB32), cân nhiều hộp, nhiều lần (XB33), hộp từng chi nhánh (XB34), Chia hàng có vật tư gửi kèm (XB35); thay ghi chú vật tư giao riêng."
   }
  },
  "designSystems": [

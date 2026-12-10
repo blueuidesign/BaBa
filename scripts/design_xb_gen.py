@@ -388,6 +388,43 @@ boards['XB30'] = ('Lịch sử kế hoạch: Xem chi tiết, Sửa kế hoạch,
       f'<div style="display: flex;gap: 6px;margin-top: 6px;"><span style="border: 1.5px solid {G};color: {G};border-radius: 10px;padding: 6px 10px;font-weight: 700;font-size: 12px;">Xem chi tiết ›</span><span style="border: 1.5px solid {G};color: {G};border-radius: 10px;padding: 6px 10px;font-weight: 700;font-size: 12px;">Sửa kế hoạch</span><span style="padding: 6px 10px;font-weight: 700;font-size: 12px;color: #b3261e;">Xóa</span></div>', mark=True) +
  card(note('Sửa: nạp lại số ly, chốt thì thay bản cũ; mẻ nấu và phiếu giao của bản cũ đi theo. Xóa: ghi lý do; kế hoạch đã có phiếu giao thì phải hủy phiếu trước; mẻ nấu vẫn giữ trong kho.', '#444')), None)
 
+# XB31 Thẻ Hôm nay có bước Dán tem
+boards['XB31'] = ('Thẻ Hôm nay: bước Dán tem vào ly, chai (sau Chụp ảnh, trước Bán)', header('Trang chủ', 'Phan Văn Hớn') +
+ card(step(1, 'Ghi đầu ngày', 'Chấm công 05:52 · tiền đầu ngày đã ghi', 'done') + step(2, 'Chụp ảnh cơ sở', 'Đã đủ 3 ảnh', 'done') +
+      step(3, 'Dán tem vào ly, chai', 'Ghi số ly, số chai đã dán tem để so với số bán', 'now', btn='Ghi số dán') +
+      step(4, 'Bán', 'Đến 11:00', 'todo') + step(5, 'Chấm công cuối ngày', 'Trước 11:30', 'todo', last=True), 'Hôm nay', mark=True), 'Trang chủ')
+
+# XB32 Màn Dán tem
+boards['XB32'] = ('Dán tem: ghi số ly, chai vừa dán (nhiều lần trong ngày), so với số đã bán, hoàn tác có lý do. Không trừ kho', header('Dán tem', 'Phan Văn Hớn', back=True) +
+ card('<div style="display: flex;gap: 8px;">' + '<div style="flex: 1;">' + inp('Ly', '', '0') + '</div><div style="flex: 1;">' + inp('Chai', '20') + '</div></div>' +
+      note('Dán thêm lúc nào thì ghi thêm lúc đó, app cộng dồn trong ngày. Chỉ để báo cáo, không trừ kho: tem vẫn trừ lúc bán.'), 'Vừa dán tem', mark=True) +
+ card(row('', 'Ly · Chai') + row('Đã dán tem', '10 · 30') + row('Đã bán', '6 · 24') + row('Chênh', '+4 · +6', color=G, last=True) +
+      note('Dương là tem đang nằm trên ly, chai chưa bán. Âm là đã bán nhiều hơn số ghi dán.'), 'Hôm nay') +
+ card(row('07:20 · Khánh Hà', '10 ly · 30 chai', small='Hoàn tác') + row('06:40 · Khánh Hà', '5 ly · 0 chai', small='Đã hoàn tác: "gõ nhầm số"', color='#999', last=True), 'Các lần ghi hôm nay') +
+ btn('Lưu'), None)
+
+# XB33 Cân cuối ngày: nhiều hộp, nhiều lần
+boards['XB33'] = ('Cân nguyên liệu: chọn hộp và số hộp cân cùng lúc (trừ bì = hộp × số hộp); một loại cân nhiều lần, app cộng lại', header('CÂN NGUYÊN LIỆU', 'Gò Dầu · 10/12', back=True) +
+ card(row('Hạt điều', '= 971 g', color=G) +
+      note('Lần cân 1 · còn 701,8 g') + '<div style="display: flex;gap: 8px;margin-top: 4px;"><div style="flex: 1;border: 1.5px solid #d6d6d6;border-radius: 10px;padding: 10px 12px;">842</div><div style="flex: 1.3;border: 1.5px solid #d6d6d6;border-radius: 10px;padding: 10px 12px;font-size: 12px;">Hộp 1290 ml · 79,1 g ▾</div></div>' +
+      note('Lần cân 2 · còn 269,2 g · <span style="color: #b3261e;">Bỏ lần cân này</span>') + '<div style="display: flex;gap: 8px;margin-top: 4px;"><div style="flex: 1;border: 1.5px solid #d6d6d6;border-radius: 10px;padding: 10px 12px;">345,4</div><div style="flex: 1.3;border: 1.5px solid #d6d6d6;border-radius: 10px;padding: 10px 12px;font-size: 12px;">2 × Hộp 490 ml · 38,1 g ▾</div></div>' +
+      f'<div style="margin-top: 8px;color: {G};font-weight: 700;font-size: 12.5px;">+ Cân thêm hộp khác</div>', 'Đồ đã nấu', mark=True) +
+ card(f'<b>Hộp đựng Hạt điều</b>' + row('Hộp 490 ml', '38,1 g', color=G) + row('Số hộp cân cùng lúc', '− 2 +', small='Trừ bì = khối lượng hộp × số hộp', last=True) + note('Danh sách hộp của chi nhánh do chủ đặt trong Thiết lập.'), 'Bảng chọn hộp') +
+ btn('Đối chiếu'), None)
+
+# XB34 Thiết lập: hộp từng chi nhánh (ở bếp chính)
+boards['XB34'] = ('Thiết lập ở bếp chính: danh sách hộp từng chi nhánh của bếp; nhân viên chỉ thấy hộp chi nhánh mình', header('Thiết lập', 'Bếp chính 01', back=True) +
+ card(row('<b>Gò Dầu</b>', '+ Thêm hộp', color=G) + row('Hộp 1290 ml', '79,1 g ›') + row('Hộp 780 ml', '61,9 g ›') + row('Hộp 490 ml', '38,1 g ›') + row('Hộp 280 ml', '27,2 g ›') + row('Hộp 150 ml', '16,7 g ›') +
+      row('<b>Phan Văn Hớn</b>', '+ Thêm hộp', color=G) + row('Hộp inox', '140,2 g ›') + row('Hộp trắng trung', '37,2 g ›') + row('Hộp trắng nhỏ', '15,4 g ›', last=True) +
+      note('Khối lượng hộp rỗng. Nhân viên mỗi chi nhánh chỉ thấy hộp của chi nhánh mình.'), 'Danh sách hộp', mark=True), None)
+
+# XB35 Chia hàng: vật tư gửi kèm
+boards['XB35'] = ('Chia hàng, tab Theo chi nhánh: vật tư gửi kèm từng chi nhánh (chai, ly, nắp, tem, card…) nằm chung phiếu giao', header('Chia hàng', 'Đồ nấu 10/12 · giao sáng 11/12', back=True) + seg(['Theo nguyên liệu', 'Theo chi nhánh'], 1) +
+ card(row('Gò Dầu', tag('đủ')) + row('Hạt điều', '1.200 g', bold=False) + row('Đồ đã nấu · 4 túi', '3.400 g') +
+      row('Vật tư', 'Chai 330 ml + nắp 60, Tem dán ly 100 · <span style="color: ' + G + ';">Sửa</span>', bold=False, last=True), mark=True) +
+ card('<b>Vật tư gửi kèm · Gò Dầu</b>' + row('Chai 330 ml + nắp', '60', small='bếp còn 400') + row('Ly giấy 360 ml', '', small='bếp còn 250') + row('Tem dán ly', '100', small='bếp còn 900', last=True) + note('Để trống là không gửi. Kho bếp trừ khi lập phiếu.'), None) +
+ btn('Lập phiếu giao'), None)
+
 os.makedirs(OUT, exist_ok=True)
 for code, (title, body, *nav) in boards.items():
     n = nav[0] if nav else None
