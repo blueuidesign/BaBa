@@ -38,6 +38,7 @@ App bán hàng và quản lý kho cho sữa hạt **Sữa lành từ BaBa**: PWA
 - Câu hỏi nghiệp vụ chưa rõ: gom vào mục "Câu hỏi cần hỏi Hà" trong `Ghi_chu_trien_khai.md`, không tự đoán.
 - Khi một quyết định làm đổi story, DB hay màn hình: chỉ ra tài liệu bị ảnh hưởng và cập nhật luôn trong `docs/`.
 - Làm trên nhánh mới, mở PR vào `main`. Không push thẳng `main`.
+- **Tiết kiệm lượt deploy Vercel (Tùng 10/12/2026 08:43).** Gói miễn phí chỉ 100 lượt deploy mỗi 24 giờ (hết lượt ngày 09/12). Chỉ nhánh `main` được deploy; nhánh PR không có bản xem thử (`vercel.json` → `git.deploymentEnabled`, đừng bỏ). Thay đổi chỉ ở tài liệu, ghi chép (`docs/`, `CLAUDE.md`, `tasks/`, kể cả dòng mới trong `Thong_tin_cung_cap.md`) thì commit ở nhánh làm việc, không merge riêng lên `main`; gộp vào PR có code kế tiếp. Gộp nhiều sửa nhỏ vào một PR khi được. Ignored Build Step không dùng được vì bản bị bỏ qua vẫn tính lượt.
 
 ## Stack và lệnh
 

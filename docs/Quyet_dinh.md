@@ -111,6 +111,7 @@ File này gom các quyết định **đang còn hiệu lực**, xếp theo chủ
 | --- | --- | --- |
 | Sao lưu dữ liệu tự động mỗi ngày 02:00 (giờ VN) lên Google Drive, không cần máy Tùng bật | 17/11 | Apps Script |
 | Địa chỉ app chính thức: https://khobaba.vxlab.vn | 13/11 | — |
+| Tiết kiệm lượt deploy Vercel (gói miễn phí 100 lượt/24 giờ, hết lượt ngày 09/12): chỉ nhánh `main` được deploy, nhánh PR không tạo bản xem thử (`vercel.json` → `git.deploymentEnabled`); thay đổi chỉ ở tài liệu, ghi chép (`docs/`, `CLAUDE.md`, `tasks/`) không merge riêng lên `main`, giữ ở nhánh và gộp vào PR có code kế tiếp | 10/12 (Tùng 08:39, đồng ý 08:43) | Mỗi PR tốn 2 lượt, ghi chép cũng merge riêng |
 | Thông báo tập trung việc giữa chủ và nhân viên: 14:00 nhắc nhân viên chưa ghi cuối ngày, 15:00 báo thêm cho chủ. **Tắt** hai nhắc việc cũ 06:00 đặt hàng và 21:00 đối chiếu (migration `0089`); nhắc nhập hàng đưa vào sau. Ngày không ai chấm công đầu ngày là ngày nghỉ bán: chỉ báo chưa chấm công. Đã làm ở `0092` (08/12): báo ngay cho chủ khi chấm vào trễ, đã ghi cuối ngày, báo giao tiền, két đầu ngày lệch; báo người giao khi chủ nhận hoặc đổi thành chưa nhận; nhắc quá 06:10 chưa ai chấm công, quá 11:30 chưa chấm ra; chỉ nhắc chi nhánh có chấm công trong 14 ngày gần đây. Bếp không có bước chốt ngày, báo cáo ngày của bếp do app tự tạo | 08/12 | Nhắc 06:00 và 21:00 |
 
 ## 7. Đang chờ chốt
