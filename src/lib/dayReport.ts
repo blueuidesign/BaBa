@@ -19,6 +19,8 @@ export type DayReport = {
   damageVnd: number; damageCount: number;
   /** Chi trong ngày (Tùng 09/12 17:04): các khoản chi ghi ngày này, không tính khoản đã hoàn tác */
   expenses: { name: string; amount: number }[];
+  /** Chi trong ca: khoản chi do người chấm công hôm đó ghi (cùng cách tính với _shift_expense, 0141) */
+  shiftExpenses: { name: string; amount: number }[];
 };
 
 export async function fetchDayReport(outletId: string, date: string): Promise<DayReport> {
@@ -31,10 +33,12 @@ export async function fetchDayReport(outletId: string, date: string): Promise<Da
     fetchAttendance(outletId, date, date).catch(() => [] as AttRow[]),
     fetchCashHandovers(outletId, date, date).catch(() => [] as CashHandover[]),
     supabase.from('waste_records').select('total_vnd').eq('outlet_id', outletId).eq('business_date', date).eq('status', 'active').not('day_end_id', 'is', null),
-    supabase.from('expenses').select('amount_vnd,item_name,note,category,category_id,created_at').eq('outlet_id', outletId).eq('spent_on', date).eq('status', 'active').order('created_at'),
+    supabase.from('expenses').select('amount_vnd,item_name,note,category,category_id,created_at,created_by').eq('outlet_id', outletId).eq('spent_on', date).eq('status', 'active').order('created_at'),
     supabase.from('expense_categories').select('id,name')
   ]);
   const catName = new Map(((cats.data || []) as { id: string; name: string }[]).map((c) => [c.id, c.name]));
+  type ExpRow = { amount_vnd: number; item_name: string | null; note: string | null; category_id: string | null; created_by: string | null };
+  const expOf = (e: ExpRow) => ({ name: e.item_name || (e.category_id && catName.get(e.category_id)) || e.note || 'Khoản chi', amount: e.amount_vnd });
   const os = (orders.data || []) as { total_vnd: number; payment_method: string }[];
   return {
     outletId, date,
@@ -47,8 +51,8 @@ export async function fetchDayReport(outletId: string, date: string): Promise<Da
     handover: hand.find((h) => h.state !== 'cancelled') || null,
     damageVnd: ((dmg.data || []) as { total_vnd: number }[]).reduce((a, r) => a + r.total_vnd, 0),
     damageCount: (dmg.data || []).length,
-    expenses: ((exps.data || []) as { amount_vnd: number; item_name: string | null; note: string | null; category_id: string | null }[])
-      .map((e) => ({ name: e.item_name || (e.category_id && catName.get(e.category_id)) || e.note || 'Khoản chi', amount: e.amount_vnd }))
+    expenses: ((exps.data || []) as ExpRow[]).map(expOf),
+    shiftExpenses: ((exps.data || []) as ExpRow[]).filter((e) => e.created_by && att.some((a) => a.user_id === e.created_by)).map(expOf)
   };
 }
 
@@ -81,6 +85,21 @@ export function handoverLine(h: CashHandover | null): string {
   return `Giao chủ ${money(h.declared_vnd)}, để lại ${money(h.keep_vnd)} · ${tail}`;
 }
 
+/**
+ * Phần tiền của báo cáo cuối ca (Tùng 10/12 19:38): 1 két đầu ca · 2 tiền chi (tên khoản) · 3 két còn lại sau chi
+ * · 4 tiền bán hàng (tiền mặt, chuyển khoản) · 5 tổng tiền mặt cuối ca = tiền mặt bán + két sau chi.
+ * Đã ghi cuối ngày thì lấy số chụp lúc ghi; chưa ghi thì lấy số app đang có.
+ */
+export function moneyBlock(r: DayReport) {
+  const e = r.end;
+  const open = e?.cash_open_vnd ?? null;
+  const spent = e ? e.shift_expense_vnd || 0 : r.shiftExpenses.reduce((a, x) => a + x.amount, 0);
+  const cash = e ? e.expected_cash_vnd || 0 : r.cash, transfer = e ? e.expected_transfer_vnd || 0 : r.transfer;
+  const after = (open || 0) - spent;
+  const names = r.shiftExpenses.length === 1 ? r.shiftExpenses[0].name : r.shiftExpenses.map((x) => `${x.name} ${money(x.amount)}`).join(', ');
+  return { open, spent, spentNote: names, after, cash, transfer, total: after + cash };
+}
+
 /** Bản chữ để sao chép gửi Zalo. Phần tiền có cộng trừ thì mỗi số một dòng, số nằm cuối dòng. */
 export function reportText(r: DayReport, outletName: string, productName: (id: string) => string, personName: (id: string | null) => string | null): string {
   const L: string[] = [];
@@ -91,20 +110,22 @@ export function reportText(r: DayReport, outletName: string, productName: (id: s
     L.push('', 'CHẤM CÔNG');
     for (const a of r.att) L.push(`${a.name}: vào ${a.in_time}${a.in_late ? ' (trễ)' : ''} · ra ${a.out_time || (a.no_credit ? 'quên chấm, không tính công' : 'chưa chấm')}${a.no_credit ? '' : ` · ${Math.floor(a.work_minutes / 60)} giờ${a.work_minutes % 60 ? ` ${a.work_minutes % 60} phút` : ''}`}`);
   }
-  L.push('', 'TIỀN MẶT');
+  // Tùng 10/12 19:38: phần tiền đánh số 1–5
+  const m = moneyBlock(r);
+  L.push('', 'TIỀN',
+    row('1. Tiền két đầu ca', m.open == null ? 'chưa ghi' : money(m.open)),
+    row('2. Tiền chi', `${money(m.spent)}${m.spentNote ? ` (${m.spentNote})` : ''}`),
+    row('3. Két còn lại sau chi', money(m.after)),
+    '4. Tiền bán hàng', row('   Tiền mặt', money(m.cash)), row('   Chuyển khoản', money(m.transfer)),
+    row('5. Tổng tiền mặt cuối ca', money(m.total)));
   if (r.end) {
-    L.push(row('Tiền đầu ngày', money(r.end.cash_open_vnd)), row('Bán tiền mặt', `+ ${money(r.end.expected_cash_vnd)}`), row('Chi trong ca', `- ${money(r.end.shift_expense_vnd)}`), row('Két cuối ngày', money(cashExpected(r.end))));
-    const d = cashDiff(r.end);
+    const d = cashDiff(r.end), t = transferDiff(r.end);
     L.push(d == null ? 'Chưa đếm tiền' : row('Đếm được', `${money(r.end.cash_counted_vnd)}${d === 0 ? ' (khớp)' : d < 0 ? ` (thiếu ${money(-d)})` : ` (thừa ${money(d)})`}`));
-    L.push('', 'CHUYỂN KHOẢN', row('Bán chuyển khoản', money(r.end.expected_transfer_vnd)));
-    const t = transferDiff(r.end);
-    L.push(t == null ? 'Chưa kiểm chuyển khoản' : row('Kiểm được', `${money(r.end.transfer_counted_vnd)}${t === 0 ? ' (khớp)' : t < 0 ? ` (thiếu ${money(-t)})` : ` (thừa ${money(t)})`}`));
+    L.push(t == null ? 'Chưa kiểm chuyển khoản' : row('Kiểm chuyển khoản', `${money(r.end.transfer_counted_vnd)}${t === 0 ? ' (khớp)' : t < 0 ? ` (thiếu ${money(-t)})` : ` (thừa ${money(t)})`}`));
     if (r.end.money_note) L.push(`Ghi chú tiền: ${r.end.money_note}`);
-  } else {
-    L.push(row('Bán tiền mặt', money(r.cash)), '', 'CHUYỂN KHOẢN', row('Bán chuyển khoản', money(r.transfer)));
   }
-  // Tùng 10/12 13:44: đổi chữ TỔNG BÁN thành BÁN HÀNG, gộp với số ly bán
-  L.push('', 'BÁN HÀNG', row('Tiền mặt', money(r.cash)), row('Chuyển khoản', `+ ${money(r.transfer)}`), row('Doanh thu', money(r.sales.revenue_vnd)), `${r.sales.bottles} ly bán · ${r.sales.gift_bottles || 0} tặng`);
+  // Tùng 10/12 13:44: đổi chữ TỔNG BÁN thành BÁN HÀNG, gộp với số ly bán; tiền mặt, chuyển khoản đã ở mục 4
+  L.push('', 'BÁN HÀNG', row('Doanh thu', money(r.sales.revenue_vnd)), `${r.sales.bottles} ly bán · ${r.sales.gift_bottles || 0} tặng`);
   if (r.byProduct.length) L.push(r.byProduct.map((p) => `${productName(p.product_id)} ${p.qty}`).join(' · '));
   if (r.end) {
     const waste = r.end.day_end_lines.filter((l) => l.waste_qty > 0), left = r.end.day_end_lines.filter((l) => l.left_qty > 0);

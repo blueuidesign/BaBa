@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { cashDiff, handoverLine, reportText, transferDiff, type DayReport } from '../dayReport';
+import { cashDiff, handoverLine, moneyBlock, reportText, transferDiff, type DayReport } from '../dayReport';
 
 // Số của ví dụ Tân Phú 11/12 trong thiết kế CN13: tiền đầu ngày 200k, bán tiền mặt 231k, đếm 431k, chuyển khoản 45k
 const end = { id: 'e', created_at: '2026-12-11T05:38:00Z', created_by: 'u', cash_counted_vnd: 431000, transfer_counted_vnd: 45000, cash_open_vnd: 200000,
   expected_cash_vnd: 231000, expected_transfer_vnd: 45000, money_note: null, left_total: 1, waste_total: 1, day_end_lines: [{ product_id: 'p1', left_qty: 1, waste_qty: 0 }, { product_id: 'p2', left_qty: 0, waste_qty: 1 }] };
 const rep: DayReport = { outletId: 'o', date: '2026-12-11', end, sales: { bottles: 14, revenue_vnd: 276000, orders_count: 13, gift_bottles: 0 }, cash: 231000, transfer: 45000,
-  byProduct: [{ product_id: 'p1', qty: 3 }], att: [], handover: null, damageVnd: 0, damageCount: 0, expenses: [{ name: 'Đá viên', amount: 20000 }] };
+  byProduct: [{ product_id: 'p1', qty: 3 }], att: [], handover: null, damageVnd: 0, damageCount: 0, expenses: [{ name: 'Đá viên', amount: 20000 }], shiftExpenses: [] };
 
 describe('báo cáo cuối ngày', () => {
   it('két khớp khi đếm được = tiền đầu ngày + bán tiền mặt', () => {
@@ -37,5 +37,13 @@ describe('báo cáo cuối ngày', () => {
     expect(t).toContain('CHI TRONG NGÀY');
     expect(t).toContain('Đá viên');
     expect(t).toContain('Tổng chi');
+  });
+  it('phần tiền đánh số 1–5 theo ví dụ Tùng 10/12 19:38', () => {
+    // két 200k, chi 5k (đá), bán tiền mặt 300k, chuyển khoản 80k
+    const e2 = { ...end, cash_open_vnd: 200000, shift_expense_vnd: 5000, expected_cash_vnd: 300000, expected_transfer_vnd: 80000, cash_counted_vnd: 495000 };
+    const r2 = { ...rep, end: e2, shiftExpenses: [{ name: 'Đá', amount: 5000 }] };
+    expect(moneyBlock(r2)).toMatchObject({ open: 200000, spent: 5000, spentNote: 'Đá', after: 195000, cash: 300000, transfer: 80000, total: 495000 });
+    const t = reportText(r2, 'Phan Văn Hớn', () => 'Món', () => 'Hà');
+    for (const x of ['1. Tiền két đầu ca', '2. Tiền chi', '5.000 (Đá)', '3. Két còn lại sau chi', '195.000', '4. Tiền bán hàng', '300.000', '80.000', '5. Tổng tiền mặt cuối ca', '495.000 (khớp)']) expect(t).toContain(x);
   });
 });
