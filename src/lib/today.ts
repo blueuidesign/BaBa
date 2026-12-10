@@ -57,16 +57,18 @@ export function todaySteps(a: { me: AttRow | null; st: AttSettings; pending: str
 
   steps.push({
     key: 'out', title: 'Chấm công cuối ngày', to: '/cham-ra', action: me?.out_id ? 'Thêm ảnh' : 'Chấm ra',
-    state: outDone ? 'done' : startDone && (nowHM >= st.work_end || !!me?.out_id) ? 'now' : 'todo',
+    // 0137 (Tùng 10/12 10:36): mở từ checkout_open (10:00), chấm sớm thì công tính tới giờ chấm ra
+    state: outDone ? 'done' : startDone && (nowHM >= (st.checkout_open || st.work_end) || !!me?.out_id) ? 'now' : 'todo',
     late: startDone && !me?.out_id && nowHM > st.checkout_deadline,
-    sub: outDone ? `Đã chấm ra ${me!.out_time}` : me?.out_id ? `Đã chấm ra ${me.out_time}. Còn thiếu ảnh` : `Trước ${st.checkout_deadline}. Sau đó hoặc không chấm ra thì chờ chủ duyệt mới tính công`
+    sub: outDone ? `Đã chấm ra ${me!.out_time}` : me?.out_id ? `Đã chấm ra ${me.out_time}. Còn thiếu ảnh` : `Mở từ ${st.checkout_open || st.work_end}, trước ${st.checkout_deadline}. Chấm sớm thì tính công tới giờ chấm ra`
   });
 
   steps.push({
     key: 'end', title: 'Ghi cuối ngày', to: '/cuoi-ngay', action: 'Ghi cuối ngày',
-    state: ended ? 'done' : outDone ? 'now' : 'todo',
+    // 0137: ghi cuối ngày hôm nay mở từ day_end_open (10:40)
+    state: ended ? 'done' : outDone && nowHM >= (st.day_end_open || '00:00') ? 'now' : 'todo',
     late: !!me && !ended && nowHM > st.day_end_deadline,
-    sub: ended ? 'Đã ghi' : `Trước ${st.day_end_deadline}. Chưa ghi thì ngày mai chưa chấm công được`
+    sub: ended ? 'Đã ghi' : `Mở từ ${st.day_end_open || '10:40'}, trước ${st.day_end_deadline}. Chưa ghi thì ngày mai chưa chấm công được`
   });
 
   // Báo cáo cuối ngày là bước cuối, sau Ghi cuối ngày (Tùng 09/12 15:44)

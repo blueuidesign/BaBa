@@ -120,6 +120,8 @@ export default function Settings() {
               {s.attendance.hourly_wage_vnd != null && row('attendance.hourly_wage_vnd', 'Lương một giờ', String(s.attendance.hourly_wage_vnd), vnd(s.attendance.hourly_wage_vnd), 'Bảng công tính lương = giờ công × số này − tiền trừ')}
               {row('attendance.work_start', 'Tính công từ', s.attendance.work_start, s.attendance.work_start, undefined, 'time')}
               {row('attendance.work_end', 'Bán đến', s.attendance.work_end, s.attendance.work_end, undefined, 'time')}
+              {row('attendance.checkout_open', 'Mở chấm công cuối ngày từ', s.attendance.checkout_open || '10:00', s.attendance.checkout_open || '10:00', 'Chấm sớm thì công tính tới giờ chấm ra', 'time')}
+              {row('attendance.day_end_open', 'Mở ghi cuối ngày từ', s.attendance.day_end_open || '10:40', s.attendance.day_end_open || '10:40', 'Ghi bù ngày trước không bị chặn giờ', 'time')}
               {row('attendance.checkout_deadline', 'Chấm ra trước', s.attendance.checkout_deadline, s.attendance.checkout_deadline, `Sau giờ này vẫn tính công tới ${s.attendance.work_end}; về sớm thì tính tới giờ chấm ra`, 'time')}
               {row('attendance.checkout_last', 'Hạn chấm công cuối cùng', s.attendance.checkout_last, s.attendance.checkout_last, 'Sau giờ này không chấm ra được nữa; ngày đó chờ chủ duyệt', 'time')}
               {row('attendance.day_end_deadline', 'Ghi cuối ngày trước', s.attendance.day_end_deadline, s.attendance.day_end_deadline, undefined, 'time')}

@@ -50,4 +50,12 @@ describe('thẻ Hôm nay', () => {
     expect(s1[i]).toMatchObject({ state: 'done', action: 'Ghi thêm' });
     expect(s1[i].sub).toContain('20 ly, 30 chai');
   });
+  it('chấm ra mở từ 10:00, ghi cuối ngày mở từ 10:40 (Tùng 10/12 10:36)', () => {
+    const st2 = { ...st, checkout_open: '10:00', day_end_open: '10:40' };
+    const s1 = todaySteps({ me: me({}), st: st2, pending: null, cashOpen: 200000, ended: false, nowHM: '10:05', photosDone: true });
+    expect(s1.find((x) => x.key === 'out')!.state).toBe('now');
+    const done = me({ out_id: 'o', out_time: '10:05', out_photos: ['c', 'd'] });
+    expect(todaySteps({ me: done, st: st2, pending: null, cashOpen: 200000, ended: false, nowHM: '10:20', photosDone: true }).find((x) => x.key === 'end')!.state).toBe('todo');
+    expect(todaySteps({ me: done, st: st2, pending: null, cashOpen: 200000, ended: false, nowHM: '10:41', photosDone: true }).find((x) => x.key === 'end')!.state).toBe('now');
+  });
 });

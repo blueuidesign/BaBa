@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { fetchPendingDay } from '../lib/attendance';
+import { fetchAttSettings, fetchPendingDay } from '../lib/attendance';
 import { LINES, useApp } from '../lib/app';
 import { supabase, errorText } from '../lib/supabase';
 import { useLoad, fetchStock } from '../lib/data';
@@ -114,6 +114,8 @@ export default function DayEnd() {
   const whoNow = who ?? defaultWho(people, me);
   const pName = (id: string | null | undefined) => (id && people.find((p) => p.user_id === id)?.name) || null;
 
+  // 0137 (Tùng 10/12 10:36): ghi cuối ngày hôm nay mở từ day_end_open (10:40)
+  const { data: attSt } = useLoad((oid) => fetchAttSettings(oid).catch(() => null), []);
   if (!outlet) return null;
   const products = catalog?.products || [];
   const nameOf = (pid: string) => catalog?.allProducts.find((p) => p.id === pid)?.name || 'Món đã bỏ';
@@ -301,6 +303,22 @@ export default function DayEnd() {
   }
 
   // Ngày đã qua mà chưa ghi: màn trống, không nhảy thẳng vào form
+  const openAt = attSt?.day_end_open;
+  if (date === today && !saved && !editId && openAt && new Date(Date.now() + 7 * 3600000).toISOString().slice(11, 16) < openAt)
+    return (
+      <div className="screen">
+        <Header title="Ghi cuối ngày" back="/" sub={outlet.name} />
+        <main className="main">
+          <section className="card" style={{ display: 'grid', gap: 8 }}>
+            <span className="strong">Ghi cuối ngày mở từ {openAt}</span>
+            <span className="small muted">Bây giờ {new Date(Date.now() + 7 * 3600000).toISOString().slice(11, 16)}. Bán tiếp, chấm công cuối ngày (mở từ {attSt?.checkout_open || '10:00'}), tới {openAt} thì quay lại ghi cuối ngày.</span>
+            <button className="btn secondary block" onClick={() => nav('/')}>Về Trang chủ</button>
+          </section>
+        </main>
+        <Nav />
+      </div>
+    );
+
   if (date !== today && !saved && !editId && !fillPast)
     return (
       <div className="screen">
