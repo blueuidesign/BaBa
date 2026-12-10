@@ -25,7 +25,7 @@ begin
   perform fn_receive_transfer(jsonb_build_object('transfer_id', r->>'id'));
   perform t.eq(jsonb_array_length(fn_day_end_weigh_items(a)), 1, 'đã nhận hàng đã nấu: phải cân mặt hàng đó');
   perform t.ok(fn_day_end_weigh_items(a)->0->>'expected_qty' is null, 'danh sách cân không lộ số trên sổ');
-  -- 0147: tắt công tắc thì không phải cân gì (Tùng 10/12 20:53 tạm ẩn); bật lại để kiểm tiếp
+  -- 0149: tắt công tắc thì không phải cân gì (Tùng 10/12 20:53 tạm ẩn); bật lại để kiểm tiếp
   update org_kitchen_settings set weigh_enabled = false;
   perform t.eq(jsonb_array_length(fn_day_end_weigh_items(a)), 0, 'tạm ẩn bước cân: danh sách cân rỗng');
   update org_kitchen_settings set weigh_enabled = true;

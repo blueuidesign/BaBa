@@ -25,7 +25,7 @@ export function GiveRow({ g, showOutlet, onCancel }: { g: CashGive; showOutlet?:
 }
 
 /**
- * Giao tiền mặt (thiết kế GT01; 0146; Tùng 10/12 20:26): chủ ở bếp chính giao cho các chi nhánh của bếp,
+ * Giao tiền mặt (thiết kế GT01; 0148; Tùng 10/12 20:26): chủ ở bếp chính giao cho các chi nhánh của bếp,
  * chủ chi nhánh giao cho chính chi nhánh đó. Nhân viên xác nhận ở Trang chủ.
  */
 export default function CashGivePage() {

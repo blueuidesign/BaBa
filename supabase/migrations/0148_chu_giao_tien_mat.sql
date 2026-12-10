@@ -1,4 +1,4 @@
--- 0146 · Chủ giao tiền mặt cho chi nhánh (Tùng 10/12/2026 20:26, 20:29, 20:34; thiết kế GT01–GT06)
+-- 0148 (chạy lên production với tên 0146_chu_giao_tien_mat) · Chủ giao tiền mặt cho chi nhánh (Tùng 10/12/2026 20:26, 20:29, 20:34; thiết kế GT01–GT06)
 -- Chủ (ở bếp chính hoặc chủ chi nhánh) lập phiếu giao tiền; nhân viên chi nhánh xác nhận đã nhận đủ hoặc ghi số thực nhận kèm lý do.
 -- Phiếu tính vào két ngày chủ giao (business_date lúc lập). Chưa nhận thì tính theo số chủ ghi; đã nhận thì theo số thực nhận; hủy thì không tính.
 -- Giao trước lúc đếm két đầu ca thì đã nằm trong két đầu ca (chỉ ghi chú); giao sau lúc đó là "Chủ giao tiền mặt trong ca", cộng vào số lẽ ra trong hộp.

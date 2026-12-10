@@ -17,7 +17,7 @@ export default function CashHistory({ outletIds, ver, renderHandover }: { outlet
     const from = `${month}-01`, to = monthEnd(month);
     const [rows, opens, gl] = await Promise.all([fetchCashHandovers(null, from, to), fetchCashOpens(from, to),
       Promise.all(outletIds.map((id) => fetchCashGives(id, from, to).catch(() => [] as CashGive[])))]);
-    // Chủ giao tiền mặt (0146, Tùng 10/12 20:53): gộp, bỏ trùng khi chọn bếp (bếp trả cả phiếu của chi nhánh)
+    // Chủ giao tiền mặt (0148, Tùng 10/12 20:53): gộp, bỏ trùng khi chọn bếp (bếp trả cả phiếu của chi nhánh)
     const gives = [...new Map(gl.flat().filter((g) => outletIds.includes(g.outlet_id)).map((g) => [g.id, g])).values()];
     // Chỉ các cơ sở trong phạm vi đang chọn (Tùng 09/12 16:26)
     return { rows: rows.filter((r) => outletIds.includes(r.outlet_id) && (r.state !== 'cancelled' || r.events.length > 1)), opens: opens.filter((o) => outletIds.includes(o.outlet_id)), gives };

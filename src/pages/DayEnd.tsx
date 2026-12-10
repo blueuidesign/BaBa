@@ -117,7 +117,7 @@ export default function DayEnd() {
       eCash: sum('cash'), eTransfer: sum('transfer'), unpaid: sum(null), nUnpaid: ps.filter((o) => !o.payment_method && o.total_vnd > 0).length,
       open: ((open.data || [])[0]?.amount_vnd as number | undefined) || 0,
       shift: Number(shift.data) || 0,
-      // 0146: tiền chủ giao, phần nằm trong két đầu ca và phần trong ca
+      // 0148: tiền chủ giao, phần nằm trong két đầu ca và phần trong ca
       given: givenSplit(gives, oid, date, ((open.data || [])[0]?.created_at as string | undefined) || null)
     };
   }, [ver, date]);
@@ -497,7 +497,7 @@ export default function DayEnd() {
                 background: bigDiff ? '#fbe9e7' : diff ? '#fff4e0' : '#e6f2ea',
                 color: bigDiff ? 'var(--danger)' : diff ? 'var(--warn)' : 'var(--ink-brand)' }}>{diffWord(diff || 0, ignoreVnd)}</div>
               {!!diff && !bigDiff && <span className="xs" style={{ color: 'var(--warn)' }}>Lệch không quá {vnd(ignoreVnd)} nên bỏ qua, không cần ghi lý do. Đếm lại nếu kịp.</span>}
-              {/* 0146 (GT05): chủ giao trước lúc đếm két đầu ca thì nằm trong két đầu ca; giao sau là Chủ giao tiền mặt trong ca */}
+              {/* 0148 (GT05): chủ giao trước lúc đếm két đầu ca thì nằm trong két đầu ca; giao sau là Chủ giao tiền mặt trong ca */}
               {[['Tiền két đầu ca', vnd(open)], ...(givenShift ? [['Chủ giao tiền mặt trong ca', `+ ${vnd(givenShift)}`]] : []), ['Chi trong ca', `− ${vnd(data?.shift || 0)}`], ['Bán tiền mặt theo đơn', `+ ${vnd(data?.eCash || 0)}`]].map(([a, b], i) => (
                 <div key={a} style={{ display: 'contents' }}>
                   <div className="row between small"><span>{i + 1}. {a}</span><span className="num">{b}</span></div>

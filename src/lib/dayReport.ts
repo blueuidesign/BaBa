@@ -9,7 +9,7 @@ export type DayReport = {
   end: { id: string; created_at: string; created_by: string | null; cash_counted_vnd: number | null; transfer_counted_vnd: number | null; cash_open_vnd: number | null;
     expected_cash_vnd: number | null; expected_transfer_vnd: number | null; money_note: string | null; left_total: number; waste_total: number;
     /** Lý do lệch tiền mặt (0145) */ cash_diff_reason?: string | null;
-    /** Chủ giao tiền mặt (0146): phần nằm trong két đầu ca, phần trong ca */ cash_given_open_vnd?: number | null; cash_given_vnd?: number | null;
+    /** Chủ giao tiền mặt (0148): phần nằm trong két đầu ca, phần trong ca */ cash_given_open_vnd?: number | null; cash_given_vnd?: number | null;
     /** Chi trong ca (0141, Tùng 10/12 13:44): khoản chi người chấm công ghi hôm đó, trừ khỏi tiền mặt trong két */ shift_expense_vnd?: number | null;
     day_end_lines: { product_id: string; left_qty: number; waste_qty: number }[];
     /** Sữa lẻ (0125): dư hôm nay và xử lý phần hôm trước, theo ml */
@@ -24,7 +24,7 @@ export type DayReport = {
   expenses: { name: string; amount: number }[];
   /** Chi trong ca: khoản chi do người chấm công hôm đó ghi (cùng cách tính với _shift_expense, 0141) */
   shiftExpenses: { name: string; amount: number }[];
-  /** Chủ giao tiền mặt tính tới lúc xem, dùng khi chưa ghi cuối ngày (0146) */
+  /** Chủ giao tiền mặt tính tới lúc xem, dùng khi chưa ghi cuối ngày (0148) */
   given?: { open: number; shift: number };
   openNow?: number | null;
 };
@@ -73,7 +73,7 @@ export function cashDiff(e: NonNullable<DayReport['end']>): number | null {
 }
 /** Két cuối ngày = tiền đầu ngày + bán tiền mặt − chi trong ca (0141, Tùng 10/12 13:44) */
 export function cashExpected(e: { cash_open_vnd?: number | null; expected_cash_vnd?: number | null; shift_expense_vnd?: number | null; cash_given_vnd?: number | null }): number {
-  // 0146: cộng tiền chủ giao tiền mặt trong ca
+  // 0148: cộng tiền chủ giao tiền mặt trong ca
   return (e.cash_open_vnd || 0) + (e.cash_given_vnd || 0) + (e.expected_cash_vnd || 0) - (e.shift_expense_vnd || 0);
 }
 export function transferDiff(e: NonNullable<DayReport['end']>): number | null {
@@ -105,7 +105,7 @@ export function handoverLine(h: CashHandover | null): string {
 export function moneyBlock(r: DayReport) {
   const e = r.end;
   const open = e ? e.cash_open_vnd ?? null : r.openNow ?? null;
-  // 0146: chủ giao trước lúc đếm két đầu ca nằm trong két đầu ca (ghi chú), giao sau là Chủ giao tiền mặt trong ca
+  // 0148: chủ giao trước lúc đếm két đầu ca nằm trong két đầu ca (ghi chú), giao sau là Chủ giao tiền mặt trong ca
   const givenOpen = e ? e.cash_given_open_vnd || 0 : r.given?.open || 0;
   const givenShift = e ? e.cash_given_vnd || 0 : r.given?.shift || 0;
   const spent = e ? e.shift_expense_vnd || 0 : r.shiftExpenses.reduce((a, x) => a + x.amount, 0);
@@ -123,7 +123,7 @@ export function reportText(r: DayReport, outletName: string, productName: (id: s
   else L.push('CHƯA GHI CUỐI NGÀY');
   // Tùng 10/12 19:38: phần tiền đánh số 1–5
   const m = moneyBlock(r);
-  // 0146 (GT06, Tùng 10/12 20:34): két đầu ca ghi rõ chủ cơ sở giao; có thêm Chủ giao tiền mặt trong ca thì đánh số lại
+  // 0148 (GT06, Tùng 10/12 20:34): két đầu ca ghi rõ chủ cơ sở giao; có thêm Chủ giao tiền mặt trong ca thì đánh số lại
   let n = 0; const k = () => `${++n}.`;
   L.push('', 'TIỀN', row(`${k()} Tiền két đầu ca`, m.open == null ? 'chưa ghi' : money(m.open)));
   if (m.givenOpen) L.push(row('   gồm chủ cơ sở giao', money(m.givenOpen)));

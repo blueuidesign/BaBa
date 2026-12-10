@@ -144,7 +144,7 @@ export default function DayReports() {
                   {/* Tùng 10/12 19:38: phần tiền đánh số 1–5 (moneyBlock) */}
                   {(() => { const m = moneyBlock(r); return (
                     <Sec t="TIỀN">
-                      {/* 0146 (GT06): két đầu ca gồm chủ cơ sở giao; Chủ giao tiền mặt trong ca thì đánh số lại */}
+                      {/* 0148 (GT06): két đầu ca gồm chủ cơ sở giao; Chủ giao tiền mặt trong ca thì đánh số lại */}
                       {(() => { let n = 0; const k = () => `${++n}.`; return (<>
                         <Row a={`${k()} Tiền két đầu ca`} b={m.open == null ? 'chưa ghi' : vnd(m.open)} />
                         {m.givenOpen > 0 && <Row sub a="gồm chủ cơ sở giao" b={vnd(m.givenOpen)} />}

@@ -1,4 +1,4 @@
--- 0146: chủ giao tiền mặt cho chi nhánh, nhân viên xác nhận; tính vào két ngày chủ giao
+-- 0148: chủ giao tiền mặt cho chi nhánh, nhân viên xác nhận; tính vào két ngày chủ giao
 begin;
 do $$
 declare f jsonb := t.fixture(); a uuid := (f->>'a')::uuid; st uuid := (f->>'staff')::uuid; ow uuid := (f->>'owner')::uuid;

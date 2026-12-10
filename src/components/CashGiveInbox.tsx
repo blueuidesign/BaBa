@@ -6,7 +6,7 @@ import { ddmm, timeHM, vnd, vnToday } from '../lib/format';
 import { MoneyInput, useToast } from './ui';
 
 /**
- * Phiếu chủ giao tiền đang chờ nhận ở chi nhánh (thiết kế GT02, GT03; 0146): hiện ở Trang chủ như phiếu giao hàng.
+ * Phiếu chủ giao tiền đang chờ nhận ở chi nhánh (thiết kế GT02, GT03; 0148): hiện ở Trang chủ như phiếu giao hàng.
  * Bấm vào: Đã nhận đủ, hoặc Nhận số khác (số thực nhận + lý do, chủ được báo).
  */
 export default function CashGiveInbox() {

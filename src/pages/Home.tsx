@@ -131,7 +131,7 @@ export default function Home() {
     <div className="screen">
       {header}
       <main className="main">
-        {/* Chủ giao tiền mặt chờ nhân viên xác nhận (GT02, 0146) */}
+        {/* Chủ giao tiền mặt chờ nhân viên xác nhận (GT02, 0148) */}
         <CashGiveInbox />
         {outlet.model === 'KITCHEN' ? null : (
           // Đã bán hôm nay gộp Đơn gần đây (Tùng 09/12 15:25): bấm cả thẻ mở trang Hóa đơn

@@ -55,7 +55,7 @@ export default function StartDay({ kind = 'in' }: { kind?: 'in' | 'out' }) {
     // Số có sẵn trong két: phần để lại ở lần giao tiền gần nhất; chưa có giao tiền thì số đếm lúc ghi cuối ngày gần nhất
     const kept = hand.find((h) => h.outlet_id === oid && h.business_date < today && h.state !== 'cancelled');
     const end = lastEnd.data?.[0];
-    // 0146 (Tùng 10/12 20:29): két đầu ca đếm gộp tiền chủ giao hôm nay, ghi rõ chủ giao bao nhiêu
+    // 0148 (Tùng 10/12 20:29): két đầu ca đếm gộp tiền chủ giao hôm nay, ghi rõ chủ giao bao nhiêu
     const given = gives.filter((g) => g.outlet_id === oid && g.state !== 'cancelled').reduce((a, g) => a + g.effective_vnd, 0);
     const base = kept && (!end || kept.business_date >= end.business_date) ? { amount: kept.keep_vnd, date: kept.business_date, kept: true }
       : end ? { amount: end.cash_counted_vnd || 0, date: end.business_date, kept: false } : null;

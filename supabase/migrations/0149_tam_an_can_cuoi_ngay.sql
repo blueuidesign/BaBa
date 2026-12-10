@@ -1,4 +1,4 @@
--- 0147 · Tạm ẩn bước cân, kiểm tồn kho trong Ghi cuối ngày (Tùng 10/12/2026 20:53: "Có lỗi nên tôi sẽ check lại sau")
+-- 0149 (chạy lên production với tên 0147_tam_an_can_cuoi_ngay) · Tạm ẩn bước cân, kiểm tồn kho trong Ghi cuối ngày (Tùng 10/12/2026 20:53: "Có lỗi nên tôi sẽ check lại sau")
 -- Công tắc org_kitchen_settings.weigh_enabled; tắt thì _weigh_items trả rỗng: màn Ghi cuối ngày không có bước cân, máy chủ không bắt cân.
 -- Bật lại: update org_kitchen_settings set weigh_enabled = true.
 alter table public.org_kitchen_settings add column if not exists weigh_enabled boolean not null default true;

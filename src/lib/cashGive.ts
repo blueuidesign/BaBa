@@ -2,7 +2,7 @@ import { supabase, errorText } from './supabase';
 import { uuid } from './format';
 
 /**
- * Chủ giao tiền mặt cho chi nhánh (0146, Tùng 10/12 20:26–20:34; thiết kế GT01–GT06).
+ * Chủ giao tiền mặt cho chi nhánh (0148, Tùng 10/12 20:26–20:34; thiết kế GT01–GT06).
  * Phiếu tính vào két ngày chủ giao. Chưa nhận tính theo số chủ ghi, đã nhận theo số thực nhận, hủy thì không tính.
  */
 export type CashGive = {
