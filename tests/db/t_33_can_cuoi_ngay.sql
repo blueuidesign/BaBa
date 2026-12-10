@@ -11,6 +11,8 @@ begin
    where om.outlet_id = a and om.enabled order by om.sort_order, i.code limit 1;
   update ingredients set cooked_at_kitchen = (id = raw) where org_id = (f->>'org')::uuid;
   update outlets set sells_cooked = true where id = a;
+  -- 0138: nước đường cũng là dòng phải đếm; bài này chỉ kiểm đồ đã nấu nên tạm ngừng syrup (t_60 kiểm syrup)
+  update ingredients set status = 'retired' where code = 'syrup';
   insert into memberships (user_id, outlet_id, role, status) values (st, b, 'staff', 'active');
   lines := jsonb_build_array(jsonb_build_object('product_id', prod, 'left_qty', 1, 'waste_qty', 0));
 
