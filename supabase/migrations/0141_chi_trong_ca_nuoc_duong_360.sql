@@ -33,6 +33,8 @@ begin
 end $$;
 drop trigger if exists day_end_shift_expense on public.day_ends;
 create trigger day_end_shift_expense before insert on public.day_ends for each row execute function public.trg_day_end_shift_expense();
+-- Các bản ghi cuối ngày đã có: điền chi trong ca theo khoản chi hiện có (cột mới, không đổi số cũ)
+update public.day_ends d set shift_expense_vnd = public._shift_expense(d.outlet_id, d.business_date) where d.shift_expense_vnd = 0;
 
 do $$
 declare f text; v_def text; v_new text;
