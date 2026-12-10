@@ -7,7 +7,7 @@ import { fetchCashHandovers, isWaiting } from '../lib/cash';
 import { fetchAttendance, fetchAttSettings, fetchPendingDay } from '../lib/attendance';
 import { todaySteps } from '../lib/today';
 import { fetchLabelDay } from '../lib/label';
-import { fetchSoak, soakNeed } from '../lib/soak';
+import { allCards, fetchPrep, STEP_LABEL, stepCount, type Step } from '../lib/prep';
 import { fetchKitchenStates } from '../lib/kitchenStates';
 import { fetchTransfers, qtyLabel, waitingToReceive, waitingToResolve } from '../lib/transfers';
 import { fetchCookBatches, kitchenSteps } from '../lib/cookBatch';
@@ -75,7 +75,7 @@ export default function Home() {
       // Dán tem (0135). Lỗi thì coi như chưa ghi.
       outlet?.model !== 'KITCHEN' ? fetchLabelDay(oid).catch(() => null) : Promise.resolve(null),
       // Bếp (0136, KH08): bước Ngâm hạt và thẻ Kho theo loại. Lỗi thì coi như chưa có.
-      outlet?.model === 'KITCHEN' ? fetchSoak(oid).catch(() => null) : Promise.resolve(null),
+      outlet?.model === 'KITCHEN' ? fetchPrep(oid).catch(() => null) : Promise.resolve(null),
       outlet?.model === 'KITCHEN' ? fetchKitchenStates(oid).catch(() => null) : Promise.resolve(null)
     ]);
     // Gợi ý tiền đầu ngày: số tiền mặt đếm được trong hộp ở lần ghi cuối ngày gần nhất
@@ -184,9 +184,10 @@ export default function Home() {
 
         {outlet.model === 'KITCHEN' && (() => {
           // Thẻ Việc của bếp (thiết kế BC01): các việc theo đúng thứ tự làm, việc tới lượt có nút bấm
-          const sk = data.soak;
-          const soak = sk ? { more: sk.items.map((i) => ({ name: i.name, g: soakNeed(i).more })).filter((x) => x.g > 0), ok: sk.items.filter((i) => i.plan_soaked != null && soakNeed(i).more === 0).length, soaking: sk.items.reduce((t, i) => t + i.soaking.length, 0) } : null;
-          const steps = kitchenSteps({ plan: data.kitchen?.plan || null, returns: data.toReceive, returnTo: data.toReceive.length === 1 ? `/giao-hang/${data.toReceive[0].id}` : '/giao-hang', branches: data.kstock?.branches, soak });
+          const pp = data.soak;
+          const pc = pp ? allCards(pp.items) : [];
+          const prep = pp ? { closed: !!pp.closed, steps: ([1, 2, 3] as Step[]).map((x) => ({ label: STEP_LABEL[x], ...stepCount(pc, x) })) } : null;
+          const steps = kitchenSteps({ plan: data.kitchen?.plan || null, returns: data.toReceive, returnTo: data.toReceive.length === 1 ? `/giao-hang/${data.toReceive[0].id}` : '/giao-hang', branches: data.kstock?.branches, prep });
           const items = data.kitchen?.items || [];
           const low = data.stock.filter((r) => r.needs_order);
           return (
@@ -212,7 +213,7 @@ export default function Home() {
                     const f = (v: number | null) => (v == null ? '–' : Math.round(v).toLocaleString('vi-VN'));
                     return <div key={r.ingredient_id} className="row between small" style={{ padding: '3px 0' }}><span>{r.name}</span><span className="num">{[r.dry, r.soaked, r.cooked, r.frozen].map(f).join(' · ')}</span></div>;
                   })}
-                  <span className="xs muted">Khô · Đã ngâm · Đã nấu · Cấp đông (gam).</span>
+                  <span className="xs muted">Gốc · Sơ chế · Sẵn dùng · Cấp đông (gam).</span>
                 </Link>
               )}
               <Link to="/kho" className="card" style={{ textDecoration: 'none', color: 'inherit' }}>

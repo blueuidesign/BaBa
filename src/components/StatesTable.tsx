@@ -18,7 +18,7 @@ export default function StatesTable({ data }: { data: KitchenStates }) {
     <>
       <section className="card">
         <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}>
-          <thead><tr className="muted">{['Gam', 'Khô', 'Đã ngâm', 'Đã nấu', 'Cấp đông'].map((h, i) => <th key={h} style={{ fontWeight: 600, textAlign: i ? 'right' : 'left', padding: '4px 0 4px 6px', paddingLeft: i ? 6 : 0 }}>{h}</th>)}</tr></thead>
+          <thead><tr className="muted">{['Gam', 'Gốc', 'Sơ chế', 'Sẵn dùng', 'Cấp đông'].map((h, i) => <th key={h} style={{ fontWeight: 600, textAlign: i ? 'right' : 'left', padding: '4px 0 4px 6px', paddingLeft: i ? 6 : 0 }}>{h}</th>)}</tr></thead>
           <tbody>
             {data.items.map((r) => (
               <tr key={r.ingredient_id} style={{ borderTop: '1px solid var(--border)' }}>

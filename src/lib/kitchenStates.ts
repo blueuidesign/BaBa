@@ -14,7 +14,7 @@ export async function fetchKitchenStates(outletId: string): Promise<KitchenState
   return { items: (d.items || []).map((i) => ({ ...i, dry: Number(i.dry), soaked: n(i.soaked), cooked: n(i.cooked), frozen: n(i.frozen) })),
     direct: (d.direct || []).map((x) => ({ ...x, qty: Number(x.qty) })) };
 }
-export const STATE_LABEL: Record<StateDirect['state'], string> = { soaked: 'Đã ngâm', cooked: 'Đã nấu', frozen: 'Cấp đông' };
+export const STATE_LABEL: Record<StateDirect['state'], string> = { soaked: 'Sơ chế', cooked: 'Sẵn dùng', frozen: 'Cấp đông' };
 /** Nhập thẳng gom theo loại: tổng gam và danh sách từng hạt (KH07). */
 export function directByState(d: StateDirect[]) {
   return (['soaked', 'cooked', 'frozen'] as const).map((s) => {

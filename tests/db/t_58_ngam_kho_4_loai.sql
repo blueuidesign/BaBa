@@ -14,6 +14,8 @@ begin
   select id into dd from ingredients where code = 'dau_do' and org_id = org;
   select id into bap from ingredients where code = 'bap' and org_id = org;
   update ingredients set cooked_at_kitchen = true where id in (dd, bap);
+  -- 0143: bắp luộc trước khi tách hạt; kiểm thử này giữ bắp nấu thẳng từ khô như 0136
+  update ingredients set needs_boil = false where id = bap;
   perform t.ok((select needs_soak from ingredients where id = dd), 'đậu đỏ là loại cần ngâm (Tùng 09:46)');
   perform t.ok(not (select needs_soak from ingredients where id = bap), 'bắp không ngâm');
 

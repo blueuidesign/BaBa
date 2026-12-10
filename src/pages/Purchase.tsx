@@ -10,7 +10,7 @@ import { Header, Icon, Nav, NumberField, confirmDialog, reasonDialog } from '../
 type Line = { key: string; ingredient_id: string; qty: string; price: string; expires: string; /** ngày nấu, chỉ dòng đồ đã nấu */ cooked_on?: string };
 /** Loại kho nhập vào (Tùng 10/12 09:38, KH06): Khô · Đã ngâm · Đã nấu · Cấp đông. Phiếu khác Khô thì dòng chọn loại hạt khô, lúc lưu đổi sang mặt hàng của loại đó. */
 type Kind = 'dry' | 'soaked' | 'cooked' | 'frozen';
-const KINDS: [Kind, string, string][] = [['dry', 'Khô', 'kho'], ['soaked', 'Đã ngâm', 'da-ngam'], ['cooked', 'Đã nấu', 'da-nau'], ['frozen', 'Cấp đông', 'cap-dong']];
+const KINDS: [Kind, string, string][] = [['dry', 'Gốc', 'kho'], ['soaked', 'Sơ chế', 'da-ngam'], ['cooked', 'Sẵn dùng', 'da-nau'], ['frozen', 'Cấp đông', 'cap-dong']];
 
 /** Cộng ngày cho chuỗi yyyy-mm-dd */
 const addDays = (d: string, n: number) => new Date(Date.parse(`${d}T00:00:00Z`) + n * 86400000).toISOString().slice(0, 10);
