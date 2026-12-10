@@ -24,7 +24,7 @@ Mỗi câu ghi: chuyện gì, app đang làm tạm thế nào, đổi thì sửa
 | # | Câu hỏi | Tùng trả lời | Việc làm |
 |---|---|---|---|
 | 1 | Thông báo chấm vào trễ gửi ai | "Thông báo chấm vào trễ gửi bếp chính." | Gửi cho chủ của bếp mà chi nhánh thuộc về (`outlets.kitchen_id`); chi nhánh chưa gắn bếp thì gửi chủ chi nhánh như cũ |
-| 2 | PVH hủy 84.000 g hạnh nhân, 60.000 g hạt điều | "tạm thời để 84 và 60, sẽ hỏi lại Hà" | Giữ nguyên dữ liệu, chờ Hà |
+| 2 | PVH hủy 84.000 g hạnh nhân, 60.000 g hạt điều | "tạm thời để 84 và 60, sẽ hỏi lại Hà"; 10/12 08:37 chốt 84 g và 60 g, sửa phiếu | Đã sửa 10/12: hoàn tác 2 phiếu cũ, ghi lại 84 g, 60 g cùng ngày |
 | 3 | Giá card xanh, card trắng | "Hà trả lời sau" | Chờ |
 | 4 | Ngừng dùng Card xanh (chai) cũ | "ok" | Đã đúng |
 | 5 | Mẻ nấu điền sẵn số cân sau | "số cân sau để trống để cân thật, không điền thì không cho lưu, tuy nhiên đã điền vào rồi thì lưu tạm luôn. Nếu điền đầy đủ thì cho lưu." | Hạt gốc vẫn điền sẵn; số cân sau để trống. Dòng chỉ có hạt gốc thì lưu thành mẻ đang nấu; có đủ hai số thì lưu Xong; dòng trống không lưu |
