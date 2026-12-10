@@ -55,7 +55,7 @@ export default function Home() {
         .order('placed_at', { ascending: false })
         .limit(5),
       // Bản ghi cuối ngày gần nhất (hôm nay hoặc ngày trước) để hiện báo cáo trên Trang chủ
-      supabase.from('day_ends').select('id,business_date,left_total,waste_total,cash_counted_vnd,transfer_counted_vnd,cash_open_vnd,expected_cash_vnd,expected_transfer_vnd')
+      supabase.from('day_ends').select('id,business_date,left_total,waste_total,cash_counted_vnd,transfer_counted_vnd,cash_open_vnd,expected_cash_vnd,expected_transfer_vnd,shift_expense_vnd')
         .eq('outlet_id', oid).eq('status', 'active').lte('business_date', today).order('business_date', { ascending: false }).limit(1),
       supabase.from('cash_opens').select('amount_vnd').eq('outlet_id', oid).eq('business_date', today).order('created_at', { ascending: false }).limit(1),
       // Bàn giao tiền mặt (0088): chủ thấy mọi cơ sở mình quản lý, nhân viên thấy cơ sở của mình. Lỗi thì coi như chưa có.
@@ -310,7 +310,7 @@ export default function Home() {
         {data.lastEnd && (() => {
           const e = data.lastEnd;
           const counted = e.cash_counted_vnd != null || e.transfer_counted_vnd != null;
-          const diff = (e.cash_counted_vnd || 0) - (e.cash_counted_vnd != null ? e.cash_open_vnd || 0 : 0) + (e.transfer_counted_vnd || 0) - (e.expected_cash_vnd || 0) - (e.expected_transfer_vnd || 0);
+          const diff = (e.cash_counted_vnd || 0) - (e.cash_counted_vnd != null ? (e.cash_open_vnd || 0) - (e.shift_expense_vnd || 0) : 0) + (e.transfer_counted_vnd || 0) - (e.expected_cash_vnd || 0) - (e.expected_transfer_vnd || 0);
           return (
             <Link to={e.business_date === today ? '/cuoi-ngay' : `/cuoi-ngay?ngay=${e.business_date}`} className="card" style={{ textDecoration: 'none', color: 'inherit' }}>
               <div className="row between">

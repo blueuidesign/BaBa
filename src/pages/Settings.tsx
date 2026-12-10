@@ -106,10 +106,10 @@ export default function Settings() {
               <div className="strong" style={{ padding: '12px 0 2px' }}>Đối chiếu</div>
               {row('kitchen.diff_pct', 'Ngưỡng lệch', String(s.kitchen.diff_pct), `${s.kitchen.diff_pct}%`, 'Tính trên lượng dùng trong ngày')}
               {row('kitchen.diff_min_g', 'Mức gam tối thiểu', String(s.kitchen.diff_min_g), `${s.kitchen.diff_min_g} g`, 'Lệch dưới mức này thì cho qua')}
-              {/* Đếm nước đường lúc ghi cuối ngày (0138, Tùng 10/12 10:38): tạm 330 ml, vỏ 19,9 g, 110 g = 100 ml */}
-              {row('kitchen.syrup_bottle_ml', 'Một chai nước đường', String(s.kitchen.syrup_bottle_ml ?? 330), `${(s.kitchen.syrup_bottle_ml ?? 330).toLocaleString('vi-VN')} ml`, 'Chai nguyên tính bằng số này')}
+              {/* Đếm nước đường lúc ghi cuối ngày (0138, 0141; Tùng 10/12 10:38, 13:48): chai đầy 360 ml = 400 g, vỏ 19,9 g */}
+              {row('kitchen.syrup_bottle_ml', 'Một chai nước đường', String(s.kitchen.syrup_bottle_ml ?? 360), `${(s.kitchen.syrup_bottle_ml ?? 360).toLocaleString('vi-VN')} ml`, 'Chai nguyên tính bằng số này')}
               {row('kitchen.syrup_bottle_tare_g', 'Vỏ chai nước đường', String(s.kitchen.syrup_bottle_tare_g ?? 19.9), `${(s.kitchen.syrup_bottle_tare_g ?? 19.9).toLocaleString('vi-VN')} g`, 'Chai dở cân lên trừ vỏ')}
-              {row('kitchen.syrup_g_per_100ml', 'Nước đường: gam mỗi 100 ml', String(s.kitchen.syrup_g_per_100ml ?? 110), `${(s.kitchen.syrup_g_per_100ml ?? 110).toLocaleString('vi-VN')} g`, 'Quy gam chai dở ra ml; tạm, Tùng cập nhật sau')}
+              {row('kitchen.syrup_bottle_net_g', 'Nước đường trong chai đầy', String(s.kitchen.syrup_bottle_net_g ?? 400), `${(s.kitchen.syrup_bottle_net_g ?? 400).toLocaleString('vi-VN')} g`, 'Không tính vỏ; chai dở quy ra ml theo tỷ lệ này (Tùng 10/12 13:48)')}
             </section>
 
             <Link to="/thiet-lap/thong-bao" className="card list-row" style={{ textDecoration: 'none', color: 'inherit' }}><span className="grow small">Thông báo: ai nhận gì, lúc nào</span><span className="small strong" style={{ color: 'var(--ink-brand)' }}>Xem ›</span></Link>

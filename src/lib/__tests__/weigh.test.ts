@@ -33,14 +33,15 @@ describe('cân nguyên liệu cuối ngày', () => {
     const ok = buildWeighs(items, { a: { gross: '842', tare: '140.2', more: [{ gross: '300', tare: '15.4', n: '2' }] }, b: { gross: '', tare: '', empty: true } });
     expect(ok.weighs[0]).toMatchObject({ gross: 1142, tare: 171 });
   });
-  it('nước đường: chai nguyên × 330 ml + chai dở cân trừ vỏ 19,9 g, 110 g = 100 ml (Tùng 10/12 10:38)', () => {
-    expect(syrupNetOf({ gross: '', tare: '', full: '2' })).toBe(660);
-    expect(syrupNetOf({ gross: '130', tare: '', n: '1', full: '1' })).toBe(330 + 100.1);
+  it('nước đường: chai nguyên × 360 ml + chai dở cân trừ vỏ 19,9 g, chai đầy 360 ml = 400 g (Tùng 10/12 10:38, 13:48)', () => {
+    expect(syrupNetOf({ gross: '', tare: '', full: '2' })).toBe(720);
+    expect(syrupNetOf({ gross: '419.9', tare: '', n: '1', full: '1' })).toBe(720);
+    expect(syrupNetOf({ gross: '130', tare: '', n: '1', full: '0' })).toBe(99.1);
     expect(syrupNetOf({ gross: '', tare: '' })).toBeNull();
     expect(syrupNetOf({ gross: '10', tare: '', full: '1' })).toBeNull();
     expect(syrupNetOf({ gross: '', tare: '', empty: true })).toBe(0);
     const b = buildWeighs([{ ingredient_id: 's', name: 'Syrup', unit: 'ml' }], { s: { gross: '', tare: '', full: '3' } });
-    expect(b.weighs[0]).toMatchObject({ gross: 990, tare: 0 });
+    expect(b.weighs[0]).toMatchObject({ gross: 1080, tare: 0 });
   });
   it('ghi lệch bằng lời', () => {
     expect(diffLabel(-28)).toBe('thiếu 28 g');

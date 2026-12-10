@@ -23,9 +23,9 @@ export default function WeighStep({ items, input, setInput, outletId, date, line
   const [tares] = useState(loadTare);
   const [boxes, setBoxes] = useState<Box[]>([]);
   useEffect(() => { fetchBoxes(outletId).then(setBoxes).catch(() => setBoxes([])); }, [outletId]);
-  // 0138: quy đổi nước đường lấy ở Thiết lập (330 ml mỗi chai, vỏ 19,9 g, 110 g = 100 ml)
+  // 0138, 0141: quy đổi nước đường lấy ở Thiết lập (chai đầy 360 ml = 400 g nước đường, vỏ 19,9 g)
   const [cfg, setCfg] = useState<SyrupCfg>(SYRUP_DEFAULT);
-  useEffect(() => { fetchOrgSettings(outletId).then((x) => setCfg({ bottle_ml: Number(x.kitchen.syrup_bottle_ml) || 330, tare_g: Number(x.kitchen.syrup_bottle_tare_g ?? 19.9), g_per_100ml: Number(x.kitchen.syrup_g_per_100ml) || 110 })).catch(() => {}); }, [outletId]);
+  useEffect(() => { fetchOrgSettings(outletId).then((x) => setCfg({ bottle_ml: Number(x.kitchen.syrup_bottle_ml) || 360, tare_g: Number(x.kitchen.syrup_bottle_tare_g ?? 19.9), net_g: Number(x.kitchen.syrup_bottle_net_g) || 400 })).catch(() => {}); }, [outletId]);
   // Ô hộp dạng dropdown (Tùng 10/12 13:36): giá trị là mã hộp, 'bag' (túi nilon 0 g), 'custom' (tự nhập) hoặc '' (chưa chọn)
   const [custom, setCustom] = useState<Record<string, boolean>>({});
   const gs = (n: number) => n.toLocaleString('vi-VN');
@@ -129,33 +129,37 @@ export default function WeighStep({ items, input, setInput, outletId, date, line
               return (
                 <div key={it.ingredient_id} style={{ padding: '10px 0', borderBottom: '1px solid var(--border)' }}>
                   <div className="row between"><span className="strong">{it.name}</span>
-                    <span className="num strong" style={{ color: ml == null ? 'var(--ink-muted)' : undefined }}>{ml == null ? 'chưa đếm' : `= ${ml.toLocaleString('vi-VN')} ml`}</span></div>
+                    <span className="row" style={{ gap: 8, alignItems: 'center' }}>
+                      {!w.empty && <button type="button" className="btn secondary" style={{ minHeight: 32, padding: '0 12px' }} onClick={() => set(it.ingredient_id, { empty: true, gross: '', full: '', more: [] })}>Hết</button>}
+                      <span className="num strong" style={{ color: ml == null ? 'var(--ink-muted)' : undefined }}>{ml == null ? 'chưa đếm' : `= ${ml.toLocaleString('vi-VN')} ml`}</span>
+                    </span></div>
                   {!w.empty && (
                     <>
-                      <div className="row" style={{ gap: 8, marginTop: 6 }}>
-                        <label className="xs muted" style={{ flex: 1 }}>Chai nguyên ({cfg.bottle_ml.toLocaleString('vi-VN')} ml)
-                          <input className="input sm num" inputMode="numeric" placeholder="0" value={w.full || ''} onChange={(e) => set(it.ingredient_id, { full: e.target.value.replace(/[^0-9]/g, ''), empty: false })} /></label>
-                        <button type="button" className="btn secondary" style={{ alignSelf: 'flex-end', minHeight: 44 }} onClick={() => set(it.ingredient_id, { empty: true, gross: '', full: '', more: [] })}>Hết</button>
+                      {/* Tùng 10/12 13:48: chữ Chai nguyên, Chai dở đậm hơn, hai mục cách xa nhau để dễ phân biệt */}
+                      <div style={{ marginTop: 10 }}>
+                        <div className="small strong">Chai nguyên <span className="xs muted" style={{ fontWeight: 400 }}>· mỗi chai {cfg.bottle_ml.toLocaleString('vi-VN')} ml</span></div>
+                        <input className="input sm num" style={{ marginTop: 4 }} inputMode="numeric" placeholder="Số chai nguyên, không có thì gõ 0" aria-label="Số chai nguyên" value={w.full || ''} onChange={(e) => set(it.ingredient_id, { full: e.target.value.replace(/[^0-9]/g, ''), empty: false })} />
                       </div>
-                      {parts.map((p, i) => {
-                        const k = /^\d+$/.test((p.n || '1').trim()) ? Number(p.n || 1) : 1;
-                        const x = partOf({ ...p, tare: String(cfg.tare_g) });
-                        return (
-                          <div key={i} style={{ marginTop: 6 }}>
-                            <div className="row between xs muted"><span>Chai dở{parts.length > 1 ? ` · lần cân ${i + 1}` : ''}{x ? ` · ${((x.gross - x.tare) * 100 / cfg.g_per_100ml).toLocaleString('vi-VN', { maximumFractionDigits: 1 })} ml` : ''}</span>
-                              {i > 0 && <button type="button" className="xs" style={{ border: 0, background: 'none', color: 'var(--danger)', cursor: 'pointer', padding: 0 }} onClick={() => dropPart(it.ingredient_id, i)}>Bỏ lần cân này</button>}</div>
-                            <div className="row" style={{ gap: 8 }}>
-                              <label className="xs muted" style={{ flex: 1 }}>Cân cả vỏ (g)
-                                <input className="input sm" inputMode="decimal" placeholder="Không có thì để trống" value={p.gross} onChange={(e) => setPart(it.ingredient_id, i, { gross: e.target.value })} /></label>
-                              <label className="xs muted" style={{ width: 70 }}>Số chai
-                                <input className="input sm num" inputMode="numeric" value={p.n ?? '1'} onChange={(e) => setPart(it.ingredient_id, i, { n: e.target.value.replace(/[^0-9]/g, '') })} /></label>
+                      <div style={{ marginTop: 18, paddingTop: 12, borderTop: '1px dashed var(--border)' }}>
+                        <div className="small strong">Chai dở <span className="xs muted" style={{ fontWeight: 400 }}>· cân cả vỏ, app trừ vỏ {cfg.tare_g.toLocaleString('vi-VN')} g mỗi chai</span></div>
+                        {parts.map((p, i) => {
+                          const x = partOf({ ...p, tare: String(cfg.tare_g) });
+                          return (
+                            <div key={i} style={{ marginTop: 6 }}>
+                              {(parts.length > 1 || x) && <div className="row between xs muted"><span>{parts.length > 1 ? `Lần cân ${i + 1}` : 'Ra'}{x ? ` · ${((x.gross - x.tare) * cfg.bottle_ml / cfg.net_g).toLocaleString('vi-VN', { maximumFractionDigits: 1 })} ml` : ''}</span>
+                                {i > 0 && <button type="button" className="xs" style={{ border: 0, background: 'none', color: 'var(--danger)', cursor: 'pointer', padding: 0 }} onClick={() => dropPart(it.ingredient_id, i)}>Bỏ lần cân này</button>}</div>}
+                              <div className="row" style={{ gap: 8 }}>
+                                <label className="xs muted" style={{ flex: 1 }}>Cân cả vỏ (g)
+                                  <input className="input sm" inputMode="decimal" placeholder="Không có thì để trống" value={p.gross} onChange={(e) => setPart(it.ingredient_id, i, { gross: e.target.value })} /></label>
+                                <label className="xs muted" style={{ width: 70 }}>Số chai
+                                  <input className="input sm num" inputMode="numeric" value={p.n ?? '1'} onChange={(e) => setPart(it.ingredient_id, i, { n: e.target.value.replace(/[^0-9]/g, '') })} /></label>
+                              </div>
                             </div>
-                            <span className="xs muted">Trừ vỏ {cfg.tare_g.toLocaleString('vi-VN')} g × {k} chai</span>
-                          </div>
-                        );
-                      })}
-                      <button type="button" className="small strong" style={{ border: 0, background: 'none', color: 'var(--ink-brand)', cursor: 'pointer', padding: '6px 0 0' }} onClick={() => addPart(it.ingredient_id)}>+ Cân thêm chai dở</button>
-                      <span className="xs muted" style={{ display: 'block' }}>Quy đổi {cfg.g_per_100ml.toLocaleString('vi-VN')} g = 100 ml (tạm, sửa ở Thiết lập).</span>
+                          );
+                        })}
+                        <button type="button" className="small strong" style={{ border: 0, background: 'none', color: 'var(--ink-brand)', cursor: 'pointer', padding: '6px 0 0' }} onClick={() => addPart(it.ingredient_id)}>+ Cân thêm chai dở</button>
+                        <span className="xs muted" style={{ display: 'block' }}>Quy đổi: chai đầy {cfg.bottle_ml.toLocaleString('vi-VN')} ml = {cfg.net_g.toLocaleString('vi-VN')} g nước đường (không tính vỏ). Sửa ở Thiết lập.</span>
+                      </div>
                     </>
                   )}
                   {w.empty && <div className="row between small" style={{ marginTop: 6 }}><span className="muted">Đã dùng hết</span>

@@ -55,6 +55,7 @@ export function DayOps({ outletId, date, part }: { outletId: string; date: strin
           <div className="strong" style={{ marginBottom: 2 }}>Tiền và két</div>
           {e.cash_open_vnd != null && row('Tiền đầu ngày', vnd(e.cash_open_vnd))}
           {row('Bán tiền mặt', `+ ${vnd(r.cash)}`)}
+          {!!e.shift_expense_vnd && row('Chi trong ca', `− ${vnd(e.shift_expense_vnd)}`)}
           {row('Két cuối ngày, đếm được', e.cash_counted_vnd != null ? <>{vnd(e.cash_counted_vnd)} <span style={cd ? bad : ok}>{cd ? `(${cd > 0 ? '+' : '−'}${vnd(Math.abs(cd))})` : '✓'}</span></> : 'chưa đếm')}
           {r.transfer > 0 && row('Chuyển khoản', <>{vnd(r.transfer)} <span style={td ? bad : ok}>{td == null ? '' : td ? `(${td > 0 ? '+' : '−'}${vnd(Math.abs(td))})` : '✓'}</span></>)}
           <span className="xs muted">{handoverLine(r.handover)}</span>

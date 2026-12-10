@@ -11,7 +11,7 @@ import { uuid } from '../lib/format';
 import { usePeople } from '../lib/waste';
 import { fetchAttSettings, hoursLabel } from '../lib/attendance';
 import { isWaiting } from '../lib/cash';
-import { cashDiff, fetchDayReport, fetchMonthSummaries, handoverLine, localDate, localHM, reportText, transferDiff } from '../lib/dayReport';
+import { cashDiff, cashExpected, fetchDayReport, fetchMonthSummaries, handoverLine, localDate, localHM, reportText, transferDiff } from '../lib/dayReport';
 
 const shiftDay = (d: string, n: number) => { const t = new Date(`${d}T00:00:00Z`); t.setUTCDate(t.getUTCDate() + n); return t.toISOString().slice(0, 10); };
 const monthEnd = (m: string) => { const [y, mo] = m.split('-').map(Number); return new Date(Date.UTC(y, mo, 0)).toISOString().slice(0, 10); };
@@ -150,7 +150,9 @@ export default function DayReports() {
                     {r.end ? (<>
                       <Row a="Tiền đầu ngày" b={vnd(r.end.cash_open_vnd || 0)} />
                       <Row a="Bán tiền mặt" b={`+ ${vnd(r.end.expected_cash_vnd || 0)}`} />
-                      <Row total a="Két cuối ngày" b={vnd((r.end.cash_open_vnd || 0) + (r.end.expected_cash_vnd || 0))} />
+                      {/* Chi trong ca (0141, Tùng 10/12 13:44): khoản chi người chấm công ghi hôm đó, trừ khỏi két */}
+                      <Row a="Chi trong ca" b={`− ${vnd(r.end.shift_expense_vnd || 0)}`} />
+                      <Row total a="Két cuối ngày" b={vnd(cashExpected(r.end))} />
                       <Row a="Đếm được" b={<>{r.end.cash_counted_vnd != null ? `${vnd(r.end.cash_counted_vnd)} · ` : ''}{diffLabel(cashDiff(r.end))}</>} />
                     </>) : <Row a="Bán tiền mặt" b={vnd(r.cash)} />}
                   </Sec>
@@ -159,10 +161,9 @@ export default function DayReports() {
                     {r.end && <Row a="Kiểm được" b={<>{r.end.transfer_counted_vnd != null ? `${vnd(r.end.transfer_counted_vnd)} · ` : ''}{diffLabel(transferDiff(r.end))}</>} />}
                     {r.end?.money_note && <div className="small muted">Ghi chú tiền: {r.end.money_note}</div>}
                   </Sec>
-                  <Sec t="TỔNG BÁN">
-                    <Row a="Tiền mặt" b={vnd(r.cash)} /><Row a="Chuyển khoản" b={`+ ${vnd(r.transfer)}`} /><Row total a="Doanh thu" b={vnd(r.sales.revenue_vnd)} />
-                  </Sec>
+                  {/* Tùng 10/12 13:44: TỔNG BÁN đổi thành BÁN HÀNG, gộp với số ly bán */}
                   <Sec t="BÁN HÀNG">
+                    <Row a="Tiền mặt" b={vnd(r.cash)} /><Row a="Chuyển khoản" b={`+ ${vnd(r.transfer)}`} /><Row total a="Doanh thu" b={vnd(r.sales.revenue_vnd)} />
                     <div>{r.sales.bottles} ly bán · {r.sales.gift_bottles || 0} tặng</div>
                     {r.byProduct.length > 0 && <div className="small muted">{r.byProduct.map((p) => `${prod(p.product_id)} ${p.qty}`).join(' · ')}</div>}
                   </Sec>

@@ -10,11 +10,11 @@ export type WeighItem = { ingredient_id: string; name: string; unit: string; coo
 export type WeighPart = { gross: string; tare: string; n?: string };
 export type WeighInput = { gross: string; tare: string; n?: string; more?: WeighPart[]; empty?: boolean; reason?: string; note?: string;
   /** 0138: nước đường, số chai nguyên; gross, tare (vỏ), n, more là các lần cân chai dở */ full?: string };
-/** Quy đổi nước đường (Tùng 10/12 10:38): 1 chai = 330 ml, vỏ chai 19,9 g, 110 g = 100 ml; nằm ở Thiết lập. */
-export type SyrupCfg = { bottle_ml: number; tare_g: number; g_per_100ml: number };
-export const SYRUP_DEFAULT: SyrupCfg = { bottle_ml: 330, tare_g: 19.9, g_per_100ml: 110 };
+/** Quy đổi nước đường (Tùng 10/12 10:38, 13:48): chai đầy 360 ml, nước đường trong chai cân 400 g (không tính vỏ), vỏ 19,9 g; nằm ở Thiết lập. */
+export type SyrupCfg = { bottle_ml: number; tare_g: number; net_g: number };
+export const SYRUP_DEFAULT: SyrupCfg = { bottle_ml: 360, tare_g: 19.9, net_g: 400 };
 /**
- * Nước đường đếm được (ml) = chai nguyên × ml mỗi chai + (cân chai dở − vỏ × số chai dở) × 100 ÷ gam mỗi 100 ml.
+ * Nước đường đếm được (ml) = chai nguyên × ml mỗi chai + (cân chai dở − vỏ × số chai dở) × ml mỗi chai ÷ gam nước đường mỗi chai.
  * Trả null khi chưa nhập gì hoặc nhập sai (số chai không phải số nguyên, cân nhẹ hơn vỏ).
  */
 export function syrupNetOf(w: WeighInput | undefined, cfg: SyrupCfg = SYRUP_DEFAULT): number | null {
@@ -27,7 +27,7 @@ export function syrupNetOf(w: WeighInput | undefined, cfg: SyrupCfg = SYRUP_DEFA
   let g = 0;
   for (const p of parts) { const x = partOf({ ...p, tare: String(cfg.tare_g) }); if (!x) return null; g += x.gross - x.tare; }
   if (f === '' && !parts.length) return null;
-  return Math.round((full * cfg.bottle_ml + (g * 100) / cfg.g_per_100ml) * 10) / 10;
+  return Math.round((full * cfg.bottle_ml + (g * cfg.bottle_ml) / cfg.net_g) * 10) / 10;
 }
 export type WeighCheck = { ingredient_id: string; name: string; unit: string; net_qty: number; expected_qty: number; diff_qty: number; used_qty: number; limit_qty: number; over: boolean };
 
