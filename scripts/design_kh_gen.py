@@ -42,11 +42,12 @@ boards['KH01'] = ('Kế hoạch giao bước 1: mỗi chi nhánh đặt số ng�
  header('Kế hoạch giao', 'Bếp chính 01 · nấu 10/12', back=True, right=f'<span style="font-size: 12.5px;font-weight: 700;color: {G};">Lịch sử</span>') +
  '<div style="display: flex;gap: 6px;padding: 10px 12px 0;"><span style="flex: 1;height: 4px;border-radius: 2px;background: ' + G + ';"></span><span style="flex: 1;height: 4px;border-radius: 2px;background: #ddd;"></span></div>' +
  f'<div style="display: flex;gap: 6px;padding: 10px 12px 0;"><span style="padding: 6px 12px;border-radius: 999px;background: {G};color: #fff;font-weight: 600;font-size: 12.5px;">Gò Dầu · 10 món</span><span style="padding: 6px 12px;border-radius: 999px;border: 1px solid #ddd;background: #fff;font-weight: 600;font-size: 12.5px;">Phan Văn Hớn · 13 món</span></div>' +
- card('<div style="display: flex;gap: 8px;align-items: flex-end;">'
-      '<div style="flex: 1;"><b style="display: block;font-size: 12px;margin-bottom: 4px;">Số ngày</b>' + box('3') + '</div>'
-      '<div style="flex: 1.3;"><b style="display: block;font-size: 12px;margin-bottom: 4px;">Chai mỗi món mỗi ngày</b>' + box('3') + '</div></div>' +
-      f'<div style="margin-top: 8px;text-align: center;border: 1.5px solid {G};color: {G};border-radius: 10px;padding: 8px 0;font-weight: 700;font-size: 13px;">Áp dụng cho mọi món: 3 × 3 = 9</div>' +
-      note('Mỗi chi nhánh một mức riêng. Áp dụng xong vẫn sửa được từng món ở dưới.'), 'Mặc định của Gò Dầu', mark=True) +
+ f'<div style="margin: 10px 12px 0;background: #fff;border-radius: 12px;padding: 7px 10px;outline: 2px dashed #e08a1e;outline-offset: 1px;">'
+ f'<div style="display: flex;align-items: center;gap: 6px;font-size: 12px;"><span style="color: #555;">Mặc định</span>'
+ f'<span style="width: 34px;text-align: center;border: 1.5px solid #d6d6d6;border-radius: 8px;padding: 3px 0;">3</span><span style="color: #555;">ngày ×</span>'
+ f'<span style="width: 34px;text-align: center;border: 1.5px solid #d6d6d6;border-radius: 8px;padding: 3px 0;">3</span><span style="color: #555;">chai/món</span>'
+ f'<span style="margin-left: auto;border: 1.5px solid {G};color: {G};border-radius: 8px;padding: 3px 8px;font-weight: 700;">Áp dụng</span></div>'
+ '<small style="display: block;color: #888;font-size: 10.5px;line-height: 13px;margin-top: 3px;">Gò Dầu · = 9 chai mỗi món; áp dụng xong vẫn sửa từng món.</small></div>' +
  card(prod('Mầm Đỏ Hồng Hào', 9, 'TB 7 ngày: 2,4 chai · 0,6 ly/ngày · còn 3 chai') +
       prod('Mầm Đen Thanh Mát', 12, f'TB 7 ngày: 3,9 chai · 1,1 ly/ngày · còn 1 chai · <span style="color: {ORANGE};">đã sửa</span>') +
       prod('Mầm Vàng Thơm Ngon', 9, 'TB 7 ngày: 1,7 chai · 0,3 ly/ngày · còn 0 chai') +
@@ -109,18 +110,19 @@ boards['KH05'] = ('Mẻ nấu (sửa): loại cần ngâm lấy từ kho đã ng
  btn('Lưu'), None)
 
 # KH06 Nhập hàng 4 loại
-boards['KH06'] = ('Nhập hàng: chọn nhập vào kho Khô · Đã ngâm · Đã nấu · Cấp đông. Ba loại sau hiếm dùng (giai đoạn thử nghiệm, đưa hàng có sẵn vào kho), lưu phải xác nhận, báo cáo riêng',
+boards['KH06'] = ('Nhập hàng: bắt buộc chọn nhập vào kho Khô · Đã ngâm · Đã nấu · Cấp đông, mặc định Khô, in đỏ cho chú ý. Mở từ tab nào của Kho thì chọn sẵn loại đó',
  header('Nhập hàng', 'Bếp chính 01', back=True, right=f'<span style="font-size: 12.5px;font-weight: 700;color: {G};">Phiếu đã nhập ›</span>') +
- card('<div style="display: flex;gap: 3px;background: #e9e9e9;border-radius: 11px;padding: 3px;">' +
-      ''.join(f'<span style="flex: 1;text-align: center;padding: 7px 0;border-radius: 9px;font-size: 12px;font-weight: 600;{"background: #fff;box-shadow: 0 1px 2px rgba(0,0,0,.12);" if i == 1 else "color: #555;"}">{t}</span>' for i, t in enumerate(['Khô', 'Đã ngâm', 'Đã nấu', 'Cấp đông'])) + '</div>' +
-      note(f'<span style="color: {ORANGE};">Hiếm dùng.</span> Bình thường chỉ nhập hàng khô, rồi ghi Mẻ ngâm, Mẻ nấu. Nhập thẳng đã ngâm để đưa hàng có sẵn vào kho; số này hiện riêng ở màn Kho theo loại.'), 'Nhập vào kho', mark=True) +
+ card('<div style="display: flex;gap: 3px;background: #fbe4e1;border-radius: 11px;padding: 3px;border: 1.5px solid #b3261e;">' +
+      ''.join(f'<span style="flex: 1;text-align: center;padding: 7px 0;border-radius: 9px;font-size: 12px;font-weight: 700;{"background: #b3261e;color: #fff;" if i == 0 else "color: #b3261e;"}">{t}</span>' for i, t in enumerate(['Khô', 'Đã ngâm', 'Đã nấu', 'Cấp đông'])) + '</div>' +
+      note('<b style="color: #b3261e;">Đang nhập vào kho KHÔ.</b> Bắt buộc chọn loại; mặc định Khô. Đã ngâm, Đã nấu, Cấp đông hiếm dùng (đưa hàng có sẵn vào kho), lưu phải xác nhận và hiện riêng ở Tổng quan.', '#b3261e'),
+      '<span style="color: #b3261e;">Nhập vào kho loại nào?</span>', mark=True) +
  card(row('Đậu đỏ', '▾', color=G) + '<div style="display: flex;gap: 8px;margin-top: 6px;">' + box('1.200 <span style="color: #888;">g</span>') + box('0 đ', ph=True) + '</div>' +
       row('Hạt điều', '▾', color=G) + '<div style="display: flex;gap: 8px;margin-top: 6px;">' + box('800 <span style="color: #888;">g</span>') + box('0 đ', ph=True) + '</div>' +
       note('Danh sách là các loại hạt, đậu. Chọn Đã nấu thì có thêm ô Ngày nấu (hạn bán = ngày nấu + số ngày bán ở Thiết lập).')) +
  btn('Thêm vào kho'), None)
 
 # KH07 Kho theo loại
-boards['KH07'] = ('Kho theo loại (mở từ Trang chủ bếp): mỗi nguyên liệu một dòng, 4 cột Khô · Đã ngâm · Đã nấu · Cấp đông; dưới là phần nhập thẳng hàng trung gian 30 ngày',
+boards['KH07'] = ('Kho theo loại (mở từ Trang chủ bếp; cùng nội dung với tab Tổng quan ở Tồn kho, KH10): mỗi nguyên liệu một dòng, 4 cột Khô · Đã ngâm · Đã nấu · Cấp đông; dưới là phần nhập thẳng hàng trung gian 30 ngày',
  header('Kho theo loại', 'Bếp chính 01 · lúc 09:50', back=True) +
  card('<table style="width: 100%;border-collapse: collapse;font-size: 12px;">'
       '<thead><tr style="color: #666;"><th style="text-align: left;font-weight: 600;padding: 4px 0;">Gam</th><th style="text-align: right;font-weight: 600;">Khô</th><th style="text-align: right;font-weight: 600;">Đã ngâm</th><th style="text-align: right;font-weight: 600;">Đã nấu</th><th style="text-align: right;font-weight: 600;">Cấp đông</th></tr></thead><tbody>' +
@@ -149,14 +151,29 @@ boards['KH09'] = ('Thiết lập (admin): loại nào cần ngâm, tỷ lệ ng�
       row('Bắp Mỹ hạt', 'Không ngâm ›', small='Nấu 1,0 (từ khô)', last=True) +
       note('Tỷ lệ ngâm và tỷ lệ nấu tạm 1,0, Tùng báo số thật sau. Mẻ ngâm, Mẻ nấu hiện tỷ lệ thật từ số cân. Chỉ admin sửa.'), 'Ngâm và nấu từng loại hạt', mark=True), None)
 
-# KH10 Kho bếp: 4 nhóm đổi tên
-boards['KH10'] = ('Kho bếp: tab Khô (đổi tên từ Gốc) · Đã ngâm · Đã nấu · Cấp đông · Vật tư',
- header('Kho', 'Bếp chính 01', back=False) +
- '<div style="display: flex;gap: 3px;background: #e9e9e9;border-radius: 11px;padding: 3px;margin: 10px 12px 0;">' +
- ''.join(f'<span style="flex: 1;text-align: center;padding: 7px 0;border-radius: 9px;font-size: 11.5px;font-weight: 600;{"background: #fff;box-shadow: 0 1px 2px rgba(0,0,0,.12);" if i == 1 else "color: #555;"}">{t}</span>' for i, t in enumerate(['Khô', 'Đã ngâm', 'Đã nấu', 'Cấp đông', 'Vật tư'])) + '</div>' +
- card(row('Đậu đỏ (đã ngâm)', '900 g', small='Mẻ ngâm 10/12 · 400 g khô → 800 g; nhập thẳng 09/12 100 g') + row('Hạt điều (đã ngâm)', '1.250 g', small='Mẻ ngâm 09/12') +
+# KH10 Kho bếp: tab Tổng quan, Khô, Đã ngâm…; nút Nhập hàng ở mỗi tab
+def kho_tabs(on):
+    return ('<div style="display: flex;gap: 2px;background: #e9e9e9;border-radius: 11px;padding: 3px;margin: 10px 12px 0;">' +
+            ''.join(f'<span style="flex: 1;text-align: center;padding: 7px 0;border-radius: 9px;font-size: 10.5px;font-weight: 600;{"background: #fff;box-shadow: 0 1px 2px rgba(0,0,0,.12);" if i == on else "color: #555;"}">{t}</span>'
+                    for i, t in enumerate(['Tổng quan', 'Khô', 'Đã ngâm', 'Đã nấu', 'Cấp đông', 'Vật tư'])) + '</div>')
+
+def nhap_btn(t):
+    return f'<div style="margin: 10px 12px 0;display: flex;gap: 8px;"><span style="flex: 1;text-align: center;font-weight: 700;border-radius: 12px;padding: 11px 0;border: 1.5px solid {G};color: {G};">+ {t}</span></div>'
+
+boards['KH10'] = ('Tồn kho bếp, tab Tổng quan (mặc định): bảng 4 loại Khô · Đã ngâm · Đã nấu · Cấp đông, nhập thẳng hàng trung gian 30 ngày, nút Nhập hàng',
+ header('Tồn kho', 'Bếp chính 01', back=False) + kho_tabs(0) + nhap_btn('Nhập hàng') +
+ card('<table style="width: 100%;border-collapse: collapse;font-size: 12px;">'
+      '<thead><tr style="color: #666;"><th style="text-align: left;font-weight: 600;padding: 4px 0;">Gam</th><th style="text-align: right;font-weight: 600;">Khô</th><th style="text-align: right;font-weight: 600;">Đã ngâm</th><th style="text-align: right;font-weight: 600;">Đã nấu</th><th style="text-align: right;font-weight: 600;">Cấp đông</th></tr></thead><tbody>' +
+      ''.join(f'<tr style="border-top: 1px solid #f0f0f0;"><td style="padding: 7px 0;">{n}</td>' + ''.join(f'<td style="text-align: right;font-variant-numeric: tabular-nums;{"color: #aaa;" if v == "–" else ""}">{v}</td>' for v in vals) + '</tr>'
+              for n, vals in [('Đậu đỏ', ['4.200', '900', '1.300', '450']), ('Hạt điều', ['2.800', '1.250', '600', '–']), ('Hạnh nhân', ['1.500', '500', '380', '200']),
+                              ('Đậu đen', ['3.100', '0', '720', '–']), ('Gạo lứt', ['5.000', '–', '300', '–'])]) + '</tbody></table>', mark=True) +
+ card(row('Đã ngâm', '2.000 g', small='Đậu đỏ 1.200 · Hạt điều 800') + row('Đã nấu', '550 g', last=True) + note('Hàng trung gian nhập thẳng, để chú ý.', ORANGE), 'Nhập thẳng · 30 ngày'), 'Tài khoản')
+
+boards['KH12'] = ('Tồn kho bếp, tab Đã ngâm: danh sách từng mặt hàng, nút Nhập hàng mở màn Nhập hàng chọn sẵn loại Đã ngâm. Tab Khô, Đã nấu, Cấp đông giống vậy',
+ header('Tồn kho', 'Bếp chính 01', back=False) + kho_tabs(2) + nhap_btn('Nhập hàng đã ngâm') +
+ card(row('Đậu đỏ (đã ngâm)', '900 g', small='Mẻ ngâm 10/12 · nhập thẳng 09/12 100 g') + row('Hạt điều (đã ngâm)', '1.250 g', small='Mẻ ngâm 09/12') +
       row('Hạnh nhân (đã ngâm)', '500 g', small='Đang ngâm 500 g khô', last=True), mark=True) +
- card(note('Đổi tên chữ "Gốc" thành "Khô" ở mọi màn: Kho, Nhập hàng, Mẻ nấu, Kế hoạch, Hủy hàng hỏng, Kiểm kho, Báo cáo bếp.', '#444')), 'Tài khoản')
+ card(note('Đổi tên chữ "Gốc" thành "Khô" ở mọi màn: Tồn kho, Nhập hàng, Mẻ nấu, Kế hoạch, Hủy hàng hỏng, Kiểm kho, Báo cáo bếp.', '#444')), 'Tài khoản')
 
 # KH11 Hủy hàng ở bếp
 def dmg(name, have, qty, reason=None, last=False):

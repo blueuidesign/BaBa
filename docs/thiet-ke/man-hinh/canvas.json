@@ -1987,7 +1987,7 @@
    "y": 43500,
    "w": 390,
    "h": 844,
-   "title": "KH07 · Kho theo loại (mở từ Trang chủ bếp)"
+   "title": "KH07 · Kho theo loại (mở từ Trang chủ bếp; cùng nội dung với tab Tổng quan ở Tồn kho, KH10)"
   },
   "KH08.dc.html": {
    "x": 13630,
@@ -2008,7 +2008,7 @@
    "y": 43500,
    "w": 390,
    "h": 844,
-   "title": "KH10 · Kho bếp"
+   "title": "KH10 · Tồn kho bếp, tab Tổng quan (mặc định)"
   },
   "KH11.dc.html": {
    "x": 15040,
@@ -2016,6 +2016,13 @@
    "w": 390,
    "h": 844,
    "title": "KH11 · Hủy hàng ở bếp"
+  },
+  "KH12.dc.html": {
+   "x": 15510,
+   "y": 43500,
+   "w": 390,
+   "h": 844,
+   "title": "KH12 · Tồn kho bếp, tab Đã ngâm"
   }
  },
  "order": [
@@ -2288,7 +2295,8 @@
   "KH08.dc.html",
   "KH09.dc.html",
   "KH10.dc.html",
-  "KH11.dc.html"
+  "KH11.dc.html",
+  "KH12.dc.html"
  ],
  "notes": {
   "row0": {
@@ -2667,15 +2675,15 @@
   "row33": {
    "x": 0,
    "y": 43260,
-   "text": "KH01–KH11 · CHỜ DUYỆT 10/12: kế hoạch giao mặc định theo chi nhánh, vật tư trong kế hoạch, kho 4 loại Khô · Đã ngâm · Đã nấu · Cấp đông, mẻ ngâm, hủy hàng ở bếp (Tùng 10/12 09:38–09:54)",
+   "text": "KH01–KH12 · CHỜ DUYỆT 10/12: kế hoạch giao mặc định theo chi nhánh, vật tư trong kế hoạch, kho 4 loại Khô · Đã ngâm · Đã nấu · Cấp đông, mẻ ngâm, hủy hàng ở bếp (Tùng 10/12 09:38–10:06)",
    "kind": "title1",
-   "maxW": 15930
+   "maxW": 16400
   },
   "khghi": {
-   "x": 15510,
+   "x": 15980,
    "y": 43500,
    "w": 420,
-   "text": "Chờ duyệt (Tùng 10/12 09:38–09:54)\n• Nguồn: docs/Thong_tin_cung_cap.md, các dòng 10/12 09:38 tới 09:54.\n• Viền cam nét đứt = phần mới hoặc đổi.\n• Mọi con số trên màn là số ví dụ để xem bố cục, không phải số thật.\n• Loại cần ngâm (Tùng 09:46): đậu đỏ, hạt điều, hạnh nhân, đậu đen, gạo lứt, óc chó. Loại cần ngâm nấu từ đã ngâm; loại khác nấu thẳng từ khô (Tùng 09:54).\n• Tỷ lệ ngâm, tỷ lệ nấu tạm 1,0, Tùng báo sau. Chưa cảnh báo đồ đã ngâm để lâu (Tùng 09:54).\n• KH11: bếp hủy được mọi loại (Tùng 09:54)."
+   "text": "Chờ duyệt (Tùng 10/12 09:38–09:54)\n• Nguồn: docs/Thong_tin_cung_cap.md, các dòng 10/12 09:38 tới 09:54.\n• Viền cam nét đứt = phần mới hoặc đổi.\n• Mọi con số trên màn là số ví dụ để xem bố cục, không phải số thật.\n• Loại cần ngâm (Tùng 09:46): đậu đỏ, hạt điều, hạnh nhân, đậu đen, gạo lứt, óc chó. Loại cần ngâm nấu từ đã ngâm; loại khác nấu thẳng từ khô (Tùng 09:54).\n• Tỷ lệ ngâm, tỷ lệ nấu tạm 1,0, Tùng báo sau. Chưa cảnh báo đồ đã ngâm để lâu (Tùng 09:54).\n• KH11: bếp hủy được mọi loại (Tùng 09:54).\n• Tùng 10:06: mặc định kế hoạch gọn một dòng (KH01); Nhập hàng bắt buộc chọn loại, mặc định Khô, in đỏ (KH06); Tồn kho có tab Tổng quan và nút Nhập hàng ở mỗi tab (KH10, KH12)."
   }
  },
  "designSystems": [
