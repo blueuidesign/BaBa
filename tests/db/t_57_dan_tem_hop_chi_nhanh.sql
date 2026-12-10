@@ -44,13 +44,13 @@ begin
   perform t.throws(format('select fn_save_box(%L)', jsonb_build_object('outlet_id', k, 'box_outlet', b, 'name', 'Hộp lạ', 'tare_g', 10)), 'chi nhánh không thuộc bếp thì không đặt được', 'Chỉ admin');
   perform t.logout();
   perform t.login(st);
-  perform t.ok(exists (select 1 from org_boxes where id = bx), 'nhân viên chi nhánh thấy hộp của mình');
+  perform t.ok(_can_see_box(a), 'nhân viên chi nhánh thấy hộp của mình (điều kiện RLS)');
   perform t.ok(exists (select 1 from jsonb_array_elements(fn_org_settings(a)->'boxes') e where (e->>'id')::uuid = bx and (e->>'outlet_id')::uuid = a), 'Thiết lập trả hộp kèm chi nhánh');
   perform t.throws(format('select fn_save_box(%L)', jsonb_build_object('outlet_id', a, 'box_outlet', a, 'name', 'Hộp nv', 'tare_g', 10)), 'nhân viên không sửa hộp', 'Chỉ admin');
   perform t.logout();
   insert into memberships (user_id, outlet_id, role, status) values (t.mk_user('nvb@test.local'), b, 'staff', 'active');
   perform t.login((select id from profiles where email = 'nvb@test.local'));
-  perform t.ok(not exists (select 1 from org_boxes where id = bx), 'nhân viên chi nhánh khác không thấy hộp');
+  perform t.ok(not _can_see_box(a), 'nhân viên chi nhánh khác không thấy hộp (điều kiện RLS; kiểm thử chạy quyền superuser nên không đọc thẳng bảng)');
   perform t.ok(not exists (select 1 from jsonb_array_elements(fn_org_settings(b)->'boxes') e where (e->>'id')::uuid = bx), 'Thiết lập chi nhánh khác không có hộp này');
   perform t.logout();
   -- Chủ chi nhánh sửa hộp: hộp cũ thành ngừng dùng, hộp mới giữ chi nhánh
