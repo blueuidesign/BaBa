@@ -10,6 +10,7 @@ Sổ ghi thông tin gốc, theo quy tắc trong `CLAUDE.md` (Tùng 07/12/2026): 
 
 | Ngày | Ai | Nội dung |
 | --- | --- | --- |
+| 10/12/2026 20:19 | Tùng | "báo cáo cuối ngày không cần ghi chi tiết các ly gì đã bán nhé. , bỏ mục CHi trong ngày ở cuối. KHông cần ghi kiểm chuyển khoản. Chữ thiếu bao nhiêu thì ghi ở dòng dưới phần Đếm được nhé. cũng căn phải. Chấm công đưa xuống dưới phần Tiền." | Xong (màn Báo cáo cuối ngày và bản sao chép): bỏ ly từng món, bỏ Chi trong ngày, không có kiểm chuyển khoản; Khớp/Thiếu/Thừa ở dòng dưới Đếm được, căn phải; Chấm công dưới phần Tiền |
 | 10/12/2026 19:59 | Tùng | "lệch nhỏ 1000 đ thì bỏ qua. Nhưng vẫn cảnh báo / Phải ghi lý do mới sang bước sau được nếu lệch." Rồi: "sau đó code luôn nhé" | Xong ở 0145: lệch ≤ 1.000 đ bỏ qua (vẫn cảnh báo, không vào Cần xử lý, không báo két lệch), mức này sửa ở Thiết lập; lệch hơn bắt buộc lý do, máy chủ chặn; KT00–KT02 đã làm |
 | 10/12/2026 19:54 | Tùng | "thiếu hay khớp thì chỉ khi ghi xong mới hiện ra nhé. Và cũng không cần to đến mức đó đâu. bằng 1/3 là ok rồi." | Đã sửa: KT00 chưa nhập thì không hiện số lẽ ra có và kết quả; gõ xong mới hiện; chữ kết quả nhỏ còn khoảng 1/3 (KT01, KT02). Chờ duyệt |
 | 10/12/2026 19:49 | Tùng | "Khớp hay không khớp thì viết to lên nhé. Và nếu không khớp thì xử lý sao?" | Đã sửa KT01, KT02: kết quả chữ to (KHỚP xanh / THIẾU, THỪA số tiền đỏ); KT01 có 3 bước xử lý khi lệch (xem lại đơn, đếm lại, ghi lý do). Tùng chốt 19:59 (dòng trên) |

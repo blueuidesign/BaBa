@@ -18,7 +18,7 @@ describe('báo cáo cuối ngày', () => {
     const t = reportText(rep, 'Tân Phú', (id) => (id === 'p1' ? 'Đậu đỏ' : 'Bắp'), () => 'Lan');
     expect(t).toContain('BÁO CÁO CUỐI NGÀY 11/12 · TÂN PHÚ');
     expect(t).toContain('Lan ghi lúc 12:38');
-    expect(t).toContain('431.000 (khớp)');
+    expect(t).toContain('Khớp');
     expect(t).toContain('14 ly bán · 0 tặng');
     expect(t).toContain('Hủy 1: Bắp 1');
     expect(t).toContain('Chưa báo giao tiền');
@@ -32,11 +32,14 @@ describe('báo cáo cuối ngày', () => {
     expect(handoverLine({ ...h, state: 'short', events: [{ received_vnd: 221000 }] })).toContain('thiếu 10.000');
     expect(handoverLine({ ...h, declared_vnd: 0, keep_vnd: 431000, state: 'skipped' })).toBe('Chưa giao, 431.000 nằm lại trong két');
   });
-  it('báo cáo có phần Chi trong ngày (Tùng 09/12 17:04)', () => {
-    const t = reportText(rep, 'Gò Dầu', () => 'Món', () => 'Hà');
-    expect(t).toContain('CHI TRONG NGÀY');
-    expect(t).toContain('Đá viên');
-    expect(t).toContain('Tổng chi');
+  it('báo cáo gọn theo Tùng 10/12 20:19: không chi tiết ly từng món, không Chi trong ngày, chấm công dưới phần Tiền', () => {
+    const t = reportText({ ...rep, att: [{ user_id: 'u', name: 'Lan', in_time: '06:00', out_time: '11:00', work_minutes: 300 } as any] }, 'Gò Dầu', () => 'Đậu đỏ', () => 'Hà');
+    expect(t).not.toContain('CHI TRONG NGÀY');
+    expect(t).not.toContain('Đậu đỏ 3');
+    expect(t).not.toContain('chuyển khoản (');
+    expect(t.indexOf('CHẤM CÔNG')).toBeGreaterThan(t.indexOf('5. Tổng tiền mặt cuối ca'));
+    const lines = t.split('\n'); const i = lines.findIndex((l) => l.startsWith('Đếm được'));
+    expect(lines[i + 1].trim()).toBe('Khớp');
   });
   it('phần tiền đánh số 1–5 theo ví dụ Tùng 10/12 19:38', () => {
     // két 200k, chi 5k (đá), bán tiền mặt 300k, chuyển khoản 80k
@@ -44,6 +47,6 @@ describe('báo cáo cuối ngày', () => {
     const r2 = { ...rep, end: e2, shiftExpenses: [{ name: 'Đá', amount: 5000 }] };
     expect(moneyBlock(r2)).toMatchObject({ open: 200000, spent: 5000, spentNote: 'Đá', after: 195000, cash: 300000, transfer: 80000, total: 495000 });
     const t = reportText(r2, 'Phan Văn Hớn', () => 'Món', () => 'Hà');
-    for (const x of ['1. Tiền két đầu ca', '2. Tiền chi', '5.000 (Đá)', '3. Két còn lại sau chi', '195.000', '4. Tiền bán hàng', '300.000', '80.000', '5. Tổng tiền mặt cuối ca', '495.000 (khớp)']) expect(t).toContain(x);
+    for (const x of ['1. Tiền két đầu ca', '2. Tiền chi', '5.000 (Đá)', '3. Két còn lại sau chi', '195.000', '4. Tiền bán hàng', '300.000', '80.000', '5. Tổng tiền mặt cuối ca', 'Khớp']) expect(t).toContain(x);
   });
 });

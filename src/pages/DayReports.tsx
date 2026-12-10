@@ -141,11 +141,6 @@ export default function DayReports() {
                 <section className="card">
                   <div className="strong">BÁO CÁO CUỐI NGÀY {ddmm(date)} · {cur.name.toUpperCase()}</div>
                   <div className="small muted">{r.end ? `${pname(r.end.created_by) || 'Nhân viên'} ghi lúc ${localHM(r.end.created_at)}${localDate(r.end.created_at) !== date ? ` ngày ${ddmm(localDate(r.end.created_at))} (ghi bù)` : ''}` : 'Chưa ghi cuối ngày'}</div>
-                  {r.att.length > 0 && (
-                    <Sec t="CHẤM CÔNG">{r.att.map((a) => (
-                      <Row key={a.user_id} a={<>{a.name} · vào <span style={a.in_late ? bad : undefined}>{a.in_time}{a.in_late ? ' trễ' : ''}</span> · ra {a.out_time || <span style={a.out_missing ? bad : undefined}>{a.out_missing ? 'quên chấm' : 'chưa chấm'}</span>}</>}
-                        b={a.no_credit ? <span style={bad}>không tính công</span> : hoursLabel(a.work_minutes)} />))}</Sec>
-                  )}
                   {/* Tùng 10/12 19:38: phần tiền đánh số 1–5 (moneyBlock) */}
                   {(() => { const m = moneyBlock(r); return (
                     <Sec t="TIỀN">
@@ -156,14 +151,21 @@ export default function DayReports() {
                       <Row sub a="Tiền mặt" b={vnd(m.cash)} />
                       <Row sub a="Chuyển khoản" b={vnd(m.transfer)} />
                       <Row total a="5. Tổng tiền mặt cuối ca" b={vnd(m.total)} />
-                      {r.end && <Row a="Đếm được" b={<>{r.end.cash_counted_vnd != null ? `${vnd(r.end.cash_counted_vnd)} · ` : ''}{diffLabel(cashDiff(r.end))}</>} />}
+                      {r.end && <Row a="Đếm được" b={r.end.cash_counted_vnd != null ? vnd(r.end.cash_counted_vnd) : 'chưa đếm'} />}
+                      {/* Tùng 10/12 20:19: thiếu, thừa ghi ở dòng dưới Đếm được, căn phải */}
+                      {r.end && r.end.cash_counted_vnd != null && <div style={{ textAlign: 'right' }}>{diffLabel(cashDiff(r.end))}</div>}
                       {r.end?.cash_diff_reason && <div className="small muted">Lý do lệch: {r.end.cash_diff_reason}</div>}
                       {r.end?.money_note && <div className="small muted">Ghi chú tiền: {r.end.money_note}</div>}
                     </Sec>); })()}
+                  {/* Tùng 10/12 20:19: chấm công dưới phần Tiền */}
+                  {r.att.length > 0 && (
+                    <Sec t="CHẤM CÔNG">{r.att.map((a) => (
+                      <Row key={a.user_id} a={<>{a.name} · vào <span style={a.in_late ? bad : undefined}>{a.in_time}{a.in_late ? ' trễ' : ''}</span> · ra {a.out_time || <span style={a.out_missing ? bad : undefined}>{a.out_missing ? 'quên chấm' : 'chưa chấm'}</span>}</>}
+                        b={a.no_credit ? <span style={bad}>không tính công</span> : hoursLabel(a.work_minutes)} />))}</Sec>
+                  )}
                   <Sec t="BÁN HÀNG">
                     <Row total a="Doanh thu" b={vnd(r.sales.revenue_vnd)} />
                     <div>{r.sales.bottles} ly bán · {r.sales.gift_bottles || 0} tặng</div>
-                    {r.byProduct.length > 0 && <div className="small muted">{r.byProduct.map((p) => `${prod(p.product_id)} ${p.qty}`).join(' · ')}</div>}
                   </Sec>
                   {r.end && (
                     <Sec t="CHAI HỦY · CHAI TỒN · HÀNG HỎNG">
@@ -174,10 +176,6 @@ export default function DayReports() {
                       <Row a="Hàng hỏng" b={r.damageCount ? vnd(r.damageVnd) : 'không có'} />
                     </Sec>
                   )}
-                  {/* Chi trong ngày (Tùng 09/12 17:04) */}
-                  <Sec t="CHI TRONG NGÀY">
-                    {r.expenses.length ? <>{r.expenses.map((e, i) => <Row key={i} a={e.name} b={vnd(e.amount)} />)}<Row total a="Tổng chi" b={vnd(r.expenses.reduce((a, e) => a + e.amount, 0))} /></> : <div className="small muted">Không có khoản chi</div>}
-                  </Sec>
                   <Sec t="GIAO TIỀN CHO CHỦ"><div>{handoverLine(r.handover)}</div></Sec>
                 </section>
                 {r.end && (olds.length > 0 || lastGrant) && (

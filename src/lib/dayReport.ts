@@ -76,6 +76,7 @@ const hm = (ts: string) => new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Ho
 export const localDate = (ts: string) => new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Ho_Chi_Minh' }).format(new Date(ts));
 export const localHM = (ts: string) => hm(ts);
 const dm = (d: string) => `${d.slice(8, 10)}/${d.slice(5, 7)}`;
+const right = (value: string, width = 30) => `${' '.repeat(Math.max(0, width + 2 - value.length))}${value}`;
 const row = (label: string, value: string, width = 30) => `${label} ${'.'.repeat(Math.max(2, width - label.length - value.length))} ${value}`;
 
 export function handoverLine(h: CashHandover | null): string {
@@ -107,10 +108,6 @@ export function reportText(r: DayReport, outletName: string, productName: (id: s
   L.push(`BÁO CÁO CUỐI NGÀY ${dm(r.date)} · ${outletName.toUpperCase()}`);
   if (r.end) L.push(`${personName(r.end.created_by) || 'Nhân viên'} ghi lúc ${hm(r.end.created_at)}${localDate(r.end.created_at) !== r.date ? ` ngày ${dm(localDate(r.end.created_at))} (ghi bù)` : ''}`);
   else L.push('CHƯA GHI CUỐI NGÀY');
-  if (r.att.length) {
-    L.push('', 'CHẤM CÔNG');
-    for (const a of r.att) L.push(`${a.name}: vào ${a.in_time}${a.in_late ? ' (trễ)' : ''} · ra ${a.out_time || (a.no_credit ? 'quên chấm, không tính công' : 'chưa chấm')}${a.no_credit ? '' : ` · ${Math.floor(a.work_minutes / 60)} giờ${a.work_minutes % 60 ? ` ${a.work_minutes % 60} phút` : ''}`}`);
-  }
   // Tùng 10/12 19:38: phần tiền đánh số 1–5
   const m = moneyBlock(r);
   L.push('', 'TIỀN',
@@ -122,13 +119,19 @@ export function reportText(r: DayReport, outletName: string, productName: (id: s
   if (r.end) {
     // 0145: chỉ đối chiếu tiền mặt; chuyển khoản chỉ ghi ra ở mục 4
     const d = cashDiff(r.end);
-    L.push(d == null ? 'Chưa đếm tiền' : row('Đếm được', `${money(r.end.cash_counted_vnd)}${d === 0 ? ' (khớp)' : d < 0 ? ` (thiếu ${money(-d)})` : ` (thừa ${money(d)})`}`));
+    // Tùng 10/12 20:19: thiếu, thừa bao nhiêu ghi ở dòng dưới Đếm được, căn phải
+    if (d == null) L.push('Chưa đếm tiền');
+    else L.push(row('Đếm được', money(r.end.cash_counted_vnd)), right(d === 0 ? 'Khớp' : d < 0 ? `Thiếu ${money(-d)}` : `Thừa ${money(d)}`));
     if (r.end.cash_diff_reason) L.push(`Lý do lệch: ${r.end.cash_diff_reason}`);
     if (r.end.money_note) L.push(`Ghi chú tiền: ${r.end.money_note}`);
   }
+  // Tùng 10/12 20:19: chấm công đưa xuống dưới phần Tiền
+  if (r.att.length) {
+    L.push('', 'CHẤM CÔNG');
+    for (const a of r.att) L.push(`${a.name}: vào ${a.in_time}${a.in_late ? ' (trễ)' : ''} · ra ${a.out_time || (a.no_credit ? 'quên chấm, không tính công' : 'chưa chấm')}${a.no_credit ? '' : ` · ${Math.floor(a.work_minutes / 60)} giờ${a.work_minutes % 60 ? ` ${a.work_minutes % 60} phút` : ''}`}`);
+  }
   // Tùng 10/12 13:44: đổi chữ TỔNG BÁN thành BÁN HÀNG, gộp với số ly bán; tiền mặt, chuyển khoản đã ở mục 4
   L.push('', 'BÁN HÀNG', row('Doanh thu', money(r.sales.revenue_vnd)), `${r.sales.bottles} ly bán · ${r.sales.gift_bottles || 0} tặng`);
-  if (r.byProduct.length) L.push(r.byProduct.map((p) => `${productName(p.product_id)} ${p.qty}`).join(' · '));
   if (r.end) {
     const waste = r.end.day_end_lines.filter((l) => l.waste_qty > 0), left = r.end.day_end_lines.filter((l) => l.left_qty > 0);
     L.push('', 'CHAI HỦY · CHAI TỒN', `Hủy ${r.end.waste_total}${waste.length ? `: ${waste.map((l) => `${productName(l.product_id)} ${l.waste_qty}`).join(', ')}` : ''}`,
@@ -139,8 +142,7 @@ export function reportText(r: DayReport, outletName: string, productName: (id: s
       ...lo.map((l) => `${productName(l.product_id)}: còn ${l.ml}`));
     L.push('', 'HÀNG HỎNG', r.damageCount ? `${money(r.damageVnd)} đ` : 'Không có');
   }
-  const spent = (r.expenses || []).reduce((a, e) => a + e.amount, 0);
-  L.push('', 'CHI TRONG NGÀY', ...(r.expenses?.length ? [...r.expenses.map((e) => row(e.name, money(e.amount))), row('Tổng chi', money(spent))] : ['Không có khoản chi']));
+  // Tùng 10/12 20:19: bỏ mục Chi trong ngày (khoản chi trong ca đã ở mục 2), bỏ chi tiết ly từng món
   L.push('', 'GIAO TIỀN CHO CHỦ', handoverLine(r.handover));
   return L.join('\n');
 }
