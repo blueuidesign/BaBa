@@ -10,6 +10,7 @@ Sổ ghi thông tin gốc, theo quy tắc trong `CLAUDE.md` (Tùng 07/12/2026): 
 
 | Ngày | Ai | Nội dung |
 | --- | --- | --- |
+| 10/12/2026 16:27 | Tùng | "thanh long cũng tương tự như nguyên liệu khác, cần cân trước sơ chế và sau sơ chế, thanh long thì chỉ cần sơ chế là thành sẵn dùng luôn nhé. Còn tỷ lệ thì tạm thời là sơ chế/ thô là 0.95 đi, rồi bổ sung sau nhé" | Đang hỏi Tùng: còn giữ lựa chọn giao còn vỏ (CB09) không, vì chi nhánh dùng bếp sẽ bán trừ thịt thanh long |
 | 10/12/2026 16:07 | Tùng | "đưa tab Theo nguyên liệu lên trước tab Theo ly. Cập nhật design và code toàn bộ nhé" | Xong ở PR 219 (chờ chạy lên app): CB04 = Theo nguyên liệu (tab đầu, mặc định), CB07 = Theo ly, CB08 chi tiết món; fn_prep trả số ly từng món kèm công thức. Thanh long (CB09) chờ Hà trả lời công thức theo gam thịt hay còn vỏ, tỷ lệ bỏ vỏ |
 | 10/12/2026 15:41 | Tùng | Trả lời 3 điểm: "1. [Thanh long] Có thể giao thẳng cho chi nhánh hoặc tách vỏ nhé. 2. bạn hiểu đúng [chưa giao đi = chưa lập phiếu giao] 3. phải đối chiếu được cả với kế hoạch theo ly ban đầu nhé, Design phần này" | Đã vẽ CB04 (Rà soát theo ly), CB07 (theo nguyên liệu), CB08 (chi tiết một món), CB09 (kế hoạch: thanh long không giao, còn vỏ, bếp bỏ vỏ); chờ duyệt. Hỏi Hà: công thức thanh long theo gam thịt hay còn vỏ, tỷ lệ bỏ vỏ |
 | 10/12/2026 15:22 | Tùng | "Tốt rồi,làm đi nhé" (duyệt CB01–CB06, VB05–VB08: màn Chế biến 4 bước; món lấy từ Gốc lấy theo kế hoạch, có nút Sửa) | Xong ở 0143, màn /bep/che-bien (PR che-bien-4-buoc) |
