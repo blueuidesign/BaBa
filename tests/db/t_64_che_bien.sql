@@ -67,6 +67,8 @@ begin
   perform t.eq((it->>'ready_on_hand')::numeric, 420::numeric, 'sẵn dùng bếp có');
   perform t.ok(jsonb_array_length(it->'products') >= 1, 'biết món dùng loại này');
   perform t.ok(r->'plan'->'closed' = 'null'::jsonb, 'chưa chốt');
+  perform t.eq((select (x->>'cups')::int from jsonb_array_elements(r->'plan'->'cups') x where (x->>'product_id')::uuid = prod and (x->>'outlet_id')::uuid = a), 9, 'rà soát theo ly: số ly kế hoạch của món');
+  perform t.ok((select jsonb_array_length(x->'recipe') > 0 from jsonb_array_elements(r->'plan'->'cups') x where (x->>'product_id')::uuid = prod), 'rà soát theo ly: có công thức để tính');
 
   -- Chốt thì khóa: không ghi, không sửa, không hoàn tác
   perform fn_prep_close(jsonb_build_object('plan_id', pid));

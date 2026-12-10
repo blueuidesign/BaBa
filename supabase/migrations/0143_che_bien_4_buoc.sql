@@ -218,6 +218,12 @@ begin
     'outlets', coalesce((select jsonb_agg(o.name order by o.name) from outlets o where exists (select 1 from delivery_plan_cups c where c.plan_id = pl.id and c.outlet_id = o.id)), '[]'::jsonb),
     'closed', case when public._prep_closed(pl.id) then (select jsonb_build_object('at', e.created_at, 'by', public._person_label(e.created_by))
                 from prep_events e where e.plan_id = pl.id order by e.created_at desc, e.id desc limit 1) end,
+    -- Rà soát theo ly (Tùng 10/12 15:41, 16:07; thiết kế CB07, CB08): số ly kế hoạch từng món ở từng chi nhánh, kèm gam mỗi ly của công thức đang dùng
+    'cups', coalesce((select jsonb_agg(jsonb_build_object('outlet_id', o.id, 'outlet', o.name, 'product_id', pr.id, 'product', pr.name, 'cups', dc.cups,
+        'recipe', coalesce((select jsonb_agg(jsonb_build_object('ingredient_id', ri.ingredient_id, 'name', i.name, 'qty', ri.qty) order by i.sort_order, i.name)
+                  from recipe_items ri join ingredients i on i.id = ri.ingredient_id where ri.recipe_id = public.current_recipe(pr.id, v_today)), '[]'::jsonb))
+        order by o.name, pr.sort_order, pr.name)
+      from delivery_plan_cups dc join outlets o on o.id = dc.outlet_id join products pr on pr.id = dc.product_id where dc.plan_id = pl.id), '[]'::jsonb),
     'transfers', coalesce((select jsonb_agg(jsonb_build_object('code', t.code, 'to', o.name, 'state', public._transfer_state(t.id)) order by t.code)
                 from stock_transfers t join outlets o on o.id = t.to_outlet where t.plan_id = pl.id and public._transfer_state(t.id) <> 'cancelled'), '[]'::jsonb),
     'items', coalesce((select jsonb_agg(jsonb_build_object(

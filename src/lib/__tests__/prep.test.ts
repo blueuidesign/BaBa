@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { prepCards, reviewRows, stepCount, actualRatio, allCards, type PrepItem } from '../prep';
+import { prepCards, reviewRows, stepCount, actualRatio, allCards, cupRows, cupsByOutlet, type PrepItem, type PrepPlan } from '../prep';
 
 const base: PrepItem = {
   raw_id: 'x', name: 'Đậu đỏ khô', unit: 'g', prep_final: 'nau', needs_soak: true, needs_boil: false, soak_ratio: 1, cook_ratio: 1.2,
@@ -45,5 +45,26 @@ describe('rà soát', () => {
   it('tỷ lệ thực của bước cuối', () => {
     expect(actualRatio({ ...base, ready: [b(1500, 1760)] })).toBe(1.17);
     expect(actualRatio(base)).toBeNull();
+  });
+});
+
+describe('rà soát theo ly', () => {
+  const plan: PrepPlan = {
+    id: 'p', created_at: '', cups: 18, outlets: ['A', 'B'], closed: null, transfers: [], direct: [],
+    items: [{ ...base, raw_id: 'bap', name: 'Bắp', deliver_qty: 1800, ready_on_hand: 1300 }, { ...base, raw_id: 'dieu', name: 'Điều', deliver_qty: 360, ready_on_hand: 400 }],
+    byCup: [
+      { outlet_id: 'a', outlet: 'A', product_id: 'v', product: 'Mầm Vàng', cups: 9, recipe: [{ ingredient_id: 'bap', name: 'Bắp', qty: 100 }, { ingredient_id: 'dieu', name: 'Điều', qty: 20 }, { ingredient_id: 'tl', name: 'Thanh long', qty: 50 }] },
+      { outlet_id: 'b', outlet: 'B', product_id: 'v', product: 'Mầm Vàng', cups: 9, recipe: [{ ingredient_id: 'bap', name: 'Bắp', qty: 100 }, { ingredient_id: 'dieu', name: 'Điều', qty: 20 }] }
+    ]
+  };
+  it('thiếu chia đều theo tỷ lệ, số ly là nguyên liệu ít nhất, bỏ qua nguyên liệu ngoài kế hoạch', () => {
+    const [a] = cupRows(plan);
+    expect([a.plan, a.can]).toEqual([9, 6]);
+    expect(a.why.map((l) => [l.name, l.need, l.part])).toEqual([['Bắp', 900, 650]]);
+    expect(a.lines.map((l) => l.name)).toEqual(['Bắp', 'Điều']);
+  });
+  it('gom theo chi nhánh', () => {
+    const g = cupsByOutlet(cupRows(plan));
+    expect(g.map((o) => [o.outlet, o.can, o.plan, o.short.length])).toEqual([['A', 6, 9, 1], ['B', 6, 9, 1]]);
   });
 });

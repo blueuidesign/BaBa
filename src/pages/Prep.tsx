@@ -6,7 +6,7 @@ import { ddmm, timeHM, uuid } from '../lib/format';
 import { confirmDialog, Empty, Header, Loading, useToast } from '../components/ui';
 import { parseWeight } from '../lib/cookBatch';
 import {
-  actualRatio, allCards, directRows, doneWord, fetchPrep, reviewRows, rpcPrep, soakedOut, STEP_LABEL, stepCount,
+  actualRatio, allCards, cupRows, cupsByOutlet, directRows, doneWord, fetchPrep, reviewRows, rpcPrep, soakedOut, STEP_LABEL, stepCount,
   type PrepBatch, type PrepCard, type ReviewRow, type Step
 } from '../lib/prep';
 
@@ -28,6 +28,12 @@ export default function Prep() {
   const [sp, setSp] = useSearchParams();
   const step = (Number(sp.get('b')) || 1) as Step;
   const go = (s: Step) => { setErr(null); setSp({ b: String(s) }, { replace: true }); window.scrollTo(0, 0); };
+  // Bước 4 có hai tab (Tùng 10/12 16:07): Theo nguyên liệu (đầu, mặc định) và Theo ly; mon = chi tiết một món (CB08)
+  const view = sp.get('v') === 'ly' ? 'ly' : 'nl';
+  const mon = sp.get('mon');
+  const setView = (v: 'nl' | 'ly') => setSp(v === 'ly' ? { b: '4', v: 'ly' } : { b: '4' }, { replace: true });
+  const openMon = (k: string | null) => { setSp(k ? { b: '4', v: 'ly', mon: k } : { b: '4', v: 'ly' }); window.scrollTo(0, 0); };
+  const [showOk, setShowOk] = useState<Record<string, boolean>>({});
   const [vals, setVals] = useState<Record<string, string>>({}); // ô số đang gõ, khóa: thẻ|out hoặc thẻ|raw
   const [rawOpen, setRawOpen] = useState<Record<string, boolean>>({});
   const [editing, setEditing] = useState<string | null>(null); // id mẻ đang sửa
@@ -112,6 +118,10 @@ export default function Prep() {
   const review = reviewRows(plan.items);
   const direct = directRows(plan.direct);
   const short = [...review, ...direct].filter((r) => r.short);
+  const cups = cupRows(plan);
+  const byOutlet = cupsByOutlet(cups);
+  const cupPlan = cups.reduce((t, r) => t + r.plan, 0);
+  const cupCan = cups.reduce((t, r) => t + r.can, 0);
   const unfinished = cards.filter((c) => c.state === 'todo' || c.state === 'wait');
 
   async function closePrep() {
@@ -240,6 +250,43 @@ export default function Prep() {
   const skipped = stepCards.filter((c) => c.state === 'none');
   const blocked = plan.transfers.length > 0;
 
+  // Chi tiết một món (CB08): công thức × số ly, phần có của từng nguyên liệu, đủ bao nhiêu ly
+  const monRow = mon ? cups.find((r) => `${r.outlet_id}:${r.product_id}` === mon) : null;
+  if (monRow)
+    return (
+      <div className="screen">
+        <Header title={monRow.product} sub={`${monRow.outlet} · kế hoạch ${monRow.plan} ly`} back={() => openMon(null)} />
+        <main className="main no-nav">
+          <section className="card" style={{ display: 'grid', gap: 4 }}>
+            <div className="row between"><span className="strong" style={{ fontSize: 16 }}>Làm được {monRow.can} / {monRow.plan} ly</span>
+              <span className={`badge ${monRow.can < monRow.plan ? 'danger' : 'ok'}`}>{monRow.can < monRow.plan ? `Thiếu ${monRow.plan - monRow.can} ly` : 'Đủ'}</span></div>
+            {monRow.why.length > 0 && <span className="xs muted">Do {monRow.why.map((l) => { const r = [...review, ...direct].find((x) => x.name === l.name); return r ? `${l.name}: cả kế hoạch cần ${g(r.need)} g, bếp có ${g(r.have)} g (${Math.round((r.have / Math.max(1, r.need)) * 100)}%)` : l.name; }).join('; ')}.</span>}
+          </section>
+          <section className="card">
+            <h3 className="small strong" style={{ margin: '0 0 4px' }}>Công thức × {monRow.plan} ly</h3>
+            <div className="xs muted strong" style={{ display: 'grid', gridTemplateColumns: '1fr 58px 58px 50px', gap: 6, padding: '4px 0', borderBottom: '1px solid var(--border)' }}>
+              <span>Nguyên liệu</span><span style={{ textAlign: 'right' }}>Cần</span><span style={{ textAlign: 'right' }}>Phần có</span><span style={{ textAlign: 'right' }}>Đủ ly</span>
+            </div>
+            {monRow.lines.map((l) => (
+              <div key={l.ingredient_id} className="small num" style={{ display: 'grid', gridTemplateColumns: '1fr 58px 58px 50px', gap: 6, padding: '6px 0', borderBottom: '1px solid var(--border)' }}>
+                <span><strong>{l.name}</strong><span className="xs muted" style={{ display: 'block' }}>{r2(l.per)} g mỗi ly</span></span>
+                <span style={{ textAlign: 'right' }}>{g(l.need)}</span><span style={{ textAlign: 'right' }}>{g(l.part)}</span>
+                <strong style={{ textAlign: 'right', color: l.short ? 'var(--danger)' : 'var(--ok)' }}>{l.cups}</strong>
+              </div>
+            ))}
+            <span className="xs muted" style={{ display: 'block', paddingTop: 6 }}>Phần có = phần chia cho món này khi nguyên liệu thiếu. Đủ ly = phần có ÷ gam mỗi ly, làm tròn xuống. Nguyên liệu không nằm trong kế hoạch giao (tươi, chi nhánh tự dùng) không tính.</span>
+          </section>
+          {monRow.why.length > 0 && unfinished.length > 0 && (
+            <section className="card" style={{ display: 'grid', gap: 4 }}>
+              <h3 className="small strong" style={{ margin: 0 }}>Làm gì tiếp</h3>
+              <span className="small">Còn {unfinished.length} việc chưa xong; làm xong thì số ly tự tăng.</span>
+              <button type="button" className="btn secondary sm" onClick={() => go(unfinished[0].step)}>Mở bước {unfinished[0].step}</button>
+            </section>
+          )}
+        </main>
+      </div>
+    );
+
   return (
     <div className="screen">
       {head}
@@ -275,6 +322,52 @@ export default function Prep() {
           </>
         ) : (
           <>
+            <div className="seg" role="tablist" aria-label="Cách rà soát">
+              <button type="button" role="tab" aria-selected={view === 'nl'} className={view === 'nl' ? 'on' : ''} onClick={() => setView('nl')}>Theo nguyên liệu</button>
+              <button type="button" role="tab" aria-selected={view === 'ly'} className={view === 'ly' ? 'on' : ''} onClick={() => setView('ly')}>Theo ly</button>
+            </div>
+            {view === 'ly' ? (
+              <>
+                <section className="card" style={{ display: 'grid', gap: 4 }}>
+                  <div className="row between"><span className="strong" style={{ fontSize: 16 }}>Làm được {cupCan} / {cupPlan} ly</span>
+                    <span className={`badge ${cupCan < cupPlan ? 'danger' : 'ok'}`}>{cupCan < cupPlan ? `Thiếu ${cupPlan - cupCan} ly` : 'Đủ'}</span></div>
+                  <span className="xs muted">So với kế hoạch giao: {byOutlet.map((o) => `${o.outlet} ${o.plan} ly`).join(', ')}. Tính từ hàng Sẵn dùng bếp đang có.</span>
+                  <div style={{ display: 'flex', height: 8, borderRadius: 4, overflow: 'hidden', background: '#f3d6d3', marginTop: 4 }}><span style={{ width: `${cupPlan ? (cupCan / cupPlan) * 100 : 100}%`, background: 'var(--brand)' }} /></div>
+                </section>
+                {byOutlet.map((o) => (
+                  <section key={o.outlet_id} className="card" style={{ display: 'grid' }}>
+                    <div className="row between"><h3 className="small strong" style={{ margin: 0 }}>{o.outlet}</h3>
+                      <strong className="small num" style={{ color: o.can < o.plan ? 'var(--danger)' : 'var(--ok)' }}>{o.can} / {o.plan} ly</strong></div>
+                    {o.short.map((r) => (
+                      <button key={r.product_id} type="button" className="row between small" style={{ background: 'none', border: 0, borderBottom: '1px solid var(--border)', padding: '7px 0', font: 'inherit', cursor: 'pointer', textAlign: 'left', gap: 8 }} onClick={() => openMon(`${r.outlet_id}:${r.product_id}`)}>
+                        <span>{r.product}<span className="xs" style={{ display: 'block', color: 'var(--danger)' }}>Thiếu {r.why.map((l) => `${l.name} ${g(l.need - l.part)} g`).join(', ')}</span></span>
+                        <strong className="num" style={{ color: 'var(--danger)', whiteSpace: 'nowrap' }}>{r.can} / {r.plan} ly ›</strong>
+                      </button>
+                    ))}
+                    {o.ok.length > 0 && (showOk[o.outlet_id]
+                      ? o.ok.map((r) => (
+                        <button key={r.product_id} type="button" className="row between small" style={{ background: 'none', border: 0, borderBottom: '1px solid var(--border)', padding: '6px 0', font: 'inherit', cursor: 'pointer', textAlign: 'left' }} onClick={() => openMon(`${r.outlet_id}:${r.product_id}`)}>
+                          <span>{r.product}</span><strong className="num" style={{ color: 'var(--ok)' }}>{r.can} / {r.plan} ly</strong>
+                        </button>))
+                      : <button type="button" className="btn quiet sm" style={{ justifySelf: 'start', paddingLeft: 0 }} onClick={() => setShowOk({ ...showOk, [o.outlet_id]: true })}>{o.short.length ? `${o.ok.length} món còn lại đủ` : `Đủ cả ${o.ok.length} món`} · Xem</button>)}
+                  </section>
+                ))}
+                {!cups.length && <span className="small muted">Kế hoạch này chưa có số ly từng món.</span>}
+                {unfinished.length > 0 && (
+                  <section className="card" style={{ display: 'grid' }}>
+                    <h3 className="small strong" style={{ margin: '0 0 4px' }}>Chưa làm xong</h3>
+                    {unfinished.map((c) => (
+                      <button key={key(c)} type="button" className="row between small" style={{ background: 'none', border: 0, borderBottom: '1px solid var(--border)', padding: '6px 0', font: 'inherit', cursor: 'pointer', textAlign: 'left' }} onClick={() => go(c.step)}>
+                        <span>{c.item.name} {c.verb.toLowerCase()}</span><strong>Bước {c.step} · {c.state === 'wait' ? 'chờ sơ chế' : 'chưa làm'} ›</strong>
+                      </button>
+                    ))}
+                    <span className="xs muted" style={{ paddingTop: 4 }}>Làm xong thì số ly làm được tự cập nhật.</span>
+                  </section>
+                )}
+                <span className="xs muted">Cách tính: mỗi món lấy công thức × số ly kế hoạch ra số gam cần. Nguyên liệu nào thiếu thì phần thiếu chia đều theo tỷ lệ cho mọi món, mọi chi nhánh dùng nó; số ly làm được của món là số nhỏ nhất trong các nguyên liệu của món. Lúc chia hàng vẫn sửa được nếu muốn dồn cho chi nhánh khác.</span>
+              </>
+            ) : (
+          <>
             <section className="card" style={{ display: 'grid', gap: 4 }}>
               <div className="row between"><span className="strong" style={{ fontSize: 16 }}>{short.length ? `Thiếu ${short.length} / ${review.length + direct.length} loại` : 'Đủ hàng theo kế hoạch'}</span>
                 <span className={`badge ${short.length ? 'danger' : 'ok'}`}>{short.length ? 'Còn thiếu' : 'Đủ'}</span></div>
@@ -306,6 +399,8 @@ export default function Prep() {
             </section>
             <section className="card">{table(review.filter((r) => !r.short), 'Sẵn dùng đủ')}</section>
             {direct.length > 0 && <section className="card">{table(direct.filter((r) => !r.short), 'Giao thẳng, không nấu')}</section>}
+          </>
+            )}
           </>
         )}
       </main>
