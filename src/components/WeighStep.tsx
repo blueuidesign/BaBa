@@ -190,7 +190,7 @@ export default function WeighStep({ items, input, setInput, outletId, date, line
                       <div className="row" style={{ gap: 8 }}>
                         <label className="xs muted" style={{ flex: '0 0 76px' }}>Tổng cân (g)
                           <input className="input sm" inputMode="decimal" placeholder="Tổng cân" value={p.gross} onChange={(e) => setPart(it.ingredient_id, i, { gross: e.target.value })} /></label>
-                        {/* Tùng 10/12 13:36: ô hộp là dropdown "140,2g - Hộp inox"; có "0g - Túi nilon"; cuối là Tùy chọn (nhập tự do) */}
+                        {/* Tùng 10/12 13:36, 19:37: ô hộp là dropdown "P3 · Hộp inox (140,2g)", nhỏ tới lớn; có "0g - Túi nilon"; cuối là Tùy chọn (nhập tự do) */}
                         <label className="xs muted" style={{ flex: 1, minWidth: 0 }}>Hộp
                           <select className="input sm" style={{ width: '100%' }} value={boxValue(p.tare, `${it.ingredient_id}#${i}`)}
                             onChange={(e) => { const v = e.target.value; const key = `${it.ingredient_id}#${i}`;
@@ -199,7 +199,7 @@ export default function WeighStep({ items, input, setInput, outletId, date, line
                               const t = v === 'bag' ? '0' : String(boxes.find((b) => b.id === v)?.tare_g ?? '');
                               if (i === 0) saveTare(it.ingredient_id, t, p.n || '1'); setPart(it.ingredient_id, i, { tare: t }); }}>
                             {boxValue(p.tare, `${it.ingredient_id}#${i}`) === '' && <option value="">Chọn hộp</option>}
-                            {boxes.map((b) => <option key={b.id} value={b.id}>{gs(b.tare_g)}g - {b.name}</option>)}
+                            {boxes.map((b) => <option key={b.id} value={b.id}>{b.name} ({gs(b.tare_g)}g)</option>)}
                             <option value="bag">0g - Túi nilon</option>
                             <option value="custom">Tùy chọn</option>
                           </select></label>

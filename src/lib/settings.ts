@@ -33,7 +33,7 @@ export async function saveBox(outletId: string, p: { id?: string; name?: string;
 /** Danh sách hộp cho bước cân (CN10): hộp của chi nhánh đang dùng và hộp chung (0135). Chưa có thì trả rỗng để nhân viên gõ tay. */
 export async function fetchBoxes(outletId: string): Promise<Box[]> {
   const { data } = await supabase.from('org_boxes').select('id,name,tare_g,outlet_id').eq('status', 'active').or(`outlet_id.is.null,outlet_id.eq.${outletId}`)
-    .order('sort_order').order('tare_g', { ascending: false });
+    .order('sort_order').order('tare_g');
   return ((data || []) as Box[]).map((b) => ({ ...b, tare_g: Number(b.tare_g) }));
 }
 
