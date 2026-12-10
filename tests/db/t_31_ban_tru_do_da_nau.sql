@@ -12,6 +12,8 @@ begin
   perform t.ok(prod is not null, 'có món có công thức để thử');
   update ingredients set cooked_at_kitchen = (id = raw) where org_id = (f->>'org')::uuid;
   update outlets set sells_cooked = true where id = a;
+  -- 0138: nước đường cũng là dòng phải đếm; bài này chỉ kiểm đồ đã nấu nên tạm ngừng syrup (t_60 kiểm syrup)
+  update ingredients set status = 'retired' where code = 'syrup';
 
   perform t.login((f->>'staff')::uuid);
   r := fn_post_order(jsonb_build_object('outlet_id', a, 'client_id', gen_random_uuid(), 'lines', jsonb_build_array(jsonb_build_object('product_id', prod, 'qty', 2))));
