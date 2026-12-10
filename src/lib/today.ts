@@ -37,7 +37,8 @@ export function todaySteps(a: { me: AttRow | null; st: AttSettings; pending: str
     key: 'photo', title: 'Chụp ảnh cơ sở', to: '/chup-anh', action: a.photosCount ? 'Chụp tiếp' : 'Chụp ảnh',
     state: photosDone ? 'done' : startDone ? 'now' : 'todo',
     late: startDone && !photosDone && nowHM > until,
-    sub: photosDone ? 'Đã đủ 3 ảnh' : `${from}–${until}: quầy, bảng hiệu, card xanh và card trắng${a.photosCount ? ` · đã có ${a.photosCount}/3` : ''}`
+    // Tùng 10/12 11:17 (0140): quầy, bảng hiệu bắt buộc; card không bắt buộc. photosCount đếm ảnh bắt buộc
+    sub: photosDone ? 'Đã có ảnh quầy, bảng hiệu' : `${from}–${until}: quầy, bảng hiệu (card không bắt buộc)${a.photosCount ? ` · đã có ${a.photosCount}/2` : ''}`
   });
 
   // Dán tem vào ly, chai (Tùng 10/12 08:56, 0135): sau Chụp ảnh, trước Bán. Ghi nhiều lần trong ngày; chỉ để báo cáo, so với số đã bán.

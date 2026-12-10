@@ -10,10 +10,12 @@ begin
   r := fn_add_outlet_photo(jsonb_build_object('outlet_id', a, 'kind', 'quay', 'path', a::text || '/d/1.jpg', 'client_id', gen_random_uuid()));
   perform t.ok(not (r->>'done')::boolean, '1 ảnh: chưa xong');
   perform fn_add_outlet_photo(jsonb_build_object('outlet_id', a, 'kind', 'quay', 'path', a::text || '/d/1b.jpg', 'client_id', gen_random_uuid()));
-  perform fn_add_outlet_photo(jsonb_build_object('outlet_id', a, 'kind', 'bang_hieu', 'path', a::text || '/d/2.jpg', 'client_id', gen_random_uuid()));
   perform t.logout(); update org_attendance_settings set photo_until = '00:00'; perform t.login(st);
+  -- 0140 (Tùng 10/12 11:17): quầy và bảng hiệu bắt buộc, card không bắt buộc
+  r := fn_add_outlet_photo(jsonb_build_object('outlet_id', a, 'kind', 'bang_hieu', 'path', a::text || '/d/2.jpg', 'client_id', gen_random_uuid()));
+  perform t.ok((r->>'done')::boolean, 'có quầy và bảng hiệu: xong, không cần ảnh card');
   r := fn_add_outlet_photo(jsonb_build_object('outlet_id', a, 'kind', 'card', 'path', a::text || '/d/3.jpg', 'client_id', gen_random_uuid()));
-  perform t.ok((r->>'done')::boolean, 'đủ 3 loại: xong');
+  perform t.ok((r->>'done')::boolean, 'chụp thêm card vẫn là xong');
   r := fn_outlet_photos(a);
   perform t.eq(r->'photos'->'quay'->>'path', a::text || '/d/1b.jpg', 'chụp lại: dùng ảnh mới nhất');
   perform t.logout();
