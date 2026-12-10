@@ -12,7 +12,8 @@ const hm = (ts: string) => new Date(Date.parse(ts) + 7 * 3600000).toISOString().
  * me: dòng chấm công hôm nay của người đang dùng; pending: ngày làm gần nhất chưa ghi cuối ngày; nowHM: giờ máy chủ dạng HH:MM.
  * Thứ tự (Tùng 08/12 16:16): ghi cuối ngày hôm trước xong mới chấm công hôm nay.
  */
-export function todaySteps(a: { me: AttRow | null; st: AttSettings; pending: string | null; cashOpen: number | null; ended: boolean; reportCopiedAt?: string | null; reportTo?: string; nowHM: string; photosDone?: boolean; photosCount?: number ; syrupMl?: number | null; labels?: { cups: number; bottles: number } | null }): TodayStep[] {
+export function todaySteps(a: { me: AttRow | null; st: AttSettings; pending: string | null; cashOpen: number | null; ended: boolean; reportCopiedAt?: string | null; reportTo?: string; nowHM: string; photosDone?: boolean; photosCount?: number ; syrupMl?: number | null; labels?: { cups: number; bottles: number } | null;
+  /** Tùng 10/12 10:59: người đang xem không phải người chấm công hôm nay (mỗi cơ sở một người chấm, 0123); me là dòng của người đã chấm */ other?: boolean }): TodayStep[] {
   const { me, st, pending, cashOpen, ended, nowHM } = a;
   const photosDone = !!a.photosDone;
   const steps: TodayStep[] = [];
@@ -56,11 +57,11 @@ export function todaySteps(a: { me: AttRow | null; st: AttSettings; pending: str
     right: `còn ${Math.round(a.syrupMl).toLocaleString('vi-VN')} ml` });
 
   steps.push({
-    key: 'out', title: 'Chấm công cuối ngày', to: '/cham-ra', action: me?.out_id ? 'Thêm ảnh' : 'Chấm ra',
+    key: 'out', title: 'Chấm công cuối ngày', to: a.other ? undefined : '/cham-ra', action: a.other ? undefined : me?.out_id ? 'Thêm ảnh' : 'Chấm ra',
     // 0137 (Tùng 10/12 10:36): mở từ checkout_open (10:00), chấm sớm thì công tính tới giờ chấm ra
-    state: outDone ? 'done' : startDone && (nowHM >= (st.checkout_open || st.work_end) || !!me?.out_id) ? 'now' : 'todo',
+    state: outDone ? 'done' : a.other ? 'todo' : startDone && (nowHM >= (st.checkout_open || st.work_end) || !!me?.out_id) ? 'now' : 'todo',
     late: startDone && !me?.out_id && nowHM > st.checkout_deadline,
-    sub: outDone ? `Đã chấm ra ${me!.out_time}` : me?.out_id ? `Đã chấm ra ${me.out_time}. Còn thiếu ảnh` : `Mở từ ${st.checkout_open || st.work_end}, trước ${st.checkout_deadline}. Chấm sớm thì tính công tới giờ chấm ra`
+    sub: outDone ? `Đã chấm ra ${me!.out_time}${a.other ? ` · ${me!.name}` : ''}` : a.other ? `${me!.name} chấm ra trên máy của mình, mở từ ${st.checkout_open || st.work_end}` : me?.out_id ? `Đã chấm ra ${me.out_time}. Còn thiếu ảnh` : `Mở từ ${st.checkout_open || st.work_end}, trước ${st.checkout_deadline}. Chấm sớm thì tính công tới giờ chấm ra`
   });
 
   steps.push({
