@@ -74,7 +74,7 @@ export default function DeliveryPlan() {
   async function lock() {
     if (!plan) return;
     setBusy(true); setErr(null);
-    try { await lockDeliveryPlan(outlet!.id, plan, cups, clientId, syrup, skip, editOf, pack); nav(editOf ? '/bep/ke-hoach/lich-su' : '/bep/me-nau'); }
+    try { await lockDeliveryPlan(outlet!.id, plan, cups, clientId, syrup, skip, editOf, pack); nav(editOf ? '/bep/ke-hoach/lich-su' : '/bep/che-bien'); }
     catch (e) { setErr(`Chưa chốt được kế hoạch: ${(e as Error).message}. Kiểm tra lại rồi bấm Chốt lần nữa.`); }
     finally { setBusy(false); }
   }
@@ -269,7 +269,7 @@ export default function DeliveryPlan() {
           {err && <span className="err">{err}</span>}
           <div className="row" style={{ gap: 8 }}>
             <button className="btn secondary lg" style={{ flex: 1 }} onClick={() => { setErr(null); setStep(1); }}>Sửa số ly</button>
-            <button className="btn lg" style={{ flex: 1 }} disabled={busy} onClick={lock}>{editOf ? 'Lưu kế hoạch đã sửa' : 'Chốt, bắt đầu nấu'}</button>
+            <button className="btn lg" style={{ flex: 1 }} disabled={busy} onClick={lock}>{editOf ? 'Lưu kế hoạch đã sửa' : 'Chốt, bắt đầu chế biến'}</button>
           </div>
         </div>
       </div>

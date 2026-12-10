@@ -34,7 +34,7 @@ export default function PlanHistory() {
       <main className="main no-nav">
         {err && <p role="alert" className="err" style={{ margin: 0 }}>{err}</p>}
         {loading && !data ? <Loading /> : !(data || []).length ? (
-          <Empty icon="truck" title="Chưa chốt kế hoạch nào" text="Kế hoạch được lưu khi bấm Chốt, bắt đầu nấu ở màn Kế hoạch giao.">
+          <Empty icon="truck" title="Chưa chốt kế hoạch nào" text="Kế hoạch được lưu khi bấm Chốt, bắt đầu chế biến ở màn Kế hoạch giao.">
             <Link to="/bep/ke-hoach" className="btn">Lên kế hoạch giao</Link>
           </Empty>
         ) : (data || []).map((p) => (
