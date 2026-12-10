@@ -61,13 +61,13 @@ export function KitchenDayPanel({ kitchenId, date, chips, dayNav }: { kitchenId:
               {head('NHẬN TRẢ VỀ')}
               {data.returns.length ? <>{data.returns.map((t) => <div key={t.id}>{line(`${t.from_name} · ${t.code}`, gtxt(t.grams))}</div>)}{note(`Cấp đông ${gtxt(data.frozen_in)}`)}</> : note('Không có')}
               {head('NẤU')}
-              {data.cook.batches ? <>{line('Hạt gốc lấy ra', gtxt(data.cook.raw))}{line('Nấu ra, cân sau khi nấu', gtxt(data.cook.cooked))}
+              {data.cook.batches ? <>{line('Hạt lấy ra', gtxt(data.cook.raw))}{line('Nấu ra, cân sau khi nấu', gtxt(data.cook.cooked))}
                 {note(`${data.cook.batches} mẻ, ${data.cook.kinds} loại hạt${data.cook.cooking ? ` · ${data.cook.cooking} mẻ chưa cân sau` : ''} · tỷ lệ đang đặt 1:1`)}</> : note('Không nấu')}
               {head('GIAO')}
               {data.deliveries.length ? data.deliveries.map((t) => <div key={t.id}>{line(`${t.to_name} · ${t.code} · ${t.lines} dòng`, gtxt(t.grams))}</div>) : note('Không giao')}
               {waiting > 0 && note(waiting === data.deliveries.length ? 'Chờ chi nhánh xác nhận' : `${waiting} phiếu ${ST.sent}`)}
               {head('KHO BẾP CUỐI NGÀY')}
-              {line('Đã nấu, còn ở bếp', gtxt(data.stock.cooked))}{line('Cấp đông', gtxt(data.stock.frozen))}{line('Hạt gốc', kgtxt(data.stock.raw))}
+              {line('Đã nấu, còn ở bếp', gtxt(data.stock.cooked))}{line('Cấp đông', gtxt(data.stock.frozen))}{line('Hạt khô', kgtxt(data.stock.raw))}
               {head('MUA HÀNG · HỦY')}
               {note(`Mua: ${data.purchases.count ? `${data.purchases.count} lần, ${data.purchases.total.toLocaleString('vi-VN')} đ` : 'không có'} · Hủy: ${data.waste.length ? data.waste.map((w) => `${w.name} ${Math.round(w.qty).toLocaleString('vi-VN')} ${w.unit === 'cai' ? 'cái' : w.unit}`).join(', ') : 'không có'}`)}
             </div>
@@ -134,7 +134,7 @@ export function KitchenReport() {
                   ))}
                   <span className="xs muted" style={{ display: 'block', marginTop: 4 }}>
                     {fp.over ? `Không khớp: phần đã đi nhiều hơn phần nấu ra trong kỳ ${g(fp.over)} g, vì đồ nấu từ kỳ trước còn được bán, hủy hoặc trả về trong kỳ này. Xem kỳ dài hơn để khớp.`
-                      : 'Năm phần cộng lại đúng 100%. Phần còn trong kho và đang giao lấy bằng phép trừ. Tiền tính theo giá hạt gốc, tỷ lệ 1:1.'}
+                      : 'Năm phần cộng lại đúng 100%. Phần còn trong kho và đang giao lấy bằng phép trừ. Tiền tính theo giá hạt khô, tỷ lệ 1:1.'}
                   </span>
                 </>
               ) : <span className="small muted" style={{ display: 'block', marginTop: 4 }}>Kỳ này bếp chưa ghi mẻ nấu xong nào.</span>}
@@ -156,7 +156,7 @@ export function KitchenReport() {
               <div className="strong" style={{ marginBottom: 4 }}>Tỷ lệ nấu thật</div>
               {data.ratios.length ? (
                 <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13, whiteSpace: 'nowrap' }}>
-                  <thead><tr className="muted"><th style={{ textAlign: 'left', fontWeight: 600 }}>Loại hạt</th><th style={{ textAlign: 'right', fontWeight: 600 }}>Gốc lấy ra</th><th style={{ textAlign: 'right', fontWeight: 600 }}>Nấu ra</th><th style={{ textAlign: 'right', fontWeight: 600 }}>100 g gốc ra</th></tr></thead>
+                  <thead><tr className="muted"><th style={{ textAlign: 'left', fontWeight: 600 }}>Loại hạt</th><th style={{ textAlign: 'right', fontWeight: 600 }}>Lấy ra</th><th style={{ textAlign: 'right', fontWeight: 600 }}>Nấu ra</th><th style={{ textAlign: 'right', fontWeight: 600 }}>100 g gốc ra</th></tr></thead>
                   <tbody>{data.ratios.map((r) => (
                     <tr key={r.name} style={{ borderTop: '1px solid var(--border)' }}><td style={{ padding: '6px 0' }}>{r.name}</td><td className="num" style={{ textAlign: 'right' }}>{g(r.raw)} g</td><td className="num" style={{ textAlign: 'right' }}>{g(r.cooked)} g</td><td className="num" style={{ textAlign: 'right' }}>{r.raw ? Math.round((r.cooked / r.raw) * 100) : 0} g</td></tr>
                   ))}</tbody>

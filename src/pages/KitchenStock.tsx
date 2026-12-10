@@ -7,22 +7,29 @@ import { Header, Loading, Nav } from '../components/ui';
 import { fetchKitchenStock, frozenGrams, lotFresh, oldestFrozen, type LotItem } from '../lib/kitchenStock';
 import { unitLabel } from '../lib/transfers';
 import { supabase } from '../lib/supabase';
+import StatesTable from '../components/StatesTable';
+import { fetchKitchenStates } from '../lib/kitchenStates';
 
 const g = (n: number) => Math.round(n).toLocaleString('vi-VN');
-type Tab = 'raw' | 'cooked' | 'frozen' | 'packaging';
-const TABS: [Tab, string][] = [['raw', 'Gốc'], ['cooked', 'Đã nấu'], ['frozen', 'Cấp đông'], ['packaging', 'Vật tư']];
+type Tab = 'overview' | 'raw' | 'soaked' | 'cooked' | 'frozen' | 'packaging';
+// Tùng 10/12 09:38, 10:06 (KH10, KH12): tab Tổng quan đứng đầu; "Gốc" đổi thành "Khô"; thêm Đã ngâm
+const TABS: [Tab, string][] = [['overview', 'Tổng quan'], ['raw', 'Khô'], ['soaked', 'Đã ngâm'], ['cooked', 'Đã nấu'], ['frozen', 'Cấp đông'], ['packaging', 'Vật tư']];
+/** Nút Nhập hàng mỗi tab mở màn Nhập hàng chọn sẵn loại kho của tab đó (KH12) */
+const BUY: Partial<Record<Tab, [string, string]>> = { overview: ['', 'Nhập hàng'], raw: ['kho', 'Nhập hàng khô'], soaked: ['da-ngam', 'Nhập hàng đã ngâm'], cooked: ['da-nau', 'Nhập hàng đã nấu'], frozen: ['cap-dong', 'Nhập hàng cấp đông'], packaging: ['kho', 'Nhập vật tư'] };
 
 /**
- * Kho bếp (thiết kế BC11): bốn nhóm Gốc, Đã nấu, Cấp đông, Vật tư. Đồ đã nấu và cấp đông hiện theo từng lô có ngày.
+ * Kho bếp (thiết kế BC11, KH10, KH12): Tổng quan theo 4 loại, rồi Khô, Đã ngâm, Đã nấu, Cấp đông, Vật tư. Đồ đã nấu và cấp đông hiện theo từng lô có ngày.
  * Hàng đang giao đứng riêng một thẻ để không bị coi là mất.
  */
 export default function KitchenStock() {
   const { outlet } = useApp();
-  const [tab, setTab] = useState<Tab>('cooked');
+  const [tab, setTab] = useState<Tab>('overview');
   const { data, loading } = useLoad(async (oid) => {
-    const [k, stock, links] = await Promise.all([fetchKitchenStock(oid), fetchStock(oid), supabase.from('ingredients').select('id,cooked_of,frozen_of')]);
-    const derived = new Set(((links.data || []) as { id: string; cooked_of: string | null; frozen_of: string | null }[]).filter((r) => r.cooked_of || r.frozen_of).map((r) => r.id));
-    return { k, stock: stock.filter((s) => s.enabled && !derived.has(s.ingredient_id)) };
+    const [k, stock, links, states] = await Promise.all([fetchKitchenStock(oid), fetchStock(oid), supabase.from('ingredients').select('id,cooked_of,frozen_of,soaked_of'), fetchKitchenStates(oid).catch(() => null)]);
+    const ls = (links.data || []) as { id: string; cooked_of: string | null; frozen_of: string | null; soaked_of: string | null }[];
+    const derived = new Set(ls.filter((r) => r.cooked_of || r.frozen_of || r.soaked_of).map((r) => r.id));
+    const soakedIds = new Set(ls.filter((r) => r.soaked_of).map((r) => r.id));
+    return { k, states, stock: stock.filter((s) => s.enabled && !derived.has(s.ingredient_id)), soaked: stock.filter((s) => soakedIds.has(s.ingredient_id) && (s.qty_on_hand !== 0)) };
   }, []);
   if (!outlet) return null;
   const k = data?.k;
@@ -57,19 +64,21 @@ export default function KitchenStock() {
 
   return (
     <div className="screen">
-      <Header title="Kho bếp" sub={k ? `${outlet.name} · ${ddmm(k.today)}` : outlet.name}
+      <Header title="Tồn kho" sub={k ? `${outlet.name} · ${ddmm(k.today)}` : outlet.name}
         right={<Link to="/kho/kiem-ke" className="small strong" style={{ color: 'var(--ink-brand)', textDecoration: 'none' }}>Kiểm kê</Link>} />
       <main className="main">
         {loading && !data ? <Loading /> : !k ? null : (
           <>
             <div className="seg">{TABS.map(([t, label]) => <button key={t} type="button" className={tab === t ? 'on' : ''} onClick={() => setTab(t)}>{label}</button>)}</div>
-            <section className="card tight">
+            {BUY[tab] && <Link to={`/kho/nhap${BUY[tab]![0] ? `?loai=${BUY[tab]![0]}` : ''}`} className="btn secondary block" style={{ textDecoration: 'none' }}>+ {BUY[tab]![1]}</Link>}
+            {tab === 'overview' && (data?.states ? <StatesTable data={data.states} /> : <span className="small muted">Chưa tải được bảng theo loại. Kéo xuống để tải lại.</span>)}
+            {tab !== 'overview' && <section className="card tight">
+              {tab === 'soaked' && ((data?.soaked || []).length ? data!.soaked.map(simpleRow) : empty('Chưa có hàng đã ngâm. Hàng đã ngâm vào kho khi ghi Mẻ ngâm xong.'))}
               {tab === 'cooked' && (k.cooked.length ? k.cooked.map((it) => lotBlock(it, false)) : empty('Chưa có đồ đã nấu. Đồ đã nấu vào kho khi ghi Mẻ nấu xong.'))}
               {tab === 'frozen' && (k.frozen.length ? k.frozen.map((it) => lotBlock(it, true)) : empty('Chưa có đồ cấp đông. Đồ cấp đông vào kho khi bếp nhận phiếu trả về vì hết hạn.'))}
-              {tab === 'raw' && (raw.length ? raw.map(simpleRow) : empty('Chưa có hàng gốc. Nhập hàng ở Kho → Nhập hàng.'))}
+              {tab === 'raw' && (raw.length ? raw.map(simpleRow) : empty('Chưa có hàng khô. Bấm Nhập hàng khô ở trên.'))}
               {tab === 'packaging' && (pack.length ? pack.map(simpleRow) : empty('Chưa có vật tư nào.'))}
-            </section>
-            {tab === 'raw' && <Link to="/kho/nhap" className="btn secondary block" style={{ textDecoration: 'none' }}>Nhập hàng</Link>}
+            </section>}
             <section className="card">
               <div className="strong" style={{ marginBottom: 4 }}>Đang giao</div>
               {k.in_transit.length ? k.in_transit.map((t) => (
@@ -79,7 +88,7 @@ export default function KitchenStock() {
               )) : <span className="small muted">Không có phiếu nào đang giao.</span>}
               <span className="xs muted" style={{ display: 'block', marginTop: 4 }}>Hàng đã rời bếp, nơi nhận chưa xác nhận. Kho bếp đã trừ, kho nơi nhận chưa cộng.</span>
             </section>
-            {tab !== 'frozen' && (
+            {tab !== 'frozen' && tab !== 'overview' && (
               <section className="card">
                 <div className="row between" style={{ marginBottom: 4 }}><span className="strong">Cấp đông</span><button type="button" className="small strong" style={{ border: 0, background: 'none', color: 'var(--ink-brand)', cursor: 'pointer' }} onClick={() => setTab('frozen')}>Xem ›</button></div>
                 <div className="row between small" style={{ padding: '3px 0' }}><span>Tổng</span><span className="num">{g(frozenGrams(k))} g</span></div>

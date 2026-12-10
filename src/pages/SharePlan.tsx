@@ -64,7 +64,9 @@ export default function SharePlan() {
     if (packBad) return setErr('Chưa lập được phiếu: số vật tư là số nguyên, không âm. Sửa ở phần Vật tư gửi kèm.');
     const lines = perOutlet.filter((x) => !x.o.transfer).flatMap((x) => [
       ...x.lines.filter((l) => l.give > 0).map((l) => ({ outlet_id: x.o.id, ingredient_id: l.ingredient_id, qty: l.give })),
-      ...packOf(x.o.id).filter((p) => Number(p.q) > 0).map((p) => ({ outlet_id: x.o.id, ingredient_id: p.ingredient_id, qty: Number(p.q) }))]);
+      ...packOf(x.o.id).filter((p) => Number(p.q) > 0).map((p) => ({ outlet_id: x.o.id, ingredient_id: p.ingredient_id, qty: Number(p.q) }))])
+      // Vật tư đã có trong kế hoạch (0136) mà thêm ở bảng Vật tư gửi kèm thì cộng vào một dòng
+      .reduce((acc, l) => { const f = acc.find((y) => y.outlet_id === l.outlet_id && y.ingredient_id === l.ingredient_id); if (f) f.qty += l.qty; else acc.push({ ...l }); return acc; }, [] as { outlet_id: string; ingredient_id: string; qty: number }[]);
     if (!lines.length) return setErr('Chưa lập được phiếu: chưa có túi nào có số cân. Nhập số cân cho ít nhất một túi.');
     const ok = await confirmDialog({ title: `Lập ${open.length} phiếu giao?`, ok: 'Lập phiếu giao', cancel: 'Xem lại',
       text: `${open.map((o) => o.name).join(', ')}. Kho bếp trừ ngay số đã cân; chi nhánh xác nhận nhận hàng thì hàng vào kho chi nhánh.${over.length ? ` Lưu ý: ${over.map((b) => b.name).join(', ')} đang chia nhiều hơn số bếp có, sổ kho bếp sẽ âm.` : ''}` });
@@ -139,7 +141,7 @@ export default function SharePlan() {
                     <span className="num" style={l.give < l.qty ? { color: 'var(--warn)', fontWeight: 600 } : undefined}>{g(l.give)} {unitLabel(l.unit)}{l.give < l.qty ? ` · thiếu ${g(l.qty - l.give)} ${unitLabel(l.unit)}` : ''}</span></div>
                 ))}
                 <div className="row between small strong" style={{ padding: '6px 0 3px', borderTop: '1px solid var(--border)', marginTop: 4 }}><span>Đồ đã nấu · {cooked.length} túi</span><span className="num">{g(total)} g</span></div>
-                <div className="row between small" style={{ padding: '3px 0' }}><span>Bột</span><span>{extras.length} dòng{extras.length ? `: ${extras.map((l) => `${l.name} ${g(l.give)} ${unitLabel(l.unit)}`).join(', ')}` : ''}</span></div>
+                <div className="row between small" style={{ padding: '3px 0' }}><span>Không nấu (bột, tươi, vật tư theo kế hoạch)</span><span>{extras.length} dòng{extras.length ? `: ${extras.map((l) => `${l.name} ${g(l.give)} ${unitLabel(l.unit)}`).join(', ')}` : ''}</span></div>
                 {(() => { const ps = o.transfer ? [] : packOf(o.id); return (
                   <div className="row between small" style={{ padding: '3px 0', gap: 8 }}>
                     <span>Vật tư</span>

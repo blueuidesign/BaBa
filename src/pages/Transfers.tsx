@@ -101,7 +101,7 @@ export function TransferList() {
  * thêm tab Cấp đông, lấy từ kho cấp đông của bếp (0128). Chi nhánh nhận thì coi như đồ đã nấu, hạn bán = ngày nhận (0129, Tùng 18:34).
  */
 type Tab = 'cooked' | 'frozen' | 'raw' | 'additive' | 'packaging';
-const TABS: [Tab, string][] = [['cooked', 'Nguyên liệu tươi'], ['frozen', 'Cấp đông'], ['raw', 'Hạt gốc'], ['additive', 'Bột, syrup'], ['packaging', 'Vật tư']];
+const TABS: [Tab, string][] = [['cooked', 'Nguyên liệu tươi'], ['frozen', 'Cấp đông'], ['raw', 'Hạt khô'], ['additive', 'Bột, syrup'], ['packaging', 'Vật tư']];
 
 /** Lập phiếu giao tay (thiết kế BC08): một phiếu chứa được mọi loại hàng. Gửi là kho nơi gửi trừ ngay. */
 export function TransferNew() {

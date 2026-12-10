@@ -25,6 +25,10 @@ export type Ingredient = {
   buffet_tier?: 'premium' | 'regular' | null;
   /** Mặt hàng đã nấu của nguyên liệu gốc nào (0096); null = không phải đồ đã nấu */
   cooked_of?: string | null;
+  /** 0136: mặt hàng đã ngâm của loại khô nào; cấp đông của mặt hàng đã nấu nào; loại khô cần ngâm */
+  soaked_of?: string | null;
+  frozen_of?: string | null;
+  needs_soak?: boolean;
 };
 export type BatchRecipe = { id: string; code: string; name: string; output_ingredient_id: string; output_qty: number; note: string | null; items: { ingredient_id: string; qty: number }[] };
 export type PackagingRule = { ingredient_id: string; qty_per_unit: number; consume_at: string; product_kind: string };

@@ -45,7 +45,7 @@ export default function StockCount() {
   if (!outlet) return null;
 
   const tabOf = (s: StockRow): Tab => (data?.kind[s.ingredient_id] === 'frozen' ? 'frozen' : s.grp === 'packaging' ? 'packaging' : s.grp === 'main' ? 'raw' : 'additive');
-  const tabs: [Tab, string][] = kitchen ? [['packaging', 'Vật tư'], ['additive', 'Bột, syrup'], ['raw', 'Hạt gốc'], ['frozen', 'Cấp đông'], ['all', 'Tất cả']]
+  const tabs: [Tab, string][] = kitchen ? [['packaging', 'Vật tư'], ['additive', 'Bột, syrup'], ['raw', 'Hạt khô'], ['frozen', 'Cấp đông'], ['all', 'Tất cả']]
     : [['packaging', 'Vật tư'], ['additive', 'Bột, syrup'], ['all', 'Tất cả']];
   // Đồ đã nấu không đếm ở đây (chi nhánh cân lúc ghi cuối ngày); chi nhánh không có tab Cấp đông
   const all = (data?.stock || []).filter((s) => kitchen || tabOf(s) !== 'frozen');

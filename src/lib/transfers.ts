@@ -79,7 +79,7 @@ export function groupLines(lines: TransferLine[], sellDays: number): LineGroup[]
     if (l.cooked) push(`c${l.cooked_on || ''}`, l.cooked_on ? `Đồ đã nấu · nấu ${dm(l.cooked_on)} · bán đến hết ${dm(plus(l.cooked_on, sellDays))}` : 'Đồ đã nấu', l);
     else if (l.grp === 'additive' || l.grp === 'made') push('b', 'Bột, syrup', l);
     else if (l.grp === 'packaging') push('v', 'Vật tư', l);
-    else push('g', 'Hạt gốc, nguyên liệu', l);
+    else push('g', 'Hạt khô, nguyên liệu', l);
   }
   const order = (k: string) => (k.startsWith('c') ? 0 : k === 'g' ? 1 : k === 'b' ? 2 : 3);
   return out.sort((a, b) => order(a.key) - order(b.key));

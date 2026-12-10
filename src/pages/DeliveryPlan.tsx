@@ -4,7 +4,7 @@ import { useApp } from '../lib/app';
 import { useLoad } from '../lib/data';
 import { ddmm, timeHM, uuid, vnToday } from '../lib/format';
 import { Empty, Header, Icon, Loading, Stepper } from '../components/ui';
-import { cookTable, cupsLeft, cupsOf, defaultCups, fetchDeliveryPlan, fetchPlanCups, lockDeliveryPlan, type FreshSkip, outletCups, outletExtras, syrupMl, syrupMode, syrupRaw, syrupSuggest, type PlanCups, type SyrupChoice } from '../lib/deliveryPlan';
+import { applyDefault, cookTable, cupsOf, fetchDeliveryPlan, fetchPlanCups, lockDeliveryPlan, type FreshSkip, outletCups, outletExtras, productHint, syrupMl, syrupMode, syrupRaw, syrupSuggest, type PackChoice, type PlanCups, type SyrupChoice } from '../lib/deliveryPlan';
 import { qtyLabel } from '../lib/transfers';
 import { sellUntil } from '../lib/cookBatch';
 
@@ -27,6 +27,12 @@ export default function DeliveryPlan() {
   const [syrup, setSyrup] = useState<SyrupChoice>({});
   // Nguyên liệu tươi (0132): mặc định bếp giao; bỏ chọn thì chi nhánh tự dùng hàng có sẵn
   const [skip, setSkip] = useState<FreshSkip>({});
+  // Mặc định từng chi nhánh (Tùng 10/12 09:38, KH01): số ngày × số chai mỗi món mỗi ngày; áp dụng xong vẫn sửa từng món
+  const [defs, setDefs] = useState<Record<string, { days: string; per: string; applied?: number }>>({});
+  // Vật tư gửi kèm (KH02): bếp gõ tay từng chi nhánh
+  const [pack, setPack] = useState<PackChoice>({});
+  const [packTab, setPackTab] = useState('');
+  const [packMore, setPackMore] = useState(false);
   // Sửa kế hoạch đã chốt (0132): ?sua=<id> nạp lại số ly của kế hoạch đó; chốt thì thay kế hoạch cũ, mẻ nấu và phiếu giao đi theo
   const [sp] = useSearchParams();
   const editOf = sp.get('sua');
@@ -68,7 +74,7 @@ export default function DeliveryPlan() {
   async function lock() {
     if (!plan) return;
     setBusy(true); setErr(null);
-    try { await lockDeliveryPlan(outlet!.id, plan, cups, clientId, syrup, skip, editOf); nav(editOf ? '/bep/ke-hoach/lich-su' : '/bep/me-nau'); }
+    try { await lockDeliveryPlan(outlet!.id, plan, cups, clientId, syrup, skip, editOf, pack); nav(editOf ? '/bep/ke-hoach/lich-su' : '/bep/me-nau'); }
     catch (e) { setErr(`Chưa chốt được kế hoạch: ${(e as Error).message}. Kiểm tra lại rồi bấm Chốt lần nữa.`); }
     finally { setBusy(false); }
   }
@@ -110,7 +116,7 @@ export default function DeliveryPlan() {
           {short.map((r) => (
             <Link key={r.ingredient_id} to="/kho/nhap" className="alert warn small" role="alert" style={{ textDecoration: 'none', color: 'inherit' }}>
               <Icon name="warn" size={18} sw={2} />
-              <span><b>{r.name} thiếu {g(r.short)} g.</b> Cần lấy {g(r.raw)} g, kho gốc còn {g(Math.max(0, r.kitchen_raw))} g. Nhập hàng ›</span>
+              <span><b>{r.name} thiếu {g(r.short)} g khô.</b> Cần lấy {g(r.dry)} g khô{r.needs_soak ? ' để ngâm' : ''}, kho khô còn {g(Math.max(0, r.kitchen_raw))} g. Nhập hàng ›</span>
             </Link>
           ))}
           <section className="card">
@@ -137,12 +143,32 @@ export default function DeliveryPlan() {
             <span className="xs muted" style={{ display: 'block', marginTop: 6 }}>Cột chi nhánh là lượng cần giao: số ly × công thức, trừ đồ đã nấu chi nhánh còn trên sổ. Cần nấu = tổng cần giao trừ đồ đã nấu bếp đang có.</span>
           </section>
           {table.some((r) => r.cook > 0) && (
+            // 0136 (KH03): loại cần ngâm tính đã ngâm cần lấy, kho đã ngâm có sẵn, cần ngâm thêm; loại khác tính khô cần lấy
             <section className="card">
-              <div className="row between" style={{ marginBottom: 4 }}><span className="strong">Hạt gốc cần lấy</span><span className="xs muted">= cần nấu ÷ tỷ lệ nấu</span></div>
-              {table.filter((r) => r.cook > 0).map((r) => (
-                <div key={r.ingredient_id} className="row between small" style={{ padding: '3px 0' }}><span>{r.name} <span className="xs muted">· tỷ lệ {(r.cook_ratio || 1).toLocaleString('vi-VN')}</span></span><strong className="num" style={r.short > 0 ? { color: 'var(--warn)' } : undefined}>{g(r.raw)} g</strong></div>
-              ))}
-              <span className="xs muted" style={{ display: 'block', marginTop: 6 }}>Tỷ lệ nấu là số gam đã nấu ra từ 1 g gốc, sửa ở Thiết lập. Tỷ lệ thật từng loại có ở màn Mẻ nấu sau khi bếp ghi số cân.</span>
+              <div className="row between" style={{ marginBottom: 4 }}><span className="strong">Hạt cần lấy</span><span className="xs muted">= cần nấu ÷ tỷ lệ nấu</span></div>
+              {table.filter((r) => r.cook > 0).map((r) => {
+                const have = Math.max(0, r.kitchen_soaked || 0);
+                const pct = r.raw > 0 ? Math.min(100, Math.round((Math.min(have, r.raw) / r.raw) * 100)) : 100;
+                return (
+                  <div key={r.ingredient_id} style={{ padding: '6px 0', borderTop: '1px solid var(--border)' }}>
+                    <div className="row between small"><span className="strong">{r.name}</span><span className="num">cần nấu {g(r.cook)} g</span></div>
+                    {r.needs_soak ? (
+                      <>
+                        <span className="xs muted" style={{ display: 'block' }}>Đã ngâm cần lấy {g(r.raw)} g · kho đã ngâm có {g(have)} g</span>
+                        <div style={{ display: 'flex', height: 6, borderRadius: 3, overflow: 'hidden', background: 'var(--border)', margin: '4px 0' }}>
+                          <span style={{ width: `${pct}%`, background: 'var(--brand)' }} /><span style={{ width: `${100 - pct}%`, background: '#f1c27d' }} />
+                        </div>
+                        {r.soakMore > 0
+                          ? <span className="xs" style={{ color: 'var(--warn)' }}><b>Cần ngâm thêm {g(r.soakMore)} g đã ngâm</b> ≈ {g(r.dry)} g khô (tỷ lệ ngâm {(r.soak_ratio || 1).toLocaleString('vi-VN')}) · kho khô có {g(Math.max(0, r.kitchen_raw))} g</span>
+                          : <span className="xs" style={{ color: 'var(--ok)' }}><b>Đủ, không cần ngâm thêm</b>{have > r.raw ? ` · dư ${g(have - r.raw)} g` : ''}</span>}
+                      </>
+                    ) : (
+                      <span className="xs muted" style={{ display: 'block', ...(r.short > 0 ? { color: 'var(--warn)' } : {}) }}>Không ngâm · khô cần lấy {g(r.raw)} g · kho khô có {g(Math.max(0, r.kitchen_raw))} g</span>
+                    )}
+                  </div>
+                );
+              })}
+              <span className="xs muted" style={{ display: 'block', marginTop: 6 }}>Loại cần ngâm: đã ngâm cần lấy = cần nấu ÷ tỷ lệ nấu; trừ đã ngâm kho có ra cần ngâm thêm; khô = cần ngâm thêm ÷ tỷ lệ ngâm. Tỷ lệ sửa ở Thiết lập.</span>
             </section>
           )}
           {extras.length > 0 && (
@@ -154,7 +180,7 @@ export default function DeliveryPlan() {
                   <strong className="num">{qtyLabel(e.total, e.unit)}</strong>
                 </div>
               ))}
-              <span className="xs muted" style={{ display: 'block', marginTop: 6 }}>Bột đi cùng phiếu giao như một lần chuyển kho. Nước đường ở phần dưới; vật tư thì thêm tay ở phiếu giao.</span>
+              <span className="xs muted" style={{ display: 'block', marginTop: 6 }}>Bột đi cùng phiếu giao như một lần chuyển kho. Nước đường và vật tư ở phần dưới.</span>
             </section>
           )}
           {fresh.length > 0 && (
@@ -211,6 +237,31 @@ export default function DeliveryPlan() {
               </section>
             );
           })()}
+          {outlets.some((o) => (o.pack || []).length) && (() => {
+            // Vật tư gửi kèm (Tùng 10/12 09:4x, KH02): bếp gõ tay; mỗi dòng ghi chi nhánh còn, bếp còn. Chốt thì vào phiếu giao ở Chia hàng
+            const po = outlets.find((o) => o.id === packTab) || outlets[0];
+            const items = po.pack || [];
+            const entered = (id: string) => (pack[`${po.id}:${id}`] || '').trim() !== '';
+            const shown = packMore ? items : items.filter((x, i) => i < 5 || entered(x.ingredient_id));
+            const n = (oid: string) => Object.keys(pack).filter((k) => k.startsWith(`${oid}:`) && Number(pack[k]) > 0).length;
+            return (
+              <section className="card" style={{ display: 'grid', gap: 6 }}>
+                <div className="row between"><span className="strong">Vật tư gửi kèm</span><span className="xs muted">bếp gõ tay, để trống là không gửi</span></div>
+                {outlets.length > 1 && <div className="seg">{outlets.map((o) => <button key={o.id} type="button" className={po.id === o.id ? 'on' : ''} onClick={() => setPackTab(o.id)}>{o.name}{n(o.id) ? ` · ${n(o.id)}` : ''}</button>)}</div>}
+                {shown.map((x) => (
+                  <div key={x.ingredient_id} className="row between" style={{ gap: 8, borderTop: '1px solid var(--border)', paddingTop: 6 }}>
+                    <span className="grow" style={{ display: 'flex', flexDirection: 'column' }}><span className="small">{x.name}</span>
+                      <span className="xs muted">{po.name} còn {g(x.on_hand)} · bếp còn {g(x.kitchen_on_hand)}</span></span>
+                    <input className="input sm num" inputMode="numeric" placeholder="0" aria-label={`Số ${x.name} gửi ${po.name}`} style={{ width: 80, textAlign: 'right' }}
+                      value={pack[`${po.id}:${x.ingredient_id}`] || ''} onChange={(e) => setPack({ ...pack, [`${po.id}:${x.ingredient_id}`]: e.target.value.replace(/[^0-9]/g, '') })} />
+                  </div>
+                ))}
+                {items.length > 5 && <button type="button" className="small strong" style={{ border: 0, background: 'none', color: 'var(--ink-brand)', cursor: 'pointer', padding: 0, textAlign: 'left' }} onClick={() => setPackMore((v) => !v)}>
+                  {packMore ? 'Thu gọn ▴' : `Xem thêm ${items.length - shown.length} loại vật tư ›`}</button>}
+                <span className="xs muted">Số vật tư nằm trong kế hoạch; sang Chia hàng thì điền sẵn vào phiếu giao, sửa được trước khi gửi. Kho bếp trừ lúc lập phiếu.</span>
+              </section>
+            );
+          })()}
           {editOf && <span className="xs muted">Đang sửa một kế hoạch đã chốt. Chốt bản này thì bản cũ được thay; mẻ nấu và phiếu giao của bản cũ chuyển sang bản này.</span>}
           {!editOf && plan.active_plan && <span className="xs muted">Bếp đang có kế hoạch {plan.active_plan.by} chốt {timeHM(plan.active_plan.created_at)} ngày {ddmm(plan.active_plan.created_at.slice(0, 10))}. Chốt bản này thì kế hoạch đó được thay.</span>}
         </main>
@@ -234,16 +285,36 @@ export default function DeliveryPlan() {
         <div className="row" style={{ gap: 8, flexWrap: 'wrap' }}>
           {outlets.map((o) => <button key={o.id} type="button" className={`chip ${cur.id === o.id ? 'on' : ''}`} onClick={() => setTab(o.id)}>{o.name} · {o.products.length} món</button>)}
         </div>
-        <span className="small muted">Số ly muốn chi nhánh có đủ trong {days} ngày. Mặc định {plan.cups_per_day} ly mỗi ngày × {days} ngày = {defaultCups(plan)} ly.</span>
+        {(() => {
+          // Mặc định của chi nhánh đang chọn (KH01, Tùng 10:06): gọn một dòng, ghi chú một dòng rất nhỏ
+          const d = defs[cur.id] || { days: String(plan.days), per: String(plan.cups_per_day) };
+          const set = (patch: Partial<typeof d>) => setDefs({ ...defs, [cur.id]: { ...d, ...patch } });
+          const dn = Number(d.days) || 0, pn = Number(d.per) || 0;
+          const inp: React.CSSProperties = { width: 40, minHeight: 30, padding: '2px 4px', textAlign: 'center' };
+          return (
+            <div className="card tight" style={{ padding: '6px 10px' }}>
+              <div className="row small" style={{ gap: 6, alignItems: 'center' }}>
+                <span className="muted">Mặc định</span>
+                <input className="input sm num" inputMode="numeric" aria-label={`Số ngày ${cur.name}`} style={inp} value={d.days} onChange={(e) => set({ days: e.target.value.replace(/[^0-9]/g, '') })} />
+                <span className="muted">ngày ×</span>
+                <input className="input sm num" inputMode="numeric" aria-label={`Chai mỗi món mỗi ngày ${cur.name}`} style={inp} value={d.per} onChange={(e) => set({ per: e.target.value.replace(/[^0-9]/g, '') })} />
+                <span className="muted">chai/món</span>
+                <button type="button" className="btn secondary" style={{ marginLeft: 'auto', minHeight: 30, padding: '2px 10px' }} disabled={!dn || !pn}
+                  onClick={() => { setErr(null); setCups(applyDefault(cups, cur, dn, pn)); set({ applied: dn * pn }); }}>Áp dụng</button>
+              </div>
+              <span className="xs muted" style={{ display: 'block', fontSize: 10.5, marginTop: 2 }}>{cur.name} · = {dn * pn} chai mỗi món; áp dụng xong vẫn sửa từng món.</span>
+            </div>
+          );
+        })()}
         <section className="card tight">
           {cur.products.map((p) => {
-            const left = cupsLeft(cur, p);
-            const hot = p.sold_recent >= defaultCups(plan); // bán nhanh bằng hoặc hơn mức giao mặc định
+            const base = defs[cur.id]?.applied;
+            const edited = cups[cur.id]?.[p.product_id] != null && base != null && cups[cur.id][p.product_id] !== base;
             return (
               <div key={p.product_id} className="list-row">
                 <span className="grow" style={{ display: 'flex', flexDirection: 'column' }}>
                   <span className="strong">{p.name}</span>
-                  <span className="xs muted" style={hot ? { color: 'var(--warn)', fontWeight: 600 } : undefined}>Chi nhánh còn {left ?? 0} ly · {days} ngày qua bán {p.sold_recent} ly</span>
+                  <span className="xs muted" style={{ fontSize: 11 }}>{productHint(p)}{edited ? <span style={{ color: 'var(--warn)' }}> · đã sửa</span> : null}</span>
                 </span>
                 <Stepper label={`Số ly ${p.name}`} value={cupsOf(plan, cups, cur.id, p.product_id)} editable
                   onChange={(v) => { setErr(null); setCups({ ...cups, [cur.id]: { ...cups[cur.id], [p.product_id]: v } }); }} />
@@ -275,7 +346,7 @@ function PlanExplain({ plan, cups, back }: { plan: import('../lib/deliveryPlan')
           <span className="small">1. Mỗi món: số ly × số gam nguyên liệu cho 1 ly theo công thức đang áp dụng.</span>
           <span className="small">2. Mỗi chi nhánh: cộng các món, trừ phần chi nhánh còn trên sổ (sổ âm coi như 0) = cần giao.</span>
           <span className="small">3. Cần nấu = tổng cần giao các chi nhánh − đồ đã nấu bếp đang có.</span>
-          <span className="small">4. Hạt gốc cần lấy = cần nấu ÷ tỷ lệ nấu (gam đã nấu ra từ 1 g gốc).</span>
+          <span className="small">4. Hạt cần lấy = cần nấu ÷ tỷ lệ nấu. Loại cần ngâm tính bằng gam đã ngâm, trừ đã ngâm bếp có, phần thiếu ÷ tỷ lệ ngâm ra gam khô cần ngâm.</span>
         </section>
         {plan.ingredients.map((ing) => {
           const t = totals.find((x) => x.ingredient_id === ing.ingredient_id);
@@ -304,7 +375,9 @@ function PlanExplain({ plan, cups, back }: { plan: import('../lib/deliveryPlan')
               {line('Tổng cần giao', `${g(sumGive)} g`)}
               {line(`Bếp đang có đã nấu${ing.kitchen_cooked < 0 ? ' (âm, coi như 0)' : ''}`, `− ${g(Math.max(0, ing.kitchen_cooked))} g`)}
               {line('Cần nấu', `${g(cook)} g`, true)}
-              {line(`Hạt gốc cần lấy = ${g(cook)} ÷ ${ratio.toLocaleString('vi-VN')}`, `${g(t?.raw ?? Math.round(cook / ratio))} g`, true)}
+              {line(`${ing.needs_soak ? 'Đã ngâm' : 'Khô'} cần lấy = ${g(cook)} ÷ ${ratio.toLocaleString('vi-VN')}`, `${g(t?.raw ?? Math.round(cook / ratio))} g`, true)}
+              {ing.needs_soak && line(`Đã ngâm bếp có`, `− ${g(Math.max(0, ing.kitchen_soaked || 0))} g`)}
+              {ing.needs_soak && line(`Khô cần ngâm = ${g(t?.soakMore ?? 0)} ÷ ${(ing.soak_ratio || 1).toLocaleString('vi-VN')}`, `${g(t?.dry ?? 0)} g`, true)}
             </section>
           );
         })}

@@ -26,6 +26,8 @@ import CashHandover from './pages/CashHandover';
 import StartDay from './pages/StartDay';
 import ShopPhotos from './pages/ShopPhotos';
 import Labels from './pages/Labels';
+import SoakBatches from './pages/SoakBatches';
+import KitchenStates from './pages/KitchenStates';
 import Syrup from './pages/Syrup';
 import Timesheet from './pages/Timesheet';
 import StaffMonth from './pages/StaffMonth';
@@ -124,6 +126,8 @@ export default function App() {
       <Route path="/cham-ra" element={<StartDay kind="out" />} />
       <Route path="/chup-anh" element={<ShopPhotos />} />
       <Route path="/dan-tem" element={<Labels />} />
+      <Route path="/bep/me-ngam" element={<SoakBatches />} />
+      <Route path="/bep/kho-theo-loai" element={<KitchenStates />} />
       <Route path="/nuoc-duong" element={<Syrup />} />
       <Route path="/bang-cong" element={<Timesheet />} />
       <Route path="/bang-cong/nguoi/:id" element={<StaffMonth />} />

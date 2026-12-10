@@ -330,7 +330,7 @@ begin
   if auth.uid() is null or not public.can_access_outlet(p_outlet) then raise exception 'Bạn không có quyền ở cơ sở này' using errcode = '42501'; end if;
   select org_id into v_org from outlets where id = p_outlet;
   return jsonb_build_object(
-    'items', coalesce((select jsonb_agg(x order by x.ord, x.name) from (
+    'items', coalesce((select jsonb_agg(q.x order by q.ord, q.name) from (
         select r.sort_order as ord, r.name, jsonb_build_object('ingredient_id', r.id, 'name', r.name, 'unit', r.unit, 'needs_soak', r.needs_soak,
           'soaked_id', s.id, 'cooked_id', c.id, 'frozen_id', f.id,
           'dry', coalesce((select sum(m.qty_delta) from stock_movements m where m.outlet_id = p_outlet and m.ingredient_id = r.id), 0),

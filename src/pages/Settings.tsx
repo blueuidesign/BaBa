@@ -30,7 +30,12 @@ export default function Settings() {
     finally { setBusy(false); }
   }
   async function toggle(id: string, on: boolean, name: string) {
-    try { await setOrgSetting(outlet!.id, `sells_cooked:${id}`, on ? 'true' : 'false'); toast.show(on ? `${name} dùng bếp: bán sẽ trừ đồ đã nấu.` : `${name} thôi dùng bếp: bán trừ hàng gốc như trước.`); reload(); }
+    try { await setOrgSetting(outlet!.id, `sells_cooked:${id}`, on ? 'true' : 'false'); toast.show(on ? `${name} dùng bếp: bán sẽ trừ đồ đã nấu.` : `${name} thôi dùng bếp: bán trừ hàng khô như trước.`); reload(); }
+    catch (e) { toast.show(`Chưa đổi được: ${errMsg(e)}`); }
+  }
+  // 0136: loại cần ngâm (chỉ admin)
+  async function soak(id: string, on: boolean, name: string) {
+    try { await setOrgSetting(outlet!.id, `needs_soak:${id}`, on ? 'true' : 'false'); toast.show(on ? `${name} cần ngâm: Mẻ nấu lấy từ kho đã ngâm.` : `${name} không ngâm: Mẻ nấu lấy từ kho khô.`); reload(); }
     catch (e) { toast.show(`Chưa đổi được: ${errMsg(e)}`); }
   }
   // 0117: chi nhánh thuộc bếp nào (chỉ admin)
@@ -160,9 +165,26 @@ export default function Settings() {
               {/* Tỷ lệ từng loại hạt (0122, Tùng 09/12 16:11): gam đã nấu ra từ 1 g gốc; Kế hoạch giao và Mẻ nấu dùng số này */}
               {(s.cook_items || []).map((c) => {
                 const real = s.ratios.find((r) => r.name === c.name);
-                return row(`cook_ratio:${c.id}`, c.name, String(c.cook_ratio), `1 g gốc ra ${c.cook_ratio.toLocaleString('vi-VN')} g`, real ? `Tỷ lệ thật ${real.batches} mẻ: 100 g gốc ra ${Math.round(real.ratio * 100)} g` : 'Chưa có mẻ cân trước, cân sau', 'num', true);
+                const from = c.needs_soak ? 'đã ngâm' : 'khô';
+                return row(`cook_ratio:${c.id}`, c.name, String(c.cook_ratio), `1 g ${from} ra ${c.cook_ratio.toLocaleString('vi-VN')} g`, real ? `Tỷ lệ thật ${real.batches} mẻ: 100 g ${from} ra ${Math.round(real.ratio * 100)} g` : 'Chưa có mẻ cân trước, cân sau', 'num', true);
               })}
-              <span className="xs muted" style={{ display: 'block', padding: '6px 0' }}>Chỉ admin sửa tỷ lệ. Kế hoạch giao tính hạt gốc cần lấy = cần nấu ÷ tỷ lệ; Mẻ nấu điền sẵn hạt gốc theo tỷ lệ, số cân sau để trống cho bếp cân thật. Giá vốn vẫn tính 1 g gốc cho 1 g đã nấu.</span>
+              <span className="xs muted" style={{ display: 'block', padding: '6px 0' }}>Chỉ admin sửa tỷ lệ. Loại cần ngâm tính từ đã ngâm, loại khác từ khô (Tùng 10/12 09:54). Kế hoạch giao tính cần lấy = cần nấu ÷ tỷ lệ; Mẻ nấu điền sẵn theo tỷ lệ, số cân sau để trống cho bếp cân thật. Giá vốn vẫn tính 1 g khô cho 1 g đã nấu.</span>
+            </section>
+
+            <section className="card tight">
+              <div className="strong" style={{ padding: '12px 0 2px' }}>Ngâm hạt</div>
+              {/* Loại cần ngâm và tỷ lệ ngâm (0136, Tùng 10/12 09:46, 09:54; thiết kế KH09): chỉ admin sửa */}
+              {(s.cook_items || []).map((c) => (
+                <div key={c.id} style={{ borderBottom: '1px solid var(--border)' }}>
+                  <div className="row between" style={{ minHeight: 44, gap: 8 }}>
+                    <span className="small">{c.name}</span>
+                    <button type="button" role="switch" aria-checked={!!c.needs_soak} aria-label={`${c.name} cần ngâm`} disabled={!s.is_admin}
+                      className={`switch ${c.needs_soak ? 'on' : ''}`} onClick={() => soak(c.id, !c.needs_soak, c.name)} />
+                  </div>
+                  {c.needs_soak && row(`soak_ratio:${c.id}`, `Tỷ lệ ngâm ${c.name}`, String(c.soak_ratio ?? 1), `1 g khô ra ${(c.soak_ratio ?? 1).toLocaleString('vi-VN')} g`, 'Gam đã ngâm từ 1 g khô; tạm 1, Tùng báo số thật sau', 'num', true)}
+                </div>
+              ))}
+              <span className="xs muted" style={{ display: 'block', padding: '6px 0' }}>Loại cần ngâm: ghi Mẻ ngâm (khô → đã ngâm), Mẻ nấu lấy từ kho đã ngâm. Chỉ admin bật, tắt.</span>
             </section>
 
             {s.log.length > 0 && (

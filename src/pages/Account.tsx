@@ -90,7 +90,7 @@ export default function Account() {
             {!canManage && <Item icon="history" title="Báo cáo của tôi" sub="Các ngày bạn đã ghi cuối ngày, theo tháng" to="/bao-cao-cua-toi" />}
             <Item icon="coin" title="Tiền mặt" sub={canManage ? 'Nhận tiền nhân viên giao, lịch sử bàn giao' : 'Giao tiền cho chủ, lịch sử bàn giao'} to="/tien-mat" />
             {outlet.model === 'KITCHEN' && <Item icon="scale" title="Kế hoạch giao" sub="Số ly cho từng chi nhánh, ra gam cần giao và cần nấu" to="/bep/ke-hoach" />}
-            {outlet.model === 'KITCHEN' && <Item icon="blender" title="Mẻ nấu" sub="Cân trước, cân sau; kho bếp trừ hàng gốc, cộng hàng đã nấu" to="/bep/me-nau" />}
+            {outlet.model === 'KITCHEN' && <Item icon="blender" title="Mẻ nấu" sub="Cân trước, cân sau; kho bếp trừ hàng khô hoặc đã ngâm, cộng hàng đã nấu" to="/bep/me-nau" />}
             <Item icon="truck" title="Giao hàng" sub={outlet.model === 'KITCHEN' ? 'Lập phiếu giao cho chi nhánh, nhận hàng trả về' : 'Nhận hàng bếp gửi, phiếu chuyển kho'} to="/giao-hang" />
             <Item icon="box" title="Tồn kho và nhập hàng" sub="Nguyên liệu, bao bì, nhắc đặt hàng" to="/kho" />
             {canManage && <Item icon="trash" title="Hủy hàng hỏng" sub="Ghi bù trong 7 ngày, ghi nhiều lần; nguyên liệu và vật tư" to="/kho/huy" />}

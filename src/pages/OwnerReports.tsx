@@ -167,7 +167,7 @@ export function StockCheckReport() {
               <div className="row between small"><span>Thiếu</span><span className="num">{signed(tot.short)} đ</span></div>
               <div className="row between small"><span>Thừa</span><span className="num">{signed(tot.extra)} đ</span></div>
               <div className="row between small strong" style={{ borderTop: '1px solid var(--border)', paddingTop: 4, marginTop: 4 }}><span>Chênh lệch cả ngày</span><span className="num">{signed(tot.net)} đ</span></div>
-              <span className="xs muted">Tính theo giá chuẩn hàng gốc, đồ đã nấu tính 1:1. Đây là Hao hụt chênh lệch của {name}.</span>
+              <span className="xs muted">Tính theo giá chuẩn hàng khô, đồ đã nấu tính 1:1. Đây là Hao hụt chênh lệch của {name}.</span>
             </section>
             <section className="card">
               <div className="strong" style={{ marginBottom: 4 }}>Đi kèm</div>
