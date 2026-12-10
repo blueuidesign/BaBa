@@ -41,4 +41,13 @@ describe('thẻ Hôm nay', () => {
     expect(s[i - 1].key).toBe('sell');
     expect(s[i]).toMatchObject({ state: 'optional', right: 'còn 1.250 ml', to: '/nuoc-duong' });
   });
+  it('dán tem: sau Chụp ảnh, trước Bán; ghi rồi thì xong, vẫn ghi thêm được (Tùng 10/12 08:56)', () => {
+    const s0 = todaySteps({ me: me({}), st, pending: null, cashOpen: 200000, ended: false, nowHM: '07:30', photosDone: true, labels: null });
+    const i = s0.findIndex((x) => x.key === 'label');
+    expect(s0[i - 1].key).toBe('photo'); expect(s0[i + 1].key).toBe('sell');
+    expect(s0[i]).toMatchObject({ state: 'now', to: '/dan-tem' });
+    const s1 = todaySteps({ me: me({}), st, pending: null, cashOpen: 200000, ended: false, nowHM: '07:30', photosDone: true, labels: { cups: 20, bottles: 30 } });
+    expect(s1[i]).toMatchObject({ state: 'done', action: 'Ghi thêm' });
+    expect(s1[i].sub).toContain('20 ly, 30 chai');
+  });
 });

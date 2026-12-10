@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useApp } from '../lib/app';
-import { useLoad } from '../lib/data';
+import { fetchStock, useLoad } from '../lib/data';
 import { ddmm, vnToday } from '../lib/format';
 import { Empty, Header, Icon, Loading, confirmDialog } from '../components/ui';
 import { fetchCookBatches, planProgress, sellUntil, shareBlocks, shareDefaults, shareKey, shareQty, shareRest } from '../lib/cookBatch';
@@ -21,7 +21,11 @@ export default function SharePlan() {
   const [vals, setVals] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
+  // Vật tư gửi kèm phiếu giao (Tùng 10/12 08:56): chai, ly, nắp, tem, card… mỗi chi nhánh gõ số lượng
+  const [pack, setPack] = useState<Record<string, string>>({});
+  const [packFor, setPackFor] = useState<string | null>(null);
   const { data, loading } = useLoad((oid) => fetchCookBatches(oid), []);
+  const { data: kstock } = useLoad((oid) => fetchStock(oid).then((r) => r.filter((x) => x.grp === 'packaging' && x.enabled)).catch(() => []), []);
   if (!outlet) return null;
   const plan = data?.plan || null;
 
@@ -53,8 +57,14 @@ export default function SharePlan() {
   const over = blocks.filter((b) => shareRest(b, vals, defs) < 0);
   const nCooked = blocks.filter((b) => b.cooked).length, nExtra = blocks.length - nCooked;
 
+  const packs = kstock || [];
+  const packOf = (oid: string) => packs.map((p) => ({ ...p, q: (pack[shareKey(oid, p.ingredient_id)] || '').trim() })).filter((p) => p.q !== '');
+  const packBad = Object.values(pack).some((v) => v.trim() !== '' && !/^\d+$/.test(v.trim()));
   async function send() {
-    const lines = perOutlet.filter((x) => !x.o.transfer).flatMap((x) => x.lines.filter((l) => l.give > 0).map((l) => ({ outlet_id: x.o.id, ingredient_id: l.ingredient_id, qty: l.give })));
+    if (packBad) return setErr('Chưa lập được phiếu: số vật tư là số nguyên, không âm. Sửa ở phần Vật tư gửi kèm.');
+    const lines = perOutlet.filter((x) => !x.o.transfer).flatMap((x) => [
+      ...x.lines.filter((l) => l.give > 0).map((l) => ({ outlet_id: x.o.id, ingredient_id: l.ingredient_id, qty: l.give })),
+      ...packOf(x.o.id).filter((p) => Number(p.q) > 0).map((p) => ({ outlet_id: x.o.id, ingredient_id: p.ingredient_id, qty: Number(p.q) }))]);
     if (!lines.length) return setErr('Chưa lập được phiếu: chưa có túi nào có số cân. Nhập số cân cho ít nhất một túi.');
     const ok = await confirmDialog({ title: `Lập ${open.length} phiếu giao?`, ok: 'Lập phiếu giao', cancel: 'Xem lại',
       text: `${open.map((o) => o.name).join(', ')}. Kho bếp trừ ngay số đã cân; chi nhánh xác nhận nhận hàng thì hàng vào kho chi nhánh.${over.length ? ` Lưu ý: ${over.map((b) => b.name).join(', ')} đang chia nhiều hơn số bếp có, sổ kho bếp sẽ âm.` : ''}` });
@@ -130,6 +140,12 @@ export default function SharePlan() {
                 ))}
                 <div className="row between small strong" style={{ padding: '6px 0 3px', borderTop: '1px solid var(--border)', marginTop: 4 }}><span>Đồ đã nấu · {cooked.length} túi</span><span className="num">{g(total)} g</span></div>
                 <div className="row between small" style={{ padding: '3px 0' }}><span>Bột</span><span>{extras.length} dòng{extras.length ? `: ${extras.map((l) => `${l.name} ${g(l.give)} ${unitLabel(l.unit)}`).join(', ')}` : ''}</span></div>
+                {(() => { const ps = o.transfer ? [] : packOf(o.id); return (
+                  <div className="row between small" style={{ padding: '3px 0', gap: 8 }}>
+                    <span>Vật tư</span>
+                    <span style={{ textAlign: 'right' }}>{o.transfer ? 'xem trong phiếu' : ps.length ? ps.map((p) => `${p.name} ${p.q}`).join(', ') : 'chưa gửi kèm'}
+                      {!o.transfer && packs.length > 0 && <button type="button" className="small strong" style={{ border: 0, background: 'none', color: 'var(--ink-brand)', cursor: 'pointer', paddingLeft: 8 }} onClick={() => setPackFor(o.id)}>{ps.length ? 'Sửa' : '+ Thêm'}</button>}</span>
+                  </div>); })()}
                 <span className="xs muted">{o.cups} ly theo kế hoạch</span>
               </section>
             ))}
@@ -138,8 +154,29 @@ export default function SharePlan() {
             </section>
           </>
         )}
-        <span className="xs muted">Syrup và vật tư chưa nằm trong kế hoạch. Cần gửi kèm thì lập thêm phiếu ở màn Giao hàng.</span>
+        <span className="xs muted">Vật tư (chai, ly, nắp, tem, card…) gửi kèm ở tab Theo chi nhánh, nằm chung phiếu giao. Syrup đã nấu chưa nằm trong kế hoạch: cần gửi thì lập thêm phiếu ở màn Giao hàng.</span>
       </main>
+      {packFor && (() => { const o = plan.outlets.find((x) => x.id === packFor)!; return (
+        <>
+          <div className="sheet-back" onClick={() => setPackFor(null)} />
+          <div className="sheet" role="dialog" aria-label={`Vật tư gửi kèm ${o.name}`}>
+            <strong style={{ fontSize: 17 }}>Vật tư gửi kèm · {o.name}</strong>
+            <span className="small muted">Gõ số lượng cần gửi. Để trống là không gửi. Kho bếp trừ khi lập phiếu.</span>
+            <div style={{ display: 'grid', gap: 2, maxHeight: '50dvh', overflowY: 'auto' }}>
+              {packs.map((p) => {
+                const k = shareKey(o.id, p.ingredient_id);
+                return (
+                  <div key={p.ingredient_id} className="row between" style={{ gap: 8, minHeight: 44, borderBottom: '1px solid var(--border)' }}>
+                    <span className="grow" style={{ display: 'flex', flexDirection: 'column' }}><span className="small">{p.name}</span><span className="xs muted">bếp còn {g(p.qty_on_hand)}</span></span>
+                    <input className="input sm num" inputMode="numeric" aria-label={`Số ${p.name} gửi ${o.name}`} placeholder="0" style={{ width: 90, textAlign: 'right' }}
+                      value={pack[k] || ''} onChange={(e) => { setErr(null); setPack({ ...pack, [k]: e.target.value.replace(/[^0-9]/g, '') }); }} />
+                  </div>
+                );
+              })}
+            </div>
+            <button type="button" className="btn lg block" onClick={() => setPackFor(null)}>Xong</button>
+          </div>
+        </>); })()}
       <div className="bar no-nav">
         {err && <span className="err">{err}</span>}
         <div className="bar-row">

@@ -3,7 +3,12 @@ import { supabase } from './supabase';
 /** Cân nguyên liệu đã nấu lúc ghi cuối ngày và đối chiếu (migration 0099, thiết kế CN09, CN11). */
 /** returns: lô mới nhất đã hết hạn bán hôm nay, số cân được sẽ trả về bếp lúc lưu (0104). */
 export type WeighItem = { ingredient_id: string; name: string; unit: string; cooked_on?: string | null; sell_until?: string | null; kitchen?: string | null; returns?: boolean };
-export type WeighInput = { gross: string; tare: string; empty?: boolean; reason?: string; note?: string };
+/**
+ * Một lần cân: tổng cân, khối lượng một hộp, số hộp cân cùng lúc (Tùng 10/12 08:56: cân nhiều hộp một lần, trừ bì = hộp × số hộp).
+ * Một nguyên liệu đóng nhiều hộp thì cân nhiều lần: lần đầu ở gross, tare, n; các lần sau ở more. App cộng lại rồi gửi tổng cân, tổng bì.
+ */
+export type WeighPart = { gross: string; tare: string; n?: string };
+export type WeighInput = { gross: string; tare: string; n?: string; more?: WeighPart[]; empty?: boolean; reason?: string; note?: string };
 export type WeighCheck = { ingredient_id: string; name: string; unit: string; net_qty: number; expected_qty: number; diff_qty: number; used_qty: number; limit_qty: number; over: boolean };
 
 export const WEIGH_REASONS = ['Đổ, rơi', 'Múc tay nhiều hơn công thức', 'Chưa ghi hủy', 'Chưa ghi đơn', 'Khác'] as const;
@@ -20,14 +25,31 @@ export async function checkWeighs(p: { outlet_id: string; business_date: string;
 }
 
 const num = (s: string | undefined) => { const n = Number((s || '').trim().replace(',', '.')); return Number.isFinite(n) ? n : NaN; };
-/** Số thực còn lại = tổng cân trừ khối lượng hộp. Bấm Hết thì bằng 0. Trả null khi chưa nhập hoặc nhập sai. */
+/** Các lần cân của một dòng. */
+export const partsOf = (w: WeighInput): WeighPart[] => [{ gross: w.gross, tare: w.tare, n: w.n }, ...(w.more || [])];
+/** Số hộp của một lần cân: trống là 1; phải là số nguyên từ 1. Trả NaN nếu sai. */
+export const boxCount = (n: string | undefined) => { const t = (n || '').trim(); if (t === '') return 1; return /^\d+$/.test(t) && Number(t) >= 1 ? Number(t) : NaN; };
+/** Một lần cân: tổng cân và tổng bì (hộp × số hộp). null khi chưa nhập hoặc sai. */
+export function partOf(p: WeighPart): { gross: number; tare: number } | null {
+  if ((p.gross || '').trim() === '') return null;
+  const g = num(p.gross), t1 = (p.tare || '').trim() === '' ? 0 : num(p.tare), k = boxCount(p.n);
+  if (!(g >= 0) || !(t1 >= 0) || !(k >= 1)) return null;
+  const t = t1 * k;
+  if (t > g) return null;
+  return { gross: g, tare: t };
+}
+/** Số thực còn lại = tổng các lần cân trừ tổng khối lượng hộp. Bấm Hết thì bằng 0. Trả null khi còn lần cân chưa nhập hoặc nhập sai. */
 export function netOf(w: WeighInput | undefined): number | null {
   if (!w) return null;
   if (w.empty) return 0;
-  if ((w.gross || '').trim() === '') return null;
-  const g = num(w.gross), t = (w.tare || '').trim() === '' ? 0 : num(w.tare);
-  if (!(g >= 0) || !(t >= 0) || t > g) return null;
-  return Math.round((g - t) * 10) / 10;
+  const t = totalsOf(w);
+  return t ? Math.round((t.gross - t.tare) * 10) / 10 : null;
+}
+/** Tổng cân, tổng bì của mọi lần cân một dòng. */
+export function totalsOf(w: WeighInput): { gross: number; tare: number } | null {
+  let gross = 0, tare = 0;
+  for (const p of partsOf(w)) { const x = partOf(p); if (!x) return null; gross += x.gross; tare += x.tare; }
+  return { gross: Math.round(gross * 10) / 10, tare: Math.round(tare * 10) / 10 };
 }
 /** Dòng gửi máy chủ. Trả lỗi bằng lời khi còn dòng chưa cân hoặc nhập sai. */
 export function buildWeighs(items: WeighItem[], input: Record<string, WeighInput>): { weighs: { ingredient_id: string; gross: number; tare: number; reason?: string; note?: string }[]; error: string | null } {
@@ -36,10 +58,14 @@ export function buildWeighs(items: WeighItem[], input: Record<string, WeighInput
     const w = input[it.ingredient_id];
     const net = netOf(w);
     if (net == null) {
-      const typed = !!w && (w.gross || '').trim() !== '';
-      return { weighs: [], error: typed ? `Số cân của ${it.name} chưa đúng: phải là số dương và khối lượng hộp không lớn hơn tổng cân.` : `Chưa cân ${it.name}. Cân rồi nhập số, hoặc bấm Hết nếu đã dùng hết.` };
+      const ps = w ? partsOf(w) : [];
+      const blank = ps.findIndex((p) => (p.gross || '').trim() === '');
+      if (!w || blank === 0 && ps.length === 1) return { weighs: [], error: `Chưa cân ${it.name}. Cân rồi nhập số, hoặc bấm Hết nếu đã dùng hết.` };
+      if (blank >= 0) return { weighs: [], error: `${it.name} còn lần cân thứ ${blank + 1} chưa nhập số. Nhập số cân hoặc bỏ lần cân đó.` };
+      return { weighs: [], error: `Số cân của ${it.name} chưa đúng: phải là số dương, số hộp từ 1, và khối lượng hộp không lớn hơn tổng cân.` };
     }
-    weighs.push({ ingredient_id: it.ingredient_id, gross: w!.empty ? 0 : num(w!.gross), tare: w!.empty ? 0 : (w!.tare || '').trim() === '' ? 0 : num(w!.tare), reason: w!.reason, note: w!.note });
+    const t = w!.empty ? { gross: 0, tare: 0 } : totalsOf(w!)!;
+    weighs.push({ ingredient_id: it.ingredient_id, gross: t.gross, tare: t.tare, reason: w!.reason, note: w!.note });
   }
   return { weighs, error: null };
 }

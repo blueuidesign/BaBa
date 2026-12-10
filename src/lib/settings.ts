@@ -1,7 +1,8 @@
 import { supabase } from './supabase';
 
 /** Thiết lập của chuỗi (migration 0106, thiết kế BK12): mọi con số đã chốt sửa được ở một chỗ. */
-export type Box = { id: string; name: string; tare_g: number };
+/** outlet_id: chi nhánh của hộp (0135); trống là hộp chung cũ. */
+export type Box = { id: string; name: string; tare_g: number; outlet_id?: string | null };
 export type OrgSettings = {
   can_edit: boolean; is_admin: boolean;
   kitchen: { cooked_sell_days: number; low_cups: number; diff_pct: number; diff_min_g: number; plan_cups_per_day: number; plan_days: number; frozen_alert_days?: number };
@@ -25,13 +26,14 @@ export async function setOrgSetting(outletId: string, key: string, value: string
   const { error } = await supabase.rpc('fn_set_org_setting', { p: { outlet_id: outletId, key, value } });
   if (error) throw error;
 }
-export async function saveBox(outletId: string, p: { id?: string; name?: string; tare_g?: string; retire?: boolean }) {
+export async function saveBox(outletId: string, p: { id?: string; name?: string; tare_g?: string; retire?: boolean; box_outlet?: string | null }) {
   const { error } = await supabase.rpc('fn_save_box', { p: { outlet_id: outletId, ...p } });
   if (error) throw error;
 }
-/** Danh sách hộp cho bước cân (CN10). Ai ở cơ sở cũng đọc được; chưa có thì trả rỗng để nhân viên gõ tay. */
-export async function fetchBoxes(): Promise<Box[]> {
-  const { data } = await supabase.from('org_boxes').select('id,name,tare_g').eq('status', 'active').order('sort_order').order('tare_g', { ascending: false });
+/** Danh sách hộp cho bước cân (CN10): hộp của chi nhánh đang dùng và hộp chung (0135). Chưa có thì trả rỗng để nhân viên gõ tay. */
+export async function fetchBoxes(outletId: string): Promise<Box[]> {
+  const { data } = await supabase.from('org_boxes').select('id,name,tare_g,outlet_id').eq('status', 'active').or(`outlet_id.is.null,outlet_id.eq.${outletId}`)
+    .order('sort_order').order('tare_g', { ascending: false });
   return ((data || []) as Box[]).map((b) => ({ ...b, tare_g: Number(b.tare_g) }));
 }
 

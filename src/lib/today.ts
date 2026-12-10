@@ -12,7 +12,7 @@ const hm = (ts: string) => new Date(Date.parse(ts) + 7 * 3600000).toISOString().
  * me: dòng chấm công hôm nay của người đang dùng; pending: ngày làm gần nhất chưa ghi cuối ngày; nowHM: giờ máy chủ dạng HH:MM.
  * Thứ tự (Tùng 08/12 16:16): ghi cuối ngày hôm trước xong mới chấm công hôm nay.
  */
-export function todaySteps(a: { me: AttRow | null; st: AttSettings; pending: string | null; cashOpen: number | null; ended: boolean; reportCopiedAt?: string | null; reportTo?: string; nowHM: string; photosDone?: boolean; photosCount?: number ; syrupMl?: number | null}): TodayStep[] {
+export function todaySteps(a: { me: AttRow | null; st: AttSettings; pending: string | null; cashOpen: number | null; ended: boolean; reportCopiedAt?: string | null; reportTo?: string; nowHM: string; photosDone?: boolean; photosCount?: number ; syrupMl?: number | null; labels?: { cups: number; bottles: number } | null }): TodayStep[] {
   const { me, st, pending, cashOpen, ended, nowHM } = a;
   const photosDone = !!a.photosDone;
   const steps: TodayStep[] = [];
@@ -38,6 +38,14 @@ export function todaySteps(a: { me: AttRow | null; st: AttSettings; pending: str
     late: startDone && !photosDone && nowHM > until,
     sub: photosDone ? 'Đã đủ 3 ảnh' : `${from}–${until}: quầy, bảng hiệu, card xanh và card trắng${a.photosCount ? ` · đã có ${a.photosCount}/3` : ''}`
   });
+
+  // Dán tem vào ly, chai (Tùng 10/12 08:56, 0135): sau Chụp ảnh, trước Bán. Ghi nhiều lần trong ngày; chỉ để báo cáo, so với số đã bán.
+  if (a.labels !== undefined) {
+    const lb = a.labels, any = !!lb && lb.cups + lb.bottles > 0;
+    steps.push({ key: 'label', title: 'Dán tem vào ly, chai', to: '/dan-tem', action: any ? 'Ghi thêm' : 'Ghi số dán',
+      state: any ? 'done' : startDone ? 'now' : 'todo',
+      sub: any ? `Đã dán ${lb!.cups} ly, ${lb!.bottles} chai · dán thêm thì ghi thêm` : 'Ghi số ly, số chai đã dán tem để so với số bán' });
+  }
 
   const outDone = !!me?.out_id && me.out_photos.length >= st.photos_per_check;
   const selling = startDone && !outDone && !me?.out_id;
