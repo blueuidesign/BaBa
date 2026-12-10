@@ -1,9 +1,10 @@
 import { supabase } from './supabase';
 
 /** Mẻ nấu ở bếp và mặt hàng "đã nấu" (migration 0096, thiết kế BC04). */
-export type CookItem = { ingredient_id: string; name: string; unit: string; raw_on_hand: number; cooked_id: string | null; cooked_on_hand: number; ratio: number | null; batch_count: number };
+/** 0136: needs_soak loại cần ngâm (mẻ nấu lấy từ kho đã ngâm), soaked_on_hand đã ngâm bếp có. */
+export type CookItem = { ingredient_id: string; name: string; unit: string; raw_on_hand: number; cooked_id: string | null; cooked_on_hand: number; ratio: number | null; batch_count: number; needs_soak?: boolean; soaked_on_hand?: number };
 /** cooking: đã cân hạt gốc, chưa có số cân sau khi nấu (0102). Khi đó cooked_qty và ratio rỗng. */
-export type CookBatch = { id: string; name: string; unit: string; raw_qty: number; cooked_qty: number | null; ratio: number | null; cooking: boolean; cooked_on: string; note: string | null; status: 'active' | 'reversed'; reverse_reason: string | null; by: string; at: string; can_reverse: boolean };
+export type CookBatch = { id: string; name: string; unit: string; /** 0136: lấy từ kho đã ngâm */ from_soaked?: boolean; raw_qty: number; cooked_qty: number | null; ratio: number | null; cooking: boolean; cooked_on: string; note: string | null; status: 'active' | 'reversed'; reverse_reason: string | null; by: string; at: string; can_reverse: boolean };
 /** Kế hoạch đang chạy của bếp (0103): mỗi dòng là một loại cần nấu, kèm tiến độ; outlets là việc chia hàng cho từng chi nhánh. */
 export type PlanRow = { raw_id: string; cooked_id: string; name: string; unit: string; deliver_qty: number; need_qty: number; /** gam đã nấu ra từ 1 g gốc (0122), mặc định 1 */ cook_ratio?: number; raw_on_hand: number; cooked_on_hand: number; cooked_on: string | null; raw_done: number; cooked_done: number;
   cooking: { id: string; raw_qty: number; at: string } | null; done_at: string | null };
@@ -31,7 +32,7 @@ export async function fetchCookBatches(outletId: string): Promise<CookData> {
   const d = data as CookData;
   return {
     sell_days: d.sell_days,
-    items: (d.items || []).map((i) => ({ ...i, raw_on_hand: Number(i.raw_on_hand), cooked_on_hand: Number(i.cooked_on_hand), ratio: i.ratio == null ? null : Number(i.ratio), batch_count: Number(i.batch_count) })),
+    items: (d.items || []).map((i) => ({ ...i, soaked_on_hand: Number(i.soaked_on_hand || 0), raw_on_hand: Number(i.raw_on_hand), cooked_on_hand: Number(i.cooked_on_hand), ratio: i.ratio == null ? null : Number(i.ratio), batch_count: Number(i.batch_count) })),
     plan: d.plan ? { ...d.plan, cups: Number(d.plan.cups), days: Number(d.plan.days),
       rows: (d.plan.rows || []).map((r) => ({ ...r, deliver_qty: Number(r.deliver_qty), need_qty: Number(r.need_qty), raw_on_hand: Number(r.raw_on_hand), cooked_on_hand: Number(r.cooked_on_hand), raw_done: Number(r.raw_done), cooked_done: Number(r.cooked_done),
         cooking: r.cooking ? { ...r.cooking, raw_qty: Number(r.cooking.raw_qty) } : null })),
@@ -110,7 +111,9 @@ export function shareRest(b: ShareBlock, vals: Record<string, string>, defs: Rec
 /** wait: việc của nơi khác bếp chỉ theo dõi (chi nhánh chưa ghi cuối ngày), không có nút, không chặn việc sau. */
 export type KitchenStep = { key: string; title: string; sub: string; state: 'done' | 'now' | 'todo' | 'wait' | 'none'; to: string; action: string };
 const dm = (d: string) => `${d.slice(8, 10)}/${d.slice(5, 7)}`;
-export function kitchenSteps(a: { plan: ActivePlan | null; returns: { from_name: string; lines: unknown[] }[]; returnTo: string; branches?: { name: string; ended_at: string | null }[] }): KitchenStep[] {
+/** soak (0136, KH08): bước Ngâm hạt trước Nấu; more là các loại còn phải ngâm thêm (gam đã ngâm), ok là số loại đã đủ. */
+export function kitchenSteps(a: { plan: ActivePlan | null; returns: { from_name: string; lines: unknown[] }[]; returnTo: string; branches?: { name: string; ended_at: string | null }[];
+  soak?: { more: { name: string; g: number }[]; ok: number; soaking: number } | null }): KitchenStep[] {
   const { plan, returns } = a;
   // Kế hoạch đã lập đủ phiếu giao cho mọi chi nhánh thì coi như xong một vòng: việc tiếp theo là lên kế hoạch mới.
   const shared = !!plan && plan.outlets.length > 0 && plan.outlets.every((o) => !!o.transfer);
@@ -125,6 +128,9 @@ export function kitchenSteps(a: { plan: ActivePlan | null; returns: { from_name:
   const steps: KitchenStep[] = [
     { key: 'plan', title: 'Lên kế hoạch giao', to: '/bep/ke-hoach', action: 'Lên kế hoạch', state: cur ? 'done' : 'todo',
       sub: cur ? `Đã chốt ${cur.cups} ly cho ${cur.outlets.length} chi nhánh, ngày ${dm(cur.date)}` : plan ? `Lần trước chốt ngày ${dm(plan.date)}, đã lập đủ phiếu giao` : 'Chưa có kế hoạch nào' },
+    ...(a.soak && (a.soak.more.length || a.soak.ok || a.soak.soaking) ? [{ key: 'soak', title: 'Ngâm hạt', to: '/bep/me-ngam', action: 'Ghi mẻ ngâm',
+      state: (!cur ? 'todo' : a.soak.more.length || a.soak.soaking ? 'todo' : 'done') as KitchenStep['state'],
+      sub: !cur ? 'Chưa có kế hoạch' : [...a.soak.more.map((x) => `${x.name} cần ngâm thêm ${Math.round(x.g).toLocaleString('vi-VN')} g`), a.soak.soaking ? `${a.soak.soaking} mẻ đang ngâm` : '', a.soak.ok ? `${a.soak.ok} loại đủ` : ''].filter(Boolean).join(' · ') }] : []),
     { key: 'cook', title: 'Nấu, ghi mẻ nấu', to: '/bep/me-nau', action: 'Ghi mẻ nấu', state: !cur ? 'todo' : cooked ? 'done' : 'todo',
       sub: !cur ? 'Chưa có kế hoạch' : !prog.total ? 'Bếp có sẵn đủ, không cần nấu' : `Xong ${prog.done} / ${prog.total} mẻ${prog.cooking ? ` · ${prog.cooking} đang nấu` : ''}` },
     { key: 'share', title: 'Chia hàng, lập phiếu giao', to: '/bep/chia-hang', action: 'Chia hàng', state: 'todo',

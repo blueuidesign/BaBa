@@ -12,14 +12,14 @@ export type OrgSettings = {
   boxes: Box[];
   ratios: { name: string; batches: number; ratio: number }[];
   /** 0122: tỷ lệ nấu dùng để tính, mỗi loại hạt bếp nấu */
-  cook_items?: { id: string; name: string; cook_ratio: number }[];
+  cook_items?: { id: string; name: string; cook_ratio: number; needs_soak?: boolean; soak_ratio?: number }[];
   log: { key: string; old: string | null; new: string | null; by: string; at: string }[];
 };
 export async function fetchOrgSettings(outletId: string): Promise<OrgSettings> {
   const { data, error } = await supabase.rpc('fn_org_settings', { p_outlet: outletId });
   if (error) throw error;
   const d = data as OrgSettings;
-  return { ...d, boxes: (d.boxes || []).map((b) => ({ ...b, tare_g: Number(b.tare_g) })), ratios: (d.ratios || []).map((r) => ({ ...r, ratio: Number(r.ratio), batches: Number(r.batches) })), cook_items: (d.cook_items || []).map((c: any) => ({ ...c, cook_ratio: Number(c.cook_ratio) })),
+  return { ...d, boxes: (d.boxes || []).map((b) => ({ ...b, tare_g: Number(b.tare_g) })), ratios: (d.ratios || []).map((r) => ({ ...r, ratio: Number(r.ratio), batches: Number(r.batches) })), cook_items: (d.cook_items || []).map((c: any) => ({ ...c, cook_ratio: Number(c.cook_ratio), soak_ratio: Number(c.soak_ratio || 1) })),
     kitchen: Object.fromEntries(Object.entries(d.kitchen).map(([k, v]) => [k, Number(v)])) as OrgSettings['kitchen'] };
 }
 export async function setOrgSetting(outletId: string, key: string, value: string) {
@@ -46,4 +46,4 @@ export const SETTING_LABEL: Record<string, string> = {
   'attendance.photos_per_check': 'Ảnh mỗi lần chấm', 'cash.keep_vnd': 'Tiền để lại trong két', box: 'Danh sách hộp'
 };
 export const settingLabel = (key: string, outlets: { id: string; name: string }[]) =>
-  key.startsWith('cook_ratio:') ? 'Tỷ lệ nấu' : key.startsWith('kitchen_of:') ? `Bếp của ${outlets.find((o) => o.id === key.slice(11))?.name || 'chi nhánh'}` : key.startsWith('sells_cooked:') ? `Dùng bếp: ${outlets.find((o) => o.id === key.slice(13))?.name || 'chi nhánh'}` : SETTING_LABEL[key] || key;
+  key.startsWith('cook_ratio:') ? 'Tỷ lệ nấu' : key.startsWith('needs_soak:') ? 'Cần ngâm' : key.startsWith('soak_ratio:') ? 'Tỷ lệ ngâm' : key.startsWith('kitchen_of:') ? `Bếp của ${outlets.find((o) => o.id === key.slice(11))?.name || 'chi nhánh'}` : key.startsWith('sells_cooked:') ? `Dùng bếp: ${outlets.find((o) => o.id === key.slice(13))?.name || 'chi nhánh'}` : SETTING_LABEL[key] || key;

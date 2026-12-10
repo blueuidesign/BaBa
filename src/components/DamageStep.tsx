@@ -8,7 +8,8 @@ import { Icon } from './ui';
  * Ba tab trong một trang: Đã nấu · Gốc · Vật tư. Lý do chọn theo từng dòng, ô chi tiết tùy chọn mở bằng nút nhỏ.
  * Đã nấu nhập gam đã nấu, kho trừ tạm 1 g nấu = 1 g gốc (0077). Lưu cùng bản cuối ngày (fn_post_day_end, khóa "damage").
  */
-export type DamageKind = 'cooked' | 'raw' | 'pack';
+/** 0136 (KH11): ở bếp có thêm soaked (đã ngâm), cookeditem (mặt hàng đã nấu, trừ thẳng kho đã nấu), frozen (cấp đông) */
+export type DamageKind = 'cooked' | 'raw' | 'pack' | 'soaked' | 'cookeditem' | 'frozen';
 export type DamageLine = { qty: number; reason: string | null; note?: string };
 /** Khóa = `${loại}:${ingredient_id}`, để cùng một nguyên liệu ghi được cả đã nấu và gốc */
 export type Damage = Record<string, DamageLine>;
@@ -42,7 +43,7 @@ export const isPack = (i: Ingredient | undefined) => i?.grp === 'packaging';
 export const damageCount = (d: Damage) => {
   const keys = Object.keys(d).filter((k) => d[k].qty > 0);
   const n = (kind: DamageKind) => keys.filter((k) => parseDamageKey(k).kind === kind).length;
-  return { cooked: n('cooked'), raw: n('raw'), pack: n('pack'), total: keys.length, missing: keys.filter((k) => !d[k].reason).length };
+  return { cooked: n('cooked'), raw: n('raw'), pack: n('pack'), soaked: n('soaked'), cookeditem: n('cookeditem'), frozen: n('frozen'), total: keys.length, missing: keys.filter((k) => !d[k].reason).length };
 };
 
 /**
@@ -84,7 +85,7 @@ function Row({ i, kind, line, stock, cost, onSet }: {
       <div className="row" style={{ gap: 8, minHeight: 48 }}>
         <span className="grow">
           <span className="strong">{i.name}</span>
-          {kind === 'raw' && stock != null && <span className="xs muted" style={{ display: 'block' }}>tồn {num(stock)} {u}</span>}
+          {kind !== 'cooked' && kind !== 'pack' && stock != null && <span className="xs muted" style={{ display: 'block' }}>tồn {num(stock)} {u}</span>}
         </span>
         {line ? (
           <span className="bf-qty">
@@ -123,7 +124,7 @@ function Row({ i, kind, line, stock, cost, onSet }: {
   );
 }
 
-export default function DamageStep({ ingredients, onHand, value, onChange, costs, banner = true }: {
+export default function DamageStep({ ingredients, onHand, value, onChange, costs, banner = true, kitchen = false }: {
   ingredients: Ingredient[];
   onHand: Record<string, number>;
   value: Damage;
@@ -132,11 +133,16 @@ export default function DamageStep({ ingredients, onHand, value, onChange, costs
   costs?: Record<string, number>;
   /** Khung đỏ HỦY HÀNG HỎNG ở đầu (bước trong Ghi cuối ngày) */
   banner?: boolean;
+  /** Bếp (Tùng 10/12 09:54, KH11): tab Khô · Đã ngâm · Đã nấu · Cấp đông · Vật tư, hủy thẳng đúng mặt hàng trong kho bếp */
+  kitchen?: boolean;
 }) {
-  const [tab, setTab] = useState<DamageKind>('cooked');
+  const [tab, setTab] = useState<DamageKind>(kitchen ? 'raw' : 'cooked');
   const [morePack, setMorePack] = useState(false);
   const pack = useMemo(() => ingredients.filter((i) => i.grp === 'packaging'), [ingredients]);
-  const ings = useMemo(() => ingredients.filter((i) => ['main', 'additive', 'made'].includes(i.grp)), [ingredients]);
+  const ings = useMemo(() => ingredients.filter((i) => ['main', 'additive', 'made'].includes(i.grp) && (!kitchen || (!i.cooked_of && !i.soaked_of && !i.frozen_of))), [ingredients, kitchen]);
+  const twins = useMemo(() => ({
+    soaked: ingredients.filter((i) => !!i.soaked_of), cookeditem: ingredients.filter((i) => !!i.cooked_of), frozen: ingredients.filter((i) => !!i.frozen_of)
+  }), [ingredients]);
   const packTop = PACK_TOP.map((c) => pack.find((i) => i.code === c)).filter(Boolean) as Ingredient[];
   const packRest = pack.filter((i) => !packTop.includes(i));
   const c = damageCount(value);
@@ -152,7 +158,9 @@ export default function DamageStep({ ingredients, onHand, value, onChange, costs
     return <Row key={k} i={i} kind={kind} line={value[k]} stock={onHand[i.id]} cost={costs?.[i.id]} onSet={(l) => set(k, l)} />;
   };
   const nRest = packRest.filter((i) => value[damageKey('pack', i.id)]).length;
-  const tabs: [DamageKind, string, number][] = [['cooked', 'Đã nấu', c.cooked], ['raw', 'Gốc', c.raw], ['pack', 'Vật tư', c.pack]];
+  const tabs: [DamageKind, string, number][] = kitchen
+    ? [['raw', 'Khô', c.raw], ['soaked', 'Đã ngâm', c.soaked], ['cookeditem', 'Đã nấu', c.cookeditem], ['frozen', 'Cấp đông', c.frozen], ['pack', 'Vật tư', c.pack]]
+    : [['cooked', 'Đã nấu', c.cooked], ['raw', 'Khô', c.raw], ['pack', 'Vật tư', c.pack]];
 
   return (
     <>
@@ -173,10 +181,12 @@ export default function DamageStep({ ingredients, onHand, value, onChange, costs
         ))}
       </div>
       {tab === 'cooked' && <span className="xs muted">Nhập số gam đã nấu. Trừ kho theo gam gốc, tạm tính 1 g nấu = 1 g gốc.</span>}
-      {tab === 'raw' && <span className="xs muted">Nguyên liệu chưa nấu: hạt, đậu, trái cây, bột, đường…</span>}
+      {tab === 'raw' && <span className="xs muted">Nguyên liệu khô, chưa ngâm, chưa nấu: hạt, đậu, trái cây, bột, đường…</span>}
+      {(tab === 'soaked' || tab === 'cookeditem' || tab === 'frozen') && <span className="xs muted">Trừ thẳng kho {tab === 'soaked' ? 'đã ngâm' : tab === 'frozen' ? 'cấp đông' : 'đã nấu'} của bếp. Tiền tính theo giá hàng khô, tạm 1:1.</span>}
       {tab === 'pack' && <span className="xs muted">Vật tư hỏng khi chưa đựng sữa. Chai có sữa phải đổ ghi ở Chai hủy của Ghi cuối ngày.</span>}
       <section className="card tight">
-        {tab !== 'pack' ? ings.map(row(tab)) : (
+        {tab === 'soaked' || tab === 'cookeditem' || tab === 'frozen' ? (twins[tab].length ? twins[tab].map(row(tab)) : <span className="small muted" style={{ display: 'block', padding: '12px 0' }}>Chưa có mặt hàng loại này.</span>)
+          : tab !== 'pack' ? ings.map(row(tab)) : (
           <>
             {packTop.map(row('pack'))}
             {(morePack ? packRest : packRest.filter((i) => value[damageKey('pack', i.id)])).map(row('pack'))}

@@ -41,7 +41,7 @@ describe('phiếu theo thiết kế BC06, BC07', () => {
   });
   it('gom dòng: đồ đã nấu theo ngày nấu kèm ngày bán cuối, rồi hạt gốc, bột, vật tư', () => {
     const gs = groupLines([line({ grp: 'packaging', cooked: false, unit: 'cai', name: 'Chai' }), line({ grp: 'additive', cooked: false, name: 'Bột cacao' }), line({}), line({ grp: 'main', cooked: false, name: 'Hạt điều gốc' })], 2);
-    expect(gs.map((x) => x.title)).toEqual(['Đồ đã nấu · nấu 08/12 · bán đến hết 10/12', 'Hạt gốc, nguyên liệu', 'Bột, syrup', 'Vật tư']);
+    expect(gs.map((x) => x.title)).toEqual(['Đồ đã nấu · nấu 08/12 · bán đến hết 10/12', 'Hạt khô, nguyên liệu', 'Bột, syrup', 'Vật tư']);
   });
   it('tổng gam không cộng dòng tính bằng cái, dòng đã chốt lấy số chốt', () => {
     expect(totalGrams([line({}), line({ unit: 'cai', qty: 200 }), line({ chosen: 'receiver', final_qty: 95 })])).toBe(195);

@@ -34,12 +34,12 @@ export function kitchenDayText(r: KitchenDay): string {
   if (r.returns.length) { r.returns.forEach((t) => L.push(`${t.from_name} · ${t.code}: ${g(t.grams)}`)); L.push(`Cấp đông ${g(r.frozen_in)}`); } else L.push('Không có');
   L.push('', 'NẤU');
   if (r.cook.batches) {
-    L.push(`Hạt gốc lấy ra: ${g(r.cook.raw)}`, `Nấu ra, cân sau khi nấu: ${g(r.cook.cooked)}`);
+    L.push(`Hạt lấy ra: ${g(r.cook.raw)}`, `Nấu ra, cân sau khi nấu: ${g(r.cook.cooked)}`);
     L.push(`${r.cook.batches} mẻ, ${r.cook.kinds} loại hạt${r.cook.cooking ? ` · ${r.cook.cooking} mẻ chưa cân sau` : ''} · tỷ lệ đang đặt 1:1`);
   } else L.push('Không nấu');
   L.push('', 'GIAO');
   if (r.deliveries.length) r.deliveries.forEach((t) => L.push(`${t.to_name} · ${t.code} · ${t.lines} dòng: ${g(t.grams)} · ${ST[t.state] || t.state}`)); else L.push('Không giao');
-  L.push('', 'KHO BẾP CUỐI NGÀY', `Đã nấu, còn ở bếp: ${g(r.stock.cooked)}`, `Cấp đông: ${g(r.stock.frozen)}`, `Hạt gốc: ${kg(r.stock.raw)}`);
+  L.push('', 'KHO BẾP CUỐI NGÀY', `Đã nấu, còn ở bếp: ${g(r.stock.cooked)}`, `Cấp đông: ${g(r.stock.frozen)}`, `Hạt khô: ${kg(r.stock.raw)}`);
   L.push('', 'MUA HÀNG · HỦY');
   L.push(`Mua: ${r.purchases.count ? `${r.purchases.count} lần, ${r.purchases.total.toLocaleString('vi-VN')} đ` : 'không có'} · Hủy: ${r.waste.length ? r.waste.map((w) => `${w.name} ${Math.round(w.qty).toLocaleString('vi-VN')} ${w.unit === 'cai' ? 'cái' : w.unit}`).join(', ') : 'không có'}`);
   return L.join('\n');

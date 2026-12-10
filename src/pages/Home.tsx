@@ -7,6 +7,8 @@ import { fetchCashHandovers, isWaiting } from '../lib/cash';
 import { fetchAttendance, fetchAttSettings, fetchPendingDay } from '../lib/attendance';
 import { todaySteps } from '../lib/today';
 import { fetchLabelDay } from '../lib/label';
+import { fetchSoak, soakNeed } from '../lib/soak';
+import { fetchKitchenStates } from '../lib/kitchenStates';
 import { fetchTransfers, qtyLabel, waitingToReceive, waitingToResolve } from '../lib/transfers';
 import { fetchCookBatches, kitchenSteps } from '../lib/cookBatch';
 import { fetchKitchenStock, freshGrams, frozenGrams } from '../lib/kitchenStock';
@@ -41,7 +43,7 @@ export default function Home() {
   const { data, loading } = useLoad(async (oid) => {
     // Bước Báo cáo cuối ngày xong khi đã bấm Sao chép báo cáo (0123, Tùng 09/12 16:36)
     const copiedP = supabase.from('day_end_copies').select('at').eq('outlet_id', oid).eq('business_date', today).order('at').limit(1);
-    const [sales, stock, recent, closes, cashOpen, handovers, att, attSt, pendingDay, grants, transfers, kitchen, kstock, photos, attn, labels] = await Promise.all([
+    const [sales, stock, recent, closes, cashOpen, handovers, att, attSt, pendingDay, grants, transfers, kitchen, kstock, photos, attn, labels, soak, states] = await Promise.all([
       fetchDaySales(oid, today),
       fetchStock(oid),
       supabase
@@ -71,7 +73,10 @@ export default function Home() {
       outlet?.model !== 'KITCHEN' ? fetchOutletPhotos(oid).catch(() => null) : Promise.resolve(null),
       fetchAttention().then((x) => ({ ...x, items: attentionIn(x.items, viewIds) })).catch(() => null),
       // Dán tem (0135). Lỗi thì coi như chưa ghi.
-      outlet?.model !== 'KITCHEN' ? fetchLabelDay(oid).catch(() => null) : Promise.resolve(null)
+      outlet?.model !== 'KITCHEN' ? fetchLabelDay(oid).catch(() => null) : Promise.resolve(null),
+      // Bếp (0136, KH08): bước Ngâm hạt và thẻ Kho theo loại. Lỗi thì coi như chưa có.
+      outlet?.model === 'KITCHEN' ? fetchSoak(oid).catch(() => null) : Promise.resolve(null),
+      outlet?.model === 'KITCHEN' ? fetchKitchenStates(oid).catch(() => null) : Promise.resolve(null)
     ]);
     // Gợi ý tiền đầu ngày: số tiền mặt đếm được trong hộp ở lần ghi cuối ngày gần nhất
     let cashHint: { amount: number; date: string; kept?: boolean } | null = null;
@@ -92,7 +97,7 @@ export default function Home() {
       cashHint,
       cashWaiting: { count: waiting.length, total: waiting.reduce((a, h) => a + h.declared_vnd, 0) },
       cashToday: handovers.find((h) => h.outlet_id === oid && h.business_date === today && h.state !== 'cancelled') || null,
-      sales, stock, recent: recent.data || [], labels,
+      sales, stock, recent: recent.data || [], labels, soak, states,
       ended: (closes.data || [])[0]?.business_date === today, lastEnd: ((closes.data || [])[0] as any) || null,
       cashOpen: (cashOpen.data || [])[0]?.amount_vnd as number | undefined,
       reportCopiedAt: (((await copiedP).data || [])[0] as { at: string } | undefined)?.at || null
@@ -178,7 +183,9 @@ export default function Home() {
 
         {outlet.model === 'KITCHEN' && (() => {
           // Thẻ Việc của bếp (thiết kế BC01): các việc theo đúng thứ tự làm, việc tới lượt có nút bấm
-          const steps = kitchenSteps({ plan: data.kitchen?.plan || null, returns: data.toReceive, returnTo: data.toReceive.length === 1 ? `/giao-hang/${data.toReceive[0].id}` : '/giao-hang', branches: data.kstock?.branches });
+          const sk = data.soak;
+          const soak = sk ? { more: sk.items.map((i) => ({ name: i.name, g: soakNeed(i).more })).filter((x) => x.g > 0), ok: sk.items.filter((i) => i.plan_soaked != null && soakNeed(i).more === 0).length, soaking: sk.items.reduce((t, i) => t + i.soaking.length, 0) } : null;
+          const steps = kitchenSteps({ plan: data.kitchen?.plan || null, returns: data.toReceive, returnTo: data.toReceive.length === 1 ? `/giao-hang/${data.toReceive[0].id}` : '/giao-hang', branches: data.kstock?.branches, soak });
           const items = data.kitchen?.items || [];
           const low = data.stock.filter((r) => r.needs_order);
           return (
@@ -196,16 +203,27 @@ export default function Home() {
                   </Link>
                 ))}
               </section>
+              {data.states && data.states.items.length > 0 && (
+                // Kho theo loại (KH08): ba loại đầu, đủ 4 cột ở màn Kho theo loại
+                <Link to="/bep/kho-theo-loai" className="card" style={{ textDecoration: 'none', color: 'inherit' }}>
+                  <div className="row between" style={{ marginBottom: 4 }}><span className="strong">Kho theo loại</span><span className="small" style={{ color: 'var(--ink-brand)' }}>Xem tất cả ›</span></div>
+                  {data.states.items.slice(0, 3).map((r) => {
+                    const f = (v: number | null) => (v == null ? '–' : Math.round(v).toLocaleString('vi-VN'));
+                    return <div key={r.ingredient_id} className="row between small" style={{ padding: '3px 0' }}><span>{r.name}</span><span className="num">{[r.dry, r.soaked, r.cooked, r.frozen].map(f).join(' · ')}</span></div>;
+                  })}
+                  <span className="xs muted">Khô · Đã ngâm · Đã nấu · Cấp đông (gam).</span>
+                </Link>
+              )}
               <Link to="/kho" className="card" style={{ textDecoration: 'none', color: 'inherit' }}>
                 <div className="row between" style={{ marginBottom: 4 }}><span className="strong">Kho bếp</span><span className="small" style={{ color: 'var(--ink-brand)' }}>Xem ›</span></div>
-                <div className="row between small" style={{ padding: '3px 0' }}><span>Hạt gốc</span><span>{data.stock.filter((r) => r.grp !== 'packaging' && r.qty_on_hand > 0 && !r.name.endsWith('(đã nấu)') && !r.name.endsWith('(cấp đông)')).length} loại</span></div>
+                <div className="row between small" style={{ padding: '3px 0' }}><span>Hàng khô</span><span>{data.stock.filter((r) => r.grp !== 'packaging' && r.qty_on_hand > 0 && !r.name.endsWith('(đã nấu)') && !r.name.endsWith('(cấp đông)') && !r.name.endsWith('(đã ngâm)')).length} loại</span></div>
                 <div className="row between small" style={{ padding: '3px 0' }}><span>Đồ đã nấu còn hạn</span><span className="num">{data.kstock ? `${Math.round(freshGrams(data.kstock)).toLocaleString('vi-VN')} g` : '–'}</span></div>
                 <div className="row between small" style={{ padding: '3px 0' }}><span>Đồ cấp đông</span><span className="num">{data.kstock ? `${Math.round(frozenGrams(data.kstock)).toLocaleString('vi-VN')} g` : '–'}</span></div>
                 <div className="row between small" style={{ padding: '3px 0' }}><span>Vật tư</span><span>{data.stock.filter((r) => r.grp === 'packaging' && r.qty_on_hand > 0).length} loại</span></div>
               </Link>
               {low.length > 0 && (
                 <Link to="/kho/nhap" className="card" style={{ textDecoration: 'none', color: 'inherit' }}>
-                  <div className="row between" style={{ marginBottom: 4 }}><span className="strong">Kho gốc sắp thiếu</span><span className="small" style={{ color: 'var(--ink-brand)' }}>Nhập hàng ›</span></div>
+                  <div className="row between" style={{ marginBottom: 4 }}><span className="strong">Kho khô sắp thiếu</span><span className="small" style={{ color: 'var(--ink-brand)' }}>Nhập hàng ›</span></div>
                   {low.slice(0, 5).map((r) => <div key={r.ingredient_id} className="row between small" style={{ padding: '3px 0' }}><span>{r.name}</span><span style={{ color: 'var(--warn)', fontWeight: 600 }}>còn {qtyLabel(Math.round(r.qty_on_hand), r.unit)}</span></div>)}
                   {low.length > 5 && <span className="xs muted">… {low.length - 5} loại nữa</span>}
                 </Link>

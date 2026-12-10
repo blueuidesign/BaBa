@@ -36,6 +36,16 @@ export default function IngredientWaste() {
   useEffect(() => { if (!who && people.length) setWho(defaultWho(people, me)); }, [people, me, who]);
   const { data: stock } = useLoad((oid) => fetchStock(oid), []);
   const onHand = useMemo(() => Object.fromEntries((stock || []).map((s) => [s.ingredient_id, Number(s.qty_on_hand)])), [stock]);
+  // 0136 (KH11): mặt hàng đã ngâm, đã nấu, cấp đông chưa có giá riêng thì ước tính theo giá hàng khô (máy chủ tính giống vậy)
+  const costsAll = useMemo(() => {
+    const out: Record<string, number> = { ...costs };
+    const by = catalog?.ingredientById || {};
+    for (const i of catalog?.ingredients || []) {
+      const dry = i.soaked_of || i.cooked_of || (i.frozen_of ? by[i.frozen_of]?.cooked_of : null);
+      if (dry && out[i.id] == null && out[dry] != null) out[i.id] = out[dry];
+    }
+    return out;
+  }, [costs, catalog]);
   if (!outlet) return null;
 
   if (!canManage) return (
@@ -49,7 +59,7 @@ export default function IngredientWaste() {
   );
 
   const c = damageCount(damage);
-  const total = damageTotal(damage, costs);
+  const total = damageTotal(damage, costsAll);
   const why = !c.total ? 'Chọn mục cần hủy' : c.missing ? `Chọn lý do cho ${c.missing} mục` : null;
   const days = Array.from({ length: 7 }, (_, k) => addDays(today, -k));
   const otherMonth = date.slice(0, 7) !== today.slice(0, 7);
@@ -87,7 +97,7 @@ export default function IngredientWaste() {
                 </label>
               )} />
             {otherMonth && <span className="warn-line">Ngày {ddmm(date)} thuộc tháng {Number(date.slice(5, 7))}. Ghi hủy ngày này sẽ làm đổi báo cáo lãi tháng {Number(date.slice(5, 7))}.</span>}
-            <DamageStep ingredients={catalog.ingredients} onHand={onHand} value={damage} costs={costs} banner={false}
+            <DamageStep ingredients={catalog.ingredients} onHand={onHand} value={damage} costs={costsAll} banner={false} kitchen={outlet.model === 'KITCHEN'}
               onChange={(d) => { setErr(null); setDamage(d); }} />
             <p className="xs muted">Tiền tính theo giá chuẩn ngày hủy, nằm ở mục Hao hụt của báo cáo lãi ròng. Chỉ ghi được trong 7 ngày gần nhất.</p>
           </>

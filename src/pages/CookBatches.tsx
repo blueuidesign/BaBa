@@ -10,8 +10,9 @@ import { qtyLabel, unitLabel } from '../lib/transfers';
 const errMsg = (e: unknown) => (e as Error).message || 'lỗi không rõ';
 
 /**
- * Mẻ nấu ở bếp (thiết kế BC04): danh sách từng loại theo kế hoạch đã chốt, mỗi loại ghi "Hạt gốc lấy ra" và "Nấu xong cân được".
- * Ba trạng thái: Chưa nấu, Đang nấu, Xong. Kho bếp trừ hàng gốc lúc lưu số cân trước, cộng hàng đã nấu lúc có số cân sau.
+ * Mẻ nấu ở bếp (thiết kế BC04, KH05): danh sách từng loại theo kế hoạch đã chốt, mỗi loại ghi số lấy ra và "Nấu xong cân được".
+ * Loại cần ngâm lấy từ kho đã ngâm, loại khác lấy từ khô (0136, Tùng 10/12 09:54); thấy kho có bao nhiêu, lấy dư được.
+ * Ba trạng thái: Chưa nấu, Đang nấu, Xong. Kho bếp trừ hàng lấy ra lúc lưu số cân trước, cộng hàng đã nấu lúc có số cân sau.
  * "Lịch sử" (góc phải): các mẻ 30 ngày, hoàn tác, và ghi mẻ ngoài kế hoạch.
  */
 export default function CookBatches() {
@@ -48,6 +49,8 @@ export default function CookBatches() {
     );
 
   const items = data?.items || [];
+  const soakOf = (rawId: string) => items.find((i) => i.ingredient_id === rawId);
+  const src = (rawId: string) => (soakOf(rawId)?.needs_soak ? 'Đã ngâm' : 'Khô');
   const item = items.find((i) => i.ingredient_id === pick) || null;
   const q = find.trim().toLowerCase();
   const shown = items.filter((i) => !q || i.name.toLowerCase().includes(q));
@@ -61,7 +64,7 @@ export default function CookBatches() {
     setBusy(true); setErr(null);
     try {
       await rpcCook('fn_post_cook_batch', { outlet_id: outlet!.id, ingredient_id: item.ingredient_id, raw_qty: rq, cooked_qty: cq, cooked_on: day, note, client_id: clientId });
-      toast.show(cq == null ? `Đã ghi mẻ ${item.name} đang nấu. Kho bếp đã trừ hàng gốc. Nấu xong thì ghi số cân sau.` : `Đã ghi mẻ ${item.name}. Kho bếp đã trừ hàng gốc và cộng hàng đã nấu.`);
+      toast.show(cq == null ? `Đã ghi mẻ ${item.name} đang nấu. Kho bếp đã trừ hàng ${src(item.ingredient_id).toLowerCase()}. Nấu xong thì ghi số cân sau.` : `Đã ghi mẻ ${item.name}. Kho bếp đã trừ hàng ${src(item.ingredient_id).toLowerCase()} và cộng hàng đã nấu.`);
       setPick(''); setRaw(''); setCooked(''); setNote(''); setClientId(uuid());
       reload();
     } catch (e) {
@@ -77,7 +80,7 @@ export default function CookBatches() {
     finally { setBusy(false); }
   }
   async function reverse(b: CookBatch) {
-    const why = await reasonDialog({ title: `Hoàn tác mẻ ${b.name} ngày ${ddmm(b.cooked_on)}?`, text: 'Kho bếp cộng lại hàng gốc và trừ lại hàng đã nấu của mẻ này. Mẻ vẫn nằm trong lịch sử.', ok: 'Hoàn tác', cancel: 'Thôi', danger: true, reason: { label: 'Lý do hoàn tác', required: true } });
+    const why = await reasonDialog({ title: `Hoàn tác mẻ ${b.name} ngày ${ddmm(b.cooked_on)}?`, text: `Kho bếp cộng lại hàng ${b.from_soaked ? 'đã ngâm' : 'khô'} và trừ lại hàng đã nấu của mẻ này. Mẻ vẫn nằm trong lịch sử.`, ok: 'Hoàn tác', cancel: 'Thôi', danger: true, reason: { label: 'Lý do hoàn tác', required: true } });
     if (!why) return;
     try { await rpcCook('fn_reverse_cook_batch', { batch_id: b.id, reason: why }); toast.show('Đã hoàn tác mẻ nấu.'); reload(); }
     catch (e) { setErr(`Chưa hoàn tác được: ${errMsg(e)}. Tải lại màn rồi thử lần nữa.`); }
@@ -108,7 +111,7 @@ export default function CookBatches() {
         jobs.push({ r, fn: 'fn_finish_cook_batch', p: { batch_id: r.cooking.id, cooked_qty: c } });
       } else if (isNew(r) && (raw !== '' || ck !== '')) {
         const q = parseWeight(raw);
-        if (q == null) return setErr(`Chưa lưu: ${r.name} cần số "Hạt gốc lấy ra", là số dương.`);
+        if (q == null) return setErr(`Chưa lưu: ${r.name} cần số "${src(r.raw_id)} lấy ra", là số dương.`);
         const c = ck === '' ? null : parseWeight(ck);
         if (ck !== '' && c == null) return setErr(`Chưa lưu: số "Nấu xong cân được" của ${r.name} phải là số dương. Chưa nấu xong thì để trống.`);
         jobs.push({ r, fn: 'fn_post_cook_batch', p: { outlet_id: outlet!.id, ingredient_id: r.raw_id, raw_qty: q, cooked_qty: c, cooked_on: vnToday(), client_id: ids[r.raw_id] || (ids[r.raw_id] = uuid()) } });
@@ -150,7 +153,8 @@ export default function CookBatches() {
                       <span className="grow" style={{ display: 'flex', flexDirection: 'column' }}>
                         <span className="strong">{i.name}</span>
                         <span className="xs muted">
-                          Gốc còn <span style={i.raw_on_hand < 0 ? { color: 'var(--danger)' } : undefined}>{qtyLabel(Math.round(i.raw_on_hand), i.unit)}</span>
+                          {i.needs_soak ? <>Đã ngâm còn <span style={(i.soaked_on_hand || 0) < 0 ? { color: 'var(--danger)' } : undefined}>{qtyLabel(Math.round(i.soaked_on_hand || 0), i.unit)}</span></>
+                            : <>Khô còn <span style={i.raw_on_hand < 0 ? { color: 'var(--danger)' } : undefined}>{qtyLabel(Math.round(i.raw_on_hand), i.unit)}</span></>}
                           {i.cooked_id ? ` · đã nấu còn ${qtyLabel(Math.round(i.cooked_on_hand), i.unit)}` : ' · chưa nấu lần nào'}
                           {i.ratio != null ? ` · tỷ lệ thật ${ratioLabel(i.ratio)} (${i.batch_count} mẻ)` : ''}
                         </span>
@@ -165,7 +169,7 @@ export default function CookBatches() {
             ) : (
               <section className="card" style={{ display: 'grid', gap: 10 }}>
                 <div className="row between"><span className="strong">{item.name}</span><button type="button" className="btn quiet" onClick={() => setPick('')}>Đổi nguyên liệu</button></div>
-                <span className="xs muted">Sổ kho bếp: gốc còn {qtyLabel(Math.round(item.raw_on_hand), item.unit)}{item.cooked_id ? `, đã nấu còn ${qtyLabel(Math.round(item.cooked_on_hand), item.unit)}` : ''}.</span>
+                <span className="xs muted">Sổ kho bếp: {item.needs_soak ? `đã ngâm còn ${qtyLabel(Math.round(item.soaked_on_hand || 0), item.unit)}` : `khô còn ${qtyLabel(Math.round(item.raw_on_hand), item.unit)}`}{item.cooked_id ? `, đã nấu còn ${qtyLabel(Math.round(item.cooked_on_hand), item.unit)}` : ''}.</span>
                 <div className="row" style={{ gap: 8 }}>
                   <label className="xs muted" style={{ flex: 1 }}>Cân trước khi nấu ({unitLabel(item.unit)})
                     <input className="input sm" inputMode="decimal" autoFocus placeholder="0" value={raw} onChange={(e) => { setRaw(e.target.value); setErr(null); }} /></label>
@@ -183,7 +187,7 @@ export default function CookBatches() {
                   <button type="button" className="btn secondary" style={{ flex: 1 }} onClick={() => { setPick(''); setErr(null); }}>Thôi</button>
                   <button type="button" className="btn" style={{ flex: 1 }} disabled={busy} onClick={save}>{cooked.trim() === '' ? 'Lưu, đang nấu' : 'Lưu mẻ đã xong'}</button>
                 </div>
-                <span className="xs muted">Cân hạt gốc trước khi nấu rồi lưu: kho bếp trừ {item.name} ngay. Nấu xong cân lại và ghi số cân sau: kho bếp cộng "{item.name} (đã nấu)".</span>
+                <span className="xs muted">Cân {item.needs_soak ? 'hạt đã ngâm' : 'hạt khô'} trước khi nấu rồi lưu: kho bếp trừ {item.needs_soak ? `${item.name} (đã ngâm)` : item.name} ngay. Nấu xong cân lại và ghi số cân sau: kho bếp cộng "{item.name} (đã nấu)".</span>
               </section>
             )}
             <section className="card tight">
@@ -193,7 +197,7 @@ export default function CookBatches() {
                 <div key={b.id} style={{ padding: '10px 0', borderBottom: '1px solid var(--border)', opacity: b.status === 'reversed' ? 0.55 : 1 }}>
                   <div className="row between"><span className="strong">{b.name} · {ddmm(b.cooked_on)} {b.cooking && <span className="badge warn">Đang nấu</span>}{!b.cooking && b.status === 'active' && <span className="badge ok">Xong</span>}</span><span className="num strong">{qtyLabel(b.raw_qty, b.unit)} → {b.cooked_qty == null ? 'chưa cân' : qtyLabel(b.cooked_qty, b.unit)}</span></div>
                   <span className="xs muted" style={{ display: 'block' }}>
-                    {b.status === 'reversed' ? `Đã hoàn tác: "${b.reverse_reason}"` : b.ratio == null ? 'Kho gốc đã trừ, chờ số cân sau' : `Tỷ lệ ${ratioLabel(b.ratio)}`} · {b.by} ghi {timeHM(b.at)}{b.note ? ` · "${b.note}"` : ''}
+                    {b.status === 'reversed' ? `Đã hoàn tác: "${b.reverse_reason}"` : b.ratio == null ? `Kho ${b.from_soaked ? 'đã ngâm' : 'khô'} đã trừ, chờ số cân sau` : `Tỷ lệ ${ratioLabel(b.ratio)}`} · {b.by} ghi {timeHM(b.at)}{b.note ? ` · "${b.note}"` : ''}
                   </span>
                   {b.cooking && (
                     <div className="row" style={{ gap: 8, marginTop: 6 }}>
@@ -225,7 +229,7 @@ export default function CookBatches() {
           </Empty>
         ) : (
           <>
-            <span className="small muted">Cân hạt gốc trước khi nấu, cân lại sau khi nấu. Ghi từng loại, lưu nhiều lần được.</span>
+            <span className="small muted">Cân hạt lấy ra trước khi nấu, cân lại sau khi nấu. Loại cần ngâm lấy từ kho đã ngâm, loại khác lấy từ khô. Lấy dư được.</span>
             <section className="card tight">
               {plan.rows.map((r) => {
                 const st = rowState(r);
@@ -236,7 +240,15 @@ export default function CookBatches() {
                     <div className="row between" style={{ gap: 8 }}>
                       <span className="grow" style={{ display: 'flex', flexDirection: 'column' }}>
                         <span className="strong">{r.name}</span>
-                        <span className="xs muted">Cần {g(r.need_qty)} g đã nấu{r.raw_on_hand < r.need_qty - r.raw_done && st !== 'done' && st !== 'none' ? <span style={{ color: 'var(--warn)' }}> · kho gốc còn {g(Math.max(0, r.raw_on_hand))} g</span> : null}</span>
+                        {(() => {
+                          const it = soakOf(r.raw_id);
+                          if (it?.needs_soak) {
+                            // KH05: loại cần ngâm thấy cần lấy bao nhiêu đã ngâm, kho đã ngâm có bao nhiêu
+                            const need = defaultRaw(r), have = Math.round(it.soaked_on_hand || 0);
+                            return <span className="xs muted">Cần {g(r.need_qty)} g đã nấu · đã ngâm cần lấy {g(need)} g · kho đã ngâm có <span style={have < need && st !== 'done' ? { color: 'var(--warn)', fontWeight: 600 } : { color: 'var(--ok)' }}>{g(have)} g</span></span>;
+                          }
+                          return <span className="xs muted">Cần {g(r.need_qty)} g đã nấu{r.raw_on_hand < r.need_qty - r.raw_done && st !== 'done' && st !== 'none' ? <span style={{ color: 'var(--warn)' }}> · kho khô còn {g(Math.max(0, r.raw_on_hand))} g</span> : <> · kho khô có {g(Math.max(0, r.raw_on_hand))} g</>}</span>;
+                        })()}
                       </span>
                       {st === 'done' && <span className="badge ok">✓ Xong {r.done_at ? timeHM(r.done_at) : ''}</span>}
                       {st === 'cooking' && <><span className="badge warn">Đang nấu</span><button type="button" className="btn secondary" style={{ minHeight: 32, padding: '0 10px', fontSize: 13 }} disabled={busy} onClick={() => saveAll(r)}>Đánh dấu xong</button></>}
@@ -249,20 +261,28 @@ export default function CookBatches() {
                       <>
                         {(st === 'done' || st === 'cooking') && (
                           <div className="row" style={{ gap: 8, marginTop: 6 }}>
-                            {fld('Hạt gốc lấy ra', fixed(`${g(r.raw_done)} g`))}
+                            {fld(`${src(r.raw_id)} lấy ra`, fixed(`${g(r.raw_done)} g`))}
                             {fld('Nấu xong cân được', st === 'cooking'
                               ? <input className="input sm" inputMode="decimal" placeholder="Chưa cân" aria-label={`Nấu xong cân được ${r.name}`} value={cookedVal(r)} onChange={(e) => setVal(r.raw_id, 'cooked', e.target.value)} />
                               : fixed(`${g(r.cooked_done)} g`))}
                           </div>
                         )}
-                        {st === 'done' && r.raw_done > 0 && <span className="xs muted" style={{ display: 'block', marginTop: 4 }}>100 g gốc ra {per100(r.raw_done, r.cooked_done)} g đã nấu · tỷ lệ dùng để tính {ratioOf(r).toLocaleString('vi-VN')}{r.cooked_done < r.need_qty ? <span style={{ color: 'var(--warn)' }}> · còn thiếu {g(r.need_qty - r.cooked_done)} g</span> : null}</span>}
+                        {st === 'done' && r.raw_done > 0 && <span className="xs muted" style={{ display: 'block', marginTop: 4 }}>100 g {src(r.raw_id).toLowerCase()} ra {per100(r.raw_done, r.cooked_done)} g đã nấu · tỷ lệ dùng để tính {ratioOf(r).toLocaleString('vi-VN')}{r.cooked_done < r.need_qty ? <span style={{ color: 'var(--warn)' }}> · còn thiếu {g(r.need_qty - r.cooked_done)} g</span> : null}</span>}
                         {st === 'done' && !open && <button type="button" className="btn quiet" style={{ padding: 0, minHeight: 28, fontSize: 12 }} onClick={() => setMore({ ...more, [r.raw_id]: true })}>Nấu thêm một mẻ</button>}
                         {open && (
                           <div className="row" style={{ gap: 8, marginTop: 6 }}>
-                            {fld(st === 'todo' ? 'Hạt gốc lấy ra' : 'Mẻ thêm: hạt gốc lấy ra', <input className="input sm" inputMode="decimal" placeholder="Chưa cân" aria-label={`Hạt gốc lấy ra ${r.name}`} value={rawVal(r)} onChange={(e) => setVal(r.raw_id, 'raw', e.target.value)} />)}
+                            {fld(st === 'todo' ? `${src(r.raw_id)} lấy ra` : `Mẻ thêm: ${src(r.raw_id).toLowerCase()} lấy ra`, <input className="input sm" inputMode="decimal" placeholder="Chưa cân" aria-label={`${src(r.raw_id)} lấy ra ${r.name}`} value={rawVal(r)} onChange={(e) => setVal(r.raw_id, 'raw', e.target.value)} />)}
                             {fld('Nấu xong cân được', <input className="input sm" inputMode="decimal" placeholder="Chưa cân" aria-label={`Nấu xong cân được ${r.name}`} value={cookedVal(r)} onChange={(e) => setVal(r.raw_id, 'cooked', e.target.value)} />)}
                           </div>
                         )}
+                        {open && (() => {
+                          // Lấy dư được (Tùng 09:47): ghi rõ dư bao nhiêu; lấy hơn kho có thì sổ âm, nhắc ghi mẻ ngâm hoặc nhập hàng
+                          const q = parseWeight(rawVal(r)); if (q == null) return null;
+                          const it = soakOf(r.raw_id), need = defaultRaw(r), have = it?.needs_soak ? (it.soaked_on_hand || 0) : r.raw_on_hand;
+                          const over = need > 0 && q > need ? q - need : 0;
+                          return (over > 0 || q > have) ? <span className="xs" style={{ display: 'block', marginTop: 4, color: 'var(--warn)' }}>
+                            {over > 0 ? `Lấy dư ${g(over)} g so với cần` : ''}{over > 0 && q > have ? ' · ' : ''}{q > have ? `lấy hơn kho ${src(r.raw_id).toLowerCase()} có, sổ sẽ âm${it?.needs_soak ? '; ghi mẻ ngâm trước' : ''}` : ''}</span> : null;
+                        })()}
                       </>
                     )}
                   </div>
@@ -278,7 +298,7 @@ export default function CookBatches() {
         <div className="bar no-nav">
           {err && <span className="err">{err}</span>}
           <div className="bar-row">
-            <div className="bar-total"><span className="strong small">Xong {prog.done} / {prog.total} mẻ{prog.cooking ? ` · ${prog.cooking} đang nấu` : ''}</span><span className="label">Kho gốc đã trừ {g(rawUsed)} g</span></div>
+            <div className="bar-total"><span className="strong small">Xong {prog.done} / {prog.total} mẻ{prog.cooking ? ` · ${prog.cooking} đang nấu` : ''}</span><span className="label">Đã lấy ra {g(rawUsed)} g</span></div>
             {(allDone || !plan.rows.length) && !typed
               ? <button className="btn lg" onClick={() => nav('/bep/chia-hang')}>Chia hàng</button>
               : <button className="btn lg" disabled={busy} onClick={() => saveAll()}>Lưu mẻ nấu</button>}

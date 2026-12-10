@@ -48,7 +48,7 @@ export function ShrinkageReport() {
                 </div>
               ))}
               <div style={{ borderTop: '1px solid var(--border)', marginTop: 6, paddingTop: 6 }}>{row(`Cộng${t.pct !== null ? ` · ${t.pct.toLocaleString('vi-VN')}% doanh thu` : ''}`, lossLabel(t.total), true)}</div>
-              <span className="xs muted">Hủy gồm chai hủy cuối ngày và nguyên liệu, hàng hỏng đã ghi hủy. Tiền theo giá chuẩn; đồ đã nấu tính theo giá hạt gốc, tỷ lệ 1:1.</span>
+              <span className="xs muted">Hủy gồm chai hủy cuối ngày và nguyên liệu, hàng hỏng đã ghi hủy. Tiền theo giá chuẩn; đồ đã nấu tính theo giá hạt khô, tỷ lệ 1:1.</span>
             </section>
             <section className="card">
               <div className="strong" style={{ marginBottom: 4 }}>Chênh lệch theo loại</div>
@@ -119,7 +119,7 @@ export function StockValueReport() {
               <div className="strong" style={{ marginBottom: 2 }}>Là hàng gì</div>
               {data.groups.map((x) => <div key={x.grp}>{line(`g:${x.grp}`, GROUP_LABEL[x.grp] || x.grp, x.vnd)}{detail(`g:${x.grp}`, (i) => i.grp === x.grp)}</div>)}
               <div style={{ borderTop: '1px solid var(--border)', marginTop: 4, paddingTop: 4 }}>{row('Cộng', g(data.total), true)}</div>
-              <span className="xs muted">Đồ đã nấu và đồ cấp đông tính theo giá hạt gốc, tỷ lệ 1:1. Sổ âm tính là 0. Bấm một dòng ra danh sách mặt hàng.{data.no_price ? ` ${data.no_price} mặt hàng chưa có giá chuẩn nên chưa tính tiền.` : ''}</span>
+              <span className="xs muted">Đồ đã nấu và đồ cấp đông tính theo giá hạt khô, tỷ lệ 1:1. Sổ âm tính là 0. Bấm một dòng ra danh sách mặt hàng.{data.no_price ? ` ${data.no_price} mặt hàng chưa có giá chuẩn nên chưa tính tiền.` : ''}</span>
             </section>
           </>
         )}

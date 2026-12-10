@@ -1904,6 +1904,125 @@
    "w": 390,
    "h": 844,
    "title": "XB30 · Lịch sử kế hoạch: Xem chi tiết, Sửa kế hoạch, Xóa"
+  },
+  "XB31.dc.html": {
+   "x": 14100,
+   "y": 42300,
+   "w": 390,
+   "h": 844,
+   "title": "XB31 · Thẻ Hôm nay"
+  },
+  "XB32.dc.html": {
+   "x": 14570,
+   "y": 42300,
+   "w": 390,
+   "h": 844,
+   "title": "XB32 · Dán tem"
+  },
+  "XB33.dc.html": {
+   "x": 15040,
+   "y": 42300,
+   "w": 390,
+   "h": 844,
+   "title": "XB33 · Cân nguyên liệu"
+  },
+  "XB34.dc.html": {
+   "x": 15510,
+   "y": 42300,
+   "w": 390,
+   "h": 844,
+   "title": "XB34 · Thiết lập ở bếp chính"
+  },
+  "XB35.dc.html": {
+   "x": 15980,
+   "y": 42300,
+   "w": 390,
+   "h": 844,
+   "title": "XB35 · Chia hàng, tab Theo chi nhánh"
+  },
+  "KH01.dc.html": {
+   "x": 10340,
+   "y": 43500,
+   "w": 390,
+   "h": 844,
+   "title": "KH01 · Kế hoạch giao bước 1"
+  },
+  "KH02.dc.html": {
+   "x": 10810,
+   "y": 43500,
+   "w": 390,
+   "h": 844,
+   "title": "KH02 · Kế hoạch giao bước 2"
+  },
+  "KH03.dc.html": {
+   "x": 11280,
+   "y": 43500,
+   "w": 390,
+   "h": 844,
+   "title": "KH03 · Kế hoạch giao bước 2"
+  },
+  "KH04.dc.html": {
+   "x": 11750,
+   "y": 43500,
+   "w": 390,
+   "h": 844,
+   "title": "KH04 · Mẻ ngâm (mới)"
+  },
+  "KH05.dc.html": {
+   "x": 12220,
+   "y": 43500,
+   "w": 390,
+   "h": 844,
+   "title": "KH05 · Mẻ nấu (sửa)"
+  },
+  "KH06.dc.html": {
+   "x": 12690,
+   "y": 43500,
+   "w": 390,
+   "h": 844,
+   "title": "KH06 · Nhập hàng"
+  },
+  "KH07.dc.html": {
+   "x": 13160,
+   "y": 43500,
+   "w": 390,
+   "h": 844,
+   "title": "KH07 · Kho theo loại (mở từ Trang chủ bếp; cùng nội dung với tab Tổng quan ở Tồn kho, KH10)"
+  },
+  "KH08.dc.html": {
+   "x": 13630,
+   "y": 43500,
+   "w": 390,
+   "h": 844,
+   "title": "KH08 · Trang chủ bếp"
+  },
+  "KH09.dc.html": {
+   "x": 14100,
+   "y": 43500,
+   "w": 390,
+   "h": 844,
+   "title": "KH09 · Thiết lập (admin)"
+  },
+  "KH10.dc.html": {
+   "x": 14570,
+   "y": 43500,
+   "w": 390,
+   "h": 844,
+   "title": "KH10 · Tồn kho bếp, tab Tổng quan (mặc định)"
+  },
+  "KH11.dc.html": {
+   "x": 15040,
+   "y": 43500,
+   "w": 390,
+   "h": 844,
+   "title": "KH11 · Hủy hàng ở bếp"
+  },
+  "KH12.dc.html": {
+   "x": 15510,
+   "y": 43500,
+   "w": 390,
+   "h": 844,
+   "title": "KH12 · Tồn kho bếp, tab Đã ngâm"
   }
  },
  "order": [
@@ -2160,7 +2279,24 @@
   "XB27.dc.html",
   "XB28.dc.html",
   "XB29.dc.html",
-  "XB30.dc.html"
+  "XB30.dc.html",
+  "XB31.dc.html",
+  "XB32.dc.html",
+  "XB33.dc.html",
+  "XB34.dc.html",
+  "XB35.dc.html",
+  "KH01.dc.html",
+  "KH02.dc.html",
+  "KH03.dc.html",
+  "KH04.dc.html",
+  "KH05.dc.html",
+  "KH06.dc.html",
+  "KH07.dc.html",
+  "KH08.dc.html",
+  "KH09.dc.html",
+  "KH10.dc.html",
+  "KH11.dc.html",
+  "KH12.dc.html"
  ],
  "notes": {
   "row0": {
@@ -2526,15 +2662,28 @@
   "row32": {
    "x": 0,
    "y": 42060,
-   "text": "XB01–XB30 · ĐÃ LÀM 09/12 (vẽ theo app đang chạy): các màn Tùng yêu cầu 09/12 14:29–21:10",
+   "text": "XB01–XB35 · ĐÃ LÀM 09/12–10/12 (vẽ theo app đang chạy): các màn Tùng yêu cầu 09/12 14:29 – 10/12 08:56",
    "kind": "title1",
-   "maxW": 14020
+   "maxW": 16870
   },
   "xbghi": {
-   "x": 14100,
+   "x": 16450,
    "y": 42300,
    "w": 420,
-   "text": "Vẽ bù 09/12 (Tùng 09/12 17:31: rà lại thiết kế)\n• Vẽ đúng như app đang chạy, không phải đề xuất mới.\n• Viền cam nét đứt = phần mới so với CN, CC, BK.\n• Nguồn từng màn: docs/Thong_tin_cung_cap.md, dòng 09/12.\n• Tùng 09/12: vật tư, card giao riêng bằng phiếu giao thường, không nằm trong kế hoạch giao; đối chiếu chai làm cuối tháng ở Kiểm kho (XB14).\n• Sữa lẻ (Tùng 17:47: đếm bằng ml) làm ở XB15, XB16, XB18 thay CN07, CN08, CN14; nút Đã xem ở XB17 theo BK02."
+   "text": "Vẽ bù 09/12 (Tùng 09/12 17:31: rà lại thiết kế)\n• Vẽ đúng như app đang chạy, không phải đề xuất mới.\n• Viền cam nét đứt = phần mới so với CN, CC, BK.\n• Nguồn từng màn: docs/Thong_tin_cung_cap.md, dòng 09/12.\n• Tùng 09/12: vật tư, card giao riêng bằng phiếu giao thường, không nằm trong kế hoạch giao; đối chiếu chai làm cuối tháng ở Kiểm kho (XB14).\n• Sữa lẻ (Tùng 17:47: đếm bằng ml) làm ở XB15, XB16, XB18 thay CN07, CN08, CN14; nút Đã xem ở XB17 theo BK02.\n• Tùng 10/12 08:56: Dán tem (XB31, XB32), cân nhiều hộp, nhiều lần (XB33), hộp từng chi nhánh (XB34), Chia hàng có vật tư gửi kèm (XB35); thay ghi chú vật tư giao riêng."
+  },
+  "row33": {
+   "x": 0,
+   "y": 43260,
+   "text": "KH01–KH12 · ĐÃ LÀM 10/12 (duyệt 10:11): kế hoạch giao mặc định theo chi nhánh, vật tư trong kế hoạch, kho 4 loại Khô · Đã ngâm · Đã nấu · Cấp đông, mẻ ngâm, hủy hàng ở bếp (Tùng 10/12 09:38–10:06)",
+   "kind": "title1",
+   "maxW": 16400
+  },
+  "khghi": {
+   "x": 15980,
+   "y": 43500,
+   "w": 420,
+   "text": "Đã duyệt 10:11 (Tùng 10/12 09:38–09:54)\n• Nguồn: docs/Thong_tin_cung_cap.md, các dòng 10/12 09:38 tới 09:54.\n• Viền cam nét đứt = phần mới hoặc đổi.\n• Mọi con số trên màn là số ví dụ để xem bố cục, không phải số thật.\n• Loại cần ngâm (Tùng 09:46): đậu đỏ, hạt điều, hạnh nhân, đậu đen, gạo lứt, óc chó. Loại cần ngâm nấu từ đã ngâm; loại khác nấu thẳng từ khô (Tùng 09:54).\n• Tỷ lệ ngâm, tỷ lệ nấu tạm 1,0, Tùng báo sau. Chưa cảnh báo đồ đã ngâm để lâu (Tùng 09:54).\n• KH11: bếp hủy được mọi loại (Tùng 09:54).\n• Tùng 10:06: mặc định kế hoạch gọn một dòng (KH01); Nhập hàng bắt buộc chọn loại, mặc định Khô, in đỏ (KH06); Tồn kho có tab Tổng quan và nút Nhập hàng ở mỗi tab (KH10, KH12).\n• Tùng 10:11: Nhập hàng chỉ tiêu đề \"Nhập vào kho loại nào?\" in đỏ, ô chọn bình thường, không có dòng giải thích."
   }
  },
  "designSystems": [

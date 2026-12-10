@@ -19,7 +19,7 @@ describe('báo cáo bếp (BK08, BK20)', () => {
     expect(t).toContain('Gò Dầu · TV-0812-01: 1.420 g');
     expect(t).toContain('4 mẻ, 8 loại hạt · tỷ lệ đang đặt 1:1');
     expect(t).toContain('Gò Dầu · PG-0812-01 · 11 dòng: 3.715 g · chờ chi nhánh xác nhận');
-    expect(t).toContain('Hạt gốc: 31,4 kg');
+    expect(t).toContain('Hạt khô: 31,4 kg');
     expect(t).toContain('Mua: không có · Hủy: không có');
   });
 });

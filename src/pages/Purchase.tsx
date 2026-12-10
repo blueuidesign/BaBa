@@ -8,6 +8,9 @@ import { ddmm, num, unitLabel, uuid, vnd, vnToday } from '../lib/format';
 import { Header, Icon, Nav, NumberField, confirmDialog, reasonDialog } from '../components/ui';
 
 type Line = { key: string; ingredient_id: string; qty: string; price: string; expires: string; /** ngày nấu, chỉ dòng đồ đã nấu */ cooked_on?: string };
+/** Loại kho nhập vào (Tùng 10/12 09:38, KH06): Khô · Đã ngâm · Đã nấu · Cấp đông. Phiếu khác Khô thì dòng chọn loại hạt khô, lúc lưu đổi sang mặt hàng của loại đó. */
+type Kind = 'dry' | 'soaked' | 'cooked' | 'frozen';
+const KINDS: [Kind, string, string][] = [['dry', 'Khô', 'kho'], ['soaked', 'Đã ngâm', 'da-ngam'], ['cooked', 'Đã nấu', 'da-nau'], ['frozen', 'Cấp đông', 'cap-dong']];
 
 /** Cộng ngày cho chuỗi yyyy-mm-dd */
 const addDays = (d: string, n: number) => new Date(Date.parse(`${d}T00:00:00Z`) + n * 86400000).toISOString().slice(0, 10);
@@ -19,8 +22,8 @@ export default function Purchase() {
   // Sửa phiếu (Tùng 09/12 18:58, 0130): ?sua=<id phiếu>; lưu = hủy phiếu cũ rồi ghi phiếu mới, phải có lý do
   const editId = params.get('sua');
   const [loaded, setLoaded] = useState<string | null>(null);
-  // Loại phiếu (Tùng 09/12 21:05): nhập vào kho hàng gốc hay kho đồ đã nấu; đổi loại thì mọi dòng đổi theo
-  const [kind, setKind] = useState<'raw' | 'cooked'>(params.get('loai') === 'da-nau' ? 'cooked' : 'raw');
+  // Loại phiếu (Tùng 09/12 21:05; 10/12 10:06): bắt buộc chọn, mặc định Khô; mở từ tab nào của Tồn kho thì chọn sẵn loại đó
+  const [kind, setKind] = useState<Kind>(KINDS.find((k) => k[2] === params.get('loai'))?.[0] || 'dry');
   const [supplier, setSupplier] = useState<string>('');
   const [lines, setLines] = useState<Line[]>([]);
   const [note, setNote] = useState('');
@@ -52,34 +55,51 @@ export default function Purchase() {
         key: uuid(), ingredient_id: l.ingredient_id, qty: String(Number(l.qty)),
         price: l.unit_cost_vnd != null ? String(Math.round(Number(l.qty) * l.unit_cost_vnd)) : '', expires: l.expires_at || '',
         cooked_on: catalog?.ingredientById[l.ingredient_id]?.cooked_of && l.expires_at ? addDays(l.expires_at, -(sellDays ?? 2)) : undefined
-      })));
+      })).map((l: Line) => ({ ...l, ingredient_id: dryOf(l.ingredient_id) })));
       const ls = (data as any).purchase_lines || [];
-      if (ls.length && ls.every((l: any) => catalog?.ingredientById[l.ingredient_id]?.cooked_of)) setKind('cooked');
+      // Phiếu cũ: dòng là mặt hàng đã ngâm, đã nấu, cấp đông thì mở đúng loại đó, dòng hiện tên loại hạt khô
+      const kinds = ls.map((l: any) => stateOf(l.ingredient_id));
+      if (kinds.length && kinds.every((k: Kind) => k === kinds[0])) setKind(kinds[0]);
       setLoaded(editId);
     })();
   }, [editId, loaded]);
 
+  function stateOf(id: string): Kind {
+    const i = catalog?.ingredientById[id];
+    return i?.soaked_of ? 'soaked' : i?.cooked_of ? 'cooked' : i?.frozen_of ? 'frozen' : 'dry';
+  }
+  function dryOf(id: string): string {
+    const i = catalog?.ingredientById[id];
+    if (!i) return id;
+    if (i.soaked_of) return i.soaked_of;
+    if (i.cooked_of) return i.cooked_of;
+    if (i.frozen_of) return catalog?.ingredientById[i.frozen_of]?.cooked_of || id;
+    return id;
+  }
   if (!outlet || !catalog) return null;
   const buyable = catalog.ingredients.filter((i) => i.kind === 'purchased');
-  const cookedItems = catalog.ingredients.filter((i) => !!i.cooked_of);
-  const isCooked = (id: string) => !!catalog.ingredientById[id]?.cooked_of;
+  // Loại khác Khô chỉ có ở các loại hạt, đậu (nhóm nguyên liệu chính)
+  const grains = buyable.filter((i) => i.grp === 'main' && !i.cooked_of && !i.soaked_of && !i.frozen_of);
   const days = sellDays ?? 2;
   const cookedExpiry = (l: Line) => addDays(l.cooked_on || date, days);
-  const twinOf = (id: string) => {
-    const i = catalog.ingredientById[id];
-    if (!i) return undefined;
-    return i.cooked_of ? catalog.ingredientById[i.cooked_of] : cookedItems.find((c) => c.cooked_of === i.id);
-  };
-  function switchKind(k: 'raw' | 'cooked') {
+  const kindLabel = KINDS.find((k) => k[0] === kind)![1];
+  function switchKind(k: Kind) {
     if (k === kind) return;
     setKind(k);
-    setLines((ls) => ls.map((l) => {
-      if (!l.ingredient_id || isCooked(l.ingredient_id) === (k === 'cooked')) return l;
-      const t = twinOf(l.ingredient_id);
-      return t ? { ...l, ingredient_id: t.id, expires: '', cooked_on: k === 'cooked' ? l.cooked_on || date : undefined } : l;
-    }));
+    setLines((ls) => ls.map((l) => ({ ...l, expires: k === 'dry' ? l.expires : '', cooked_on: k === 'cooked' ? l.cooked_on || date : undefined })));
   }
-  const mismatched = lines.filter((l) => l.ingredient_id && isCooked(l.ingredient_id) !== (kind === 'cooked'));
+  const mismatched = kind === 'dry' ? [] : lines.filter((l) => l.ingredient_id && !grains.some((x) => x.id === l.ingredient_id));
+  /** Mặt hàng thật sự nhập vào: Khô là chính nó; loại khác lấy từ danh mục, chưa có thì máy chủ tạo (fn_state_item). */
+  async function targetOf(id: string): Promise<string> {
+    if (kind === 'dry') return id;
+    const hit = kind === 'soaked' ? catalog!.ingredients.find((x) => x.soaked_of === id)
+      : kind === 'cooked' ? catalog!.ingredients.find((x) => x.cooked_of === id)
+      : (() => { const c = catalog!.ingredients.find((x) => x.cooked_of === id); return c ? catalog!.ingredients.find((x) => x.frozen_of === c.id) : undefined; })();
+    if (hit) return hit.id;
+    const { data, error } = await supabase.rpc('fn_state_item', { p_raw: id, p_state: kind });
+    if (error) throw error;
+    return data as string;
+  }
   const total = lines.reduce((s, l) => s + (Number(l.price) || 0), 0);
   const update = (key: string, patch: Partial<Line>) => setLines((ls) => ls.map((l) => (l.key === key ? { ...l, ...patch } : l)));
 
@@ -87,24 +107,27 @@ export default function Purchase() {
     setErr(null);
     const valid = lines.filter((l) => l.ingredient_id && Number(l.qty) > 0);
     if (!valid.length) return setErr('Thêm ít nhất một vật tư có số lượng.');
-    if (mismatched.length) return setErr(`Phiếu đang chọn nhập vào kho ${kind === 'cooked' ? 'đồ đã nấu' : 'hàng gốc'}, nhưng còn dòng khác loại. Sửa hoặc bỏ dòng đó rồi lưu.`);
-    const payloadLines = valid.map((l) => {
-      // Số lượng nhập theo đơn vị kho (gam, ml, cái), không theo kg (Tùng 09/12 18:58)
-      const stockQty = Number(l.qty);
-      return {
-        ingredient_id: l.ingredient_id,
-        qty: stockQty,
-        unit_cost_vnd: l.price ? Math.round(Number(l.price) / stockQty) : null,
-        expires_at: isCooked(l.ingredient_id) ? cookedExpiry(l) : l.expires || null
-      };
-    });
-    const sig = JSON.stringify(payloadLines.map((l) => [l.ingredient_id, l.qty]));
-    const cookedLines = valid.filter((l) => isCooked(l.ingredient_id));
-    if (cookedLines.length && !(await confirmDialog({
-      title: 'Chắc chắn nhập đồ đã nấu?', tone: 'warn', ok: 'Đúng, nhập vào kho', cancel: 'Xem lại',
-      text: <>Chỉ dùng để đưa vào kho đồ đã nấu từ trước. Đồ nấu hằng ngày ghi ở Mẻ nấu, không nhập ở đây.<br /><br />
-        {cookedLines.map((l) => `${catalog!.ingredientById[l.ingredient_id].name}: ${num(Number(l.qty))} g, hạn bán ${ddmm(cookedExpiry(l))}`).join(' · ')}</>
+    if (mismatched.length) return setErr(`${mismatched.map((l) => catalog!.ingredientById[l.ingredient_id]?.name).join(', ')} không có loại ${kindLabel.toLowerCase()}. Chỉ các loại hạt, đậu mới nhập được vào kho ${kindLabel.toLowerCase()}. Sửa hoặc bỏ dòng đó rồi lưu.`);
+    // Nhập thẳng hàng trung gian (Tùng 09/12 20:18; 10/12 09:38): hiếm dùng, phải xác nhận
+    if (kind !== 'dry' && !(await confirmDialog({
+      title: `Chắc chắn nhập vào kho ${kindLabel.toLowerCase()}?`, tone: 'warn', ok: 'Đúng, nhập vào kho', cancel: 'Xem lại',
+      text: <>Chỉ dùng để đưa hàng {kindLabel.toLowerCase()} có sẵn vào kho. Bình thường nhập hàng khô rồi ghi Mẻ ngâm, Mẻ nấu. Số này hiện riêng ở Tồn kho, tab Tổng quan.<br /><br />
+        {valid.map((l) => `${catalog!.ingredientById[l.ingredient_id].name} (${kindLabel.toLowerCase()}): ${num(Number(l.qty))} g${kind === 'cooked' ? `, hạn bán ${ddmm(cookedExpiry(l))}` : ''}`).join(' · ')}</>
     }))) return;
+    let payloadLines: { ingredient_id: string; qty: number; unit_cost_vnd: number | null; expires_at: string | null }[];
+    try {
+      payloadLines = await Promise.all(valid.map(async (l) => {
+        // Số lượng nhập theo đơn vị kho (gam, ml, cái), không theo kg (Tùng 09/12 18:58)
+        const stockQty = Number(l.qty);
+        return {
+          ingredient_id: await targetOf(l.ingredient_id),
+          qty: stockQty,
+          unit_cost_vnd: l.price ? Math.round(Number(l.price) / stockQty) : null,
+          expires_at: kind === 'cooked' ? cookedExpiry(l) : kind === 'dry' ? l.expires || null : null
+        };
+      }));
+    } catch (e) { return setErr(`Chưa lưu: ${errorText(e as any)}.`); }
+    const sig = JSON.stringify(payloadLines.map((l) => [l.ingredient_id, l.qty]));
     if (editId) {
       const why = await reasonDialog({
         title: 'Lưu phiếu đã sửa?', text: 'Phiếu cũ sẽ hủy (kho và chi phí trừ lại), phiếu mới ghi theo số vừa sửa.', ok: 'Lưu', cancel: 'Thôi',
@@ -143,19 +166,16 @@ export default function Purchase() {
         right={editId ? undefined : <Link to="/kho/nhap/phieu" className="small strong" style={{ color: 'var(--ink-brand)', textDecoration: 'none', paddingRight: 6 }}>Phiếu đã nhập ›</Link>} />
       {editId && !canManage && <p className="err" style={{ margin: '8px 16px 0' }}>Chỉ chủ cơ sở sửa được phiếu nhập.</p>}
       <main className="main with-bar">
-        {cookedItems.length > 0 && (
-          <section className="card">
-            <div className="h2">Nhập vào kho</div>
-            <div className="seg" role="tablist" aria-label="Loại phiếu nhập">
-              <button type="button" className={kind === 'raw' ? 'on' : ''} onClick={() => switchKind('raw')}>Hàng gốc</button>
-              <button type="button" className={kind === 'cooked' ? 'on' : ''} onClick={() => switchKind('cooked')}>Đồ đã nấu</button>
-            </div>
-            {kind === 'cooked' && <span className="xs muted">Hiếm dùng: đưa vào kho đồ đã nấu từ trước. Đồ nấu hằng ngày ghi ở Mẻ nấu. Giá để trống hoặc 0 cũng được.</span>}
-            {mismatched.length > 0 && (
-              <span className="xs err">{mismatched.map((l) => catalog.ingredientById[l.ingredient_id]?.name).join(', ')} chưa có mặt hàng {kind === 'cooked' ? 'đã nấu' : 'gốc'} tương ứng, sửa hoặc bỏ dòng này.</span>
-            )}
-          </section>
-        )}
+        <section className="card">
+          {/* Tùng 10/12 10:11: chỉ tiêu đề in đỏ; bắt buộc chọn, mặc định Khô */}
+          <div className="h2" style={{ color: 'var(--danger)' }}>Nhập vào kho loại nào?</div>
+          <div className="seg" role="tablist" aria-label="Nhập vào kho loại nào">
+            {KINDS.map(([k, label]) => <button key={k} type="button" className={kind === k ? 'on' : ''} onClick={() => switchKind(k)}>{label}</button>)}
+          </div>
+          {mismatched.length > 0 && (
+            <span className="xs err">{mismatched.map((l) => catalog.ingredientById[l.ingredient_id]?.name).join(', ')} không có loại {kindLabel.toLowerCase()}, sửa hoặc bỏ dòng này.</span>
+          )}
+        </section>
         <section className="card">
           <div className="h2">Nhà cung cấp</div>
           <div className="chips wrap">
@@ -180,7 +200,7 @@ export default function Purchase() {
                 <div className="row">
                   <select className="input sm grow" value={l.ingredient_id} onChange={(e) => update(l.key, { ingredient_id: e.target.value })} aria-label="Vật tư">
                     <option value="">Chọn vật tư…</option>
-                    {kind === 'raw' && GROUPS.filter((g) => g.id !== 'made').map((g) => (
+                    {kind === 'dry' && GROUPS.filter((g) => g.id !== 'made').map((g) => (
                       <optgroup key={g.id} label={g.name}>
                         {buyable
                           .filter((i) => i.grp === g.id)
@@ -191,9 +211,9 @@ export default function Purchase() {
                           ))}
                       </optgroup>
                     ))}
-                    {kind === 'cooked' && (
-                      <optgroup label="Đồ đã nấu">
-                        {cookedItems.map((i) => (
+                    {kind !== 'dry' && (
+                      <optgroup label={`Hạt, đậu · nhập vào kho ${kindLabel.toLowerCase()}`}>
+                        {grains.map((i) => (
                           <option key={i.id} value={i.id}>
                             {i.name}
                           </option>
@@ -210,7 +230,7 @@ export default function Purchase() {
                   <NumberField value={l.price} onChange={(v) => update(l.key, { price: v })} unit="đ" label="Thành tiền (không bắt buộc)" width={160} />
                 </div>
                 {conv && <span className="small muted num">{conv}</span>}
-                {ing?.cooked_of && (
+                {kind === 'cooked' && ing && (
                   <>
                     <label className="row small">
                       <span className="grow muted">Ngày nấu</span>
@@ -219,7 +239,7 @@ export default function Purchase() {
                     <span className="xs muted">Hạn bán {ddmm(cookedExpiry(l))}.</span>
                   </>
                 )}
-                {!ing?.cooked_of && ing?.shelf_days != null && (
+                {kind === 'dry' && ing?.shelf_days != null && (
                   <label className="row small">
                     <span className="grow muted">Hạn dùng (không bắt buộc)</span>
                     <input type="date" className="input sm" style={{ width: 170 }} value={l.expires} onChange={(e) => update(l.key, { expires: e.target.value })} />
