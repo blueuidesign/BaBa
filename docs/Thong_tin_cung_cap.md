@@ -10,6 +10,7 @@ Sổ ghi thông tin gốc, theo quy tắc trong `CLAUDE.md` (Tùng 07/12/2026): 
 
 | Ngày | Ai | Nội dung |
 | --- | --- | --- |
+| 10/12/2026 14:10 | Tùng | "có vấn đề liên quan đến báo cáo. Báo cáo trong Phan Văn HỚn thì có vẻ đúng. Báo cáo ở Bếp chính thì có những số liệu rất lớn, vd ở dó Phan Văn Hớn lại có lãi ròng rất cao và lệch kho rất cao, cần phải xem lại. Kể cả Hao hụt cũng đang rất cao nữa" | Đang kiểm |
 | 10/12/2026 13:5x | Tùng | Trả lời: "chai nước dường cân được 400g là đã trừ vỏ chai, nếu cả vỏ là khoảng 420g" | Xong ở 0141: 360 ml nước đường = 400 g, Thiết lập có ô Nước đường trong chai đầy |
 | 10/12/2026 13:48 | Tùng | "ngoài ra nước đường mỗi chai đựng được 360ml, cân được 400g nhé => nhớ cập nhật thông tin này vào mọi chỗ cần thiết. chai dở vẫn cân lên như vậy. Thay đổi design chỗ cân nước đường chút: chữ chai nguyên và chai dở in đậm lên chút, 2 mục đó cách ra xa nhau tí để dễ phân biệt nhé." | Xong ở 0141 (PR bao-cao-chi-trong-ca), thiết kế CD01 |
 | 10/12/2026 13:44 | Tùng | "thiêt kế phần cân nguyên liệu đã ổn, làm đi nhé" | Đã làm sẵn ở PR 216 (đang chạy production) |
