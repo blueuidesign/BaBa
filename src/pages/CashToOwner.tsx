@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Link } from 'react-router-dom';
 import { errorText } from '../lib/supabase';
 import { uuid } from '../lib/format';
 import { confirmDialog, useToast } from '../components/ui';
@@ -16,7 +17,7 @@ import { fetchCashHandovers, handbackText, isWaiting, receivedOf, STATE_LABEL } 
  * khi chưa ghi cuối ngày, nhiều lần trong ngày; chủ đứng bán tự giao cho mình không cần xác nhận.
  * Bên dưới giữ Chờ nhận và Lịch sử (tổng tháng như trước).
  */
-export default function CashToOwner() {
+export default function CashToOwner({ history = false }: { history?: boolean }) {
   const { outlet, bump, canManage, session } = useApp();
   const toast = useToast();
   const today = vnToday();
@@ -48,11 +49,16 @@ export default function CashToOwner() {
 
   return (
     <div className="screen">
-      <Header title="Bàn giao tiền" sub={`${outlet.name} · ${weekdayLabel(today)}`} back="/" />
+      {/* BG06, BG07 (Tùng 11/12 10:56): lịch sử vào nút nhỏ góc trên bên phải, mở màn riêng */}
+      {history
+        ? <Header title="Lịch sử bàn giao" sub={outlet.name} back="/giao-tien-chu" />
+        : <Header title="Bàn giao tiền" sub={`${outlet.name} · ${weekdayLabel(today)}`} back="/"
+            right={<Link to="/giao-tien-chu/lich-su" className="chip" style={{ textDecoration: 'none', whiteSpace: 'nowrap' }}>Lịch sử{waiting.length ? ` · ${waiting.length}` : ''}</Link>} />}
       <main className="main no-nav">
         {loading && !data ? <Loading /> : !data ? null : (
           <>
-            <CashGiveForm outletId={outlet.id} box={data.box} keepDefault={data.keepDefault} canManage={canManage} onDone={reload} back="/" />
+            {!history && <CashGiveForm outletId={outlet.id} box={data.box} keepDefault={data.keepDefault} canManage={canManage} onDone={reload} back="/" />}
+            {history && <>
             <div className="row" style={{ gap: 8 }}>
               <button type="button" className={`chip ${tab === 'wait' ? 'on' : ''}`} onClick={() => setTab('wait')}>Chờ nhận {waiting.length || ''}</button>
               <button type="button" className={`chip ${tab === 'hist' ? 'on' : ''}`} onClick={() => setTab('hist')}>Lịch sử</button>
@@ -77,6 +83,7 @@ export default function CashToOwner() {
                 </section>
               );
             }} />}
+            </>}
           </>
         )}
       </main>

@@ -38,6 +38,7 @@ Dựng một database trống từ **toàn bộ** file trong `supabase/migration
 | `t_44_the_kho.sql` | Thẻ kho: đầu ngày, phát sinh, cuối ngày đúng sổ; nhân viên không thấy giá; người lạ bị chặn |
 | `t_54_sua_phieu_nhap.sql` | Sửa phiếu nhập: chỉ chủ cơ sở, phải có lý do, phiếu cũ thành đã hủy, kho và chi phí theo số mới, không sửa phiếu đã hủy |
 | `t_67_buffet_nhom.sql` | Nhóm Buffet: 4 loại phổ thông mới hiện trong Buffet; chỉ admin gắn, bỏ nhóm ở Thiết lập; giá trị lạ, vật tư bị từ chối; ghi lịch sử; Buffet trả cờ hạt để xếp hạt trước (0152) |
+| `t_70_sua_le_ton.sql` | Sữa lẻ tồn sang ngày mai: không trừ kho, phải ghi lại ở Sữa lẻ hôm nay, giữ ngày xay; tồn tối đa 2 ngày, ngày thứ ba chỉ đổ thêm hoặc hủy (0156) |
 | `t_69_ban_giao_tien.sql` | Bàn giao tiền: chủ giữ = đưa − đưa lại; giữa ca trừ khi kiểm tiền; đưa nhiều hơn két vẫn ghi, hiện ở Cần xử lý của chủ và nhân viên, hủy thì hết; bật lại bước cân (0155) |
 | `t_68_nhan_vien_sua_cua_minh.sql` | Nhân viên hủy hàng hỏng ở màn riêng; hoàn tác phiếu hủy, sửa, hủy chi phí của mình trong 7 ngày; khoản chi mua nguyên liệu hủy luôn phiếu nhập kèm; khoản, phiếu của người khác vẫn bị chặn (0153) |
 | `t_55_sua_phieu_tu_chi_phi.sql` | Phiếu ghi từ Chi phí sửa được, đổi sang đồ đã nấu: kho đúng, còn một khoản chi, giữ loại chi, theo số tiền mới; đồ đã nấu có giá vào Nguyên liệu chính |
