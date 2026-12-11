@@ -61,6 +61,7 @@ import OrderEdit from './pages/OrderEdit';
 import OrderChanges from './pages/OrderChanges';
 import Revenue from './pages/Revenue';
 import Notifications from './pages/Notifications';
+import HistoryDetail from './pages/HistoryDetail';
 import History from './pages/History';
 import Account from './pages/Account';
 import Expenses from './pages/Expenses';
@@ -166,6 +167,7 @@ export default function App() {
       <Route path="/thiet-lap" element={<Settings />} />
       <Route path="/thiet-lap/thong-bao" element={<NotifyRules />} />
       <Route path="/lich-su" element={<History />} />
+      <Route path="/lich-su/:kind/:id" element={<HistoryDetail />} />
       <Route path="/tai-khoan" element={<Account />} />
       <Route path="/bao-cao/xuat" element={<Export />} />
       <Route path="/bao-cao/can-xu-ly" element={<BranchPick><Attention /></BranchPick>} />

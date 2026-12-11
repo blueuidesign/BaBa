@@ -101,7 +101,7 @@ export default function Account() {
             {canManage && outlet.model !== 'KITCHEN' && <Item icon="history" title="Số liệu tháng cũ" sub="Nhập doanh thu, chi phí trước khi dùng app" to="/thang-cu" />}
             {canManage && <Item icon="user" title="Nhân viên" sub="Thêm người bằng email, chọn cơ sở" to="/nhan-vien" />}
             {!canManage && stuck > 0 && <Item icon="warn" title="Bản ghi chưa gửi được" sub={`${stuck} bản ghi trên máy này bị máy chủ từ chối`} to="/lich-su" />}
-            {canManage && <Item icon="history" title="Lịch sử bản ghi" sub="Đơn, nấu, nhập, kiểm kê, đối chiếu; sửa và hủy đơn" to="/lich-su" />}
+            {canManage && <Item icon="history" title="Lịch sử bản ghi" sub="Mọi bản ghi của cơ sở; xem chi tiết, sửa, hủy" to="/lich-su" />}
           </section>
         )}
 

@@ -2519,42 +2519,42 @@
    "y": 65500,
    "w": 390,
    "h": 860,
-   "title": "LS01 · Lịch sử bản ghi đủ mọi loại (chờ duyệt)"
+   "title": "LS01 · Lịch sử bản ghi đủ mọi loại (đã duyệt 11/12 14:34, đã làm 0164)"
   },
   "LS02.dc.html": {
    "x": 470,
    "y": 65500,
    "w": 390,
    "h": 760,
-   "title": "LS02 · Chi tiết bản ghi, lịch sử thay đổi, Sửa (chờ duyệt)"
+   "title": "LS02 · Chi tiết bản ghi, lịch sử thay đổi, Sửa (đã duyệt 11/12 14:34, đã làm 0164)"
   },
   "LS03.dc.html": {
    "x": 940,
    "y": 65500,
    "w": 390,
    "h": 760,
-   "title": "LS03 · Màn sửa = màn ghi gốc ở chế độ sửa (chờ duyệt)"
+   "title": "LS03 · Màn sửa = màn ghi gốc ở chế độ sửa (đã duyệt 11/12 14:34, đã làm 0164)"
   },
   "LS04.dc.html": {
    "x": 1410,
    "y": 65500,
    "w": 390,
    "h": 820,
-   "title": "LS04 · Xem lại thay đổi, lý do (chờ duyệt)"
+   "title": "LS04 · Xem lại thay đổi, lý do (đã duyệt 11/12 14:34, đã làm 0164)"
   },
   "LS05.dc.html": {
    "x": 1880,
    "y": 65500,
    "w": 390,
    "h": 760,
-   "title": "LS05 · Ngoại lệ: ảnh, chấm công sửa ở chi tiết (chờ duyệt)"
+   "title": "LS05 · Ảnh quầy, bảng hiệu chỉ Thay ảnh; card Gỡ được (Tùng 11/12 14:40, duyệt 14:56, đã làm 0164)"
   },
   "LS06.dc.html": {
    "x": 2350,
    "y": 65500,
    "w": 390,
    "h": 760,
-   "title": "LS06 · Sửa đơn bằng màn Ghi đơn gốc (chờ duyệt)"
+   "title": "LS06 · Sửa đơn bằng màn Ghi đơn gốc (đã duyệt 11/12 14:34, đã làm 0164)"
   },
   "TM26.dc.html": {
    "x": 3290,
@@ -2619,20 +2619,6 @@
    "h": 700,
    "title": "TK03 · Tồn kho chi nhánh · Sẵn dùng (chờ duyệt)"
   },
-  "KC03.dc.html": {
-   "x": 940,
-   "y": 63000,
-   "w": 390,
-   "h": 760,
-   "title": "KC03 · Xác nhận khi chuyển sang chi nhánh có người đứng quầy (đã làm)"
-  },
-  "KC04.dc.html": {
-   "x": 1410,
-   "y": 63000,
-   "w": 390,
-   "h": 620,
-   "title": "KC04 · CŨ, Tùng bỏ 14:53: mở app vẫn vào cơ sở chọn lần cuối"
-  },
   "TK04.dc.html": {
    "x": 1410,
    "y": 66560,
@@ -2674,6 +2660,20 @@
    "w": 390,
    "h": 640,
    "title": "BL04 · Báo cáo ngày, Cần xử lý (đã làm)"
+  },
+  "KC03.dc.html": {
+   "x": 940,
+   "y": 63000,
+   "w": 390,
+   "h": 760,
+   "title": "KC03 · Xác nhận khi chuyển sang chi nhánh có người đứng quầy (đã làm)"
+  },
+  "KC04.dc.html": {
+   "x": 1410,
+   "y": 63000,
+   "w": 390,
+   "h": 620,
+   "title": "KC04 · CŨ, Tùng bỏ 14:53: mở app vẫn vào cơ sở chọn lần cuối"
   }
  },
  "order": [
@@ -3033,14 +3033,14 @@
   "TK01.dc.html",
   "TK02.dc.html",
   "TK03.dc.html",
-  "KC03.dc.html",
-  "KC04.dc.html",
   "TK04.dc.html",
   "TK05.dc.html",
   "BL01.dc.html",
   "BL02.dc.html",
   "BL03.dc.html",
-  "BL04.dc.html"
+  "BL04.dc.html",
+  "KC03.dc.html",
+  "KC04.dc.html"
  ],
  "notes": {
   "row0": {
@@ -3529,7 +3529,7 @@
   "row45": {
    "x": 0,
    "y": 65210,
-   "text": "LS01–LS06 · CHỜ DUYỆT 11/12: Chủ sửa mọi bản ghi từ Lịch sử bản ghi (Tài khoản). Bấm dòng → chi tiết → Sửa mở màn ghi gốc ở chế độ sửa → xem lại cũ/mới, lý do",
+   "text": "LS01–LS06 · ĐÃ DUYỆT 11/12 14:34 (bỏ chuyển cơ sở): Chủ hủy, sửa mọi bản ghi từ Lịch sử bản ghi (Tài khoản). Bấm dòng → chi tiết → Sửa mở màn ghi gốc → xem lại cũ/mới, lý do",
    "kind": "title1",
    "maxW": 2740
   },
@@ -3564,7 +3564,7 @@
   "row_bl": {
    "x": 0,
    "y": 67710,
-   "text": "BL01–BL04 · ĐÃ LÀM 11/12 (0162): Báo cáo không chốt, luôn lấy số mới nhất; phần tiền dạng phép tính; bản sao chép mục I–VI, tiền 1–5 (Tùng 14:28–14:39)",
+   "text": "BL01–BL04 · CHỜ DUYỆT 11/12: Báo cáo không chốt, luôn lấy số mới nhất; phần tiền dạng phép tính (Tùng 14:28, 14:30)",
    "kind": "title1",
    "maxW": 2000
   }
