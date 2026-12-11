@@ -2695,7 +2695,7 @@
    "y": 69000,
    "w": 390,
    "h": 1100,
-   "title": "CD04 · Đã lưu cuối ngày: hiện báo cáo, nút Sao chép (chờ duyệt)",
+   "title": "CD04 · CŨ, Tùng bỏ 15:44: Gửi báo cáo giữ như cũ, sau Chấm công cuối ngày",
    "is_interactive": true
   },
   "CD05.dc.html": {
@@ -2703,7 +2703,7 @@
    "y": 69000,
    "w": 390,
    "h": 760,
-   "title": "CD05 · Sau khi bấm Sao chép (chờ duyệt)",
+   "title": "CD05 · CŨ, Tùng bỏ 15:44",
    "is_interactive": true
 >>>>>>> b164720 (Thiết kế CD04–CD05: màn Đã lưu cuối ngày hiện báo cáo và nút Sao chép (chờ duyệt))
   }
@@ -3618,7 +3618,7 @@
   "row_cd_copy": {
    "x": 0,
    "y": 68760,
-   "text": "CD04–CD05 · CHỜ DUYỆT 11/12: bỏ bước Báo cáo cuối ngày ở thẻ Hôm nay; màn Đã lưu cuối ngày hiện sẵn báo cáo và nút Sao chép (Tùng 15:19, 15:21)",
+   "text": "CD04–CD05 · CŨ (Tùng bỏ 11/12 15:44): giữ màn Đã lưu như cũ. Thứ tự cuối ca: Ghi cuối ngày → Chấm công cuối ngày → Gửi báo cáo → Bàn giao tiền",
    "kind": "title1",
    "maxW": 1800
 >>>>>>> b164720 (Thiết kế CD04–CD05: màn Đã lưu cuối ngày hiện báo cáo và nút Sao chép (chờ duyệt))
