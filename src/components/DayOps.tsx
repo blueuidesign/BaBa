@@ -2,7 +2,7 @@ import { Link } from 'react-router-dom';
 import { supabase } from '../lib/supabase';
 import { useLoad } from '../lib/data';
 import { ddmm, vnd } from '../lib/format';
-import { cashDiff, fetchDayReport, handoverLine, localDate, localHM } from '../lib/dayReport';
+import { cashDiff, diffChanged, diffText, fetchDayReport, handoverLine, liveChanges, localDate, localHM, moneyBlock, snapDiff } from '../lib/dayReport';
 
 const ok = { color: 'var(--ink-brand)', fontWeight: 700 } as const;
 const bad = { color: 'var(--danger)', fontWeight: 700 } as const;
@@ -30,7 +30,7 @@ export function DayOps({ outletId, date, part }: { outletId: string; date: strin
     <Link to={link} className="card list-row" style={{ textDecoration: 'none', color: 'inherit' }}>
       <span className="grow" style={{ display: 'flex', flexDirection: 'column' }}>
         <span className="small strong">Báo cáo gửi chủ</span>
-        <span className="xs muted">{e ? `Tạo lúc ${localHM(e.created_at)}${localDate(e.created_at) !== date ? ` ngày ${ddmm(localDate(e.created_at))}` : ''} · chỉ tạo một lần` : 'Chưa ghi cuối ngày'}</span>
+        <span className="xs muted">{e ? `Ghi cuối ngày ${localHM(e.created_at)}${localDate(e.created_at) !== date ? ` ngày ${ddmm(localDate(e.created_at))}` : ''} · số liệu luôn mới nhất` : 'Chưa ghi cuối ngày · số liệu luôn mới nhất'}</span>
       </span>
       <span className="small strong" style={{ color: 'var(--ink-brand)' }}>{e ? 'Xem, sao chép ›' : 'Mở ›'}</span>
     </Link>
@@ -52,10 +52,17 @@ export function DayOps({ outletId, date, part }: { outletId: string; date: strin
       {e && (
         <section className="card">
           <div className="strong" style={{ marginBottom: 2 }}>Tiền và két</div>
-          {e.cash_open_vnd != null && row('Tiền đầu ngày', vnd(e.cash_open_vnd))}
-          {row('Bán tiền mặt', `+ ${vnd(r.cash)}`)}
-          {!!e.shift_expense_vnd && row('Chi trong ca', `− ${vnd(e.shift_expense_vnd)}`)}
-          {row('Két cuối ngày, đếm được', e.cash_counted_vnd != null ? <>{vnd(e.cash_counted_vnd)} <span style={cd ? bad : ok}>{cd ? `(${cd > 0 ? '+' : '−'}${vnd(Math.abs(cd))})` : '✓'}</span></> : 'chưa đếm')}
+          {/* 0162 (BL04, Tùng 11/12 14:28): lẽ ra trong hộp tính lại từ dữ liệu mới nhất, dạng phép tính */}
+          {(() => { const m = moneyBlock(r); const ind = { paddingLeft: 12 }; return (<>
+            {row('Két đầu ca', m.open == null ? 'chưa ghi' : vnd(m.open))}
+            {m.givenShift > 0 && row(<span style={ind}>+ Chủ giao trong ca</span>, vnd(m.givenShift))}
+            {m.spent > 0 && row(<span style={ind}>− Chi trong ca</span>, vnd(m.spent))}
+            {row(<span style={ind}>+ Bán tiền mặt</span>, vnd(m.cash))}
+            {m.taken > 0 && row(<span style={ind}>− Giao chủ trong ca</span>, vnd(m.taken))}
+            {row(<span style={{ ...ind, fontWeight: 700 }}>= Lẽ ra trong hộp</span>, <b>{vnd(m.total)}</b>)}
+          </>); })()}
+          <div style={{ borderTop: '1px solid var(--border)', marginTop: 4 }}>{row('Đếm được', e.cash_counted_vnd != null ? <>{vnd(e.cash_counted_vnd)} <span style={cd ? bad : ok}>{cd ? `(${cd > 0 ? '+' : '−'}${vnd(Math.abs(cd))})` : '✓'}</span></> : 'chưa đếm')}</div>
+          {diffChanged(e) && <span className="xs" style={{ color: '#a8571e', display: 'block' }}>Lúc đếm {localHM(e.created_at)}: {diffText(snapDiff(e) ?? 0)}. Sau đó {liveChanges(e).join(', ')}.</span>}
           {r.transfer > 0 && row('Chuyển khoản (chỉ ghi ra)', vnd(r.transfer))}
           <span className="xs muted">{handoverLine(r.handover)}</span>
         </section>

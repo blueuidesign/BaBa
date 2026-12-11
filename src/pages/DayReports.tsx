@@ -11,7 +11,7 @@ import { uuid } from '../lib/format';
 import { usePeople } from '../lib/waste';
 import { fetchAttSettings, hoursLabel } from '../lib/attendance';
 import { giverLabel, isWaiting } from '../lib/cash';
-import { cashDiff, fetchDayReport, moneyBlock, fetchMonthSummaries, handoverLine, localDate, localHM, reportText } from '../lib/dayReport';
+import { cashDiff, diffChanged, diffText, fetchDayReport, liveChanges, moneyBlock, fetchMonthSummaries, handoverLine, localDate, localHM, pendingSteps, reportText, snapDiff } from '../lib/dayReport';
 
 const shiftDay = (d: string, n: number) => { const t = new Date(`${d}T00:00:00Z`); t.setUTCDate(t.getUTCDate() + n); return t.toISOString().slice(0, 10); };
 const monthEnd = (m: string) => { const [y, mo] = m.split('-').map(Number); return new Date(Date.UTC(y, mo, 0)).toISOString().slice(0, 10); };
@@ -19,9 +19,9 @@ const shiftMonth = (m: string, n: number) => { const [y, mo] = m.split('-').map(
 const ok: React.CSSProperties = { color: 'var(--ink-brand)', fontWeight: 700 };
 const bad: React.CSSProperties = { color: 'var(--danger)', fontWeight: 700 };
 const warn: React.CSSProperties = { color: '#a8571e', fontWeight: 700 };
-const Row = ({ a, b, total, sub }: { a: React.ReactNode; b: React.ReactNode; total?: boolean; sub?: boolean }) => (
-  <div className="row between" style={{ padding: '3px 0', borderTop: total ? '1px solid var(--border)' : undefined, marginTop: total ? 4 : 0, fontWeight: total ? 700 : undefined, paddingLeft: sub ? 12 : 0 }}>
-    <span className={sub ? 'small muted' : undefined}>{a}</span><span className="num" style={{ fontWeight: sub ? 500 : 700, whiteSpace: 'nowrap' }}>{b}</span>
+const Row = ({ a, b, total, sub, ind, top }: { a: React.ReactNode; b: React.ReactNode; total?: boolean; sub?: boolean; ind?: boolean; top?: boolean }) => (
+  <div className="row between" style={{ padding: '3px 0', borderTop: total || top ? '1px solid var(--border)' : undefined, marginTop: total || top ? 4 : 0, fontWeight: total ? 700 : undefined, paddingLeft: sub || ind ? 12 : 0 }}>
+    <span className={sub ? 'small muted' : undefined}>{a}</span><span className="num" style={{ fontWeight: sub || ind ? 500 : 700, whiteSpace: 'nowrap' }}>{b}</span>
   </div>
 );
 const Sec = ({ t, children }: { t: string; children: React.ReactNode }) => (
@@ -134,38 +134,37 @@ export default function DayReports() {
                   </div>
                 ) : (
                   <div className="alert danger" role="status"><Icon name="warn" size={18} sw={2} />
-                    <span><b>Chưa có báo cáo.</b> {r.att.length === 0 && r.sales.orders_count === 0 ? `Ngày ${ddmm(date)} không ai chấm công và không có đơn: coi là ngày nghỉ bán.`
+                    <span><b>Chưa ghi cuối ngày.</b> {r.att.length === 0 && r.sales.orders_count === 0 ? `Ngày ${ddmm(date)} không ai chấm công và không có đơn: coi là ngày nghỉ bán.`
                       : date < today || (st && new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Ho_Chi_Minh', hour: '2-digit', minute: '2-digit', hour12: false }).format(new Date()) > st.day_end_deadline)
                         ? `Đã quá hạn ghi cuối ngày${st ? ` ${st.day_end_deadline}` : ''}. Dưới đây là số app đang có từ đơn bán và chấm công.` : `Chưa tới hạn ghi cuối ngày${st ? ` ${st.day_end_deadline}` : ''}. Dưới đây là số app đang có.`}</span></div>
                 )}
                 <section className="card">
                   <div className="strong">BÁO CÁO CUỐI NGÀY {ddmm(date)} · {cur.name.toUpperCase()}</div>
-                  <div className="small muted">{r.end ? `${pname(r.end.created_by) || 'Nhân viên'} ghi lúc ${localHM(r.end.created_at)}${localDate(r.end.created_at) !== date ? ` ngày ${ddmm(localDate(r.end.created_at))} (ghi bù)` : ''}` : 'Chưa ghi cuối ngày'}</div>
-                  {/* Tùng 10/12 19:38: phần tiền đánh số 1–5 (moneyBlock) */}
-                  {(() => { const m = moneyBlock(r); return (
-                    <Sec t="TIỀN">
-                      {/* 0148 (GT06): két đầu ca gồm chủ cơ sở giao; Chủ giao tiền mặt trong ca thì đánh số lại */}
-                      {(() => { let n = 0; const k = () => `${++n}.`; return (<>
-                        <Row a={`${k()} Tiền két đầu ca`} b={m.open == null ? 'chưa ghi' : vnd(m.open)} />
-                        {m.givenOpen > 0 && <Row sub a="gồm chủ cơ sở giao" b={vnd(m.givenOpen)} />}
-                        {m.givenShift > 0 && <Row a={`${k()} Chủ giao tiền mặt trong ca`} b={vnd(m.givenShift)} />}
-                        <Row a={<>{k()} Tiền chi{m.spentNote ? <span className="muted"> ({m.spentNote})</span> : null}</>} b={vnd(m.spent)} />
-                        <Row a={`${k()} Két còn lại sau chi`} b={vnd(m.after)} />
-                        <Row a={`${k()} Tiền bán hàng`} b="" />
-                        <Row sub a="Tiền mặt" b={vnd(m.cash)} />
-                        <Row sub a="Chuyển khoản" b={vnd(m.transfer)} />
-                        {/* 0154 (KT04): Giao chủ trong ca, mỗi lần một dòng con */}
-                        {m.taken > 0 && <Row a={`${k()} Giao chủ trong ca`} b={vnd(m.taken)} />}
-                        {m.taken > 0 && r.taken.map((h) => <Row key={h.id} sub a={`${localHM(h.created_at)} ${giverLabel(h)}`} b={vnd(h.declared_vnd)} />)}
-                        <Row total a={`${k()} Tổng tiền mặt cuối ca`} b={vnd(m.total)} />
-                      </>); })()}
-                      {r.end && <Row a="Đếm được" b={r.end.cash_counted_vnd != null ? vnd(r.end.cash_counted_vnd) : 'chưa đếm'} />}
-                      {/* Tùng 10/12 20:19: thiếu, thừa ghi ở dòng dưới Đếm được, căn phải */}
-                      {r.end && r.end.cash_counted_vnd != null && <div style={{ textAlign: 'right' }}>{diffLabel(cashDiff(r.end))}</div>}
-                      {r.end?.cash_diff_reason && <div className="small muted">Lý do lệch: {r.end.cash_diff_reason}</div>}
-                      {r.end?.money_note && <div className="small muted">Ghi chú tiền: {r.end.money_note}</div>}
+                  <div className="small muted">{r.end ? `${pname(r.end.created_by) || 'Nhân viên'} ghi cuối ngày lúc ${localHM(r.end.created_at)}${localDate(r.end.created_at) !== date ? ` ngày ${ddmm(localDate(r.end.created_at))} (ghi bù)` : ''}` : 'Chưa ghi cuối ngày'} · <b>số liệu cập nhật {localHM(new Date().toISOString())}</b></div>
+                  {/* 0162 (BL01, BL02, Tùng 11/12 14:28): tiền tính lại từ dữ liệu mới nhất, dạng phép tính; chỉ Đếm được giữ số đã gõ */}
+                  {(() => { const m = moneyBlock(r); const e = r.end; const changed = !!e && diffChanged(e); return (
+                    <Sec t="TIỀN MẶT">
+                      <Row a="Két đầu ca" b={m.open == null ? 'chưa ghi' : vnd(m.open)} />
+                      {m.givenOpen > 0 && <Row sub a="gồm chủ cơ sở giao" b={vnd(m.givenOpen)} />}
+                      {m.givenShift > 0 && <Row ind a="+ Chủ giao trong ca" b={vnd(m.givenShift)} />}
+                      {m.spent > 0 && <Row ind a={<>− Chi trong ca{m.spentNote ? <span className="muted"> ({m.spentNote})</span> : null}</>} b={vnd(m.spent)} />}
+                      <Row ind a="+ Bán tiền mặt" b={vnd(m.cash)} />
+                      {m.taken > 0 && <Row ind a="− Giao chủ trong ca" b={vnd(m.taken)} />}
+                      {m.taken > 0 && r.taken.length > 1 && r.taken.map((h) => <Row key={h.id} sub a={`${localHM(h.created_at)} ${giverLabel(h)}`} b={vnd(h.declared_vnd)} />)}
+                      <div style={{ paddingLeft: 12 }}><Row a="= Lẽ ra trong hộp" b={vnd(m.total)} /></div>
+                      <Row top a={<>Đếm được{e && e.cash_counted_vnd != null ? <span className="muted"> (lúc {localHM(e.created_at)})</span> : null}</>} b={e && e.cash_counted_vnd != null ? vnd(e.cash_counted_vnd) : <span style={bad}>chưa đếm</span>} />
+                      {e && e.cash_counted_vnd != null && <div style={{ textAlign: 'right', textTransform: 'uppercase' }}>{diffLabel(cashDiff(e))}</div>}
+                      {changed && e && (
+                        <div className="small" style={{ marginTop: 6, background: '#fff4e0', color: '#7a4a12', borderRadius: 10, padding: '8px 10px' }}>
+                          <b>Lệch đã đổi sau lúc đếm.</b> Lúc đếm {localHM(e.created_at)} app tính {diffText(snapDiff(e) ?? 0)}. Sau đó {liveChanges(e).join(', ')}.
+                        </div>
+                      )}
+                      {e?.cash_diff_reason && <div className="small muted">Lý do lệch{changed ? ' lúc đếm' : ''}: {e.cash_diff_reason}</div>}
+                      {e?.money_note && <div className="small muted">Ghi chú tiền: {e.money_note}</div>}
+                      {m.transfer > 0 && <Row top a={<>Chuyển khoản <span className="muted">(chỉ ghi ra)</span></>} b={vnd(m.transfer)} />}
                     </Sec>); })()}
                   {/* Tùng 10/12 20:19: chấm công dưới phần Tiền */}
+                  {r.att.length === 0 && <Sec t="CHẤM CÔNG"><div className="muted">Chưa ai chấm công</div></Sec>}
                   {r.att.length > 0 && (
                     <Sec t="CHẤM CÔNG">{r.att.map((a) => (
                       <Row key={a.user_id} a={<>{a.name} · vào <span style={a.in_late ? bad : undefined}>{a.in_time}{a.in_late ? ' trễ' : ''}</span> · ra {a.out_time || <span style={a.out_missing ? bad : undefined}>{a.out_missing ? 'quên chấm' : 'chưa chấm'}</span>}</>}
@@ -175,6 +174,7 @@ export default function DayReports() {
                     <Row total a="Doanh thu" b={vnd(r.sales.revenue_vnd)} />
                     <div>{r.sales.bottles} ly bán · {r.sales.gift_bottles || 0} tặng</div>
                   </Sec>
+                  {!r.end && <Sec t="CHAI HỦY · CHAI TỒN · HÀNG HỎNG"><div style={bad}>Chưa ghi (ghi ở Ghi cuối ngày)</div></Sec>}
                   {r.end && (
                     <Sec t="CHAI HỦY · CHAI TỒN · HÀNG HỎNG">
                       <Row a="Chai hủy" b={r.end.waste_total} />
@@ -184,7 +184,9 @@ export default function DayReports() {
                       <Row a="Hàng hỏng" b={r.damageCount ? vnd(r.damageVnd) : 'không có'} />
                     </Sec>
                   )}
-                  <Sec t="GIAO TIỀN CHO CHỦ"><div>{handoverLine(r.handover)}</div></Sec>
+                  <Sec t="GIAO TIỀN CHO CHỦ"><div>{r.handover ? handoverLine(r.handover) : 'Chưa giao'}</div></Sec>
+                  {/* BL02 (Tùng 11/12 14:28): việc chưa làm ghi thẳng vào báo cáo */}
+                  {pendingSteps(r).length > 0 && <Sec t="CHƯA LÀM"><div style={bad}>{pendingSteps(r).join(' · ')}</div></Sec>}
                 </section>
                 {r.end && (olds.length > 0 || lastGrant) && (
                   <section className="card" style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
