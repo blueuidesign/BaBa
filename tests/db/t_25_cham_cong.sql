@@ -50,10 +50,10 @@ begin
   r := fn_add_attendance_photo(jsonb_build_object('event_id', ev, 'path', a::text || '/d/2.jpg', 'client_id', gen_random_uuid()));
   perform t.eq((r->>'count')::int, 2, 'đủ 2 ảnh');
 
-  -- Tiền có sẵn trong két: khác số để lại thì phải ghi chú
-  perform t.throws(format($q$select fn_confirm_cash_open('{"outlet_id":"%s","amount_vnd":150000,"expected_vnd":200000}')$q$, a), 'két không đủ mà không ghi chú bị chặn', 'Ghi chú');
-  perform fn_confirm_cash_open(jsonb_build_object('outlet_id', a, 'client_id', gen_random_uuid(), 'amount_vnd', 150000, 'expected_vnd', 200000, 'note', 'trong hộp chỉ có 150k'));
+  -- 0150 (Tùng 11/12): chỉ gõ số đếm được, khác số ước lượng không bắt ghi chú
+  perform fn_confirm_cash_open(jsonb_build_object('outlet_id', a, 'client_id', gen_random_uuid(), 'amount_vnd', 150000, 'expected_vnd', 200000));
   perform t.eq((select amount_vnd from cash_opens where outlet_id = a and business_date = vn_today() order by created_at desc limit 1), 150000, 'két bắt đầu ngày bằng số đếm được');
+  perform t.ok(exists (select 1 from notifications where outlet_id = a and kind = 'cash_open' and audience = 'managers' and title like 'Két đầu ngày thiếu 50.000%'), 'gõ khác số ước lượng: vẫn ngầm báo chủ két lệch');
   perform fn_confirm_cash_open(jsonb_build_object('outlet_id', a, 'client_id', gen_random_uuid(), 'amount_vnd', 200000, 'expected_vnd', 200000));
 
   -- Quá hạn chấm công cuối cùng thì không chấm ra được nữa
