@@ -147,7 +147,7 @@ export default function Timesheet() {
                     <td className="num" style={p.inLate ? bad : undefined}>{p.inLate}</td><td className="num" style={p.outBad ? bad : undefined}>{p.outBad}</td><td className="num" style={p.endBad ? bad : undefined}>{p.endBad}</td>
                   </tr>))}</tbody>
               </table>
-              <span className="xs muted" style={{ display: 'block', marginTop: 6 }}>Chấm vào {data?.st.checkin_earliest || '05:45'}–{data?.st.checkin_deadline} thì công tính từ {data?.st.work_start}. Chấm vào sau {data?.st.checkin_deadline} tới {data?.st.late_cutoff || '07:00'} vẫn tính từ {data?.st.work_start}, trừ {vnd(data?.st.late_penalty_vnd ?? 30000)}; sau {data?.st.late_cutoff || '07:00'} thì chờ chủ duyệt. Chấm ra {data?.st.work_end}–{data?.st.checkout_deadline}; về sớm thì tính tới giờ chấm ra. Chấm vào trước {data?.st.checkin_earliest || '05:45'}, chấm ra sau {data?.st.checkout_deadline} hoặc không chấm ra thì chờ chủ duyệt, duyệt rồi mới tính công. {rate != null ? ` Lương tạm tính = giờ công × ${vnd(rate)} một giờ − tiền trừ, chưa có thưởng, tạm ứng, nghỉ; sửa lương một giờ ở Thiết lập.` : ''}{people.length > 1 ? ' Bấm một dòng để chỉ xem ngày công của người đó.' : ''}</span>
+              <span className="xs muted" style={{ display: 'block', marginTop: 6 }}>Chấm vào {data?.st.checkin_earliest || '05:45'}–{data?.st.checkin_deadline} thì công tính từ {data?.st.work_start}. Chấm vào sau {data?.st.checkin_deadline} tới {data?.st.late_cutoff || '07:00'} vẫn tính từ {data?.st.work_start}, trừ {vnd(data?.st.late_penalty_vnd ?? 30000)}; sau {data?.st.late_cutoff || '07:00'} thì chờ chủ duyệt. Chấm ra {data?.st.work_end}–{data?.st.checkout_deadline}; chấm ra trước {data?.st.work_end} thì tính tới giờ chấm ra và chờ chủ duyệt, chủ chọn trừ {vnd(data?.st.late_penalty_vnd ?? 30000)} hay không. Chấm vào trước {data?.st.checkin_earliest || '05:45'}, chấm ra sau {data?.st.checkout_deadline} hoặc không chấm ra thì chờ chủ duyệt, duyệt rồi mới tính công. {rate != null ? ` Lương tạm tính = giờ công × ${vnd(rate)} một giờ − tiền trừ, chưa có thưởng, tạm ứng, nghỉ; sửa lương một giờ ở Thiết lập.` : ''}{people.length > 1 ? ' Bấm một dòng để chỉ xem ngày công của người đó.' : ''}</span>
             </section>
             <section className="card tight">
               {who && <div className="row between" style={{ padding: '8px 0' }}><span className="strong">{people.find((p) => p.user_id === who)?.name}</span><button type="button" className="btn quiet" onClick={() => setWho(null)}>Xem tất cả</button></div>}
@@ -155,7 +155,7 @@ export default function Timesheet() {
               {shown.map((r) => (
                 <div key={key(r)} style={{ padding: '10px 0', borderBottom: '1px solid var(--border)' }}>
                   <button type="button" onClick={() => toggle(r)} style={{ all: 'unset', display: 'block', width: '100%', cursor: 'pointer' }}>
-                    <div className="row between"><span className="strong">{weekdayLabel(r.business_date)}{canManage ? ` · ${r.name}` : ''}</span><span className="num strong" style={r.pending || r.no_credit ? bad : undefined}>{r.pending === 'out_late' || r.pending === 'in_early' ? `${hoursLabel(r.work_minutes)} · chủ xem lại` : r.pending ? 'chờ chủ duyệt' : r.no_credit ? 'không tính công' : hoursLabel(r.work_minutes)}{r.penalty_vnd ? ` · trừ ${vnd(r.penalty_vnd)}` : ''}{r.adjusted ? ' · đã sửa' : ''}</span></div>
+                    <div className="row between"><span className="strong">{weekdayLabel(r.business_date)}{canManage ? ` · ${r.name}` : ''}</span><span className="num strong" style={r.pending || r.no_credit ? bad : undefined}>{r.pending === 'out_late' || r.pending === 'in_early' ? `${hoursLabel(r.work_minutes)} · chủ xem lại` : r.pending === 'out_early' ? `${hoursLabel(r.work_minutes)} · chờ chủ duyệt` : r.pending ? 'chờ chủ duyệt' : r.no_credit ? 'không tính công' : hoursLabel(r.work_minutes)}{r.penalty_vnd ? ` · trừ ${vnd(r.penalty_vnd)}` : ''}{r.adjusted ? ' · đã sửa' : ''}</span></div>
                     <span className="xs muted" style={{ display: 'block' }}>
                       {r.manual ? <span style={bad}>Quên chấm công, chủ ghi</span> : <>Vào <span style={r.in_late || r.in_early ? bad : undefined}>{r.in_time}{r.in_too_late ? ' quá muộn' : r.in_late ? ' trễ' : r.in_early ? ' quá sớm' : ''}</span>{r.in_note ? ` "${r.in_note}"` : ''}</>}
                       {!r.manual && ' · '}{!r.manual && 'Ra '}{r.manual ? null : r.out_time ? <span style={r.out_late ? bad : undefined}>{r.out_time}{r.out_late ? ' trễ' : r.out_early ? ' về sớm' : ''}</span> : <span style={r.out_missing ? bad : undefined}>{r.out_missing ? 'quên chấm' : 'chưa chấm'}</span>}
@@ -165,15 +165,15 @@ export default function Timesheet() {
                   </button>
                   {r.pending && (
                     <div className="row between" style={{ marginTop: 6, gap: 8 }}>
-                      <span className="xs muted">Chờ duyệt vì {PENDING_LABEL[r.pending]}. {r.pending === 'out_late' || r.pending === 'in_early' ? `Vẫn tính ${r.approve_from} – ${r.approve_to}; chủ xem lại khi duyệt bảng công.` : canManage ? `Duyệt thì tính ${r.approve_from} – ${r.approve_to}; không duyệt thì không tính công.` : 'Chủ cơ sở duyệt thì mới tính công.'}</span>
+                      <span className="xs muted">Chờ duyệt vì {PENDING_LABEL[r.pending]}. {r.pending === 'out_late' || r.pending === 'in_early' ? `Vẫn tính ${r.approve_from} – ${r.approve_to}; chủ xem lại khi duyệt bảng công.` : r.pending === 'out_early' ? `Tính ${r.approve_from} – ${r.approve_to} (tới giờ chấm ra). ${canManage ? `Chủ chọn trừ ${vnd(r.late_penalty_vnd ?? 30000)} hay không.` : 'Chủ cơ sở duyệt, chọn trừ tiền hay không.'}` : canManage ? `Duyệt thì tính ${r.approve_from} – ${r.approve_to}; không duyệt thì không tính công.` : 'Chủ cơ sở duyệt thì mới tính công.'}</span>
                     </div>
                   )}
                   {r.pending && canManage && (
                     <div className="row" style={{ gap: 8, marginTop: 6 }}>
-                      {(r.pending === 'in_too_late' || (r.auto_penalty_vnd || 0) > 0) && (
+                      {(r.pending === 'in_too_late' || r.pending === 'out_early' || (r.auto_penalty_vnd || 0) > 0) && (
                         <button type="button" className="btn secondary sm" style={{ flex: 1 }} disabled={busy} onClick={() => approve(r, r.late_penalty_vnd ?? 30000)}>Duyệt, trừ {vnd(r.late_penalty_vnd ?? 30000)}</button>
                       )}
-                      <button type="button" className="btn sm" style={{ flex: 1 }} disabled={busy} onClick={() => approve(r, 0)}>{r.pending === 'in_too_late' || (r.auto_penalty_vnd || 0) > 0 ? 'Duyệt đủ công' : 'Duyệt'}</button>
+                      <button type="button" className="btn sm" style={{ flex: 1 }} disabled={busy} onClick={() => approve(r, 0)}>{r.pending === 'in_too_late' || r.pending === 'out_early' || (r.auto_penalty_vnd || 0) > 0 ? 'Duyệt đủ công' : 'Duyệt'}</button>
                     </div>
                   )}
                   {open === key(r) && (r.adjusted || canManage) && (

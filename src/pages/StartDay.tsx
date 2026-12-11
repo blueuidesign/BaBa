@@ -108,7 +108,7 @@ export default function StartDay({ kind = 'in' }: { kind?: 'in' | 'out' }) {
               // 0137 (Tùng 10/12 10:36): chấm công cuối ngày mở từ checkout_open
               <section className="card" style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
                 <span className="strong">Chấm công cuối ngày mở từ {st.checkout_open}</span>
-                <span className="small muted">Bây giờ <b className="num">{clock}</b>. Từ {st.checkout_open} chấm ra được; chấm trước {st.work_end} thì công tính tới giờ chấm ra.</span>
+                <span className="small muted">Bây giờ <b className="num">{clock}</b>. Từ {st.checkout_open} chấm ra được; chấm trước {st.work_end} thì công tính tới giờ chấm ra và chờ chủ duyệt.</span>
                 <button className="btn secondary block" onClick={() => nav('/ban')}>Về màn Bán</button>
               </section>
             ) : kind === 'out' && !me?.out_id && me && minutesBetween(clock, st.checkout_last) < 0 ? (
@@ -142,7 +142,7 @@ export default function StartDay({ kind = 'in' }: { kind?: 'in' | 'out' }) {
                   <section className="card" style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
                     <div className="row between"><span>Chấm vào</span><span className="strong num">{me?.in_time}{me?.in_late ? ' · trễ' : ''}</span></div>
                     <div className="row between"><span>Giờ công hôm nay</span><span className="strong">{hoursLabel(me?.work_minutes || 0)}</span></div>
-                    <span className="xs muted">Công tính từ {me?.work_from} tới {st.work_end}. Chấm ra trước {st.work_end} thì tính tới giờ chấm ra. Chấm ra sau {st.checkout_deadline} hoặc không chấm ra thì ngày này chờ chủ duyệt mới tính công.</span>
+                    <span className="xs muted">Công tính từ {me?.work_from} tới {st.work_end}. Chấm ra trước {st.work_end} thì tính tới giờ chấm ra, chờ chủ duyệt (chủ chọn trừ {vnd(st.late_penalty_vnd ?? 30000)} hay không). Chấm ra sau {st.checkout_deadline} hoặc không chấm ra thì ngày này chờ chủ duyệt mới tính công.</span>
                   </section>
                 )}
                 {kind === 'in' && left < 0 && (
@@ -164,6 +164,7 @@ export default function StartDay({ kind = 'in' }: { kind?: 'in' | 'out' }) {
                       {kind === 'in' ? me?.in_time : me?.out_time} · {(kind === 'in' ? me?.in_late : me?.out_late) ? 'trễ' : 'đúng giờ'}
                     </span></div>
                   {kind === 'in' && me && (!me.pending || me.pending === 'in_early') && <span className="xs muted">Công tính từ {workFrom(me.in_time || st.work_start, st.late_cutoff || '07:00', st.work_start)} tới {st.work_end}: {hoursLabel(me.work_minutes)}{me.penalty_vnd ? `, trừ ${vnd(me.penalty_vnd)} vì chấm muộn` : ''}.</span>}
+                  {me?.pending === 'out_early' && <span className="xs muted">Bạn chấm ra trước {st.work_end}: công tính tới giờ chấm ra ({hoursLabel(me.work_minutes)}), chờ chủ cơ sở duyệt.</span>}
                   {(me?.pending === 'in_early' || me?.pending === 'out_late') && <span className="xs muted">Bạn chấm {me.pending === 'in_early' ? `vào trước ${st.checkin_earliest || '05:45'}` : `ra sau ${st.checkout_deadline}`}: công vẫn tính {hoursLabel(me.work_minutes)}, chủ cơ sở xem lại lúc duyệt bảng công.</span>}
                   {me?.pending && me.pending !== 'in_early' && me.pending !== 'out_late' && <span className="xs" style={{ color: 'var(--danger)' }}>Bạn {me.pending === 'in_too_late' ? `chấm vào sau ${st.late_cutoff || '07:00'}` : `chưa chấm ra trước ${st.checkout_deadline}`} nên hôm nay chờ chủ cơ sở duyệt mới được tính công.</span>}
                   {step > 2 && kind === 'out' && <div className="row between"><span>Ảnh cơ sở</span><span className="strong" style={{ color: 'var(--ink-brand)' }}>{photos.length} ảnh</span></div>}

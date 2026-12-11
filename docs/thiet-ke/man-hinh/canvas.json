@@ -2714,7 +2714,7 @@
    "y": 70460,
    "w": 390,
    "h": 820,
-   "title": "HN01 · Thẻ Hôm nay lúc 07:05, có phiếu giao; bỏ bước Bán (chờ duyệt, sửa 15:53)",
+   "title": "HN01 · Thẻ Hôm nay lúc 07:05, có phiếu giao; bỏ bước Bán (đã làm, 0167)",
    "is_interactive": true
   },
   "HN02.dc.html": {
@@ -2722,7 +2722,7 @@
    "y": 70460,
    "w": 390,
    "h": 820,
-   "title": "HN02 · Thẻ Hôm nay lúc 10:35, không có phiếu giao (chờ duyệt)",
+   "title": "HN02 · Thẻ Hôm nay lúc 10:35, không có phiếu giao (đã làm)",
    "is_interactive": true
   },
   "QT01.dc.html": {
@@ -2730,7 +2730,7 @@
    "y": 70460,
    "w": 390,
    "h": 1990,
-   "title": "QT01 · Xem quy trình: timeline cả ca (chờ duyệt)",
+   "title": "QT01 · Xem quy trình: timeline cả ca (đã làm)",
    "is_interactive": true
 >>>>>>> c9c0b6a (Thiết kế HN01–HN02, QT01: thẻ Hôm nay theo quy trình ca, Xem quy trình (chờ duyệt))
   }
@@ -3662,7 +3662,7 @@
   "row_quy_trinh": {
    "x": 0,
    "y": 70220,
-   "text": "HN01–HN02, QT01 · CHỜ DUYỆT 11/12: thẻ Hôm nay theo quy trình ca, nút Xem quy trình (Tùng 15:03–15:47)",
+   "text": "HN01–HN02, QT01 · ĐÃ LÀM 11/12 (0167): thẻ Hôm nay theo quy trình ca, nút Xem quy trình (Tùng 15:03–15:47)",
    "kind": "title1",
    "maxW": 1330
 >>>>>>> c9c0b6a (Thiết kế HN01–HN02, QT01: thẻ Hôm nay theo quy trình ca, Xem quy trình (chờ duyệt))
