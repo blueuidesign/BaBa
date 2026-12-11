@@ -36,6 +36,16 @@ begin
   perform t.eq((fn_outlet_check(a)->>'ask')::boolean, false, 'chỉ còn nhân viên đã gỡ, lời mời chưa nhận: không hỏi');
   update memberships set status = 'active' where user_id = staff and outlet_id = a;
 
+  -- 0161: chi nhánh B chỉ có chủ đứng quầy (owner chấm công ở B): chủ đó không bị hỏi, admin bị hỏi
+  insert into attendance_events (outlet_id, user_id, business_date, kind) values (b, owner, vn_today() - 1, 'in');
+  perform t.eq((fn_outlet_check(b)->>'ask')::boolean, true, 'admin mở chi nhánh chủ tự đứng quầy: hỏi');
+  perform t.eq(fn_outlet_check(b)->'staff'->>0, (select coalesce(nullif(full_name,''), split_part(email,'@',1)) from profiles where id = owner), 'tên người đứng quầy là chủ');
+  perform t.login(owner);
+  perform t.eq((fn_outlet_check(b)->>'ask')::boolean, false, 'chủ tự đứng quầy mở chính chi nhánh đó: không hỏi');
+  insert into attendance_events (outlet_id, user_id, business_date, kind) values (b, other, vn_today() - 20, 'in');
+  perform t.eq((fn_outlet_check(b)->>'ask')::boolean, false, 'người khác chấm công quá 14 ngày: không tính');
+  perform t.login(admin);
+
   -- tắt cờ
   update org_attendance_settings set warn_other_outlet = false;
   perform t.eq((fn_outlet_check(a)->>'ask')::boolean, false, 'tắt cờ: không hỏi');

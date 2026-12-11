@@ -9,7 +9,7 @@ Nguồn yêu cầu: Tùng 11/12/2026 09:42 "làm sao để cảnh báo sai cơ s
 
 ## 0. Quy tắc v0.4 (thay mục 1, 5, 6, 7)
 
-**Khi nào hỏi.** Chủ cơ sở (không phải nhân viên của cơ sở đó) mở một trong 13 chức năng ở mục 0.1, khi cơ sở đang chọn có ít nhất một thành viên khác đang hoạt động với vai trò nhân viên (`memberships.role = 'staff'`, Tùng 11:11). Không còn điều kiện "đang chấm công ở cơ sở khác" (Tùng 11:38 mô tả quy tắc chỉ dựa vào chi nhánh có nhân viên). Nhờ vậy bắt được cả ca chấm công nhầm cơ sở.
+**Khi nào hỏi.** Chủ cơ sở (không phải nhân viên của cơ sở đó) mở một trong 13 chức năng ở mục 0.1, khi cơ sở đang chọn có ít nhất một thành viên khác đang hoạt động với vai trò nhân viên (`memberships.role = 'staff'`, Tùng 11:11), **hoặc** có người khác đã chấm công ở chi nhánh đó trong 14 ngày gần đây (Tùng 12:16, 0161: Gò Dầu chỉ có Hà là chủ nhưng tự đứng quầy, admin vào thì vẫn hỏi; Hà vào thì không, vì người đứng quầy chính là Hà). Không còn điều kiện "đang chấm công ở cơ sở khác" (Tùng 11:38 mô tả quy tắc chỉ dựa vào chi nhánh có nhân viên). Nhờ vậy bắt được cả ca chấm công nhầm cơ sở.
 
 **Hỏi lúc nào.** Popup hiện ngay khi mở chức năng, trước khi gõ số (Tùng 11:11), không phải lúc bấm Lưu.
 
