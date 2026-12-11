@@ -63,7 +63,7 @@ export default function CashWaiting({ rows, variant, onDone }: { rows: CashHando
                 <span className="strong">{h.outlet_name} · {timeHM(h.created_at)}</span>
                 <span className="num strong" style={{ fontSize: 18 }}>{vnd(h.declared_vnd)}</span>
               </div>
-              <span className="small muted">{who(h)} báo giao, để lại {vnd(h.keep_vnd)} trong két</span>
+              <span className="small muted">{who(h)} báo giao{h.in_shift ? ' giữa ca' : `, để lại ${vnd(h.keep_vnd)} trong két`}</span>
               {h.state === 'unreceived' && <span className="xs" style={{ color: 'var(--warn)' }}>Đã đổi thành chưa nhận: {h.events[h.events.length - 1]?.note}</span>}
               {buttons(h)}
             </section>
