@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { supabase } from '../lib/supabase';
 import { useLoad } from '../lib/data';
@@ -10,17 +11,16 @@ const hmm = (m: number) => `${Math.floor(m / 60)} giờ ${String(m % 60).padStar
 
 /**
  * Phần vận hành trong ngày ở tab Báo cáo của chi nhánh (thiết kế BK11, bản mới của Z19): báo cáo gửi chủ, chấm công, ghi cuối ngày,
- * tiền và két, đối chiếu nguyên liệu, việc bất thường trong ca. Theo món, hàng hỏng, hóa đơn giữ như cũ ở phần dưới.
+ * tiền và két, đối chiếu nguyên liệu. Việc bất thường trong ca là DayOdd, đặt dưới thẻ Lãi gộp (BV01). Theo món, hàng hỏng, hóa đơn giữ như cũ ở phần dưới.
  */
 export function DayOps({ outletId, date, part }: { outletId: string; date: string; part: 'top' | 'body' }) {
   const { data } = useLoad(async () => {
     const r = await fetchDayReport(outletId, date);
-    const [weighs, outs, ret] = await Promise.all([
+    const [weighs, ret] = await Promise.all([
       r.end ? supabase.from('day_end_weighs').select('over,diff_qty,ingredient_id,ingredients(name,cooked_of)').eq('day_end_id', r.end.id) : Promise.resolve({ data: [] }),
-      supabase.from('stock_out_sales').select('kind,reason,note,created_at,ingredients(name),products(short_name)').eq('outlet_id', outletId).eq('business_date', date).order('created_at'),
       r.end ? supabase.from('stock_transfers').select('stock_transfer_lines(qty)').eq('day_end_id', r.end.id) : Promise.resolve({ data: [] })
     ]);
-    return { r, weighs: (weighs.data || []) as any[], outs: (outs.data || []) as any[], returned: ((ret.data || []) as any[]).flatMap((t) => t.stock_transfer_lines || []).reduce((a: number, l: { qty: number }) => a + Number(l.qty), 0) };
+    return { r, weighs: (weighs.data || []) as any[], returned: ((ret.data || []) as any[]).flatMap((t) => t.stock_transfer_lines || []).reduce((a: number, l: { qty: number }) => a + Number(l.qty), 0) };
   }, [outletId, date]);
   if (!data) return null;
   const { r } = data;
@@ -77,19 +77,39 @@ export function DayOps({ outletId, date, part }: { outletId: string; date: strin
           {data.returned > 0 && row('Trả về bếp', `${Math.round(data.returned).toLocaleString('vi-VN')} g`)}
         </section>
       )}
-      {data.outs.length > 0 && (
-        <section className="card tight">
-          <div className="strong" style={{ padding: '10px 0 2px' }}>Việc bất thường trong ca</div>
-          {data.outs.map((o, n) => (
-            <Link key={n} to="/bao-cao/can-xu-ly" className="list-row" style={{ textDecoration: 'none', color: 'inherit' }}>
-              <span className="grow" style={{ display: 'flex', flexDirection: 'column' }}>
-                <span className="small">{localHM(o.created_at)} · {o.kind === 'out_of_stock' ? `bán ${o.products?.short_name || '1 ly'} khi sổ báo hết ${(o.ingredients?.name || '').toLowerCase()}` : 'bán trước khi nhận hàng của bếp'}</span>
-                <span className="xs muted">"{o.reason}"{o.note ? ` · ${o.note}` : ''}</span>
-              </span><span className="muted">›</span>
-            </Link>
-          ))}
-        </section>
-      )}
     </>
+  );
+}
+
+/**
+ * Việc bất thường trong ca (thiết kế BV01–BV02, Tùng 11/12 15:57, 16:00): nằm dưới thẻ Lãi gộp, hiện tối đa 2 việc theo giờ, sớm trước;
+ * nhiều hơn thì cuối danh sách có "Hiện thêm N việc" mở tại chỗ, mở rồi có "Thu gọn". Đổi ngày thì thu gọn lại (Revenue đặt key theo ngày).
+ */
+export function DayOdd({ outletId, date }: { outletId: string; date: string }) {
+  const [open, setOpen] = useState(false);
+  const { data: outs } = useLoad(async () => {
+    const { data } = await supabase.from('stock_out_sales').select('kind,reason,note,created_at,ingredients(name),products(short_name)').eq('outlet_id', outletId).eq('business_date', date).order('created_at');
+    return (data || []) as any[];
+  }, [outletId, date]);
+  if (!outs || !outs.length) return null;
+  const shown = open ? outs : outs.slice(0, 2);
+  return (
+    <section className="card tight">
+      <div className="strong" style={{ padding: '10px 0 2px' }}>Việc bất thường trong ca</div>
+      {shown.map((o, n) => (
+        <Link key={n} to="/bao-cao/can-xu-ly" className="list-row" style={{ textDecoration: 'none', color: 'inherit' }}>
+          <span className="grow" style={{ display: 'flex', flexDirection: 'column' }}>
+            <span className="small">{localHM(o.created_at)} · {o.kind === 'out_of_stock' ? `bán ${o.products?.short_name || '1 ly'} khi sổ báo hết ${(o.ingredients?.name || '').toLowerCase()}` : 'bán trước khi nhận hàng của bếp'}</span>
+            <span className="xs muted">"{o.reason}"{o.note ? ` · ${o.note}` : ''}</span>
+          </span><span className="muted">›</span>
+        </Link>
+      ))}
+      {outs.length > 2 && (
+        <button type="button" className="small strong" onClick={() => setOpen(!open)}
+          style={{ background: 'none', border: 0, borderTop: '1px solid var(--border)', padding: '10px 0', width: '100%', color: 'var(--ink-brand)', cursor: 'pointer', font: 'inherit', fontWeight: 700 }}>
+          {open ? 'Thu gọn ▴' : `Hiện thêm ${outs.length - 2} việc ▾`}
+        </button>
+      )}
+    </section>
   );
 }

@@ -2674,6 +2674,20 @@
    "w": 390,
    "h": 620,
    "title": "KC04 · CŨ, Tùng bỏ 14:53: mở app vẫn vào cơ sở chọn lần cuối"
+  },
+  "BV01.dc.html": {
+   "x": 0,
+   "y": 72900,
+   "w": 390,
+   "h": 1150,
+   "title": "BV01 · Báo cáo ngày chi nhánh: Việc bất thường dưới Lãi gộp, hiện 2 việc (đã làm)"
+  },
+  "BV02.dc.html": {
+   "x": 470,
+   "y": 72900,
+   "w": 390,
+   "h": 1290,
+   "title": "BV02 · Bấm Hiện thêm: mở hết tại chỗ, cuối có Thu gọn (đã làm)"
   }
  },
  "order": [
@@ -3040,7 +3054,9 @@
   "BL03.dc.html",
   "BL04.dc.html",
   "KC03.dc.html",
-  "KC04.dc.html"
+  "KC04.dc.html",
+  "BV01.dc.html",
+  "BV02.dc.html"
  ],
  "notes": {
   "row0": {
@@ -3567,6 +3583,13 @@
    "text": "BL01–BL04 · CHỜ DUYỆT 11/12: Báo cáo không chốt, luôn lấy số mới nhất; phần tiền dạng phép tính (Tùng 14:28, 14:30)",
    "kind": "title1",
    "maxW": 2000
+  },
+  "row_bv": {
+   "x": 0,
+   "y": 72600,
+   "text": "BV01–BV02 · ĐÃ LÀM 11/12: Việc bất thường trong ca xuống dưới Lãi gộp, tối đa 2 việc, nút Hiện thêm (Tùng 15:57)",
+   "kind": "title1",
+   "maxW": 860
   }
  },
  "designSystems": [
