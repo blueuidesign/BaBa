@@ -1,4 +1,4 @@
--- Nhóm Buffet (0150): 4 loại phổ thông mới hiện trong Buffet; admin gắn, bỏ nhóm ở Thiết lập; chủ cơ sở không sửa được; ghi lịch sử
+-- Nhóm Buffet (0151): 4 loại phổ thông mới hiện trong Buffet; admin gắn, bỏ nhóm ở Thiết lập; chủ cơ sở không sửa được; ghi lịch sử
 begin;
 do $$
 declare f jsonb := t.fixture(); a uuid := (f->>'a')::uuid; opt jsonb; s jsonb; hs uuid; card uuid;

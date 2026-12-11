@@ -10,7 +10,7 @@ Sổ ghi thông tin gốc, theo quy tắc trong `CLAUDE.md` (Tùng 07/12/2026): 
 
 | Ngày | Ai | Nội dung |
 | --- | --- | --- |
-| 11/12/2026 09:09 | Tùng | (trả lời câu hỏi: Buffet thiếu Đậu đen, Gạo lứt, Đậu phộng, Khoai lang mật; nhóm nào, thêm loại nào; đề xuất thêm ô Nhóm Buffet ở màn sửa nguyên liệu) "đều là hạt phổ thông nhé. và thêm hết. ĐỒng ý với đề xuất của bạn" | Xong: 0150 gắn 4 loại phổ thông; Thiết lập có mục Nhóm Buffet (chỉ admin sửa)
+| 11/12/2026 09:09 | Tùng | (trả lời câu hỏi: Buffet thiếu Đậu đen, Gạo lứt, Đậu phộng, Khoai lang mật; nhóm nào, thêm loại nào; đề xuất thêm ô Nhóm Buffet ở màn sửa nguyên liệu) "đều là hạt phổ thông nhé. và thêm hết. ĐỒng ý với đề xuất của bạn" | Xong: 0151 gắn 4 loại phổ thông; Thiết lập có mục Nhóm Buffet (chỉ admin sửa)
 | 10/12/2026 20:53 | Tùng | "tab Lịch sử tháng ở màn Tiền mặt chưa có cột \"chủ đã giao\" => làm đi nhé. Và sau đó đưa lên production. Chức năng kiểm tồn kho trong Ghi cuối ngày tạm thời ẩn đi nhé. Có lỗi nên tôi sẽ check lại sau" | Xong: Lịch sử tháng có Chủ đã giao; 0149 tạm ẩn bước cân (weigh_enabled = false); 0148, 0149 lên production |
 | 10/12/2026 20:35 | Tùng | (ảnh màn Đối chiếu Gò Dầu 10/12: Đậu đỏ thừa 65,9 g, Bắp thiếu 87,3 g, 8 vượt mức) "phần này lấy cơ sở nào để đối chiếu, hà nghi đang không đúng" | Lỗi: ghi lại báo cáo cuối ngày đã lưu thì lẽ ra còn trừ chai hủy hai lần (sổ còn phần hủy của bản cũ). Sửa ở 0146; sổ kho đã lưu vẫn đúng. Bắp thiếu 87,3 g là lệch thật so với phiếu giao 300 g |
 | 10/12/2026 20:34 | Tùng | "ghi là chủ giao tiền mặt trong ca nhé. Còn lại ok rồi cứ thế làm" (duyệt GT01–GT06, đổi chữ "Chủ giao trong ca" thành "Chủ giao tiền mặt trong ca") | Xong ở 0148 (lúc chạy lên production tên 0146_chu_giao_tien_mat) |

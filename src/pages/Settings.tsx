@@ -43,7 +43,7 @@ export default function Settings() {
     try { await setOrgSetting(outlet!.id, `${key}:${id}`, v); toast.show(`Đã đổi chuỗi chế biến của ${name}.`); reload(); }
     catch (e) { toast.show(`Chưa đổi được: ${errMsg(e)}`); }
   }
-  // 0150: nhóm Buffet của từng nguyên liệu (chỉ admin)
+  // 0151: nhóm Buffet của từng nguyên liệu (chỉ admin)
   async function buffetSet(id: string, v: string, name: string) {
     try { await setOrgSetting(outlet!.id, `buffet_tier:${id}`, v); toast.show(v ? `${name} vào Buffet, nhóm ${v === 'premium' ? 'cao cấp' : 'phổ thông'}.` : `${name} không còn trong Buffet.`); reload(); }
     catch (e) { toast.show(`Chưa đổi được: ${errMsg(e)}`); }
@@ -225,7 +225,7 @@ export default function Settings() {
 
             <section className="card tight">
               <div className="strong" style={{ padding: '12px 0 2px' }}>Nhóm Buffet</div>
-              {/* 0150 (Tùng 11/12 09:09): nguyên liệu hiện trong bảng chọn Buffet và nhóm của nó; combo đếm số hạt theo nhóm */}
+              {/* 0151 (Tùng 11/12 09:09): nguyên liệu hiện trong bảng chọn Buffet và nhóm của nó; combo đếm số hạt theo nhóm */}
               {(s.buffet_items || []).map((b) => (
                 <label key={b.id} className="row between small" style={{ minHeight: 40, gap: 8, borderBottom: '1px solid var(--border)' }}>{b.name}
                   <select className="input sm" style={{ width: 150 }} value={b.tier || ''} disabled={!s.is_admin} aria-label={`Nhóm Buffet của ${b.name}`}

@@ -1,4 +1,4 @@
--- 0150 · Buffet thêm 4 loại phổ thông; admin gắn nhóm Buffet ở Thiết lập
+-- 0151 · Buffet thêm 4 loại phổ thông; admin gắn nhóm Buffet ở Thiết lập
 -- Vì sao: Tùng 11/12/2026 09:09 "đều là hạt phổ thông nhé. và thêm hết. Đồng ý với đề xuất của bạn".
 --   Bảng chọn Buffet chỉ hiện nguyên liệu có ingredients.buffet_tier. Danh sách gắn ở 0066 (21/11) chưa có
 --   Đậu đen, Gạo lứt, Đậu phộng, Khoai lang mật (vào công thức sau đó, 0067–0086), nên Buffet không hiện 4 loại này.

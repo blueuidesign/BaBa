@@ -13,7 +13,7 @@ export type OrgSettings = {
   ratios: { name: string; batches: number; ratio: number }[];
   /** 0122: tỷ lệ nấu dùng để tính, mỗi loại hạt bếp nấu */
   cook_items?: { id: string; name: string; cook_ratio: number; needs_soak?: boolean; soak_ratio?: number; prep_final?: 'nau' | 'rang' | 'tach'; needs_boil?: boolean }[];
-  /** 0150: nguyên liệu khô mua về và nhóm Buffet (premium cao cấp, regular phổ thông, null không dùng) */
+  /** 0151: nguyên liệu khô mua về và nhóm Buffet (premium cao cấp, regular phổ thông, null không dùng) */
   buffet_items?: { id: string; name: string; tier: 'premium' | 'regular' | null }[];
   log: { key: string; old: string | null; new: string | null; by: string; at: string }[];
 };
