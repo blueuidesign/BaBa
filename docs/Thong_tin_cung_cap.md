@@ -10,7 +10,8 @@ Sổ ghi thông tin gốc, theo quy tắc trong `CLAUDE.md` (Tùng 07/12/2026): 
 
 | Ngày | Ai | Nội dung |
 | --- | --- | --- |
-| 11/12/2026 15:57 | Tùng | "trong báo cáo của chi nhánh, Việc bất thường trong ca đưa xuống dưới lãi gộp, mục này hiện tối đa 2, nếu nhiều hơn mở ra bằng nút \"Hiện thêm\" ở cuối danh sách. sẽ expand thêm nội dung" | Đã vẽ BV01–BV02, chờ Tùng duyệt 4 giả định trước khi code |
+| 11/12/2026 16:00 | Tùng | "duyệt" (4 giả định BV01–BV02: ngay dưới thẻ Lãi gộp, trên Theo món; nút "Hiện thêm N việc ▾", mở ra có "Thu gọn ▴"; giữ thứ tự sớm trước; đổi ngày thì thu gọn lại) | Xong |
+| 11/12/2026 15:57 | Tùng | "trong báo cáo của chi nhánh, Việc bất thường trong ca đưa xuống dưới lãi gộp, mục này hiện tối đa 2, nếu nhiều hơn mở ra bằng nút \"Hiện thêm\" ở cuối danh sách. sẽ expand thêm nội dung" | Xong: `DayOdd` trong `src/components/DayOps.tsx`, đặt dưới thẻ Lãi gộp ở `Revenue.tsx` |
 | 11/12/2026 15:51 | Tùng | "Mục này" (ảnh khoanh dòng "Báo cáo cuối ngày · Xem báo cáo từng chi nhánh, đổi ngày, danh sách theo ngày" ở Trang chủ chi nhánh) | Xong: bỏ dòng đó ở Trang chủ; vẫn vào từ Tài khoản, tab Báo cáo |
 | 11/12/2026 15:49 | Tùng | "Bỏ mục Báo cáo cuối ngày ở các chi nhánh đi nhé, phần này thừa, lặp lại. Tôi không nói đến bước Gửi báo cáo trong \"Hôm nay\" đâu nhé" | Xong: giữ bước Hôm nay và thẻ tóm tắt báo cáo hôm nay |
 | 11/12/2026 15:45 | Tùng | "nếu chấm vào trước giờ quy định hoặc chấm ra sau giờ quy định thì vẫn tính công, chỉ là báo cho chủ lúc duyệt bảng công" | Xong: 0166 |

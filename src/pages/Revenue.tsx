@@ -1,4 +1,4 @@
-import { DayOps } from '../components/DayOps';
+import { DayOdd, DayOps } from '../components/DayOps';
 import { useMemo, useState, useEffect, type ReactNode } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { OwnerReportLinks } from './OwnerReports';
@@ -386,6 +386,8 @@ function RevenueInner({ chips }: { chips?: ReactNode }) {
                 {data!.knoteOrders > 0 && <p className="xs muted">Gồm {data!.knoteOrders} đơn chép từ Knote (trước khi dùng app).</p>}
               </section>
             ))}
+
+            {range === 'day' && outlet.model !== 'KITCHEN' && <DayOdd key={`${outlet.id}:${from}`} outletId={outlet.id} date={from} />}
 
             {range !== 'day' && (
               <section className="card">
