@@ -2675,7 +2675,6 @@
    "h": 620,
    "title": "KC04 · CŨ, Tùng bỏ 14:53: mở app vẫn vào cơ sở chọn lần cuối"
   },
-<<<<<<< HEAD
   "BV01.dc.html": {
    "x": 0,
    "y": 72900,
@@ -2689,7 +2688,7 @@
    "w": 390,
    "h": 1290,
    "title": "BV02 · Bấm Hiện thêm: mở hết tại chỗ, cuối có Thu gọn (đã làm)"
-=======
+  },
   "CD04.dc.html": {
    "x": 0,
    "y": 69000,
@@ -2705,9 +2704,6 @@
    "h": 760,
    "title": "CD05 · CŨ, Tùng bỏ 15:44",
    "is_interactive": true
-<<<<<<< HEAD
->>>>>>> b164720 (Thiết kế CD04–CD05: màn Đã lưu cuối ngày hiện báo cáo và nút Sao chép (chờ duyệt))
-=======
   },
   "HN01.dc.html": {
    "x": 0,
@@ -2732,7 +2728,6 @@
    "h": 1990,
    "title": "QT01 · Xem quy trình: timeline cả ca (đã làm)",
    "is_interactive": true
->>>>>>> c9c0b6a (Thiết kế HN01–HN02, QT01: thẻ Hôm nay theo quy trình ca, Xem quy trình (chờ duyệt))
   }
  },
  "order": [
@@ -3100,20 +3095,13 @@
   "BL04.dc.html",
   "KC03.dc.html",
   "KC04.dc.html",
-<<<<<<< HEAD
   "BV01.dc.html",
-  "BV02.dc.html"
-=======
+  "BV02.dc.html",
   "CD04.dc.html",
-<<<<<<< HEAD
-  "CD05.dc.html"
->>>>>>> b164720 (Thiết kế CD04–CD05: màn Đã lưu cuối ngày hiện báo cáo và nút Sao chép (chờ duyệt))
-=======
   "CD05.dc.html",
   "HN01.dc.html",
   "HN02.dc.html",
   "QT01.dc.html"
->>>>>>> c9c0b6a (Thiết kế HN01–HN02, QT01: thẻ Hôm nay theo quy trình ca, Xem quy trình (chờ duyệt))
  ],
  "notes": {
   "row0": {
@@ -3641,23 +3629,19 @@
    "kind": "title1",
    "maxW": 2000
   },
-<<<<<<< HEAD
   "row_bv": {
    "x": 0,
    "y": 72600,
    "text": "BV01–BV02 · ĐÃ LÀM 11/12: Việc bất thường trong ca xuống dưới Lãi gộp, tối đa 2 việc, nút Hiện thêm (Tùng 15:57)",
    "kind": "title1",
    "maxW": 860
-=======
+  },
   "row_cd_copy": {
    "x": 0,
    "y": 68760,
    "text": "CD04–CD05 · CŨ (Tùng bỏ 11/12 15:44): giữ màn Đã lưu như cũ. Thứ tự cuối ca: Ghi cuối ngày → Chấm công cuối ngày → Gửi báo cáo → Bàn giao tiền",
    "kind": "title1",
    "maxW": 1800
-<<<<<<< HEAD
->>>>>>> b164720 (Thiết kế CD04–CD05: màn Đã lưu cuối ngày hiện báo cáo và nút Sao chép (chờ duyệt))
-=======
   },
   "row_quy_trinh": {
    "x": 0,
@@ -3665,7 +3649,6 @@
    "text": "HN01–HN02, QT01 · ĐÃ LÀM 11/12 (0167): thẻ Hôm nay theo quy trình ca, nút Xem quy trình (Tùng 15:03–15:47)",
    "kind": "title1",
    "maxW": 1330
->>>>>>> c9c0b6a (Thiết kế HN01–HN02, QT01: thẻ Hôm nay theo quy trình ca, Xem quy trình (chờ duyệt))
   }
  },
  "designSystems": [
