@@ -1,0 +1,132 @@
+# Đề xuất: cho Hà sửa bản ghi làm nhầm
+
+Phiên bản 0.1 · 11/12/2026 · **chờ Tùng duyệt, chưa code, chưa sửa dữ liệu production**
+
+Nguồn yêu cầu: Tùng 11/12/2026 09:34 (dòng đầu `docs/Thong_tin_cung_cap.md`). Số liệu hôm nay lấy từ DB production lúc 09:40–09:50.
+
+## 1. Kết luận
+
+- **Nhầm cơ sở là lỗ hổng chung của cả app.** Mọi hàm sửa hiện có (`fn_edit_order`, `fn_edit_expense`, `fn_edit_purchase`, `fn_edit_day_end`) đều giữ nguyên cơ sở cũ. Ghi nhầm cơ sở thì chỉ còn cách hủy rồi gõ lại từ đầu ở cơ sở đúng, và với ảnh cơ sở, chấm công thì không hủy được luôn.
+- **Hôm nay nguy hiểm nhất là tiền đầu ngày, không phải ảnh hay tem.** Hà ghi đè két đầu ca Phan Văn Hớn thành 200.000 đ (Loan đã ghi 46.000 đ), nên cuối ngày Loan sẽ bị báo thiếu khoảng 154.000 đ.
+- **Cách sửa đề xuất có hai tầng.** Tầng chặn: cảnh báo ngay lúc ghi khi người dùng đang chấm công ở cơ sở A mà lại ghi vào cơ sở B. Tầng sửa: mỗi bản ghi có một nút Sửa chung với 3 lựa chọn (Sửa số, Đổi ngày, Chuyển cơ sở). Bên dưới luôn là hủy bản cũ bằng bản ghi đảo rồi ghi bản mới nối với bản cũ, bắt buộc lý do, hiện trong Lịch sử bản ghi.
+
+## 2. Trường hợp hôm nay (dữ kiện từ DB)
+
+| Giờ | Cơ sở | Người ghi | Việc | Đúng hay nhầm |
+| --- | --- | --- | --- | --- |
+| 05:53 | Phan Văn Hớn | Loan | Tiền đầu ngày 46.000 | Đúng (Loan chấm công ở đây) |
+| 06:02 | Gò Dầu | Hà | Tiền đầu ngày 200.000, chấm công vào | Đúng |
+| 06:04 | Phan Văn Hớn | Hà | Tiền đầu ngày 200.000 (ô Tiền đầu ngày ở Trang chủ) | **Nghi nhầm**, đè số của Loan |
+| 06:38 | Phan Văn Hớn | Hà | Dán tem 23 ly, 12 chai | Nhầm (Tùng xác nhận) |
+| 06:39–06:40 | Phan Văn Hớn | Hà | 3 ảnh (quầy, bảng hiệu, card), đánh dấu đã chụp | Nhầm (Tùng xác nhận) |
+| 06:55–06:56 | Gò Dầu | Hà | 4 ảnh (quầy, 2 bảng hiệu, card), dán tem 23 ly, 12 chai | Hà đã tự làm lại đúng |
+
+Hệ quả đang có ở Phan Văn Hớn:
+
+1. Két đầu ca = 200.000 vì app lấy lần ghi mới nhất (`cash_opens ... order by created_at desc limit 1`).
+2. Việc "Chụp ảnh cơ sở" hiện đã xong, nên Loan không được nhắc chụp. Phan Văn Hớn hôm nay chưa có ảnh thật nào.
+3. Việc "Dán tem" hiện đã dán 23 ly, 12 chai, nên số tem so với số bán của Phan Văn Hớn sai.
+
+Gò Dầu không cần sửa gì.
+
+### Cách xử lý hôm nay, không cần code (chờ Tùng đồng ý)
+
+| Việc | Ai làm | Cách làm | Ghi chú |
+| --- | --- | --- | --- |
+| Tiền đầu ngày Phan Văn Hớn | Loan hoặc Hà | Trang chủ Phan Văn Hớn → Tiền đầu ngày → gõ 46.000 → Lưu | Làm trước 10:40. Lần 200.000 vẫn nằm trong bảng, không mất lịch sử. Cần Tùng hỏi lại Hà cho chắc là nhầm. |
+| Tem Phan Văn Hớn | Hà hoặc Loan | Dán tem → lần ghi 06:38 → Hoàn tác, lý do "Nhầm cơ sở, đã ghi lại ở Gò Dầu" | Nút này đã có sẵn. Sau đó Loan ghi số tem thật của Phan Văn Hớn. |
+| Ảnh Phan Văn Hớn | Chưa có cách trong app | Chờ tính năng gỡ ảnh, hoặc Tùng cho tôi chạy một lệnh SQL một lần | Xem câu hỏi Q1. |
+
+## 3. Bảng rà soát: thao tác Hà và nhân viên làm được, sửa được tới đâu
+
+Xếp theo mức nguy hiểm khi ghi nhầm. "Chủ" là chủ cơ sở (`can_manage_outlet`); Hà là chủ của Phan Văn Hớn, Gò Dầu và Bếp chính 01.
+
+| # | Thao tác | Nhầm số | Nhầm ngày | Nhầm cơ sở | Ai sửa được | Mức |
+| --- | --- | --- | --- | --- | --- | --- |
+| 1 | Chấm công vào, ra | Chủ sửa giờ công ở Bảng công (không xóa lần chấm) | Không | **Không.** Mỗi cơ sở mỗi ngày chỉ một người chấm, nên chấm nhầm còn chặn luôn người đúng. | Chủ (chỉ giờ công) | Cao |
+| 2 | Tiền đầu ngày | Gõ đè được, **không lý do, không thấy ai ghi** | Không | Không. Ghi nhầm thì đè số của cơ sở kia | Ai vào được cơ sở | Cao (đã xảy ra) |
+| 3 | Chụp ảnh cơ sở | **Không gỡ được ảnh** | Không | **Không** | Không ai | Cao (đã xảy ra) |
+| 4 | Ảnh chấm công | Không gỡ, chỉ thêm (tối đa 6) | Không | Không | Không ai | Thấp |
+| 5 | Kiểm kho (`fn_post_count`) | **Không hoàn tác**, chỉ kiểm lại lần nữa | Không | Không | Không ai | Trung bình |
+| 6 | Nhận phiếu chuyển kho | Dòng lệch chờ chủ chốt; đã nhận thì không hoàn tác | Không | Không | Chủ (chốt dòng lệch) | Trung bình |
+| 7 | Ghi đơn | Sửa, hủy trong 7 ngày; quá 7 ngày nhờ chủ | Chuyển ngày, 7 ngày | **Không**, phải hủy rồi gõ lại | Người ghi 7 ngày, chủ mọi lúc | Trung bình |
+| 8 | Chi phí | Chỉ chủ sửa, hủy | Sửa được ngày chi | **Không** | Chủ | Trung bình |
+| 9 | Nhập hàng | Chỉ chủ sửa, hủy | Theo phiếu mới | **Không** | Chủ | Trung bình |
+| 10 | Hủy hàng hỏng | Hoàn tác 7 ngày, quá thì nhờ chủ | Không | Không | Người ghi 7 ngày, chủ | Trung bình |
+| 11 | Ghi cuối ngày | Sửa, hoàn tác; nhân viên cần chủ bấm "Cho sửa" | Không | Không | Chủ; nhân viên khi được cho | Thấp (đã có quy trình) |
+| 12 | Nước đường | Hoàn tác có lý do | Không | Không | Người ghi, chủ | Thấp |
+| 13 | Dán tem | Hoàn tác có lý do (có nút) | Không | Không | Ai vào được cơ sở | Thấp |
+| 14 | Rã đông | Hàm hoàn tác có (`fn_reverse_thaw`) nhưng **chưa có nút** | Không | Không | (chưa dùng được) | Thấp |
+| 15 | Giao tiền cho chủ | Hủy khi chủ chưa nhận; chủ đổi đã nhận thành chưa nhận | Không | Không | Người báo, chủ | Thấp |
+| 16 | Chủ giao tiền mặt | Hủy khi chưa nhận | Không | Không | Chủ | Thấp |
+| 17 | Mẻ ngâm, nấu, chế biến | Hoàn tác, sửa trong màn Chế biến | Không | Không | Người ghi, chủ | Thấp (chỉ bếp) |
+
+Lịch sử bản ghi (`/lich-su`) hiện chỉ có Đơn, Nấu, Mẻ, Nhập kho, Kiểm kê, Cuối ngày, Chi phí. **Chưa có** ảnh cơ sở, dán tem, tiền đầu ngày, chấm công, hủy hàng, phiếu chuyển kho.
+
+## 4. Đề xuất cách sửa
+
+### 4.1 Chặn từ gốc: cảnh báo ghi khác cơ sở đang chấm công
+
+Vấn đề gốc: Hà là chủ 3 cơ sở, app nhớ cơ sở đang chọn lần trước. Hà đứng ở Gò Dầu nhưng app vẫn đang ở Phan Văn Hớn, và không có gì nhắc.
+
+Cách làm: nếu hôm nay người dùng đã chấm công ở cơ sở A, mà bấm lưu một bản ghi vào cơ sở B, app hỏi một lần: "Hôm nay bạn chấm công ở Gò Dầu. Ghi vào Phan Văn Hớn?" với hai nút **Chuyển sang Gò Dầu** (đậm, bên phải) và **Vẫn ghi Phan Văn Hớn** (nhạt, bên trái). Áp dụng cho tiền đầu ngày, ảnh, tem, đơn, chi phí, hủy hàng, nước đường, ghi cuối ngày.
+
+Sáng nay cảnh báo này sẽ chặn được cả 3 lần nhầm, vì Hà đã chấm công ở Gò Dầu lúc 06:02. Giới hạn: người không chấm công (Tùng, admin, chủ không đứng bán) thì không có gì để so, nên không được nhắc.
+
+### 4.2 Một nút Sửa chung với 3 lựa chọn
+
+Mỗi bản ghi (đơn, chi phí, ảnh, tem, tiền đầu ngày, hủy hàng, nước đường, nhập hàng) có nút **Sửa**. Bấm ra bottom sheet:
+
+- **Sửa số**: mở lại màn ghi với số cũ điền sẵn.
+- **Đổi ngày**: chọn ngày trong 7 ngày gần nhất, như chuyển ngày đơn hiện nay.
+- **Chuyển cơ sở**: chỉ hiện khi người dùng có quyền ở từ 2 cơ sở bán trở lên. Chọn cơ sở đích, xem lại, bấm Chuyển.
+
+Lý do bắt buộc, có chip chọn nhanh: "Nhầm cơ sở", "Gõ nhầm số", "Nhầm ngày", "Khác" (gõ tay).
+
+Cơ chế dưới DB, giữ sổ cái chỉ nối thêm:
+
+1. Bản cũ được đảo bằng hàm hoàn tác sẵn có của loại đó (đơn, chi phí, tem…), kho tự cộng lại ở cơ sở cũ.
+2. Bản mới ghi bằng hàm ghi sẵn có ở cơ sở đích hoặc ngày mới, kho trừ ở nơi mới, giữ giờ ghi gốc để báo cáo theo giờ không lệch.
+3. Hai bản nối với nhau bằng cột `moved_from` (thêm mới, không đổi nghĩa cột cũ) và một dòng trong bảng mới `record_fixes` (loại, bản cũ, bản mới, kiểu sửa, lý do, ai, lúc nào).
+4. Một hàm chung `fn_fix_record(kind, id, mode, payload, reason, client_id)` gọi đúng cặp hàm đảo và ghi trong cùng một giao dịch, nên không có lúc nào bản ghi nằm ở cả hai nơi hoặc biến mất. `client_id` chống bấm hai lần.
+
+Phân quyền ở RLS và trong hàm: chuyển cơ sở cần `can_access_outlet` ở **cả hai** cơ sở. Thời hạn và ai được sửa giữ theo luật hiện có của từng loại (ví dụ đơn: người ghi 7 ngày, chủ mọi lúc).
+
+### 4.3 Lấp các chỗ chưa sửa được
+
+| Loại | Thêm gì | Bảng, hàm |
+| --- | --- | --- |
+| Ảnh cơ sở | Gỡ ảnh (có lý do); Chuyển cơ sở. Gỡ hết ảnh bắt buộc thì việc chụp ảnh của cơ sở đó quay về chưa xong. | Bảng mới `outlet_photo_events` (gỡ, chuyển); `fn_remove_outlet_photo`. Ảnh nằm trong thư mục theo cơ sở, nên chuyển là chép file sang thư mục cơ sở mới. |
+| Tiền đầu ngày | Sửa phải ghi lý do; hiện "Loan ghi 46.000 lúc 05:53, Hà sửa 200.000 lúc 06:04" | Cột `reason` thêm vào `cash_opens` |
+| Chấm công | Chủ hủy một lần chấm nhầm (có lý do), mở lại cho người đúng chấm; chuyển lần chấm sang cơ sở đúng | Bảng mới `attendance_voids`; luật "một người một ngày" bỏ qua lần đã hủy |
+| Kiểm kho | Hoàn tác phiếu kiểm (có lý do) | `fn_reverse_count` |
+| Rã đông | Thêm nút Hoàn tác | Dùng `fn_reverse_thaw` sẵn có |
+| Lịch sử bản ghi | Thêm bộ lọc Ảnh, Tem, Tiền đầu ngày, Chấm công, Đã sửa | Đọc `record_fixes` và các bảng trên |
+
+## 5. Giả định cần Tùng duyệt trước khi thiết kế, code
+
+| # | Giả định | Nếu Tùng chọn khác |
+| --- | --- | --- |
+| G1 | Lần ghi 200.000 đ tiền đầu ngày Phan Văn Hớn lúc 06:04 là nhầm, số đúng là 46.000 của Loan | Không sửa két |
+| G2 | Làm cả hai tầng: cảnh báo khác cơ sở (4.1) và nút Sửa chung (4.2) | Chỉ làm một tầng |
+| G3 | Cảnh báo 4.1 so với cơ sở chấm công hôm nay; ai không chấm công thì không nhắc | Thêm cách so khác (ví dụ vị trí GPS) |
+| G4 | Thời hạn, quyền sửa giữ theo luật từng loại; với loại chưa có luật (ảnh, tem, tiền đầu ngày, chấm công) thì: người ghi sửa trong ngày, chủ sửa trong 7 ngày | Đặt số ngày khác |
+| G5 | Nhân viên chỉ có 1 cơ sở nên không thấy "Chuyển cơ sở" | Nhân viên làm 2 cơ sở cũng chuyển được (đã tự có, vì theo quyền) |
+| G6 | Ảnh chuyển sang cơ sở mới giữ giờ chụp gốc, nên không bị tính trễ | Tính theo giờ chuyển |
+| G7 | Hủy lần chấm công nhầm chỉ chủ làm được | Người chấm cũng tự hủy được trong ngày |
+| G8 | Thứ tự làm: (1) cảnh báo khác cơ sở + gỡ, chuyển ảnh + lý do tiền đầu ngày + hủy chấm công nhầm; (2) nút Sửa chung cho đơn, chi phí, tem, hủy hàng; (3) kiểm kho, rã đông, Lịch sử | Đổi thứ tự |
+
+## 6. Câu hỏi
+
+- **Q1 (Tùng):** 3 ảnh nhầm ở Phan Văn Hớn hôm nay: đợi tính năng gỡ ảnh, hay cho tôi chạy một lần SQL ghi sự kiện gỡ (sau khi có bảng `outlet_photo_events`)? Sửa ngay bằng SQL thì phải tạo bảng trước, tức là cần migration.
+- **Q2 (hỏi Loan qua Tùng):** sáng nay Loan có chụp ảnh Phan Văn Hớn không, hay thấy đã xong nên bỏ qua?
+- **Q3 (Hà):** ngoài ảnh, tem, tiền đầu ngày, Hà còn hay nhầm việc gì khác không (ví dụ ghi đơn vào cơ sở khác)?
+
+## 7. Tài liệu sẽ phải cập nhật khi duyệt
+
+`BaBa_User_Stories.md` (story sửa bản ghi), `BaBa_Thiet_ke_DB.md` (`record_fixes`, `outlet_photo_events`, `attendance_voids`, cột `moved_from`, `cash_opens.reason`), `Ma_tran_phan_quyen.md` (ai sửa gì), `docs/Quyet_dinh.md`, artifact thiết kế bản 1.1 (artboard mới cho bottom sheet Sửa, cảnh báo khác cơ sở, gỡ ảnh, Lịch sử).
+
+## 8. Đề xuất ngoài yêu cầu
+
+- Ô "Tiền đầu ngày" ở Trang chủ hiện cho phép gõ đè số của người khác trong ca. Có thể khóa: chỉ người đang chấm công hôm đó và chủ sửa được.
+- Nút Hoàn tác dán tem hiện ai trong cơ sở cũng bấm được cho lần ghi của người khác, không giới hạn ngày. Nên giới hạn như G4.
