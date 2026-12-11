@@ -11,7 +11,7 @@ export type DayReport = {
     /** Lý do lệch tiền mặt (0145) */ cash_diff_reason?: string | null;
     /** Chủ giao tiền mặt (0148): phần nằm trong két đầu ca, phần trong ca */ cash_given_open_vnd?: number | null; cash_given_vnd?: number | null;
     /** Giao chủ trong ca (0154) */ cash_taken_vnd?: number | null;
-    /** Chi trong ca (0141, Tùng 10/12 13:44): khoản chi người chấm công ghi hôm đó, trừ khỏi tiền mặt trong két */ shift_expense_vnd?: number | null;
+    /** Chi trong ca (0141; từ 0163, Tùng 11/12 15:05: mọi khoản chi của chi nhánh ngày đó), trừ khỏi tiền mặt trong két */ shift_expense_vnd?: number | null;
     day_end_lines: { product_id: string; left_qty: number; waste_qty: number }[];
     /** Sữa lẻ (0125): dư hôm nay và xử lý phần hôm trước, theo ml */
     day_end_leftovers?: { product_id: string; ml: number }[]; day_end_leftover_uses?: { product_id: string; ml: number; action: string }[];
@@ -26,7 +26,7 @@ export type DayReport = {
   damageVnd: number; damageCount: number;
   /** Chi trong ngày (Tùng 09/12 17:04): các khoản chi ghi ngày này, không tính khoản đã hoàn tác */
   expenses: { name: string; amount: number }[];
-  /** Chi trong ca: khoản chi do người chấm công hôm đó ghi (cùng cách tính với _shift_expense, 0141) */
+  /** Chi trong ca: mọi khoản chi của chi nhánh ngày đó (cùng cách tính với _shift_expense, 0163, Tùng 11/12 15:05) */
   shiftExpenses: { name: string; amount: number }[];
   /** Chủ giao tiền mặt tính tới lúc xem, dùng khi chưa ghi cuối ngày (0148) */
   given?: { open: number; shift: number };
@@ -70,7 +70,7 @@ export async function fetchDayReport(outletId: string, date: string): Promise<Da
     damageCount: (dmg.data || []).length,
     expenses: ((exps.data || []) as ExpRow[]).map(expOf),
     given: givenSplit(gives, outletId, date, op?.created_at || null), openNow: op?.amount_vnd ?? null,
-    shiftExpenses: ((exps.data || []) as ExpRow[]).filter((e) => e.created_by && att.some((a) => a.user_id === e.created_by)).map(expOf)
+    shiftExpenses: ((exps.data || []) as ExpRow[]).map(expOf)
   };
 }
 
