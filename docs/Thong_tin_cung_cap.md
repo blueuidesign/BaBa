@@ -10,6 +10,7 @@ Sổ ghi thông tin gốc, theo quy tắc trong `CLAUDE.md` (Tùng 07/12/2026): 
 
 | Ngày | Ai | Nội dung |
 | --- | --- | --- |
+| 11/12/2026 09:42 | Tùng | (chọn trên thẻ hỏi "Chọn hướng làm tính năng sửa bản ghi nhầm") "Cả hai tầng, theo thứ tự G8": làm cảnh báo ghi khác cơ sở đang chấm công và nút Sửa chung (Sửa số, Đổi ngày, Chuyển cơ sở); đợt 1 = cảnh báo, gỡ/chuyển ảnh, lý do tiền đầu ngày, hủy chấm công nhầm. Các giả định G1, G3–G7 trong `docs/phan-tich/De_xuat_sua_ban_ghi_nham.md` chưa trả lời | Đang vẽ artboard đợt 1, chưa code |
 | 11/12/2026 09:34 | Tùng | "Nay e bấm chụp & báo cáo ly & chai gò dầu nhầm phan văn hớn. Lẽ ra Hà làm cho Gò Dầu, làm sao để cho phép Hà sửa nhỉ. Ngoài ra tôi muốn Hà sửa nhiều thứ khác nếu làm nhầm, rà soát lại một lượt những gì Hà chưa được sửa, và cung cấp thêm tính năng sửa như nào cho tiện" (ảnh: Trang chủ Phan Văn Hớn 11/12 đã có Chụp ảnh cơ sở và Dán tem 23 ly, 12 chai) | Đang rà soát, đề xuất chờ Tùng duyệt; chưa sửa dữ liệu |
 | 11/12/2026 09:24 | Tùng | (chọn trên thẻ hỏi "Nguyên liệu nào tính là hạt") "Chỉ hạt, đậu, ngũ cốc thật": hạt = đậu đỏ, đậu đen, đậu phộng, mè đen, gạo lứt, bắp; khác = bí đỏ, thanh long, khoai lang và 3 loại bột; cần thêm một cột đánh dấu hạt | Xong: 0152 `ingredients.is_seed` (gồm cả hạt điều, hạnh nhân, óc chó ở nhóm cao cấp) |
 | 11/12/2026 09:18 | Tùng | "các loại hạt hiển thị theo hướng hạt trước và các loại nguyên liệu khác sau nhé. Và trong 2 nhóm đó thì mỗi nhóm sẽ hiển thị theo dạng alphabeta" | Xong: 0152, bảng chọn Buffet xếp hạt trước, ABC tiếng Việt |
