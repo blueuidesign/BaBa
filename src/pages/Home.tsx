@@ -302,7 +302,7 @@ export default function Home() {
           <section className="card tight"><Task icon="chart" title="Báo cáo cuối ngày" sub="Xem báo cáo từng chi nhánh, đổi ngày, danh sách theo ngày" to="/bao-cao-ngay" /></section>
         )}
 
-        {/* Tiền mặt (TM10) chỉ hiện cho chủ; Giao tiền cho chủ (GH01) cho nhân viên, chủ đã chấm công đứng bán cũng thấy (Tùng 11/12 09:04) */}
+        {/* Tiền mặt (TM10) chỉ hiện cho chủ; Giao tiền cho chủ (GH01) cho mọi người ở chi nhánh: chủ có đủ chức năng như nhân viên (Tùng 11/12 09:16) */}
         {canManage && (
           <Link to="/tien-mat" className="list-row card tight">
             <span className="ico-box"><Icon name="coin" size={20} /></span>
@@ -313,7 +313,7 @@ export default function Home() {
             <Icon name="chev" size={20} style={{ color: 'var(--ink-muted)' }} />
           </Link>
         )}
-        {outlet.model !== 'KITCHEN' && (!canManage || (!!data.att?.me && !data.att.other)) && (data.ended || data.cashToday) && (
+        {outlet.model !== 'KITCHEN' && (data.ended || data.cashToday) && (
           <Link to="/giao-tien-chu" className="list-row card tight">
             <span className="ico-box"><Icon name="coin" size={20} /></span>
             <span className="grow" style={{ display: 'flex', flexDirection: 'column' }}>
