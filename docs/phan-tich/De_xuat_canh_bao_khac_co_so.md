@@ -35,7 +35,7 @@ Gốc của lỗi: app mở lại cơ sở chọn lần trước (`profiles.last
 
 ## 2b. Nhận biết "cơ sở có nhân viên riêng"
 
-Không dùng vai trò trong `memberships` được: Loan đứng bán Phan Văn Hớn nhưng tài khoản Loan có vai trò `owner`, không phải `staff`. Lọc theo `staff` thì sẽ coi như Phan Văn Hớn không có Loan.
+Lúc viết v0.2, tài khoản Loan có vai trò `owner` ở Phan Văn Hớn. Từ 11/12 10:01 (Tùng 09:59) Loan đã là `staff`, nên cách C dùng được cho Phan Văn Hớn. Tuy vậy Phan Văn Hớn còn 2 tài khoản `staff` khác (laurynguyen379, tungvx.ligosoft) không chấm công; nếu đó là tài khoản thử thì cách C vẫn đúng ở đây nhưng sẽ coi một chi nhánh chỉ có tài khoản thử là "có nhân viên".
 
 Dùng chấm công thay thế. Dữ liệu chấm vào tới hôm nay: Phan Văn Hớn chỉ Loan (10, 11/12); Gò Dầu chỉ Hà (09–11/12).
 
