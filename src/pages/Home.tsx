@@ -16,6 +16,7 @@ import { attentionIn, fetchAttention, KIND_LABEL } from '../lib/ownerReports';
 import { fetchOutletPhotos } from '../lib/shopPhotos';
 import { ddmm, timeHM, uuid, vnd, vnToday, weekdayLabel } from '../lib/format';
 import CashGiveInbox from '../components/CashGiveInbox';
+import CashWaiting from '../components/CashWaiting';
 import { BellLink, Icon, Loading, MoneyInput, Nav, Header } from '../components/ui';
 
 function Task({ icon, title, sub, to, kind }: { icon: string; title: string; sub: string; to: string; kind?: string }) {
@@ -41,7 +42,7 @@ export default function Home() {
   const today = vnToday();
   const yesterday = vnToday(-1);
 
-  const { data, loading } = useLoad(async (oid) => {
+  const { data, loading, reload } = useLoad(async (oid) => {
     // Bước Báo cáo cuối ngày xong khi đã bấm Sao chép báo cáo (0123, Tùng 09/12 16:36)
     const copiedP = supabase.from('day_end_copies').select('at').eq('outlet_id', oid).eq('business_date', today).order('at').limit(1);
     const [sales, stock, recent, closes, cashOpen, handovers, att, attSt, pendingDay, grants, transfers, kitchen, kstock, photos, attn, labels, soak, states] = await Promise.all([
@@ -97,7 +98,7 @@ export default function Home() {
       // Tùng 10/12 10:59: mỗi cơ sở mỗi ngày một người chấm công (0123); người khác (chủ, admin) xem thẻ Hôm nay theo dòng của người đã chấm
       att: att && attSt ? { me: att.find((r) => r.user_id === profile?.id && !!r.in_id) || att.find((r) => !!r.in_id) || null, other: !att.some((r) => r.user_id === profile?.id && !!r.in_id) && att.some((r) => !!r.in_id), st: attSt, pending: pendingDay, photosDone: !!photos?.done_at, photosCount: Object.keys(photos?.photos || {}).filter((k) => k !== 'card').length } : null,
       cashHint,
-      cashWaiting: { count: waiting.length, total: waiting.reduce((a, h) => a + h.declared_vnd, 0) },
+      cashWaiting: { count: waiting.length, total: waiting.reduce((a, h) => a + h.declared_vnd, 0), rows: waiting },
       cashToday: handovers.find((h) => h.outlet_id === oid && h.business_date === today && h.state !== 'cancelled') || null,
       sales, stock, recent: recent.data || [], labels, soak, states,
       ended: (closes.data || [])[0]?.business_date === today, lastEnd: ((closes.data || [])[0] as any) || null,
@@ -173,6 +174,9 @@ export default function Home() {
             })}
           </section>
         )}
+
+        {/* CH01 (Tùng 11/12 08:51, 09:04): tiền nhân viên giao chờ chủ nhận, ngay dưới Cần xử lý; chỉ chủ thấy, không có phiếu thì ẩn */}
+        {canManage && data.cashWaiting.count > 0 && <CashWaiting rows={data.cashWaiting.rows} variant="home" onDone={() => { reload(); bump(); }} />}
 
         {data.editGrant && !canManage && (
           <section className="card tight"><Task icon="scale" title={`Chủ cho ghi lại cuối ngày ${ddmm(data.editGrant.business_date)}`} sub={data.editGrant.reason ? `Lý do: "${data.editGrant.reason}". Bấm Sửa rồi đi lại đủ các bước.` : 'Bấm Sửa rồi đi lại đủ các bước. Dùng được một lần.'} to={`/cuoi-ngay${data.editGrant.business_date === today ? '' : `?ngay=${data.editGrant.business_date}`}`} kind="warn" /></section>
@@ -298,15 +302,25 @@ export default function Home() {
           <section className="card tight"><Task icon="chart" title="Báo cáo cuối ngày" sub="Xem báo cáo từng chi nhánh, đổi ngày, danh sách theo ngày" to="/bao-cao-ngay" /></section>
         )}
 
-        {(data.ended || data.cashToday || data.cashWaiting.count > 0) && (
+        {/* Tiền mặt (TM10) chỉ hiện cho chủ; Giao tiền cho chủ (GH01) cho nhân viên, chủ đã chấm công đứng bán cũng thấy (Tùng 11/12 09:04) */}
+        {canManage && (
           <Link to="/tien-mat" className="list-row card tight">
             <span className="ico-box"><Icon name="coin" size={20} /></span>
             <span className="grow" style={{ display: 'flex', flexDirection: 'column' }}>
-              <span className="strong">{canManage ? (data.cashWaiting.count > 0 ? `Tiền mặt chờ nhận · ${vnd(data.cashWaiting.total)}` : 'Tiền mặt') : 'Giao tiền cho chủ'}</span>
+              <span className="strong">{data.cashWaiting.count > 0 ? `Tiền mặt chờ nhận · ${vnd(data.cashWaiting.total)}` : 'Tiền mặt'}</span>
+              <span className="small muted">{data.cashWaiting.count > 0 ? `${data.cashWaiting.count} phiếu nhân viên báo giao` : 'Nhận tiền nhân viên giao, lấy tiền khỏi két, lịch sử'}</span>
+            </span>
+            <Icon name="chev" size={20} style={{ color: 'var(--ink-muted)' }} />
+          </Link>
+        )}
+        {outlet.model !== 'KITCHEN' && (!canManage || (!!data.att?.me && !data.att.other)) && (data.ended || data.cashToday) && (
+          <Link to="/giao-tien-chu" className="list-row card tight">
+            <span className="ico-box"><Icon name="coin" size={20} /></span>
+            <span className="grow" style={{ display: 'flex', flexDirection: 'column' }}>
+              <span className="strong">Giao tiền cho chủ</span>
               <span className="small muted">
-                {canManage && data.cashWaiting.count > 0 ? `${data.cashWaiting.count} lần nhân viên báo giao, bấm để nhận`
-                  : data.cashToday ? (data.cashToday.declared_vnd > 0 ? `Hôm nay ${canManage ? 'lấy' : 'giao'} ${vnd(data.cashToday.declared_vnd)}, để lại ${vnd(data.cashToday.keep_vnd)}${isWaiting(data.cashToday) ? ' · chờ chủ nhận' : ''}` : `Hôm nay chưa giao, ${vnd(data.cashToday.keep_vnd)} nằm lại trong két`)
-                  : canManage ? 'Lấy tiền khỏi két, lịch sử bàn giao' : 'Đã ghi cuối ngày. Báo số tiền giao cho chủ.'}
+                {data.cashToday ? (data.cashToday.declared_vnd > 0 ? `Hôm nay giao ${vnd(data.cashToday.declared_vnd)}, để lại ${vnd(data.cashToday.keep_vnd)}${isWaiting(data.cashToday) ? ' · chờ chủ nhận' : ''}` : `Hôm nay chưa giao, ${vnd(data.cashToday.keep_vnd)} nằm lại trong két`)
+                  : 'Đã ghi cuối ngày. Ghi số tiền giao cho chủ.'}
               </span>
             </span>
             <Icon name="chev" size={20} style={{ color: 'var(--ink-muted)' }} />

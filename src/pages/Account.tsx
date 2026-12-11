@@ -88,7 +88,8 @@ export default function Account() {
             {outlet.model !== 'KITCHEN' && <Item icon="history" title={canManage ? 'Bảng công' : 'Công của tôi'} sub={canManage ? 'Ngày công, giờ công, các lần trễ; ảnh chấm công' : 'Ngày công và giờ công của bạn'} to="/bang-cong" />}
             <Item icon="chart" title="Báo cáo cuối ngày" sub={canManage ? 'Từng chi nhánh, từng ngày; danh sách theo ngày' : 'Báo cáo các ngày của cơ sở bạn'} to="/bao-cao-ngay" />
             {!canManage && <Item icon="history" title="Báo cáo của tôi" sub="Các ngày bạn đã ghi cuối ngày, theo tháng" to="/bao-cao-cua-toi" />}
-            <Item icon="coin" title="Tiền mặt" sub={canManage ? 'Nhận tiền nhân viên giao, lịch sử bàn giao' : 'Giao tiền cho chủ, lịch sử bàn giao'} to="/tien-mat" />
+            {canManage && <Item icon="coin" title="Tiền mặt" sub="Nhận tiền nhân viên giao, lấy tiền khỏi két, lịch sử" to="/tien-mat" />}
+            {outlet.model !== 'KITCHEN' && <Item icon="coin" title="Giao tiền cho chủ" sub="Ghi số tiền giao sau khi ghi cuối ngày, lịch sử bàn giao" to="/giao-tien-chu" />}
             {canManage && <Item icon="coin" title="Giao tiền mặt" sub="Chủ đưa tiền cho chi nhánh, nhân viên xác nhận; lịch sử" to="/giao-tien" />}
             {outlet.model === 'KITCHEN' && <Item icon="scale" title="Kế hoạch giao" sub="Số ly cho từng chi nhánh, ra gam cần giao và cần nấu" to="/bep/ke-hoach" />}
             {outlet.model === 'KITCHEN' && <Item icon="blender" title="Chế biến" sub="Ngâm, nấu, rang, tách theo kế hoạch giao; rà soát rồi chốt" to="/bep/che-bien" />}

@@ -35,9 +35,7 @@ export default function StartDay({ kind = 'in' }: { kind?: 'in' | 'out' }) {
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const [added, setAdded] = useState<string[]>([]);
-  const [shortBox, setShortBox] = useState(false);
   const [cashIn, setCashIn] = useState('');
-  const [note, setNote] = useState('');
   const [lateNote, setLateNote] = useState('');
   useEffect(() => { const t = setInterval(() => setClock(nowHM()), 15000); return () => clearInterval(t); }, []);
 
@@ -89,7 +87,7 @@ export default function StartDay({ kind = 'in' }: { kind?: 'in' | 'out' }) {
     return true;
   }
   const saveCash = async (amount: number, expected: number | null, n: string) => {
-    if (await rpc('fn_confirm_cash_open', { outlet_id: outlet.id, amount_vnd: amount, expected_vnd: expected, note: n })) { setShortBox(false); toast.show('Đã ghi đầu ngày. Bắt đầu bán được rồi.'); nav('/'); }
+    if (await rpc('fn_confirm_cash_open', { outlet_id: outlet.id, amount_vnd: amount, expected_vnd: expected, note: n })) { toast.show('Đã ghi đầu ngày. Bắt đầu bán được rồi.'); nav('/'); }
   };
 
   return (
@@ -184,30 +182,22 @@ export default function StartDay({ kind = 'in' }: { kind?: 'in' | 'out' }) {
                 {step === 2 && kind === 'in' && (
                   <section className="card" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
                     <span className="strong">Tiền có sẵn trong két</span>
+                    {/* DN01, DN02 (Tùng 11/12 08:36, 09:04): chỉ một ô nhập số đếm được, không nút Đủ / Không đủ; trên ô có số ước lượng.
+                        Gõ khác số ước lượng thì không hỏi lại, máy chủ vẫn ngầm báo chủ két lệch (expected_vnd). */}
+                    <span className="small muted">Đếm toàn bộ tiền trong két{data?.given ? ', gồm cả tiền chủ vừa giao' : ''}, rồi gõ số đếm được.</span>
                     {data?.hint ? (
-                      <>
-                        {data.hint.given > 0 && <div className="small" style={{ background: '#fff4e0', borderRadius: 10, padding: '8px 10px' }}><b>Hôm nay chủ giao {vnd(data.hint.given)}.</b> Đếm gộp vào số tiền trong két.</div>}
-                        <div className="row between">
-                          <span>{data.hint.kept ? 'Hôm trước để lại' : 'Lần đếm cuối ngày gần nhất'} <span className="small muted">({ddmm(data.hint.date)})</span></span>
-                          <span className="num strong" style={{ fontSize: data.hint.given ? undefined : 18 }}>{vnd(data.hint.prev)}</span>
-                        </div>
-                        {data.hint.given > 0 && <>
-                          <div className="row between"><span>Chủ giao tiền mặt</span><span className="num strong">+ {vnd(data.hint.given)}</span></div>
-                          <div className="row between"><span className="strong">Lẽ ra có trong két</span><span className="num strong" style={{ fontSize: 18 }}>{vnd(data.hint.amount)}</span></div>
-                        </>}
-                        <span className="xs muted">Đếm lại rồi bấm. App lưu giờ và tên người bấm.</span>
-                        <div className="row" style={{ gap: 8 }}>
-                          <button className="btn secondary" style={{ flex: 1 }} disabled={busy} onClick={() => { setErr(null); setCashIn(''); setNote(''); setShortBox(true); }}>Không đủ</button>
-                          <button className="btn" style={{ flex: 1 }} disabled={busy} onClick={() => saveCash(data.hint!.amount, data.hint!.amount, '')}>Đủ {vnd(data.hint.amount)}</button>
-                        </div>
-                      </>
-                    ) : (
-                      <>
-                        <span className="small muted">Chưa có số của ngày trước. Đếm tiền trong két rồi nhập.{data?.given ? ` Gồm cả ${vnd(data.given)} chủ giao hôm nay.` : ''}</span>
-                        <MoneyInput value={cashIn} onChange={setCashIn} label="Tiền có sẵn trong két" big />
-                        <button className="btn block" disabled={busy || cashIn === ''} onClick={() => saveCash(Number(cashIn), null, '')}>Xong, bắt đầu bán</button>
-                      </>
-                    )}
+                      <div style={{ background: 'var(--bg-000)', borderRadius: 10, padding: '8px 12px', display: 'grid', gap: 4 }}>
+                        <div className="row between small"><span>{data.hint.kept ? 'Hôm trước để lại' : 'Lần đếm cuối ngày gần nhất'} ({ddmm(data.hint.date)})</span><span className="num">{vnd(data.hint.prev)}</span></div>
+                        {data.hint.given > 0 && <div className="row between small"><span>Chủ giao tiền mặt hôm nay</span><span className="num">+ {vnd(data.hint.given)}</span></div>}
+                        <div className="row between"><span className="strong">Ước lượng có khoảng</span><span className="num strong" style={{ fontSize: 17 }}>{vnd(data.hint.amount)}</span></div>
+                      </div>
+                    ) : data?.given ? (
+                      <div className="row between small"><span>Chủ giao tiền mặt hôm nay</span><span className="num">{vnd(data.given)}</span></div>
+                    ) : null}
+                    <span className="small strong">Số tiền đếm được</span>
+                    <MoneyInput value={cashIn} onChange={setCashIn} label="Số tiền đếm được" placeholder="Gõ số tiền" big />
+                    <span className="xs muted">App lưu giờ và tên người ghi. Số này là tiền két đầu ca của hôm nay.</span>
+                    <button className="btn block" disabled={busy || cashIn === ''} onClick={() => saveCash(Number(cashIn), data?.hint ? data.hint.amount : null, '')}>Xong, bắt đầu bán</button>
                   </section>
                 )}
 
@@ -225,29 +215,6 @@ export default function StartDay({ kind = 'in' }: { kind?: 'in' | 'out' }) {
         )}
       </main>
 
-      {shortBox && data?.hint && (
-        <>
-          <div className="sheet-back" onClick={() => setShortBox(false)} />
-          <div className="sheet" role="dialog" aria-label="Tiền trong két không đủ">
-            <strong style={{ fontSize: 17 }}>Tiền trong két không đủ</strong>
-            <span className="small muted">Ghi đúng số đang có. Két hôm nay bắt đầu bằng số này.</span>
-            <div className="row between"><span>{data.hint.given ? 'Lẽ ra có (gồm chủ giao)' : 'Hôm trước để lại'}</span><span className="num strong">{vnd(data.hint.amount)}</span></div>
-            <span className="small strong">Đếm được</span>
-            <MoneyInput value={cashIn} onChange={setCashIn} label="Đếm được" big />
-            {cashIn !== '' && Number(cashIn) !== data.hint.amount && (
-              <div className="row between"><span className="strong">{Number(cashIn) < data.hint.amount ? 'Thiếu' : 'Thừa'}</span>
-                <span className="num strong" style={{ color: 'var(--danger)' }}>{vnd(Math.abs(data.hint.amount - Number(cashIn)))}</span></div>
-            )}
-            <label className="field"><span className="small strong">Ghi chú (bắt buộc)</span>
-              <textarea rows={2} value={note} placeholder="Ví dụ: trong hộp chỉ có 150k" onChange={(e) => setNote(e.target.value)} /></label>
-            {err && <span className="err">{err}</span>}
-            <div className="row" style={{ gap: 8 }}>
-              <button className="btn secondary" style={{ flex: 1 }} onClick={() => setShortBox(false)}>Hủy</button>
-              <button className="btn" style={{ flex: 1 }} disabled={busy || cashIn === '' || Number(cashIn) === data.hint.amount || !note.trim()} onClick={() => saveCash(Number(cashIn), data.hint!.amount, note.trim())}>Lưu</button>
-            </div>
-          </div>
-        </>
-      )}
     </div>
   );
 }
