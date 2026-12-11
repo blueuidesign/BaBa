@@ -11,6 +11,9 @@ begin
   perform t.login((f->>'staff')::uuid);
   opt := fn_buffet_options(a);
   perform t.ok(exists (select 1 from jsonb_array_elements(opt->'ingredients') x where x->>'name' = 'Gạo lứt' and x->>'tier' = 'regular'), 'Buffet hiện Gạo lứt');
+  perform t.ok(exists (select 1 from jsonb_array_elements(opt->'ingredients') x where x->>'name' = 'Gạo lứt' and (x->>'seed')::boolean), 'Gạo lứt là hạt (0152)');
+  perform t.ok(exists (select 1 from jsonb_array_elements(opt->'ingredients') x where x->>'name' = 'Bí đỏ' and not (x->>'seed')::boolean), 'Bí đỏ không phải hạt (0152)');
+  perform t.eq((select count(*)::int from ingredients where is_seed), 8, '8 loại hạt ở database kiểm thử (đậu đen chỉ có ở production)');
 
   select id into hs from ingredients where code = 'hat_sen';
   perform t.login((f->>'owner')::uuid);

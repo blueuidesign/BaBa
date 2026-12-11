@@ -642,6 +642,7 @@ Một ngoại lệ có chủ ý của nguyên tắc sổ cái nối thêm: `fn_s
 - `fn_move_orders` chép cả `order_line_items`. `fn_buffet_ingredients(outlet)`: nguyên liệu nhóm main, additive, xếp theo số lần chọn trong Buffet rồi lượng đã dùng 30 ngày.
 
 - 0066: `ingredients.buffet_tier` ('premium' cao cấp, 'regular' phổ thông, null = không có trong Buffet). `buffet_combos (org_id, name, n_premium, n_regular, price_vnd, sort_order, valid_from, valid_to)`: đổi giá thì thêm dòng mới, đóng dòng cũ. `order_lines.buffet_combo_id`: null = Khác. `fn_post_order` nhận `lines[].combo`: kiểm đúng số hạt mỗi nhóm, giá lấy từ combo. `fn_buffet_options(outlet)` trả `{ingredients[{ingredient_id,name,unit,tier}], combos[{id,name,n_premium,n_regular,price}]}`; `fn_buffet_ingredients` giữ cho app cũ.
+- 0151: Thiết lập sửa `buffet_tier` qua `fn_set_org_setting` khóa `buffet_tier:<id>` (chỉ admin); `fn_org_settings` trả `buffet_items`. 0152: `ingredients.is_seed` (hạt, đậu, ngũ cốc); `fn_buffet_options` trả thêm `seed`, app xếp hạt trước rồi ABC.
 
 ### 9.4 Trừ kho lúc bán
 
