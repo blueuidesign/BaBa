@@ -1,66 +1,49 @@
 import { useEffect, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { OrderChangesList } from './OrderChanges';
 import { useApp } from '../lib/app';
-import { supabase } from '../lib/supabase';
 import { removeFromQueue } from '../lib/queue';
+import { errorText } from '../lib/supabase';
 import { dateVN, timeHM, vnd, vnToday, weekdayLabel } from '../lib/format';
+import { fetchHistory, GROUPS, HistoryRow, ICON, inGroup, isChanged, STATUS_TEXT } from '../lib/history';
 import { Empty, Header, Icon, Loading, Nav } from '../components/ui';
 
-const FILTERS: [string, string][] = [
-  ['all', 'Tất cả'],
-  ['order', 'Đơn'],
-  ['cook', 'Nấu'],
-  ['batch', 'Mẻ'],
-  ['purchase', 'Nhập kho'],
-  ['count', 'Kiểm kê'],
-  ['close', 'Cuối ngày'],
-  ['expense', 'Chi phí']
-];
-const ICON: Record<string, [string, string]> = {
-  order: ['cart', ''], cook: ['blender', 'info'], batch: ['blender', 'info'], purchase: ['truck', ''], count: ['scale', 'warn'], close: ['check', ''], expense: ['coin', '']
-};
-const PAGE = 50;
+const STEP = 7; // mỗi lần tải 7 ngày
+
+/** Chi tiết dòng giữ lại để màn chi tiết hiện ngay, không phải tải lại */
+export const rowState = (r: HistoryRow) => ({ row: r });
 
 export default function History() {
   const { outlet, queue, dataVersion, canManage } = useApp();
-  // Lịch sử bản ghi chỉ dành cho chủ cơ sở và admin (Tùng 17/11)
+  // Lịch sử bản ghi chỉ dành cho chủ cơ sở và admin (Tùng 17/11, 11/12 11:19)
   const [sp] = useSearchParams();
   const [filter, setFilter] = useState(sp.get('loc') === 'sua-huy' ? 'changes' : 'all');
-  // Bộ lọc "Sửa, hủy đơn" chỉ chủ cơ sở và admin thấy; nội dung lấy từ audit_log, không phải v_activity
-  const filters = canManage ? [...FILTERS.slice(0, 2), ['changes', 'Sửa, hủy đơn'] as [string, string], ...FILTERS.slice(2)] : FILTERS;
-  const [rows, setRows] = useState<any[] | null>(null);
-  const [more, setMore] = useState(true);
-  const [names, setNames] = useState<Record<string, string>>({});
+  // "Sửa, hủy đơn" lấy từ audit_log, giữ như cũ, đứng sau bộ lọc Đơn
+  const filters: [string, string][] = [...GROUPS.slice(0, 2).map((g) => [g.key, g.label] as [string, string]), ['changes', 'Sửa, hủy đơn'], ...GROUPS.slice(2).map((g) => [g.key, g.label] as [string, string])];
+  const [rows, setRows] = useState<HistoryRow[] | null>(null);
+  const [days, setDays] = useState(STEP);
+  const [err, setErr] = useState<string | null>(null);
   const [showReversed, setShowReversed] = useState(false);
 
-  async function load(offset: number) {
-    if (!outlet || filter === 'changes') return;
-    let q = supabase.from('v_activity').select('*').eq('outlet_id', outlet.id).order('at', { ascending: false }).range(offset, offset + PAGE - 1);
-    if (filter !== 'all') q = q.eq('kind', filter);
-    const { data } = await q;
-    const got = data || [];
-    setRows((r) => (offset === 0 ? got : [...(r || []), ...got]));
-    setMore(got.length === PAGE);
-    const ids = [...new Set(got.map((x: any) => x.actor_id).filter(Boolean))];
-    if (ids.length) {
-      const { data: ps } = await supabase.from('profiles').select('id,full_name,email').in('id', ids);
-      setNames((n) => ({ ...n, ...Object.fromEntries((ps || []).map((p: any) => [p.id, p.full_name || p.email])) }));
-    }
-  }
   useEffect(() => {
-    setRows(null);
-    if (canManage) load(0);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [outlet?.id, filter, dataVersion, canManage]);
+    if (!outlet || !canManage) return;
+    let live = true;
+    setErr(null);
+    fetchHistory(outlet.id, vnToday(-(days - 1)), vnToday())
+      .then((r) => live && setRows(r))
+      .catch((e) => live && setErr(`Chưa tải được lịch sử: ${errorText(e)}. Kiểm tra mạng rồi mở lại.`));
+    return () => { live = false; };
+  }, [outlet?.id, days, dataVersion, canManage]);
+  useEffect(() => { setRows(null); setDays(STEP); }, [outlet?.id]);
 
   if (!outlet) return null;
   const rejected = queue.filter((q) => q.rejected && q.outletId === outlet.id);
-  const byDay = new Map<string, any[]>();
-  // Đơn đã hoàn tác (đơn gốc và bản đảo) ẩn mặc định; vẫn còn trong sổ
-  const isReversedOrder = (r: any) => r.kind === 'order' && (r.status === 'reversed' || r.status === 'reversal');
-  const hiddenCount = (rows || []).filter(isReversedOrder).length;
-  (rows || []).filter((r) => showReversed || !isReversedOrder(r)).forEach((r) => byDay.set(r.business_date, [...(byDay.get(r.business_date) || []), r]));
+  // Đơn đã hoàn tác (đơn gốc và bản đảo) ẩn mặc định trong Tất cả; bộ lọc Đã sửa, hủy luôn hiện
+  const isReversedOrder = (r: HistoryRow) => r.kind === 'order' && (r.status === 'reversed' || r.status === 'reversal');
+  const shown = (rows || []).filter((r) => inGroup(r, filter));
+  const hiddenCount = filter === 'changed' ? 0 : shown.filter(isReversedOrder).length;
+  const byDay = new Map<string, HistoryRow[]>();
+  shown.filter((r) => filter === 'changed' || showReversed || !isReversedOrder(r)).forEach((r) => byDay.set(r.date, [...(byDay.get(r.date) || []), r]));
 
   const rejectedCard = rejected.length > 0 && (
           <section className="card">
@@ -113,44 +96,46 @@ export default function History() {
 
         {rejectedCard}
 
+        {err && <p className="err">{err}</p>}
         {!rows ? (
-          <Loading />
-        ) : rows.length === 0 ? (
-          <Empty icon="history" title="Chưa có gì được ghi ở cơ sở này" />
+          !err && <Loading />
+        ) : byDay.size === 0 ? (
+          <Empty icon="history" title={`Không có bản ghi nào trong ${days} ngày gần đây`} text="Bấm Xem thêm để xem các ngày trước." />
         ) : (
           [...byDay.entries()].map(([d, items]) => (
             <section key={d} className="card tight">
               <div className="h2" style={{ padding: '12px 0 2px' }}>{d === vnToday() ? 'Hôm nay' : weekdayLabel(d)}</div>
-              {items.map((r: any) => {
-                const [icon, tone] = ICON[r.kind] || ['history', ''];
-                const warn = r.status === 'reversal';
+              {items.map((r) => {
+                const changed = isChanged(r);
                 return (
-                  <div key={`${r.kind}-${r.ref_id}`} className="list-row" style={{ alignItems: 'flex-start', opacity: r.status === 'reversed' || r.status === 'superseded' || r.status === 'unlock' ? 0.6 : 1 }}>
-                    <span className={`ico-box ${warn ? 'warn' : tone}`}>
-                      <Icon name={warn ? 'undo' : icon} size={20} sw={2} />
+                  <Link key={`${r.kind}-${r.id}`} to={`/lich-su/${r.kind}/${r.id}`} state={rowState(r)} className="list-row" style={{ alignItems: 'flex-start', textDecoration: 'none', color: 'inherit', opacity: changed && r.status !== 'reversal' ? 0.6 : 1 }}>
+                    <span className={`ico-box ${r.status === 'reversal' ? 'warn' : ''}`}>
+                      <Icon name={r.status === 'reversal' ? 'undo' : ICON[r.kind] || 'history'} size={20} sw={2} />
                     </span>
                     <span className="grow" style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
                       <span className="row between" style={{ gap: 8 }}>
                         <span className="strong">{r.title}</span>
-                        {r.amount_vnd != null && <strong className="num small">{vnd(r.amount_vnd)}</strong>}
+                        {r.amount != null && <strong className="num small">{vnd(r.amount)}</strong>}
                       </span>
                       {r.detail && <span className="small muted">{r.detail}</span>}
                       <span className="xs muted">
-                        {timeHM(r.at)} · {names[r.actor_id] || '—'}
+                        {r.at ? timeHM(r.at) : ''} · {r.by || '—'}
+                        {STATUS_TEXT[r.status] && <strong style={{ color: 'var(--warn)' }}> · {STATUS_TEXT[r.status]}</strong>}
                       </span>
                     </span>
-                  </div>
+                    <Icon name="chev" size={18} />
+                  </Link>
                 );
               })}
             </section>
           ))
         )}
-        {rows && more && (
-          <button className="btn secondary block" onClick={() => load(rows.length)}>
-            Xem thêm
+        {rows && days < 63 && (
+          <button className="btn secondary block" onClick={() => setDays((n) => Math.min(63, n + STEP))}>
+            Xem thêm 7 ngày trước
           </button>
         )}
-        <p className="xs muted" style={{ textAlign: 'center' }}>Bản ghi không xóa được. Đơn ghi nhầm thì chủ cơ sở sửa hoặc hủy ở màn chi tiết đơn; lần sửa, hủy đó hiện ở bộ lọc "Sửa, hủy đơn".</p>
+        <p className="xs muted" style={{ textAlign: 'center' }}>Bản ghi không xóa được. Bấm một dòng để xem chi tiết, sửa hoặc hủy; bản cũ vẫn còn trong lịch sử.</p>
         </>
         )}
       </main>

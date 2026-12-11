@@ -37,6 +37,7 @@ Dựng một database trống từ **toàn bộ** file trong `supabase/migration
 | `t_43_tong_quan_chuoi.sql` | Tổng quan chuỗi đếm ly và doanh thu cùng nguồn với màn Doanh thu; nhân viên không thấy cơ sở nào |
 | `t_44_the_kho.sql` | Thẻ kho: đầu ngày, phát sinh, cuối ngày đúng sổ; nhân viên không thấy giá; người lạ bị chặn |
 | `t_54_sua_phieu_nhap.sql` | Sửa phiếu nhập: chỉ chủ cơ sở, phải có lý do, phiếu cũ thành đã hủy, kho và chi phí theo số mới, không sửa phiếu đã hủy |
+| `t_73_lich_su_sua_ban_ghi.sql` | Lịch sử bản ghi (0162): chỉ chủ xem; sửa dán tem = bản đảo + bản mới cùng ngày, báo người ghi; ảnh quầy, bảng hiệu không gỡ, chỉ thay bằng ảnh mới (việc chụp vẫn xong); ảnh card gỡ được; danh sách đủ loại, đúng trạng thái |
 | `t_67_buffet_nhom.sql` | Nhóm Buffet: 4 loại phổ thông mới hiện trong Buffet; chỉ admin gắn, bỏ nhóm ở Thiết lập; giá trị lạ, vật tư bị từ chối; ghi lịch sử; Buffet trả cờ hạt để xếp hạt trước (0152) |
 | `t_70_sua_le_ton.sql` | Sữa lẻ tồn sang ngày mai: không trừ kho, phải ghi lại ở Sữa lẻ hôm nay, giữ ngày xay; tồn tối đa 2 ngày, ngày thứ ba chỉ đổ thêm hoặc hủy (0156) |
 | `t_71_can_xu_ly_tien.sql` | 0157: Cần xử lý có tiền chờ chủ nhận (chỉ chủ), tiền chủ giao chờ xác nhận (trừ người lập), hết khi đã nhận |
