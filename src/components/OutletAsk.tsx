@@ -2,7 +2,7 @@ import { useEffect, type ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useApp } from '../lib/app';
 import { supabase } from '../lib/supabase';
-import { timeHM } from '../lib/format';
+import { timeHM, vnToday } from '../lib/format';
 import { canAsk, countAsk, readAsk, writeAsk } from '../lib/outletAsk';
 import { confirmDialog } from './ui';
 
@@ -44,4 +44,33 @@ export function OutletAsk({ fn, children }: { fn: string; children: ReactNode })
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id, fn]);
   return <>{children}</>;
+}
+
+/**
+ * KC03 (Tùng 11/12 14:46): chủ, admin chọn một chi nhánh có người khác đứng quầy thì hỏi xác nhận trước khi chuyển.
+ * Tên người vận hành: người khác đã chấm công ở đó hôm nay, không có thì nhân viên. Trả true khi được chuyển.
+ * Sau khi chuyển, popup ở từng chức năng vẫn hỏi như cũ (Tùng 14:51).
+ */
+export async function confirmSwitch(o: { id: string; name: string; model: string }, me: string | undefined): Promise<boolean> {
+  if (o.model === 'KITCHEN') return true;
+  const { data, error } = await supabase.rpc('fn_outlet_check', { p_outlet: o.id });
+  const c = data as Check | null;
+  if (error || !c?.ask) return true;
+  let name = (c.staff || []).join(', ');
+  let q = supabase.from('attendance_events').select('user_id,at').eq('outlet_id', o.id).eq('business_date', vnToday()).eq('kind', 'in');
+  if (me) q = q.neq('user_id', me);
+  const { data: ins } = await q.order('at', { ascending: false }).limit(1);
+  const uid = (ins as { user_id: string }[] | null)?.[0]?.user_id;
+  if (uid) {
+    const { data: p } = await supabase.from('profiles').select('full_name,email').eq('id', uid).maybeSingle();
+    const n = (p as { full_name: string | null; email: string } | null);
+    if (n) name = n.full_name?.trim() || n.email.split('@')[0];
+  }
+  return confirmDialog({
+    title: `Chuyển sang ${o.name}?`,
+    text: `Cơ sở ${o.name} đang được vận hành bởi ${name}. Bạn có muốn xem, thao tác với cơ sở này không?`,
+    cancel: 'Không',
+    ok: `Có, mở ${o.name}`,
+    tone: 'warn',
+  });
 }
