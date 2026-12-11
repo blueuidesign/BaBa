@@ -41,6 +41,7 @@ Dựng một database trống từ **toàn bộ** file trong `supabase/migration
 | `t_70_sua_le_ton.sql` | Sữa lẻ tồn sang ngày mai: không trừ kho, phải ghi lại ở Sữa lẻ hôm nay, giữ ngày xay; tồn tối đa 2 ngày, ngày thứ ba chỉ đổ thêm hoặc hủy (0156) |
 | `t_71_can_xu_ly_tien.sql` | 0157: Cần xử lý có tiền chờ chủ nhận (chỉ chủ), tiền chủ giao chờ xác nhận (trừ người lập), hết khi đã nhận |
 | `t_72_hoi_dung_co_so.sql` | 0160, 0161: hỏi chủ "Bạn đang làm cho <cơ sở>?" khi chi nhánh có nhân viên; nhân viên, người ngoài, chi nhánh không có nhân viên, cờ tắt thì không hỏi; trả nơi đang chấm công |
+| `t_73_bao_cao_khong_chot.sql` | 0162: đơn đánh dấu tiền mặt sau lúc ghi cuối ngày thì lệch két tính lại; số chụp giữ nguyên; Cần xử lý ghi "két lệch đổi sau lúc đếm"; Tổng quan chuỗi dùng lệch tính lại; người ngoài không xem được; 0163: khoản chi của chủ (không chấm công) vẫn tính vào chi trong ca |
 | `t_69_ban_giao_tien.sql` | Bàn giao tiền: chủ giữ = đưa − đưa lại; giữa ca trừ khi kiểm tiền; đưa nhiều hơn két vẫn ghi, hiện ở Cần xử lý của chủ và nhân viên, hủy thì hết; bật lại bước cân (0155) |
 | `t_68_nhan_vien_sua_cua_minh.sql` | Nhân viên hủy hàng hỏng ở màn riêng; hoàn tác phiếu hủy, sửa, hủy chi phí của mình trong 7 ngày; khoản chi mua nguyên liệu hủy luôn phiếu nhập kèm; khoản, phiếu của người khác vẫn bị chặn (0153) |
 | `t_55_sua_phieu_tu_chi_phi.sql` | Phiếu ghi từ Chi phí sửa được, đổi sang đồ đã nấu: kho đúng, còn một khoản chi, giữ loại chi, theo số tiền mới; đồ đã nấu có giá vào Nguyên liệu chính |

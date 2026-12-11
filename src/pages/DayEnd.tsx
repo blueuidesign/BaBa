@@ -1,3 +1,4 @@
+import { diffChanged, diffText, fetchCashLive, liveChanges, snapDiff, withLive } from '../lib/dayReport';
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { fetchOrgSettings } from '../lib/settings';
@@ -94,7 +95,7 @@ export default function DayEnd() {
   const needWeigh = weighItems.length > 0;
 
   const { data, loading } = useLoad(async (oid) => {
-    const [ex, sold, pays, open, dmg, shift, gives, hands] = await Promise.all([
+    const [ex, sold, pays, open, dmg, shift, gives, hands, live] = await Promise.all([
       supabase.from('day_ends').select('id,created_at,left_total,waste_total,cash_counted_vnd,transfer_counted_vnd,cash_open_vnd,expected_cash_vnd,expected_transfer_vnd,shift_expense_vnd,cash_given_vnd,cash_taken_vnd,cash_given_open_vnd,money_note,cash_diff_reason,day_end_lines(product_id,left_qty,waste_qty),day_end_leftovers(product_id,ml),day_end_leftover_uses!day_end_leftover_uses_day_end_id_fkey(product_id,action)')
         .eq('outlet_id', oid).eq('business_date', date).eq('status', 'active').maybeSingle(),
       supabase.from('v_sales_by_product').select('product_id,qty').eq('outlet_id', oid).eq('business_date', date),
@@ -105,14 +106,16 @@ export default function DayEnd() {
       // Chi trong ca (0141, Tùng 10/12 13:44): khoản chi người chấm công ghi hôm đó, trừ khỏi tiền mặt
       supabase.rpc('fn_shift_expense', { p_outlet: oid, p_date: date }),
       fetchCashGives(oid, date, date).catch(() => [] as CashGive[]),
-      fetchCashHandovers(oid, date, date).catch(() => [] as CashHandover[])
+      fetchCashHandovers(oid, date, date).catch(() => [] as CashHandover[]),
+      fetchCashLive([oid], date, date)
     ]);
     const ps = (pays.data || []) as any[];
     const sum = (m: string | null) => ps.filter((o) => (o.payment_method || null) === m).reduce((a, o) => a + o.total_vnd, 0);
     const soldMap = new Map<string, number>();
     ((sold.data || []) as any[]).forEach((r) => soldMap.set(r.product_id, (soldMap.get(r.product_id) || 0) + (r.qty || 0)));
     return {
-      existing: (ex.data as any) || null, sold: soldMap,
+      // 0162: bản ghi đã lưu hiện lệch tính lại từ dữ liệu mới nhất, số chụp lúc ghi ở snap
+      existing: ex.data ? (withLive(ex.data as any, live.get(`${oid}|${date}`)) as any) : null, sold: soldMap,
       damage: ((dmg.data || []) as any[]).filter((w) => w.day_end_id === (ex.data as any)?.id)
         .flatMap((w) => (w.waste_record_lines || []).map((l: any) => ({ ingredient_id: l.ingredient_id as string, qty: Number(l.qty), reason: l.reason_code as string | null,
           cooked: !!l.cooked, note: (l.note as string | null) || '' }))),
@@ -298,7 +301,8 @@ export default function DayEnd() {
                 <div className="row between small"><span>Lẽ ra trong hộp</span><span className="num">{vnd((ex.cash_open_vnd || 0) + (ex.cash_given_vnd || 0) - (ex.cash_taken_vnd || 0) - (ex.shift_expense_vnd || 0) + (ex.expected_cash_vnd || 0))}</span></div>
                 <div className="row between small"><span>Đếm được</span><span className="num">{vnd(ex.cash_counted_vnd || 0)}</span></div>
                 <div className="row between small"><span>Tiền mặt</span><strong className="num" style={{ color: Math.abs(exDiff) > ignoreVnd ? 'var(--danger)' : exDiff ? 'var(--warn)' : 'var(--ink-brand)' }}>{diffWord(exDiff, ignoreVnd)}</strong></div>
-                {ex.cash_diff_reason && <span className="xs muted">Lý do lệch: {ex.cash_diff_reason}</span>}
+                {diffChanged(ex) && <span className="xs" style={{ color: '#a8571e' }}>Lúc đếm: {diffText(snapDiff(ex) ?? 0)}. Sau đó {liveChanges(ex).join(', ')}.</span>}
+                {ex.cash_diff_reason && <span className="xs muted">Lý do lệch{diffChanged(ex) ? ' lúc đếm' : ''}: {ex.cash_diff_reason}</span>}
                 <div className="row between small"><span>Chuyển khoản theo đơn (chỉ ghi ra)</span><span className="num">{vnd(ex.expected_transfer_vnd || 0)}</span></div>
                 {ex.money_note && <span className="xs muted">Ghi chú: {ex.money_note}</span>}
               </>

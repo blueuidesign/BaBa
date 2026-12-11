@@ -2632,6 +2632,48 @@
    "w": 390,
    "h": 620,
    "title": "KC04 · CŨ, Tùng bỏ 14:53: mở app vẫn vào cơ sở chọn lần cuối"
+  },
+  "TK04.dc.html": {
+   "x": 1410,
+   "y": 66560,
+   "w": 390,
+   "h": 520,
+   "title": "TK04 · Trang chủ chi nhánh · Thông tin kho, Gò Dầu (chờ duyệt)"
+  },
+  "TK05.dc.html": {
+   "x": 1880,
+   "y": 66560,
+   "w": 390,
+   "h": 500,
+   "title": "TK05 · Trang chủ chi nhánh · Thông tin kho, PVH (chờ duyệt)"
+  },
+  "BL01.dc.html": {
+   "x": 0,
+   "y": 67800,
+   "w": 390,
+   "h": 760,
+   "title": "BL01 · Báo cáo cuối ngày · đã ghi, lệch đổi sau lúc đếm (đã làm)"
+  },
+  "BL02.dc.html": {
+   "x": 470,
+   "y": 67800,
+   "w": 390,
+   "h": 840,
+   "title": "BL02 · Báo cáo cuối ngày · chưa ghi (đã làm)"
+  },
+  "BL03.dc.html": {
+   "x": 940,
+   "y": 67800,
+   "w": 390,
+   "h": 830,
+   "title": "BL03 · Báo cáo gửi chủ · bản sao chép (đã làm)"
+  },
+  "BL04.dc.html": {
+   "x": 1410,
+   "y": 67800,
+   "w": 390,
+   "h": 640,
+   "title": "BL04 · Báo cáo ngày, Cần xử lý (đã làm)"
   }
  },
  "order": [
@@ -2992,7 +3034,13 @@
   "TK02.dc.html",
   "TK03.dc.html",
   "KC03.dc.html",
-  "KC04.dc.html"
+  "KC04.dc.html",
+  "TK04.dc.html",
+  "TK05.dc.html",
+  "BL01.dc.html",
+  "BL02.dc.html",
+  "BL03.dc.html",
+  "BL04.dc.html"
  ],
  "notes": {
   "row0": {
@@ -3509,7 +3557,14 @@
   "row_tk": {
    "x": 0,
    "y": 66470,
-   "text": "TK01–TK03 · CHỜ DUYỆT 11/12: Tồn kho chi nhánh thiết kế lại cho giống Kho bếp (Tùng 11/12 12:12)",
+   "text": "TK01–TK05 · CHỜ DUYỆT 11/12: Tồn kho chi nhánh giống Kho bếp (Tùng 12:12); thẻ Thông tin kho ở Trang chủ chi nhánh (Tùng 12:24)",
+   "kind": "title1",
+   "maxW": 2000
+  },
+  "row_bl": {
+   "x": 0,
+   "y": 67710,
+   "text": "BL01–BL04 · ĐÃ LÀM 11/12 (0162): Báo cáo không chốt, luôn lấy số mới nhất; phần tiền dạng phép tính; bản sao chép mục I–VI, tiền 1–5 (Tùng 14:28–14:39)",
    "kind": "title1",
    "maxW": 2000
   }
