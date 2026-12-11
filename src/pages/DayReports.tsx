@@ -11,7 +11,7 @@ import { uuid } from '../lib/format';
 import { usePeople } from '../lib/waste';
 import { fetchAttSettings, hoursLabel } from '../lib/attendance';
 import { giverLabel, isWaiting } from '../lib/cash';
-import { cashDiff, diffChanged, diffText, fetchDayReport, liveChanges, moneyBlock, fetchMonthSummaries, handoverLine, localDate, localHM, pendingSteps, reportText, snapDiff } from '../lib/dayReport';
+import { cashDiff, diffChanged, diffText, fetchDayReport, liveChanges, moneyBlock, fetchMonthSummaries, localDate, localHM, pendingSteps, reportText, snapDiff } from '../lib/dayReport';
 
 const shiftDay = (d: string, n: number) => { const t = new Date(`${d}T00:00:00Z`); t.setUTCDate(t.getUTCDate() + n); return t.toISOString().slice(0, 10); };
 const monthEnd = (m: string) => { const [y, mo] = m.split('-').map(Number); return new Date(Date.UTC(y, mo, 0)).toISOString().slice(0, 10); };
@@ -184,7 +184,6 @@ export default function DayReports() {
                       <Row a="Hàng hỏng" b={r.damageCount ? vnd(r.damageVnd) : 'không có'} />
                     </Sec>
                   )}
-                  <Sec t="GIAO TIỀN CHO CHỦ"><div>{r.handover ? handoverLine(r.handover) : 'Chưa giao'}</div></Sec>
                   {/* BL02 (Tùng 11/12 14:28): việc chưa làm ghi thẳng vào báo cáo */}
                   {pendingSteps(r).length > 0 && <Sec t="CHƯA LÀM"><div style={bad}>{pendingSteps(r).join(' · ')}</div></Sec>}
                 </section>

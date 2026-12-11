@@ -27,6 +27,7 @@ import CashToOwner from './pages/CashToOwner';
 import CashHandover from './pages/CashHandover';
 import CashHub from './pages/CashHub';
 import CashKet from './pages/CashKet';
+import ShiftProcess from './pages/ShiftProcess';
 import CashToOwnerOneWay from './pages/CashToOwnerOneWay';
 import CashReceiveOther from './pages/CashReceiveOther';
 import StartDay from './pages/StartDay';
@@ -135,6 +136,7 @@ export default function App() {
       <Route path="/doi-chieu" element={<DayEnd />} />
       <Route path="/tien-mat" element={<CashHub />} />
       <Route path="/tien-mat/ket" element={<CashKet />} />
+      <Route path="/quy-trinh" element={<ShiftProcess />} />
       <Route path="/tien-mat/giao-chu" element={<OutletAsk fn="/tien-mat/giao-chu"><CashToOwnerOneWay /></OutletAsk>} />
       <Route path="/tien-mat/nhan/:kind/:id" element={<NhanTien />} />
       <Route path="/tien-mat/lich-su" element={<CashHandover />} />

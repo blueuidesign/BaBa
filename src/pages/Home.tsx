@@ -87,7 +87,7 @@ export default function Home() {
     const le = ((closes.data || [])[0] as any) || null;
     const lastEnd = le ? withLive(le, (await fetchCashLive([oid], le.business_date, le.business_date)).get(`${oid}|${le.business_date}`)) : null;
     return {
-      toReceive: waitingToReceive(transfers), toResolve: waitingToResolve(transfers), kitchen, kstock, attn,
+      toReceive: waitingToReceive(transfers), receivedToday: transfers.filter((t) => t.direction === 'in' && t.kind === 'deliver' && (t.state === 'received' || t.state === 'disputed') && !!t.received_at && new Date(Date.parse(t.received_at) + 7 * 3600000).toISOString().slice(0, 10) === today), toResolve: waitingToResolve(transfers), kitchen, kstock, attn,
       editGrant: ((grants.data || [])[0] as { business_date: string; reason: string | null } | undefined) || null,
       // Tùng 10/12 10:59: mỗi cơ sở mỗi ngày một người chấm công (0123); người khác (chủ, admin) xem thẻ Hôm nay theo dòng của người đã chấm
       att: att && attSt ? { me: att.find((r) => r.user_id === profile?.id && !!r.in_id) || att.find((r) => !!r.in_id) || null, other: !att.some((r) => r.user_id === profile?.id && !!r.in_id) && att.some((r) => !!r.in_id), st: attSt, pending: pendingDay, photosDone: !!photos?.done_at, photosCount: Object.keys(photos?.photos || {}).filter((k) => k !== 'card').length } : null,
@@ -179,9 +179,9 @@ export default function Home() {
           <section className="card tight"><Task icon="scale" title={`Chủ cho ghi lại cuối ngày ${ddmm(data.editGrant.business_date)}`} sub={data.editGrant.reason ? `Lý do: "${data.editGrant.reason}". Bấm Sửa rồi đi lại đủ các bước.` : 'Bấm Sửa rồi đi lại đủ các bước. Dùng được một lần.'} to={`/cuoi-ngay${data.editGrant.business_date === today ? '' : `?ngay=${data.editGrant.business_date}`}`} kind="warn" /></section>
         )}
 
-        {((outlet.model !== 'KITCHEN' && data.toReceive.length > 0) || data.toResolve.length > 0) && (
+        {/* Tùng 11/12 15:47 (giả định 6): chi nhánh bỏ dòng Nhận hàng riêng, phiếu chờ nhận nằm ở bước Đối chiếu nguyên liệu của thẻ Hôm nay */}
+        {data.toResolve.length > 0 && (
           <section className="card tight">
-            {outlet.model !== 'KITCHEN' && data.toReceive.map((t) => <Task key={t.id} icon="truck" kind="warn" title={`Nhận hàng từ ${t.from_name}`} sub={`${t.code} · ${t.lines.length} dòng · ${t.created_by} gửi ${timeHM(t.created_at)}. Kiểm rồi xác nhận để hàng vào kho.`} to={`/giao-hang/${t.id}`} />)}
             {data.toResolve.map((t) => <Task key={t.id} icon="scale" kind="warn" title={`Chốt khối lượng · ${t.code}`} sub={`${t.from_name} → ${t.to_name}: nơi nhận cân lại khác số trên phiếu`} to={`/giao-hang/${t.id}`} />)}
           </section>
         )}
@@ -217,12 +217,17 @@ export default function Home() {
           // Thẻ Hôm nay (thiết kế CN01): các việc trong ngày theo thứ tự, việc tới lượt có nút bấm
           const nowHM = data.att.st.server_now || new Date(Date.now() + 7 * 3600000).toISOString().slice(11, 16); // giờ máy chủ, dạng HH:MM
           const steps = todaySteps({ me: data.att.me, st: data.att.st, pending: data.att.pending, cashOpen: data.cashOpen ?? null, ended: data.ended, reportCopiedAt: data.reportCopiedAt, reportTo: `/bao-cao-ngay?o=${outlet.id}&d=${today}`, nowHM, photosDone: data.att.photosDone, photosCount: data.att.photosCount, labels: data.labels ? { cups: data.labels.cups, bottles: data.labels.bottles } : null, other: data.att.other,
-            handover: (() => { const hb = data.cashToday.filter((h) => h.handback); return hb.length ? { give: hb.reduce((a, h) => a + h.box_vnd, 0), keep: hb.reduce((a, h) => a + h.keep_vnd, 0), waiting: hb.some(isWaiting) } : null; })(),
+            receive: { waiting: data.toReceive.map((t) => ({ id: t.id, code: t.code, from: t.from_name })), received: data.receivedToday.map((t) => ({ code: t.code, at: t.received_at! })) },
+            handover: (() => { const hb = data.cashToday; return hb.length ? { give: hb.reduce((a, h) => a + (h.handback ? h.box_vnd : h.declared_vnd), 0), keep: hb.reduce((a, h) => a + h.keep_vnd, 0), waiting: hb.some(isWaiting) } : null; })(),
             syrupMl: (() => { const sid = catalog?.ingredients.find((i) => i.code === 'syrup')?.id; return sid ? Number(data.stock.find((r) => r.ingredient_id === sid)?.qty_on_hand ?? 0) : null; })() });
-          if (steps.every((x) => x.state === 'done' || x.state === 'optional')) return null;
+          if (steps.every((x) => x.state === 'done' || x.state === 'optional' || x.state === 'none')) return null;
           return (
             <section className="card tight">
-              <div className="h2" style={{ padding: '12px 0 2px' }}>Hôm nay</div>
+              {/* HN01 (Tùng 11/12 15:53): nút Xem quy trình chỉ chữ và chevron */}
+              <div style={{ display: 'flex', alignItems: 'center', padding: '12px 0 2px' }}>
+                <div className="h2 grow">Hôm nay</div>
+                <Link to="/quy-trinh" className="small strong" style={{ color: 'var(--ink-brand)', textDecoration: 'none', display: 'flex', alignItems: 'center', gap: 2 }}>Xem quy trình<Icon name="chev" size={16} /></Link>
+              </div>
               {steps.map((x, i) => x.state === 'optional' ? (
                 <Link key={x.key} to={x.to || '/'} className="list-row" style={{ textDecoration: 'none', color: 'inherit' }}>
                   <span className="ico-box" style={{ fontWeight: 700, fontSize: 14 }}>·</span>
@@ -234,13 +239,14 @@ export default function Home() {
                   <Icon name="chev" size={18} style={{ color: 'var(--ink-muted)' }} />
                 </Link>
               ) : (
-                <div key={x.key} className="list-row" style={{ opacity: x.state === 'todo' ? 0.55 : 1 }}>
+                <div key={x.key} className="list-row" style={{ opacity: x.state === 'todo' || x.state === 'none' ? 0.55 : 1 }}>
                   <span className="ico-box" style={{ fontWeight: 700, fontSize: 14, ...(x.state === 'done' ? { background: 'var(--brand)', color: '#fff' } : x.late ? { color: 'var(--danger)' } : {}) }}>{x.state === 'done' ? '✓' : i + 1}</span>
                   <span className="grow" style={{ display: 'flex', flexDirection: 'column' }}>
                     <span className="strong">{x.title}</span>
                     <span className="small muted" style={x.late ? { color: 'var(--danger)' } : undefined}>{x.sub}</span>
                   </span>
                   {x.state === 'now' && x.to && <Link to={x.to} className="btn" style={{ minHeight: 36, padding: '0 12px', fontSize: 14, textDecoration: 'none', whiteSpace: 'nowrap' }}>{x.action}</Link>}
+                  {x.state === 'done' && x.detail && <Link to={x.detail} aria-label="Xem chi tiết" style={{ color: 'var(--ink-muted)', display: 'flex' }}><Icon name="chev" size={20} /></Link>}
                 </div>
               ))}
             </section>

@@ -13,6 +13,8 @@ export type AttSettings = {
   photos_per_check: number; photo_keep_days: number; server_now: string;
   /** 0137 (Tùng 10/12 10:36): chấm ra mở từ checkout_open, ghi cuối ngày hôm nay mở từ day_end_open */
   checkout_open?: string; day_end_open?: string;
+  /** 0167 (Tùng 11/12 15:14): giờ nên ghi cuối ngày (10:30); ghi sớm hơn thì báo chủ ở Cần xử lý */
+  day_end_target?: string;
 };
 export type AttRow = {
   user_id: string; name: string; business_date: string;
@@ -23,7 +25,7 @@ export type AttRow = {
   orig_minutes?: number; adjusted?: boolean; adjustments?: AttAdjustment[];
   /** 0115 (Tùng 09/12): ngày chờ chủ duyệt mới tính công. in_early: chấm vào trước giờ sớm nhất; out_late: chấm ra sau hạn; out_missing: quá hạn chưa chấm ra.
    *  approve_from, approve_to: giờ công nếu chủ duyệt (tính như chấm đúng giờ). */
-  pending?: 'in_early' | 'in_too_late' | 'out_late' | 'out_missing' | null; approve_from?: string | null; approve_to?: string | null; in_early?: boolean; in_too_late?: boolean;
+  pending?: 'in_early' | 'in_too_late' | 'out_late' | 'out_missing' | 'out_early' | null; approve_from?: string | null; approve_to?: string | null; in_early?: boolean; in_too_late?: boolean;
   /** Tiền trừ có hiệu lực; auto_penalty_vnd là số app tự trừ nếu chủ duyệt mà không chọn khác; late_penalty_vnd là mức trừ trong Thiết lập */
   penalty_vnd?: number; auto_penalty_vnd?: number; late_penalty_vnd?: number;
   out_id: string | null; out_at: string | null; out_time: string | null; out_late: boolean; out_missing: boolean; out_early: boolean;
@@ -62,7 +64,7 @@ export async function fetchAttendance(outletId: string, from: string, to: string
 }
 
 export const PENDING_LABEL: Record<string, string> = {
-  in_early: 'chấm vào quá sớm', in_too_late: 'chấm vào quá muộn', out_late: 'chấm ra sau hạn', out_missing: 'không chấm ra',
+  in_early: 'chấm vào quá sớm', out_early: 'chấm ra trước giờ kết thúc ca', in_too_late: 'chấm vào quá muộn', out_late: 'chấm ra sau hạn', out_missing: 'không chấm ra',
 };
 
 /** Thu nhỏ ảnh chụp về cạnh dài tối đa 1280 px, JPEG, để tải nhanh và ít tốn chỗ. */

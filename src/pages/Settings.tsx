@@ -136,6 +136,7 @@ export default function Settings() {
               {row('attendance.work_end', 'Bán đến', s.attendance.work_end, s.attendance.work_end, undefined, 'time')}
               {row('attendance.checkout_open', 'Mở chấm công cuối ngày từ', s.attendance.checkout_open || '10:00', s.attendance.checkout_open || '10:00', 'Chấm sớm thì công tính tới giờ chấm ra', 'time')}
               {row('attendance.day_end_open', 'Mở ghi cuối ngày từ', s.attendance.day_end_open || '10:40', s.attendance.day_end_open || '10:40', 'Ghi bù ngày trước không bị chặn giờ', 'time')}
+              {row('attendance.day_end_target', 'Giờ ghi cuối ngày', s.attendance.day_end_target || '10:30', s.attendance.day_end_target || '10:30', 'Ghi sớm hơn giờ này thì hiện ở Cần xử lý', 'time')}
               {row('attendance.checkout_deadline', 'Chấm ra trước', s.attendance.checkout_deadline, s.attendance.checkout_deadline, `Sau giờ này vẫn tính công tới ${s.attendance.work_end}; về sớm thì tính tới giờ chấm ra`, 'time')}
               {row('attendance.checkout_last', 'Hạn chấm công cuối cùng', s.attendance.checkout_last, s.attendance.checkout_last, 'Sau giờ này không chấm ra được nữa; ngày đó chờ chủ duyệt', 'time')}
               {row('attendance.day_end_deadline', 'Ghi cuối ngày trước', s.attendance.day_end_deadline, s.attendance.day_end_deadline, undefined, 'time')}
