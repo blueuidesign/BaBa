@@ -10,6 +10,7 @@ Sổ ghi thông tin gốc, theo quy tắc trong `CLAUDE.md` (Tùng 07/12/2026): 
 
 | Ngày | Ai | Nội dung |
 | --- | --- | --- |
+| 11/12/2026 15:44 | Tùng | "vậy là Ghi cuối ngày -> Chấm công cuối ngày -> Gửi báo cáo -> bàn giao tiền. gửi báo cáo sẽ sau phần chấm công cuối ngày nhé, đúng là Gửi báo cáo sẽ như cũ và cũng không cần bàn giao tiền trong báo cáo." | Đã ghi: bỏ CD04–CD05 (đánh dấu cũ); bước Báo cáo cuối ngày đổi tên Gửi báo cáo; bỏ mục Giao tiền cho chủ và "Bàn giao tiền" ở mục Chưa làm trong báo cáo. Chờ code |
 | 11/12/2026 15:36 | Tùng | "vậy vẫn để báo cáo ở cuối sau khi chấm công nhé, thứ tự là: ghi cuối ngày -> chấm công -> Gửi báo cáo" | Đã ghi; hỏi lại chỗ đặt Bàn giao tiền và có giữ CD04–CD05 không |
 | 11/12/2026 15:21 | Tùng | "màn hình đã lưu cuối ngày hiện báo cáo để copy luôn, và có nút copy, design cho tôi xem nhé" (đồng ý bỏ bước Báo cáo cuối ngày khỏi thẻ Hôm nay) | Đang vẽ thiết kế |
 | 11/12/2026 15:19 | Tùng | "bước báo cáo cuối ngày đang làm gì? nếu chỉ là copy thôi thì có lẽ nên bỏ bước này, người dùng copy khi kết thúc Ghi cuối ngày, hoặc vào phần báo cáo để copy lại" | Đã trả lời: bước chỉ mở báo cáo và đánh dấu xong khi bấm Sao chép; đề xuất bỏ bước, thêm nút Sao chép ở màn Đã lưu của Ghi cuối ngày; chờ duyệt |
