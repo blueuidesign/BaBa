@@ -67,6 +67,8 @@ Lịch sử bản ghi (`/lich-su`) hiện chỉ có Đơn, Nấu, Mẻ, Nhập k
 
 ### 4.1 Chặn từ gốc: cảnh báo ghi khác cơ sở đang chấm công
 
+> **Đã chuyển ra khỏi đề xuất này (11/12):** phần cảnh báo (4.1, G2 phần cảnh báo, G3, SN01) làm ở luồng "Thiết kế cảnh báo ghi nhầm cơ sở", file `De_xuat_canh_bao_khac_co_so_v0.1.md`, nhánh `canh-bao-khac-co-so`. Đề xuất này chỉ còn phần sửa sau khi đã ghi nhầm. Đoạn dưới giữ để tham khảo.
+
 Vấn đề gốc: Hà là chủ 3 cơ sở, app nhớ cơ sở đang chọn lần trước. Hà đứng ở Gò Dầu nhưng app vẫn đang ở Phan Văn Hớn, và không có gì nhắc.
 
 Cách làm: nếu hôm nay người dùng đã chấm công ở cơ sở A, mà bấm lưu một bản ghi vào cơ sở B, app hỏi một lần: "Hôm nay bạn chấm công ở Gò Dầu. Ghi vào Phan Văn Hớn?" với hai nút **Chuyển sang Gò Dầu** (đậm, bên phải) và **Vẫn ghi Phan Văn Hớn** (nhạt, bên trái). Áp dụng cho tiền đầu ngày, ảnh, tem, đơn, chi phí, hủy hàng, nước đường, ghi cuối ngày.
@@ -105,7 +107,7 @@ Phân quyền ở RLS và trong hàm: chuyển cơ sở cần `can_access_outlet
 
 ## 4.4 Thiết kế đợt 1 (chờ duyệt, 11/12)
 
-Artboard SN01–SN05 trong artifact bản 1.1 (hàng "SN01–SN05 · CHỜ DUYỆT"), bản sao ở `docs/thiet-ke/man-hinh/SN0*.dc.html`: SN01 cảnh báo ghi khác cơ sở; SN02 nút Sửa từng ảnh (Chuyển, Gỡ, Chụp lại); SN03 chuyển ảnh sang cơ sở khác; SN04 sửa tiền đầu ngày có lý do, thấy các lần ghi; SN05 chủ hủy lần chấm công nhầm, ghi lại ở cơ sở đúng (ví dụ minh họa).
+Artboard SN01–SN05 trong artifact bản 1.1 (hàng "SN01–SN05 · CHỜ DUYỆT"), bản sao ở `docs/thiet-ke/man-hinh/SN0*.dc.html`: SN01 (cũ, đã chuyển sang luồng cảnh báo); SN02 nút Sửa từng ảnh (Chuyển, Gỡ, Chụp lại); SN03 chuyển ảnh sang cơ sở khác; SN04 sửa tiền đầu ngày có lý do, thấy các lần ghi; SN05 chủ hủy lần chấm công nhầm, ghi lại ở cơ sở đúng (ví dụ minh họa).
 
 ## 5. Giả định cần Tùng duyệt trước khi thiết kế, code
 
@@ -118,7 +120,7 @@ Artboard SN01–SN05 trong artifact bản 1.1 (hàng "SN01–SN05 · CHỜ DUY�
 | G5 | Nhân viên chỉ có 1 cơ sở nên không thấy "Chuyển cơ sở" | Nhân viên làm 2 cơ sở cũng chuyển được (đã tự có, vì theo quyền) |
 | G6 | Ảnh chuyển sang cơ sở mới giữ giờ chụp gốc, nên không bị tính trễ | Tính theo giờ chuyển |
 | G7 | Hủy lần chấm công nhầm chỉ chủ làm được | Người chấm cũng tự hủy được trong ngày |
-| G8 | Thứ tự làm: (1) cảnh báo khác cơ sở + gỡ, chuyển ảnh + lý do tiền đầu ngày + hủy chấm công nhầm; (2) nút Sửa chung cho đơn, chi phí, tem, hủy hàng; (3) kiểm kho, rã đông, Lịch sử | Đổi thứ tự |
+| G8 | Thứ tự làm: (1) gỡ, chuyển ảnh + lý do tiền đầu ngày + hủy chấm công nhầm; (2) nút Sửa chung cho đơn, chi phí, tem, hủy hàng; (3) kiểm kho, rã đông, Lịch sử | Đổi thứ tự |
 
 ## 6. Câu hỏi
 
