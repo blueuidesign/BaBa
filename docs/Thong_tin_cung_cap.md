@@ -10,6 +10,7 @@ Sổ ghi thông tin gốc, theo quy tắc trong `CLAUDE.md` (Tùng 07/12/2026): 
 
 | Ngày | Ai | Nội dung |
 | --- | --- | --- |
+| 11/12/2026 10:56 | Tùng | "màn hình bàn giao tiền, hãy đưa lịch sử vào nút nhỏ góc bên trên bên phải. Màn hình kiểm tiền trong ghi cuối ngày bỏ tab: số tiền thu được. Phần chai dở mà hủy: thêm tùy chọn: tồn sang ngày mai. Vì hôm nay có thể không có khách mua mặt hàng đó)" | Đang thiết kế, chờ duyệt giả định. |
 | 11/12/2026 10:53 | Tùng | Về tin nhắn hướng dẫn Loan, Hà: "không gọi là chị Hà, gọi là Hà thôi, Hà kém tuổi tôi, thẻ hôm nay nên thêm (trên trang chủ)" | Xong: viết lại tin nhắn. |
 | 11/12/2026 10:44 | Tùng | "nhớ là lúc bàn giao tiền sau khi ghi cuối ngày vẫn có thể nhập được số tiền nhé. Nhưng nếu số tiền bàn giao lớn hơn số tiền trong két thì phải cảnh báo, và cũng đưa vào việc cần làm của chủ và nhân viên" | Xong: 0155, BG05. |
 | 11/12/2026 10:42 | Tùng | Trả lời 8 giả định Bàn giao tiền: "1-4: đúng. 5. Giờ mở là 10h40. 6. OK. 7. Nút thêm lần giao tiền mặt vẫn có nhé. phòng trường hợp giao rồi mà quên. 8. đúng là bước cân nguyên liệu." | Xong: 0155, PR 231. |
