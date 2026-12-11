@@ -202,7 +202,8 @@ export function reportText(r: DayReport, outletName: string, productName: (id: s
   S('TIỀN MẶT');
   L.push(`${k()} Két đầu ca: ${m.open == null ? 'chưa ghi' : money(m.open)}${m.givenOpen ? ` (gồm chủ cơ sở giao ${money(m.givenOpen)})` : ''}`);
   if (m.givenShift) L.push(`${k()} Chủ giao trong ca: +${money(m.givenShift)}`);
-  if (m.spent) L.push(`${k()} Chi trong ca: −${money(m.spent)}${m.spentNote ? ` (${m.spentNote})` : ''}`);
+  // Tùng 11/12 15:38: bản sao chép không ghi tên khoản chi trong ca
+  if (m.spent) L.push(`${k()} Chi trong ca: −${money(m.spent)}`);
   L.push(`${k()} Bán tiền mặt: +${money(m.cash)}`);
   if (m.taken) L.push(`${k()} Giao chủ trong ca: −${money(m.taken)}${r.taken.length > 1 ? ` (${r.taken.map((h) => `${hm(h.created_at)} ${money(h.declared_vnd)}`).join(', ')})` : ''}`);
   L.push(`${k()} Lẽ ra trong hộp: ${money(m.total)}`);
@@ -212,7 +213,7 @@ export function reportText(r: DayReport, outletName: string, productName: (id: s
     const d = cashDiff(e) ?? 0;
     L.push(`${k()} Đếm được (${hm(e.created_at)}): ${money(e.cash_counted_vnd)} → ${diffText(d).toUpperCase()}`);
     // 0162: lệch đổi sau lúc đếm thì ghi lệch lúc đếm và khoản đã đổi
-    if (diffChanged(e)) L.push(`(Lúc đếm: ${diffText(snapDiff(e) ?? 0)}. Sau đó ${liveChanges(e).join(', ')})`);
+    // Tùng 11/12 15:38: bản sao chép không giải thích lệch đổi do đâu (xem trong app)
     if (e.cash_diff_reason) L.push(`Lý do lệch${diffChanged(e) ? ' lúc đếm' : ''}: ${e.cash_diff_reason}`);
     if (e.money_note) L.push(`Ghi chú tiền: ${e.money_note}`);
   }

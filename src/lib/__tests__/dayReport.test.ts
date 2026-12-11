@@ -50,7 +50,7 @@ describe('báo cáo cuối ngày', () => {
     const r2 = { ...rep, end: e2, shiftExpenses: [{ name: 'Đá', amount: 5000 }] };
     expect(moneyBlock(r2)).toMatchObject({ open: 200000, spent: 5000, spentNote: 'Đá', after: 195000, cash: 300000, transfer: 80000, total: 495000 });
     const t = reportText(r2, 'Phan Văn Hớn', () => 'Món', () => 'Hà');
-    for (const x of ['I. TIỀN MẶT\n1. Két đầu ca: 200.000', '2. Chi trong ca: −5.000 (Đá)', '3. Bán tiền mặt: +300.000', '4. Lẽ ra trong hộp: 495.000', '5. Đếm được (12:38): 495.000 → KHỚP', 'Chuyển khoản (chỉ ghi ra): 80.000']) expect(t).toContain(x);
+    for (const x of ['I. TIỀN MẶT\n1. Két đầu ca: 200.000', '2. Chi trong ca: −5.000\n', '3. Bán tiền mặt: +300.000', '4. Lẽ ra trong hộp: 495.000', '5. Đếm được (12:38): 495.000 → KHỚP', 'Chuyển khoản (chỉ ghi ra): 80.000']) expect(t).toContain(x);
   });
   it('chủ giao tiền mặt: két đầu ca ghi rõ phần chủ giao, thêm dòng Chủ giao tiền mặt trong ca (GT06)', () => {
     const e3 = { ...end, cash_open_vnd: 300000, cash_given_open_vnd: 100000, cash_given_vnd: 50000, shift_expense_vnd: 5000, expected_cash_vnd: 100000, expected_transfer_vnd: 80000, cash_counted_vnd: 445000 };
@@ -79,7 +79,8 @@ describe('báo cáo cuối ngày', () => {
     expect(diffChanged(e)).toBe(true);
     expect(liveChanges(e)).toEqual(['bán tiền mặt tăng 25.000 (97.500 → 122.500)']);
     const t = reportText({ ...rep, end: e, cash: 122500, shiftExpenses: [{ name: 'Đá', amount: 5000 }] }, 'Gò Dầu', () => 'x', () => 'Khánh Hà', new Date('2026-12-11T07:30:00Z'));
-    for (const x of ['Cập nhật 14:30', '4. Lẽ ra trong hộp: 317.500', '5. Đếm được (10:32): 293.000 → THIẾU 24.500', '(Lúc đếm: thừa 500. Sau đó bán tiền mặt tăng 25.000 (97.500 → 122.500))']) expect(t).toContain(x);
+    for (const x of ['Cập nhật 14:30', '4. Lẽ ra trong hộp: 317.500', '5. Đếm được (10:32): 293.000 → THIẾU 24.500']) expect(t).toContain(x);
+    expect(t).not.toContain('Lúc đếm'); // Tùng 15:38: không giải thích lệch đổi do đâu trong bản sao chép
   });
   it('ngày nghỉ bán không có mục Chưa làm', () => {
     expect(pendingSteps({ ...rep, end: null, att: [], sales: { bottles: 0, revenue_vnd: 0, orders_count: 0 } })).toEqual([]);

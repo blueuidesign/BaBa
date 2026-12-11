@@ -131,14 +131,16 @@ export default function Home() {
         <CashGiveInbox />
         {outlet.model === 'KITCHEN' ? null : (
           // Đã bán hôm nay gộp Đơn gần đây (Tùng 09/12 15:25): bấm cả thẻ mở trang Hóa đơn
-          <Link to="/hoa-don" className="card" style={{ padding: 20, display: 'flex', alignItems: 'center', gap: 8, textDecoration: 'none', color: 'inherit' }} aria-label="Đã bán hôm nay. Mở danh sách hóa đơn">
+          <Link to="/hoa-don" className="card" style={{ padding: 20, display: 'flex', flexDirection: 'row', alignItems: 'center', gap: 8, textDecoration: 'none', color: 'inherit' }} aria-label="Đã bán hôm nay. Mở danh sách hóa đơn">
             <div style={{ display: 'grid', gridTemplateColumns: '1fr auto 1fr', gap: 16, flex: 1 }}>
               <div className="stat">
                 <div className="l">Đã bán hôm nay</div>
                 <div className="v">{data.sales.bottles} chai</div>
-                <div className="small muted">
+                {/* Tùng 11/12 15:40: dấu > đặt cạnh số đơn; bấm cả thẻ vẫn mở Hóa đơn */}
+                <div className="small muted" style={{ display: 'flex', alignItems: 'center', gap: 2 }}>
                   {data.sales.orders_count + (data.sales.gift_orders_count || 0)} đơn
                   {data.sales.gift_orders_count ? ` · ${data.sales.gift_orders_count} tặng` : ''}
+                  <Icon name="chev" size={16} style={{ color: 'var(--ink-muted)', flexShrink: 0 }} />
                 </div>
               </div>
               <span className="divider" />
@@ -148,7 +150,6 @@ export default function Home() {
                 <div className="small muted">{data.ended ? 'Đã ghi cuối ngày' : 'Chưa ghi cuối ngày'}</div>
               </div>
             </div>
-            <Icon name="chev" size={20} style={{ color: 'var(--ink-muted)', flexShrink: 0 }} />
           </Link>
         )}
 
