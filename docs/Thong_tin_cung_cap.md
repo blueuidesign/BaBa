@@ -10,6 +10,8 @@ Sổ ghi thông tin gốc, theo quy tắc trong `CLAUDE.md` (Tùng 07/12/2026): 
 
 | Ngày | Ai | Nội dung |
 | --- | --- | --- |
+| 11/12/2026 11:13 | Tùng | "cân nhắc cả việc chủ cũng là nhân viên nữa" (về việc gộp Tiền mặt và Bàn giao tiền) | Đang vẽ TM20–TM25 cùng phương án gộp, chờ duyệt. |
+| 11/12/2026 11:13 | Tùng | "cần bỏ chức năng Tiền đầu ngày trên trang chủ, vì nó trùng với Ghi đầu ngày. Chức năng tiền mặt và bàn giao tiền cũng nên gộp chung lại thành 1 chăng? Tức là bàn giao tiền cho chủ, nhận tiền mặt từ nhân viên, hay lịch sử đều là 1 lối vào chung, tùy role mà thấy khác nhau" | Đang vẽ TM20–TM25, chờ duyệt giả định trước khi code. |
 | 11/12/2026 11:07 | Tùng | Về thiết kế BG06: "bỏ ghi chú màu vàng bên dưới đi nhé, không cần giải thích cho nút lịch sử làm gì" | Xong: bỏ ghi chú ở artboard BG06, BG07 (app không có ghi chú này). |
 | 11/12/2026 11:00 | Tùng | "đồng ý tất cả. Sữa lẻ tồn tối đa 2 ngày., nếu xay hôm nay thì có thể để bán vào sáng ngày kia" (duyệt 5 giả định BG06–BG07, SL01–SL02) | Xong: 0156, PR nhánh sua-le-ton. |
 | 11/12/2026 10:56 | Tùng | "màn hình bàn giao tiền, hãy đưa lịch sử vào nút nhỏ góc bên trên bên phải. Màn hình kiểm tiền trong ghi cuối ngày bỏ tab: số tiền thu được. Phần chai dở mà hủy: thêm tùy chọn: tồn sang ngày mai. Vì hôm nay có thể không có khách mua mặt hàng đó)" | Xong: 0156 (sữa lẻ tồn), lịch sử bàn giao ở nút góc phải, Kiểm tiền bỏ tab Số tiền thu được. |
