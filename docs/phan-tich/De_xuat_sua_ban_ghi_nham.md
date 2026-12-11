@@ -103,6 +103,10 @@ Phân quyền ở RLS và trong hàm: chuyển cơ sở cần `can_access_outlet
 | Rã đông | Thêm nút Hoàn tác | Dùng `fn_reverse_thaw` sẵn có |
 | Lịch sử bản ghi | Thêm bộ lọc Ảnh, Tem, Tiền đầu ngày, Chấm công, Đã sửa | Đọc `record_fixes` và các bảng trên |
 
+## 4.4 Thiết kế đợt 1 (chờ duyệt, 11/12)
+
+Artboard SN01–SN05 trong artifact bản 1.1 (hàng "SN01–SN05 · CHỜ DUYỆT"), bản sao ở `docs/thiet-ke/man-hinh/SN0*.dc.html`: SN01 cảnh báo ghi khác cơ sở; SN02 nút Sửa từng ảnh (Chuyển, Gỡ, Chụp lại); SN03 chuyển ảnh sang cơ sở khác; SN04 sửa tiền đầu ngày có lý do, thấy các lần ghi; SN05 chủ hủy lần chấm công nhầm, ghi lại ở cơ sở đúng (ví dụ minh họa).
+
 ## 5. Giả định cần Tùng duyệt trước khi thiết kế, code
 
 | # | Giả định | Nếu Tùng chọn khác |
