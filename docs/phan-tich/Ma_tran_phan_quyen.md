@@ -1,6 +1,6 @@
 # Ma trận phân quyền · Kho BaBa
 
-Phiên bản 1.0 · 09/12/2026 · Tùng yêu cầu 09/12 16:36 ("Cần tạo ra ma trận phân quyền để check lại").
+Phiên bản 1.1 · 11/12/2026 · Tùng yêu cầu 09/12 16:36 ("Cần tạo ra ma trận phân quyền để check lại"). 1.1: nhân viên tự hủy hàng hỏng, sửa và hủy chi phí của mình (Tùng 11/12 10:04, 10:06; 0153).
 
 Bảng này ghi **app đang làm gì** (đọc từ hàm `fn_*` bản mới nhất trong `supabase/migrations/` và màn hình), để Tùng soát. Chỗ nào Tùng muốn khác thì ghi vào cột Ghi chú, em sửa theo.
 
@@ -35,7 +35,8 @@ Bảng này ghi **app đang làm gì** (đọc từ hàm `fn_*` bản mới nh�
 | Hoàn tác bản ghi cuối ngày | ✓ | ✓ | ✓ khi được cho sửa | `fn_reverse_day_end` | |
 | Báo giao tiền | ✓ | ✓ | ✓ | `fn_declare_cash_handover` | |
 | Chủ nhận tiền, đổi thành chưa nhận | ✓ | ✓ | – | `fn_confirm_cash_handover`, `fn_unreceive_cash_handover` | |
-| Ghi chi phí, hoàn tác chi phí | ✓ | ✓ | – | `fn_post_expense`, `fn_reverse_expense` | |
+| Ghi chi phí | ✓ | ✓ | ✓ | `fn_post_expense_v2` | 0055 |
+| Sửa, hủy chi phí | ✓ | ✓ | ✓ khoản mình ghi, ngày chi trong 7 ngày | `fn_edit_expense`, `fn_reverse_expense` | 0153, Tùng 11/12 10:06. Khoản mua nguyên liệu: hủy luôn phiếu nhập kèm |
 
 ## Chấm công và lương
 
@@ -51,7 +52,9 @@ Bảng này ghi **app đang làm gì** (đọc từ hàm `fn_*` bản mới nh�
 | Việc | Admin | Chủ cơ sở | Nhân viên | Hàm | Ghi chú |
 |---|---|---|---|---|---|
 | Nhập hàng, kiểm kho | ✓ | ✓ | ✓ | `fn_post_purchase`, `fn_post_count` | |
-| Hủy hàng hỏng (màn riêng) | ✓ | ✓ | – | | Nhân viên hủy ở bước Ghi cuối ngày |
+| Sửa, hủy phiếu nhập | ✓ | ✓ | – (trừ phiếu đi kèm khoản chi của mình, hủy qua màn Chi phí) | `fn_edit_purchase`, `fn_reverse_purchase` | 0153 |
+| Hủy hàng hỏng (màn riêng), ghi bù 7 ngày | ✓ | ✓ | ✓ | `fn_post_ingredient_waste` | 0153, Tùng 11/12 10:04 |
+| Hoàn tác phiếu hủy hàng | ✓ | ✓ | ✓ phiếu mình ghi, trong 7 ngày | `fn_reverse_ingredient_waste` | 0153: trước đây nhân viên hoàn tác được phiếu của bất kỳ ai |
 | Thẻ kho | ✓ | ✓ | – | `fn_stock_card` | |
 | Nấu nước đường | ✓ | ✓ | ✓ | `fn_post_syrup` | |
 | Hoàn tác mẻ nước đường | ✓ | ✓ | – | `fn_reverse_syrup` | |

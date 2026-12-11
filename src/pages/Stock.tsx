@@ -70,11 +70,9 @@ function StockList() {
         sub={outlet.name}
         right={
           <>
-            {canManage && (
-              <Link to="/kho/huy" className="icon-btn" aria-label="Hủy hàng hỏng">
-                <Icon name="trash" size={22} />
-              </Link>
-            )}
+            <Link to="/kho/huy" className="icon-btn" aria-label="Hủy hàng hỏng">
+              <Icon name="trash" size={22} />
+            </Link>
             <Link to="/kho/kiem-ke" className="icon-btn" aria-label="Kiểm kê kho">
               <Icon name="scale" size={24} />
             </Link>

@@ -96,7 +96,7 @@ export default function Account() {
             {outlet.model === 'KITCHEN' && <Item icon="blender" title="Lịch sử mẻ nấu" sub="Mẻ ngoài kế hoạch, hoàn tác mẻ cũ" to="/bep/me-nau" />}
             <Item icon="truck" title="Giao hàng" sub={outlet.model === 'KITCHEN' ? 'Lập phiếu giao cho chi nhánh, nhận hàng trả về' : 'Nhận hàng bếp gửi, phiếu chuyển kho'} to="/giao-hang" />
             <Item icon="box" title="Tồn kho và nhập hàng" sub="Nguyên liệu, bao bì, nhắc đặt hàng" to="/kho" />
-            {canManage && <Item icon="trash" title="Hủy hàng hỏng" sub="Ghi bù trong 7 ngày, ghi nhiều lần; nguyên liệu và vật tư" to="/kho/huy" />}
+            <Item icon="trash" title="Hủy hàng hỏng" sub="Ghi bù trong 7 ngày, ghi nhiều lần; nguyên liệu và vật tư" to="/kho/huy" />
             <Item icon="truck" title="Nhà cung cấp" sub="Ai cung cấp vật tư nào" to="/nha-cung-cap" />
             {outlet.model !== 'KITCHEN' && <Item icon="bottle" title="Chai đang có" sub="Tồn thành phẩm theo món" to="/kho/chai" />}
             {canManage && outlet.model !== 'KITCHEN' && <Item icon="history" title="Số liệu tháng cũ" sub="Nhập doanh thu, chi phí trước khi dùng app" to="/thang-cu" />}
