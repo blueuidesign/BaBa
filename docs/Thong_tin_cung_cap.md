@@ -10,6 +10,7 @@ Sổ ghi thông tin gốc, theo quy tắc trong `CLAUDE.md` (Tùng 07/12/2026): 
 
 | Ngày | Ai | Nội dung |
 | --- | --- | --- |
+| 11/12/2026 08:59 | Tùng | Trong tab lịch sử thì sẽ cần bộ lọc nhé, lọc theo chi nhánh, lọc theo tháng | Đã vẽ TM12 (Lịch sử có lọc Chi nhánh, Tháng) — chờ duyệt |
 | 11/12/2026 08:58 | Tùng | Bỏ phần lọc cả cụm hay các chi nhánh bên trên cùng đi, phần chip trên cùng ấy | Đã bỏ hàng chip ở TM10, TM11 (TM11 lấy két của cơ sở đang chọn) — chờ duyệt |
 | 11/12/2026 08:54 | Tùng | "chức năng lấy tiền khỏi két của chủ không nên hiển thị ngay trong màn hình Tiền mặt, nó nên là một nút nhỏ bằng text, bấm vào hiện ra màn hình riêng, hiển thị gộp cả lấy tiền khỏi két và xác nhận lấy tiền từ nhân viên đang đặt trong cùng 1 màn hình nên rất rối. Cần thiết kế lại." | Đang vẽ TM10 (Tiền mặt của chủ), TM11 (Lấy tiền khỏi két, màn riêng) |
 | 11/12/2026 08:51 | Tùng | "thiếu thông tin về lịch sử à? bạn vẫn giữ phần đó chứ? Ngoài ra thì thông báo nhận tiền từ nhân viên của chủ nên hiển thị lên trên đầu nhé. Ngay bên dưới thẻ Cần xử lý. Cần có icon màu cam để highlight chút. Design trước" | Đang vẽ: GH01 thêm Chờ nhận, Lịch sử; CH01 Trang chủ chủ có thẻ tiền chờ nhận dưới Cần xử lý |
