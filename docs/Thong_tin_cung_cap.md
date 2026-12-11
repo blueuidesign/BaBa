@@ -10,6 +10,7 @@ Sổ ghi thông tin gốc, theo quy tắc trong `CLAUDE.md` (Tùng 07/12/2026): 
 
 | Ngày | Ai | Nội dung |
 | --- | --- | --- |
+| 11/12/2026 11:18 | Tùng | "tiếp tục hỏi, tối đa 2 lần. Cho tôi biết dialog này áp dụng cho những tính năng nào nhé. Tôi thấy là nên áp dụng cho tất cả các tính năng mà nhân viên có thể thao tác trên trang chủ, bán hàng, ghi chi phí." | Đã gửi danh sách chức năng; chờ Tùng xác nhận cách hiểu "tối đa 2 lần" (mỗi cơ sở mỗi ngày) |
 | 11/12/2026 11:11 | Tùng | "gửi ảnh đây cho tôi, đã có đủ tất cả các chức năng chưa? chỉ cần là một popup confirmation dialog là được mà. Chỉ cần xác định là cơ sở đó có người khác không phải chủ cơ sở là cảnh báo. Cảnh báo khi mở chức năng đó ra ngay từ đầu." (thay bottom sheet lúc lưu bằng popup lúc mở; điều kiện "có nhân viên riêng" đổi từ chấm công 14 ngày sang có thành viên không phải chủ) | Đã vẽ lại KC01, bỏ KC02–KC04; chờ Tùng trả lời còn cần điều kiện "đang trong ca ở cơ sở khác" không |
 | 11/12/2026 11:04 | Tùng | "1. Đúng 2. ok 3. gỡ đi. Sau khi gỡ vẫn còn tài khoản của Loan phải ko?" (1: "có nhân viên riêng" = người khác chấm công ở cơ sở đó trong 14 ngày; 2: duyệt G1–G5 cảnh báo ghi nhầm cơ sở; 3: gỡ laurynguyen379, tungvx.ligosoft khỏi Phan Văn Hớn) | 3 xong 11:05 trên production (`memberships.status = removed`), Loan vẫn là nhân viên; 1, 2: đề xuất v0.3 đã duyệt, tiếp theo vẽ artboard |
 | 11/12/2026 09:59 | Tùng | "Gán Loan thành nhân viên nhé, không phải chủ." | Xong 10:01 trên production |
