@@ -204,31 +204,6 @@ export default function Home() {
                   </Link>
                 ))}
               </section>
-              {data.states && data.states.items.length > 0 && (
-                // Kho theo loại (KH08): ba loại đầu, đủ 4 cột ở màn Kho theo loại
-                <Link to="/bep/kho-theo-loai" className="card" style={{ textDecoration: 'none', color: 'inherit' }}>
-                  <div className="row between" style={{ marginBottom: 4 }}><span className="strong">Kho theo loại</span><span className="small" style={{ color: 'var(--ink-brand)' }}>Xem tất cả ›</span></div>
-                  {data.states.items.slice(0, 3).map((r) => {
-                    const f = (v: number | null) => (v == null ? '–' : Math.round(v).toLocaleString('vi-VN'));
-                    return <div key={r.ingredient_id} className="row between small" style={{ padding: '3px 0' }}><span>{r.name}</span><span className="num">{[r.dry, r.soaked, r.cooked, r.frozen].map(f).join(' · ')}</span></div>;
-                  })}
-                  <span className="xs muted">Gốc · Sơ chế · Sẵn dùng · Cấp đông (gam).</span>
-                </Link>
-              )}
-              <Link to="/kho" className="card" style={{ textDecoration: 'none', color: 'inherit' }}>
-                <div className="row between" style={{ marginBottom: 4 }}><span className="strong">Kho bếp</span><span className="small" style={{ color: 'var(--ink-brand)' }}>Xem ›</span></div>
-                <div className="row between small" style={{ padding: '3px 0' }}><span>Hàng khô</span><span>{data.stock.filter((r) => r.grp !== 'packaging' && r.qty_on_hand > 0 && !r.name.endsWith('(đã nấu)') && !r.name.endsWith('(cấp đông)') && !r.name.endsWith('(đã ngâm)')).length} loại</span></div>
-                <div className="row between small" style={{ padding: '3px 0' }}><span>Đồ đã nấu còn hạn</span><span className="num">{data.kstock ? `${Math.round(freshGrams(data.kstock)).toLocaleString('vi-VN')} g` : '–'}</span></div>
-                <div className="row between small" style={{ padding: '3px 0' }}><span>Đồ cấp đông</span><span className="num">{data.kstock ? `${Math.round(frozenGrams(data.kstock)).toLocaleString('vi-VN')} g` : '–'}</span></div>
-                <div className="row between small" style={{ padding: '3px 0' }}><span>Vật tư</span><span>{data.stock.filter((r) => r.grp === 'packaging' && r.qty_on_hand > 0).length} loại</span></div>
-              </Link>
-              {low.length > 0 && (
-                <Link to="/kho/nhap" className="card" style={{ textDecoration: 'none', color: 'inherit' }}>
-                  <div className="row between" style={{ marginBottom: 4 }}><span className="strong">Kho khô sắp thiếu</span><span className="small" style={{ color: 'var(--ink-brand)' }}>Nhập hàng ›</span></div>
-                  {low.slice(0, 5).map((r) => <div key={r.ingredient_id} className="row between small" style={{ padding: '3px 0' }}><span>{r.name}</span><span style={{ color: 'var(--warn)', fontWeight: 600 }}>còn {qtyLabel(Math.round(r.qty_on_hand), r.unit)}</span></div>)}
-                  {low.length > 5 && <span className="xs muted">… {low.length - 5} loại nữa</span>}
-                </Link>
-              )}
             </>
           );
         })()}
@@ -306,6 +281,18 @@ export default function Home() {
             </Link>
           );
         })()}
+
+        {/* Thông tin kho (Tùng 11/12 12:12, 12:13: dưới cùng Trang chủ bếp): gộp Kho theo loại, Kho bếp, Kho khô sắp thiếu thành một thẻ, bấm vào mở Tồn kho */}
+        {outlet.model === 'KITCHEN' && (() => { const low = data.stock.filter((r) => r.needs_order); return (
+        <Link to="/kho" className="card" style={{ textDecoration: 'none', color: 'inherit', display: 'flex', flexDirection: 'column', gap: 2 }}>
+          <div className="row between" style={{ marginBottom: 2 }}><span className="strong">Thông tin kho</span><span className="small" style={{ color: 'var(--ink-brand)' }}>Tồn kho, nhập hàng ›</span></div>
+          <span className="small" style={low.length ? { color: 'var(--warn)', fontWeight: 600 } : { color: 'var(--ink-muted)' }}>
+            {low.length ? `${low.length} loại sắp thiếu: ${low.slice(0, 3).map((r) => r.name).join(', ')}${low.length > 3 ? '…' : ''}` : 'Chưa có loại nào sắp thiếu'}
+          </span>
+          <span className="small muted">Hàng khô {data.stock.filter((r) => r.grp !== 'packaging' && r.qty_on_hand > 0 && !r.name.endsWith('(đã nấu)') && !r.name.endsWith('(cấp đông)') && !r.name.endsWith('(đã ngâm)')).length} loại · Vật tư {data.stock.filter((r) => r.grp === 'packaging' && r.qty_on_hand > 0).length} loại</span>
+          <span className="small muted">Sẵn dùng còn hạn {data.kstock ? `${Math.round(freshGrams(data.kstock)).toLocaleString('vi-VN')} g` : '–'} · Cấp đông {data.kstock ? `${Math.round(frozenGrams(data.kstock)).toLocaleString('vi-VN')} g` : '–'}</span>
+        </Link>
+        ); })()}
 
         {/* Bỏ thẻ Việc hôm nay (Tùng 09/12 15:34, 15:37): nhắc đặt vật tư, hạn dùng xem ở Kho */}
 

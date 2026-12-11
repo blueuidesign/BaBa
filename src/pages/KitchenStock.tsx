@@ -72,7 +72,7 @@ export default function KitchenStock() {
           <>
             <div className="seg">{TABS.map(([t, label]) => <button key={t} type="button" className={tab === t ? 'on' : ''} onClick={() => setTab(t)}>{label}</button>)}</div>
             {BUY[tab] && <Link to={`/kho/nhap${BUY[tab]![0] ? `?loai=${BUY[tab]![0]}` : ''}`} className="btn secondary block" style={{ textDecoration: 'none' }}>+ {BUY[tab]![1]}</Link>}
-            {tab === 'overview' && (data?.states ? <StatesTable data={data.states} /> : <span className="small muted">Chưa tải được bảng theo loại. Kéo xuống để tải lại.</span>)}
+            {tab === 'overview' && (data?.states ? <StatesTable data={data.states} low={(data.stock || []).filter((s) => s.needs_order)} /> : <span className="small muted">Chưa tải được bảng theo loại. Kéo xuống để tải lại.</span>)}
             {tab !== 'overview' && <section className="card tight">
               {tab === 'soaked' && ((data?.soaked || []).length ? data!.soaked.map(simpleRow) : empty('Chưa có hàng đã ngâm. Hàng đã ngâm vào kho khi ghi Mẻ ngâm xong.'))}
               {tab === 'cooked' && (k.cooked.length ? k.cooked.map((it) => lotBlock(it, false)) : empty('Chưa có đồ đã nấu. Đồ đã nấu vào kho khi ghi Mẻ nấu xong.'))}
