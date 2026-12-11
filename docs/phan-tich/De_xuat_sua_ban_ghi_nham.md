@@ -109,6 +109,15 @@ Phân quyền ở RLS và trong hàm: chuyển cơ sở cần `can_access_outlet
 
 Artboard SN01–SN05 trong artifact bản 1.1 (hàng "SN01–SN05 · CHỜ DUYỆT"), bản sao ở `docs/thiet-ke/man-hinh/SN0*.dc.html`: SN01 (cũ, đã chuyển sang luồng cảnh báo); SN02 nút Sửa từng ảnh (Chuyển, Gỡ, Chụp lại); SN03 chuyển ảnh sang cơ sở khác; SN04 sửa tiền đầu ngày có lý do, thấy các lần ghi; SN05 chủ hủy lần chấm công nhầm, ghi lại ở cơ sở đúng (ví dụ minh họa).
 
+## 4.5 Màn cho chủ sửa, chuyển cơ sở: hai phương án (chờ duyệt, Tùng 11/12 10:07)
+
+- **Phương án A, sửa từng bản ghi** (SN06, SN07): mỗi bản ghi có nút Sửa, mở sheet gồm Sửa số, Đổi ngày, Chuyển sang cơ sở khác, Hủy. Chuyển một đơn thì màn hiện kho thay đổi ra sao ở cả hai cơ sở, giữ giờ bán, bắt buộc lý do. Hợp với lỗi lẻ, ví dụ một đơn ghi nhầm.
+- **Phương án B, chuyển cả buổi** (SN08, SN09; Tài khoản → Quản lý → Chuyển bản ghi nhầm cơ sở): chọn ngày, người ghi, cơ sở ghi nhầm, cơ sở đúng. App liệt kê mọi bản ghi của người đó ở cơ sở nhầm (tiền đầu ngày, tem, ảnh, đơn, chi phí, hủy hàng), tick chọn. Bước 2 xem lại hệ quả từng cơ sở. Nơi đúng đã có bản ghi cùng loại thì mặc định "Chỉ gỡ ở cơ sở nhầm", để không bị tính hai lần. Hợp với trường hợp sáng 11/12, vì Hà nhầm 3 loại một lúc.
+- Đề xuất: làm cả hai. B làm trước vì đúng ca đã xảy ra. A làm cho đơn, chi phí trước.
+- **Lịch sử bản ghi** (SN10): thêm bộ lọc Ảnh, Tem, Tiền đầu ngày, Chấm công, Đã sửa. Mỗi lần gỡ hoặc chuyển là một dòng, gồm ai, lúc nào, lý do, bản cũ và bản mới.
+- Quyền: chuyển cơ sở cần quyền ở cả hai cơ sở. Chi phí và hủy hàng dùng chung luật với luồng cảnh báo (Tùng duyệt 11/12 10:06): nhân viên tự sửa, hủy bản ghi của chính mình trong 7 ngày; khoản chi có phiếu nhập kèm thì hủy cả phiếu.
+- Chuyển khi cơ sở nhầm đã ghi cuối ngày: phải mở lại báo cáo (chủ bấm Cho sửa) trước, vì két và chai đã chốt (G9, chờ duyệt).
+
 ## 5. Giả định cần Tùng duyệt trước khi thiết kế, code
 
 | # | Giả định | Nếu Tùng chọn khác |
@@ -120,6 +129,8 @@ Artboard SN01–SN05 trong artifact bản 1.1 (hàng "SN01–SN05 · CHỜ DUY�
 | G5 | Nhân viên chỉ có 1 cơ sở nên không thấy "Chuyển cơ sở" | Nhân viên làm 2 cơ sở cũng chuyển được (đã tự có, vì theo quyền) |
 | G6 | Ảnh chuyển sang cơ sở mới giữ giờ chụp gốc, nên không bị tính trễ | Tính theo giờ chuyển |
 | G7 | Hủy lần chấm công nhầm chỉ chủ làm được | Người chấm cũng tự hủy được trong ngày |
+| G9 | Chuyển, gỡ bản ghi ở ngày đã ghi cuối ngày thì phải mở lại báo cáo ngày đó trước | Cho chuyển luôn, báo cáo tự tính lại |
+| G10 | Phương án B mặc định "chỉ gỡ ở cơ sở nhầm" khi cơ sở đúng đã có bản ghi cùng loại trong ngày | Mặc định chuyển |
 | G8 | Thứ tự làm: (1) gỡ, chuyển ảnh + lý do tiền đầu ngày + hủy chấm công nhầm; (2) nút Sửa chung cho đơn, chi phí, tem, hủy hàng; (3) kiểm kho, rã đông, Lịch sử | Đổi thứ tự |
 
 ## 6. Câu hỏi
