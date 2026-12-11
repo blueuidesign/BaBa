@@ -1,3 +1,4 @@
+import { cashDiff, fetchCashLive, withLive } from '../lib/dayReport';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useApp } from '../lib/app';
@@ -82,6 +83,9 @@ export default function Home() {
     const ket = outlet?.model !== 'KITCHEN' ? await fetchKet(oid, today).catch(() => null) : null;
     // Tiền chờ nhận chỉ tính các cơ sở trong phạm vi đang chọn (Tùng 09/12 16:26)
     const waiting = handovers.filter((h) => isWaiting(h) && viewIds.includes(h.outlet_id));
+    // 0162 (Tùng 11/12 14:28): lệch két tính lại từ dữ liệu mới nhất
+    const le = ((closes.data || [])[0] as any) || null;
+    const lastEnd = le ? withLive(le, (await fetchCashLive([oid], le.business_date, le.business_date)).get(`${oid}|${le.business_date}`)) : null;
     return {
       toReceive: waitingToReceive(transfers), toResolve: waitingToResolve(transfers), kitchen, kstock, attn,
       editGrant: ((grants.data || [])[0] as { business_date: string; reason: string | null } | undefined) || null,
@@ -92,7 +96,7 @@ export default function Home() {
       // 0154: giao nhiều lần trong ngày được
       cashToday: handovers.filter((h) => h.outlet_id === oid && h.business_date === today && h.state !== 'cancelled' && h.declared_vnd > 0),
       sales, stock, recent: recent.data || [], labels, soak, states,
-      ended: (closes.data || [])[0]?.business_date === today, lastEnd: ((closes.data || [])[0] as any) || null,
+      ended: (closes.data || [])[0]?.business_date === today, lastEnd: lastEnd,
       cashOpen: (cashOpen.data || [])[0]?.amount_vnd as number | undefined,
       reportCopiedAt: (((await copiedP).data || [])[0] as { at: string } | undefined)?.at || null
     };
@@ -267,7 +271,7 @@ export default function Home() {
           const e = data.lastEnd;
           // 0145: két lệch chỉ tính tiền mặt
           const counted = e.cash_counted_vnd != null;
-          const diff = (e.cash_counted_vnd || 0) - ((e.cash_open_vnd || 0) + (e.cash_given_vnd || 0) - (e.cash_taken_vnd || 0) - (e.shift_expense_vnd || 0) + (e.expected_cash_vnd || 0));
+          const diff = cashDiff(e) ?? 0;
           return (
             <Link to={e.business_date === today ? '/cuoi-ngay' : `/cuoi-ngay?ngay=${e.business_date}`} className="card" style={{ textDecoration: 'none', color: 'inherit' }}>
               <div className="row between">

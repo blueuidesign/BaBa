@@ -35,7 +35,7 @@ begin
   perform t.login((f->>'staff')::uuid);
   perform fn_set_cash_open(jsonb_build_object('outlet_id', a, 'client_id', gen_random_uuid(), 'amount_vnd', 200000));
   perform t.eq((select amount_vnd from cash_opens where outlet_id = a and business_date = vn_today() order by created_at desc limit 1), 200000, 'ghi tiền đầu ngày');
-  r := fn_post_day_end(jsonb_build_object('outlet_id', a, 'client_id', gen_random_uuid(), 'cash_counted_vnd', 200000, 'lines', '[]'::jsonb));
+  r := fn_post_day_end(jsonb_build_object('outlet_id', a, 'client_id', gen_random_uuid(), 'cash_counted_vnd', 200000 - fn_shift_expense(a, vn_today()), 'lines', '[]'::jsonb));
   perform t.eq((r->>'cash_open_vnd')::int, 200000, 'ghi cuối ngày lấy được tiền đầu ngày để trừ ra');
 end $$;
 rollback;

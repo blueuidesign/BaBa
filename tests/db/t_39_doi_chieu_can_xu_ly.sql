@@ -40,6 +40,8 @@ begin
          'weighs', jsonb_build_array(jsonb_build_object('ingredient_id', cooked, 'gross', 200, 'tare', 0, 'reason', 'Đổ, rơi'))));
   de := (r->>'id')::uuid;
   update day_ends set expected_cash_vnd = 20000 where id = de; -- giả lập đã bán 20.000 tiền mặt mà két đếm 0
+  -- 0162: lệch tính lại từ dữ liệu mới nhất, nên giả lập ở dữ liệu gốc: két đầu ca 20.000 mà két đếm 0
+  insert into cash_opens (outlet_id, business_date, amount_vnd) values (a, vn_today(), 20000);
 
   x := fn_stock_check(a, vn_today(), vn_today());
   perform t.eq(jsonb_array_length(x->'rows'), 1, 'đối chiếu ngày có một dòng cân');
