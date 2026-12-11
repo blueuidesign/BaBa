@@ -86,4 +86,10 @@ describe('báo cáo cuối ngày', () => {
   it('ngày nghỉ bán không có mục Chưa làm', () => {
     expect(pendingSteps({ ...rep, end: null, att: [], sales: { bottles: 0, revenue_vnd: 0, orders_count: 0 } })).toEqual([]);
   });
+
+  it('0168: chi ngoài ca ghi dưới Chuyển khoản, không trừ két', () => {
+    const t = reportText({ ...rep, offShiftExpenses: [{ name: 'Cây xanh', amount: 114000 }, { name: 'Cây xanh', amount: 170000 }] }, 'Gò Dầu', () => 'x', () => 'Khánh Hà', new Date('2026-12-11T07:30:00Z'));
+    expect(t).toContain('Chuyển khoản (chỉ ghi ra): 45.000\nChi ngoài ca (chỉ ghi ra): 284.000');
+    expect(t).not.toContain('Cây xanh');
+  });
 });

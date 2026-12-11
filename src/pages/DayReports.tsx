@@ -162,6 +162,8 @@ export default function DayReports() {
                       {e?.cash_diff_reason && <div className="small muted">Lý do lệch{changed ? ' lúc đếm' : ''}: {e.cash_diff_reason}</div>}
                       {e?.money_note && <div className="small muted">Ghi chú tiền: {e.money_note}</div>}
                       {m.transfer > 0 && <Row top a={<>Chuyển khoản <span className="muted">(chỉ ghi ra)</span></>} b={vnd(m.transfer)} />}
+                      {/* 0168 (Tùng 11/12 16:44): khoản chi ghi sau lúc chấm ra, không trừ két, chỉ ghi để theo dõi */}
+                      {(r.offShiftExpenses || []).length > 0 && <Row top a={<>Chi ngoài ca <span className="muted">(chỉ ghi ra: {r.offShiftExpenses!.map((x) => `${x.name} ${vnd(x.amount)}`).join(', ')})</span></>} b={vnd(r.offShiftExpenses!.reduce((a, x) => a + x.amount, 0))} />}
                     </Sec>); })()}
                   {/* Tùng 10/12 20:19: chấm công dưới phần Tiền */}
                   {r.att.length === 0 && <Sec t="CHẤM CÔNG"><div className="muted">Chưa ai chấm công</div></Sec>}

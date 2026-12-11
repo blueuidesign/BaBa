@@ -55,7 +55,7 @@ Dựng một database trống từ **toàn bộ** file trong `supabase/migration
 | `t_59_gio_mo_cham_ra_cuoi_ngay.sql` | Chấm ra chưa tới giờ mở thì bị chặn; ghi cuối ngày hôm nay chưa tới giờ mở thì bị chặn; app nhận giờ mở (0137). `after_0137.sql` đặt giờ mở 00:00 cho kiểm thử khác không phụ thuộc giờ chạy |
 | `t_60_nuoc_duong_dem_chai.sql` | Chi nhánh dùng bếp có dòng nước đường ở bước cân cuối ngày, lẽ ra còn trừ syrup trong chai tồn; chi nhánh không dùng bếp thì không (0138) |
 | `t_61_xem_nhu_nguoi_khac.sql` | Chỉ tài khoản trong `view_as_admins` xem như người khác được, admin khác và nhân viên bị chặn, mỗi lần xem ghi `view_as_logs` (0139) |
-| `t_62_chi_trong_ca.sql` | Chi trong ca chỉ tính khoản chi người chấm công ghi hôm đó, chụp vào `day_ends.shift_expense_vnd`, két khớp khi đã trừ (0141) |
+| `t_62_chi_trong_ca.sql` | Chi trong ca chỉ tính khoản chi người chấm công ghi hôm đó, chụp vào `day_ends.shift_expense_vnd`, két khớp khi đã trừ (0141); 0168: khoản ghi sau lúc chấm ra không tính |
 | `t_63_phieu_dat_lai_ton.sql` | Phiếu đặt lại tồn (`stock_counts.kind = reset`) vẫn chỉnh sổ nhưng không vào lệch kho, hao hụt; kiểm kho thật vẫn vào (0142) |
 | `t_64_doi_chieu_ghi_lai.sql` | Ghi lại báo cáo cuối ngày đã lưu: màn Đối chiếu không trừ chai hủy hai lần (0148) |
 
