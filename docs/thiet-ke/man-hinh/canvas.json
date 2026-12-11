@@ -969,38 +969,38 @@
   },
   "BG01.dc.html": {
    "x": 0,
-   "y": 24480,
+   "y": 60500,
    "w": 390,
-   "h": 844,
-   "title": "BG01 · Buffet: mở bảng, chưa chọn"
+   "h": 760,
+   "title": "BG01 · Thẻ Hôm nay có bước Bàn giao tiền (đã làm)"
   },
   "BG02.dc.html": {
    "x": 470,
-   "y": 24480,
+   "y": 60500,
    "w": 390,
-   "h": 844,
-   "title": "BG02 · Buffet: đủ combo 2 + 1, 30.000 đ"
+   "h": 860,
+   "title": "BG02 · Bàn giao tiền, đã ghi cuối ngày (đã làm)"
   },
   "BG03.dc.html": {
    "x": 940,
-   "y": 24480,
+   "y": 60500,
    "w": 390,
-   "h": 844,
-   "title": "BG03 · Buffet: chọn quá số hạt của combo"
+   "h": 860,
+   "title": "BG03 · Bàn giao tiền, chưa ghi cuối ngày (đã làm)"
   },
   "BG04.dc.html": {
-   "x": 1410,
-   "y": 24480,
+   "x": 1880,
+   "y": 60500,
    "w": 390,
-   "h": 844,
-   "title": "BG04 · Buffet: combo Khác, cốc giấy, sửa giá"
+   "h": 560,
+   "title": "BG04 · Chủ nhận bàn giao (đã làm)"
   },
   "BG05.dc.html": {
-   "x": 1880,
-   "y": 24480,
+   "x": 1410,
+   "y": 60500,
    "w": 390,
-   "h": 844,
-   "title": "BG05 · Rà soát đơn có 2 Buffet"
+   "h": 860,
+   "title": "BG05 · Bàn giao nhiều hơn tiền trong két (đã làm)"
   },
   "GV01.dc.html": {
    "x": 0,
@@ -2253,21 +2253,210 @@
    "y": 52724,
    "w": 390,
    "h": 844,
-   "title": "TM10 · Tiền mặt của chủ: chỉ Chờ nhận, Lịch sử (đã làm)"
+   "title": "TM10 · Tiền mặt của chủ: chỉ Chờ nhận, Lịch sử, bỏ nút Lấy tiền khỏi két (đã làm)"
   },
   "TM11.dc.html": {
    "x": 470,
    "y": 52724,
    "w": 390,
    "h": 700,
-   "title": "TM11 · Lấy tiền khỏi két, màn riêng (đã làm)"
+   "title": "TM11 · Lấy tiền khỏi két (cũ, bỏ theo Tùng 11/12 09:51)"
   },
   "TM12.dc.html": {
    "x": 940,
    "y": 52724,
    "w": 390,
    "h": 844,
-   "title": "TM12 · Tiền mặt, tab Lịch sử có lọc chi nhánh, tháng (đã làm)"
+   "title": "TM12 · Tiền mặt, tab Lịch sử (cũ, thay bằng TM14)"
+  },
+  "GH03.dc.html": {
+   "x": 0,
+   "y": 53700,
+   "w": 390,
+   "h": 760,
+   "title": "GH03 · Giao tiền giữa ca, chưa ghi cuối ngày (đã làm)"
+  },
+  "TM13.dc.html": {
+   "x": 470,
+   "y": 53700,
+   "w": 390,
+   "h": 700,
+   "title": "TM13 · Lấy tiền khỏi két giữa ca (cũ, bỏ theo Tùng 11/12 09:51)"
+  },
+  "KT03.dc.html": {
+   "x": 940,
+   "y": 53700,
+   "w": 390,
+   "h": 900,
+   "title": "KT03 · Kiểm tiền có Giao chủ trong ca (cũ, thay bằng KT05)"
+  },
+  "KT04.dc.html": {
+   "x": 1410,
+   "y": 53700,
+   "w": 390,
+   "h": 700,
+   "title": "KT04 · Báo cáo cuối ngày có Giao chủ trong ca (đã làm)"
+  },
+  "TM14.dc.html": {
+   "x": 1880,
+   "y": 53700,
+   "w": 390,
+   "h": 960,
+   "title": "TM14 · Lịch sử có dòng chủ đưa cho chi nhánh (đã làm)"
+  },
+  "KT05.dc.html": {
+   "x": 0,
+   "y": 54900,
+   "w": 390,
+   "h": 1230,
+   "title": "KT05 · Kiểm tiền có mục Tiền đã giao chủ (đã làm)"
+  },
+  "KT06.dc.html": {
+   "x": 470,
+   "y": 54900,
+   "w": 390,
+   "h": 900,
+   "title": "KT06 · Thêm lần giao (đã làm)"
+  },
+  "KT07.dc.html": {
+   "x": 940,
+   "y": 54900,
+   "w": 390,
+   "h": 900,
+   "title": "KT07 · Trùng số tiền, hỏi lại (đã làm)"
+  },
+  "KT08.dc.html": {
+   "x": 1410,
+   "y": 54900,
+   "w": 390,
+   "h": 900,
+   "title": "KT08 · Số giao lớn hơn tiền trong hộp (đã làm)"
+  },
+  "KT09.dc.html": {
+   "x": 1880,
+   "y": 54900,
+   "w": 390,
+   "h": 1420,
+   "title": "KT09 · Két thiếu, gợi ý thêm lần giao (đã làm)"
+  },
+  "SN01.dc.html": {
+   "x": 0,
+   "y": 58000,
+   "w": 390,
+   "h": 760,
+   "title": "SN01 · Cảnh báo ghi khác cơ sở (CŨ: chuyển sang luồng Cảnh báo ghi nhầm cơ sở)"
+  },
+  "SN02.dc.html": {
+   "x": 470,
+   "y": 58000,
+   "w": 390,
+   "h": 760,
+   "title": "SN02 · Chụp ảnh cơ sở: nút Sửa từng ảnh (chờ duyệt)"
+  },
+  "SN03.dc.html": {
+   "x": 940,
+   "y": 58000,
+   "w": 390,
+   "h": 860,
+   "title": "SN03 · Chuyển ảnh sang cơ sở khác (chờ duyệt)"
+  },
+  "SN04.dc.html": {
+   "x": 1410,
+   "y": 58000,
+   "w": 390,
+   "h": 820,
+   "title": "SN04 · Sửa tiền đầu ngày phải có lý do (chờ duyệt)"
+  },
+  "SN05.dc.html": {
+   "x": 1880,
+   "y": 58000,
+   "w": 390,
+   "h": 820,
+   "title": "SN05 · Chủ hủy lần chấm công nhầm (chờ duyệt)"
+  },
+  "GH04.dc.html": {
+   "x": 2350,
+   "y": 54900,
+   "w": 390,
+   "h": 760,
+   "title": "GH04 · Chủ tự giao cho chính mình (đã làm)"
+  },
+  "SN06.dc.html": {
+   "x": 0,
+   "y": 59260,
+   "w": 390,
+   "h": 800,
+   "title": "SN06 · A · Nút Sửa trên từng bản ghi (chờ duyệt)"
+  },
+  "SN07.dc.html": {
+   "x": 470,
+   "y": 59260,
+   "w": 390,
+   "h": 880,
+   "title": "SN07 · A · Chuyển một đơn sang cơ sở khác (chờ duyệt)"
+  },
+  "SN08.dc.html": {
+   "x": 940,
+   "y": 59260,
+   "w": 390,
+   "h": 860,
+   "title": "SN08 · B · Chuyển bản ghi nhầm cơ sở, bước 1 chọn (chờ duyệt)"
+  },
+  "SN09.dc.html": {
+   "x": 1410,
+   "y": 59260,
+   "w": 390,
+   "h": 940,
+   "title": "SN09 · B · Bước 2 xem lại hệ quả (chờ duyệt)"
+  },
+  "SN10.dc.html": {
+   "x": 1880,
+   "y": 59260,
+   "w": 390,
+   "h": 820,
+   "title": "SN10 · Lịch sử bản ghi, lọc Đã sửa (chờ duyệt)"
+  },
+  "KT10.dc.html": {
+   "x": 2350,
+   "y": 60500,
+   "w": 390,
+   "h": 760,
+   "title": "KT10 · Kiểm tiền gọn, ngày thường (đã làm)"
+  },
+  "KT11.dc.html": {
+   "x": 2820,
+   "y": 60500,
+   "w": 390,
+   "h": 1060,
+   "title": "KT11 · Kiểm tiền có bàn giao, chủ giao (đã làm)"
+  },
+  "BG06.dc.html": {
+   "x": 0,
+   "y": 61700,
+   "w": 390,
+   "h": 860,
+   "title": "BG06 · Bàn giao tiền có nút Lịch sử (đã làm)"
+  },
+  "BG07.dc.html": {
+   "x": 470,
+   "y": 61700,
+   "w": 390,
+   "h": 560,
+   "title": "BG07 · Lịch sử bàn giao (đã làm)"
+  },
+  "SL01.dc.html": {
+   "x": 940,
+   "y": 61700,
+   "w": 390,
+   "h": 760,
+   "title": "SL01 · Sữa lẻ có Tồn sang ngày mai (đã làm)"
+  },
+  "SL02.dc.html": {
+   "x": 1410,
+   "y": 61700,
+   "w": 390,
+   "h": 560,
+   "title": "SL02 · Sữa lẻ tồn hiện sẵn ở Chai tồn (đã làm)"
   },
   "KC01.dc.html": {
    "x": 0,
@@ -2591,6 +2780,33 @@
   "TM10.dc.html",
   "TM11.dc.html",
   "TM12.dc.html",
+  "GH03.dc.html",
+  "TM13.dc.html",
+  "KT03.dc.html",
+  "KT04.dc.html",
+  "TM14.dc.html",
+  "KT05.dc.html",
+  "KT06.dc.html",
+  "KT07.dc.html",
+  "KT08.dc.html",
+  "KT09.dc.html",
+  "SN01.dc.html",
+  "SN02.dc.html",
+  "SN03.dc.html",
+  "SN04.dc.html",
+  "SN05.dc.html",
+  "GH04.dc.html",
+  "SN06.dc.html",
+  "SN07.dc.html",
+  "SN08.dc.html",
+  "SN09.dc.html",
+  "SN10.dc.html",
+  "KT10.dc.html",
+  "KT11.dc.html",
+  "BG06.dc.html",
+  "BG07.dc.html",
+  "SL01.dc.html",
+  "SL02.dc.html",
   "KC01.dc.html",
   "KC02.dc.html"
  ],
@@ -3049,6 +3265,48 @@
    "text": "TM10–TM12 · CHỜ DUYỆT: Tiền mặt của chủ chỉ nhận tiền nhân viên giao; Lấy tiền khỏi két là nút chữ nhỏ, mở màn riêng (Tùng 11/12 08:54)",
    "kind": "title1",
    "maxW": 1000
+  },
+  "row41": {
+   "x": 0,
+   "y": 53610,
+   "text": "GH03, TM13, KT03, KT04, TM14 · ĐÃ LÀM (TM13, KT03 cũ): giao, lấy tiền giữa ca không cần ghi cuối ngày, nhiều lần trong ngày, trừ khi kiểm tiền; Lịch sử có dòng chủ đưa cho chi nhánh (Tùng 11/12 09:16, 09:22)",
+   "kind": "title1",
+   "maxW": 1800
+  },
+  "row42": {
+   "x": 0,
+   "y": 54810,
+   "text": "KT05–KT09 · ĐÃ LÀM: Kiểm tiền có mục Tiền đã giao chủ hôm nay, thêm lần quên ghi hoặc giao luôn, các ngoại lệ (Tùng 11/12 09:31)",
+   "kind": "title1",
+   "maxW": 1800
+  },
+  "row43": {
+   "x": 0,
+   "y": 57710,
+   "text": "SN02–SN05 · CHỜ DUYỆT 11/12: Sửa bản ghi làm nhầm, đợt 1: gỡ và chuyển ảnh cơ sở, sửa tiền đầu ngày có lý do, chủ hủy lần chấm công nhầm (SN01 cảnh báo khác cơ sở đã chuyển sang luồng riêng)",
+   "kind": "title1",
+   "maxW": 2270
+  },
+  "row44": {
+   "x": 0,
+   "y": 58970,
+   "text": "SN06–SN10 · CHỜ DUYỆT 11/12: Chủ sửa, chuyển cơ sở. Phương án A: nút Sửa trên từng bản ghi. Phương án B: một màn chuyển mọi bản ghi nhầm trong ngày. Lịch sử Đã sửa",
+   "kind": "title1",
+   "maxW": 2270
+  },
+  "row45": {
+   "x": 0,
+   "y": 60410,
+   "text": "BG01–BG04, KT10–KT11 · ĐÃ LÀM 11/12: Ghi cuối ngày chỉ kiểm hàng, đếm tiền; bước Bàn giao tiền riêng, luôn bật: nhân viên đưa chủ toàn bộ, chủ đưa lại 200.000 (Tùng 11/12 10:35)",
+   "kind": "title1",
+   "maxW": 3000
+  },
+  "row46": {
+   "x": 0,
+   "y": 61610,
+   "text": "BG06–BG07, SL01–SL02 · ĐÃ LÀM 11/12: lịch sử bàn giao vào nút nhỏ; sữa lẻ có Tồn sang ngày mai (Tùng 11/12 10:56). Kiểm tiền bỏ tab Số tiền thu được: xem KT10",
+   "kind": "title1",
+   "maxW": 2000
   },
   "row47": {
    "x": 0,

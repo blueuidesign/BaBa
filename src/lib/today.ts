@@ -1,3 +1,4 @@
+import { vnd } from './format';
 import type { AttRow, AttSettings } from './attendance';
 
 /** Thẻ "Hôm nay" ở Trang chủ (thiết kế CN01): các việc trong ngày theo đúng thứ tự và giờ hạn. Việc tới lượt có nút bấm. */
@@ -12,7 +13,7 @@ const hm = (ts: string) => new Date(Date.parse(ts) + 7 * 3600000).toISOString().
  * me: dòng chấm công hôm nay của người đang dùng; pending: ngày làm gần nhất chưa ghi cuối ngày; nowHM: giờ máy chủ dạng HH:MM.
  * Thứ tự (Tùng 08/12 16:16): ghi cuối ngày hôm trước xong mới chấm công hôm nay.
  */
-export function todaySteps(a: { me: AttRow | null; st: AttSettings; pending: string | null; cashOpen: number | null; ended: boolean; reportCopiedAt?: string | null; reportTo?: string; nowHM: string; photosDone?: boolean; photosCount?: number ; syrupMl?: number | null; labels?: { cups: number; bottles: number } | null;
+export function todaySteps(a: { me: AttRow | null; st: AttSettings; pending: string | null; cashOpen: number | null; ended: boolean; reportCopiedAt?: string | null; reportTo?: string; nowHM: string; photosDone?: boolean; photosCount?: number ; syrupMl?: number | null; handover?: { give: number; keep: number; waiting: boolean } | null; labels?: { cups: number; bottles: number } | null;
   /** Tùng 10/12 10:59: người đang xem không phải người chấm công hôm nay (mỗi cơ sở một người chấm, 0123); me là dòng của người đã chấm */ other?: boolean }): TodayStep[] {
   const { me, st, pending, cashOpen, ended, nowHM } = a;
   const photosDone = !!a.photosDone;
@@ -82,5 +83,14 @@ export function todaySteps(a: { me: AttRow | null; st: AttSettings; pending: str
     state: copied ? 'done' : ended ? 'now' : 'todo',
     sub: copied ? `Đã sao chép lúc ${hm(a.reportCopiedAt!)}` : ended ? 'Mở báo cáo, bấm Sao chép rồi dán gửi chủ' : 'Có sau khi ghi cuối ngày'
   });
+  // Bàn giao tiền (BG01; Tùng 11/12 10:35): bước cuối, luôn bấm được; bàn giao xong vẫn bấm lại được để bàn giao thêm
+  if (a.handover !== undefined) {
+    const h = a.handover;
+    steps.push({
+      key: 'handover', title: 'Bàn giao tiền', to: '/giao-tien-chu', action: h ? 'Bàn giao thêm' : 'Bàn giao',
+      state: h ? 'done' : 'now',
+      sub: h ? `Đưa chủ ${vnd(h.give)} · nhận lại ${vnd(h.keep)}${h.waiting ? ' · chờ chủ nhận' : ''}` : `Đưa chủ toàn bộ tiền mặt, nhận lại tiền làm két ngày mai`
+    });
+  }
   return steps;
 }

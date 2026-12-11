@@ -66,4 +66,13 @@ describe('thẻ Hôm nay', () => {
     expect(states(s)).toBe('start:done photo:done sell:now out:todo end:now report:todo');
     expect(s.find((x) => x.key === 'out')!.action).toBeUndefined();
   });
+  it('Bàn giao tiền: bước cuối, luôn bấm được, xong vẫn bàn giao thêm (BG01)', () => {
+    const s0 = todaySteps({ me: me({}), st, pending: null, cashOpen: 200000, ended: false, nowHM: '08:00', photosDone: true, handover: null });
+    expect(s0[s0.length - 1].key).toBe('handover');
+    expect(s0[s0.length - 1].state).toBe('now');
+    const s1 = todaySteps({ me: me({}), st, pending: null, cashOpen: 200000, ended: true, nowHM: '11:40', photosDone: true, handover: { give: 641000, keep: 200000, waiting: true } });
+    expect(s1[s1.length - 1].state).toBe('done');
+    expect(s1[s1.length - 1].action).toBe('Bàn giao thêm');
+    expect(s1[s1.length - 1].sub).toContain('chờ chủ nhận');
+  });
 });

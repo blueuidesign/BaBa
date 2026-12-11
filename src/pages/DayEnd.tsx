@@ -2,6 +2,8 @@ import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { fetchOrgSettings } from '../lib/settings';
 import { fetchCashGives, givenSplit, type CashGive } from '../lib/cashGive';
+import { fetchCashHandovers, takenOf, type CashHandover } from '../lib/cash';
+import ShiftHandovers from '../components/ShiftHandovers';
 import { fetchAttSettings, fetchPendingDay } from '../lib/attendance';
 import { LINES, useApp } from '../lib/app';
 import { supabase, errorText } from '../lib/supabase';
@@ -73,6 +75,7 @@ export default function DayEnd() {
   const [cash, setCash] = useState('');
   const [cashMode, setCashMode] = useState<'collected' | 'box' | null>(null);
   const [cashReason, setCashReason] = useState('');
+  const [addGive, setAddGive] = useState(false);
   const [countDone, setCountDone] = useState(false); // gõ xong số tiền mới hiện khớp hay lệch (Tùng 10/12 19:54)
   const [ignoreVnd, setIgnoreVnd] = useState(1000);
   const [note, setNote] = useState('');
@@ -91,8 +94,8 @@ export default function DayEnd() {
   const needWeigh = weighItems.length > 0;
 
   const { data, loading } = useLoad(async (oid) => {
-    const [ex, sold, pays, open, dmg, shift, gives] = await Promise.all([
-      supabase.from('day_ends').select('id,created_at,left_total,waste_total,cash_counted_vnd,transfer_counted_vnd,cash_open_vnd,expected_cash_vnd,expected_transfer_vnd,shift_expense_vnd,cash_given_vnd,cash_given_open_vnd,money_note,cash_diff_reason,day_end_lines(product_id,left_qty,waste_qty),day_end_leftovers(product_id,ml),day_end_leftover_uses!day_end_leftover_uses_day_end_id_fkey(product_id,action)')
+    const [ex, sold, pays, open, dmg, shift, gives, hands] = await Promise.all([
+      supabase.from('day_ends').select('id,created_at,left_total,waste_total,cash_counted_vnd,transfer_counted_vnd,cash_open_vnd,expected_cash_vnd,expected_transfer_vnd,shift_expense_vnd,cash_given_vnd,cash_taken_vnd,cash_given_open_vnd,money_note,cash_diff_reason,day_end_lines(product_id,left_qty,waste_qty),day_end_leftovers(product_id,ml),day_end_leftover_uses!day_end_leftover_uses_day_end_id_fkey(product_id,action)')
         .eq('outlet_id', oid).eq('business_date', date).eq('status', 'active').maybeSingle(),
       supabase.from('v_sales_by_product').select('product_id,qty').eq('outlet_id', oid).eq('business_date', date),
       supabase.from('orders').select('total_vnd,payment_method').eq('outlet_id', oid).eq('business_date', date).eq('status', 'active').eq('is_gift', false),
@@ -101,7 +104,8 @@ export default function DayEnd() {
         .eq('outlet_id', oid).eq('business_date', date).eq('status', 'active').not('day_end_id', 'is', null),
       // Chi trong ca (0141, Tùng 10/12 13:44): khoản chi người chấm công ghi hôm đó, trừ khỏi tiền mặt
       supabase.rpc('fn_shift_expense', { p_outlet: oid, p_date: date }),
-      fetchCashGives(oid, date, date).catch(() => [] as CashGive[])
+      fetchCashGives(oid, date, date).catch(() => [] as CashGive[]),
+      fetchCashHandovers(oid, date, date).catch(() => [] as CashHandover[])
     ]);
     const ps = (pays.data || []) as any[];
     const sum = (m: string | null) => ps.filter((o) => (o.payment_method || null) === m).reduce((a, o) => a + o.total_vnd, 0);
@@ -118,7 +122,9 @@ export default function DayEnd() {
       open: ((open.data || [])[0]?.amount_vnd as number | undefined) || 0,
       shift: Number(shift.data) || 0,
       // 0148: tiền chủ giao, phần nằm trong két đầu ca và phần trong ca
-      given: givenSplit(gives, oid, date, ((open.data || [])[0]?.created_at as string | undefined) || null)
+      given: givenSplit(gives, oid, date, ((open.data || [])[0]?.created_at as string | undefined) || null),
+      // 0154: giao chủ trong ca (sau lúc đếm két đầu ca, trước khi ghi cuối ngày)
+      taken: takenOf(hands, oid, date, ((open.data || [])[0]?.created_at as string | undefined) || null)
     };
   }, [ver, date]);
   // Tồn kho hiện tại để bước Hàng hỏng hiện "tồn … g"
@@ -151,11 +157,13 @@ export default function DayEnd() {
   // Kiểm tiền chỉ đối chiếu tiền mặt (Tùng 10/12 19:47; 0145). Hai cách nhập: tổng trong hộp, hoặc số thu được (app cộng két đầu ca).
   // DB luôn lưu TỔNG tiền mặt trong hộp, để hôm sau điền sẵn vào Tiền đầu ngày.
   const open = data?.open || 0;
-  const mode = cashMode ?? (open > 0 ? 'box' : 'collected');
+  // Tùng 11/12 10:56: bỏ tab Số tiền thu được, chỉ còn Tổng tiền mặt trong hộp
+  const mode = cashMode ?? 'box';
   const cashBox = mode === 'box' ? Number(cash) || 0 : (Number(cash) || 0) + open;
   // Lẽ ra trong hộp = két đầu ca − chi trong ca + bán tiền mặt theo đơn; chuyển khoản chỉ ghi ra
   const givenShift = data?.given.shift || 0, givenOpen = data?.given.open || 0;
-  const expectedBox = open + givenShift - (data?.shift || 0) + (data?.eCash || 0);
+  const taken = data?.taken.total || 0;
+  const expectedBox = open + givenShift - (data?.shift || 0) + (data?.eCash || 0) - taken;
   const diff = hasMoney ? cashBox - expectedBox : null;
   const bigDiff = diff != null && Math.abs(diff) > ignoreVnd;
   const money = (v: number) => (v < 0 ? `− ${vnd(-v)}` : v > 0 ? `+ ${vnd(v)}` : vnd(0));
@@ -266,7 +274,7 @@ export default function DayEnd() {
   const ex = data?.existing;
   if (ex && !saved && !editId) {
     const exDiff = ex.cash_counted_vnd == null ? null
-      : ex.cash_counted_vnd - ((ex.cash_open_vnd || 0) + (ex.cash_given_vnd || 0) - (ex.shift_expense_vnd || 0) + (ex.expected_cash_vnd || 0));
+      : ex.cash_counted_vnd - ((ex.cash_open_vnd || 0) + (ex.cash_given_vnd || 0) - (ex.cash_taken_vnd || 0) - (ex.shift_expense_vnd || 0) + (ex.expected_cash_vnd || 0));
     const ls = (ex.day_end_lines || []) as any[];
     return (
       <div className="screen">
@@ -287,7 +295,7 @@ export default function DayEnd() {
             <div className="h2">Kiểm tiền</div>
             {exDiff == null ? <span className="small muted">Không kiểm tiền.</span> : (
               <>
-                <div className="row between small"><span>Lẽ ra trong hộp</span><span className="num">{vnd((ex.cash_open_vnd || 0) + (ex.cash_given_vnd || 0) - (ex.shift_expense_vnd || 0) + (ex.expected_cash_vnd || 0))}</span></div>
+                <div className="row between small"><span>Lẽ ra trong hộp</span><span className="num">{vnd((ex.cash_open_vnd || 0) + (ex.cash_given_vnd || 0) - (ex.cash_taken_vnd || 0) - (ex.shift_expense_vnd || 0) + (ex.expected_cash_vnd || 0))}</span></div>
                 <div className="row between small"><span>Đếm được</span><span className="num">{vnd(ex.cash_counted_vnd || 0)}</span></div>
                 <div className="row between small"><span>Tiền mặt</span><strong className="num" style={{ color: Math.abs(exDiff) > ignoreVnd ? 'var(--danger)' : exDiff ? 'var(--warn)' : 'var(--ink-brand)' }}>{diffWord(exDiff, ignoreVnd)}</strong></div>
                 {ex.cash_diff_reason && <span className="xs muted">Lý do lệch: {ex.cash_diff_reason}</span>}
@@ -428,8 +436,17 @@ export default function DayEnd() {
             );
           })}
           {catalog && (isWaste
-            ? <LeftoverPrevCard prev={prevMilk} uses={uses} setUses={(u) => { setUses(u); setErr(null); }} nameOf={nameOf} />
-            : <LeftoverTodayCard products={products} milk={milk} setMilk={setMilk} nameOf={nameOf} />)}
+            ? <LeftoverPrevCard prev={prevMilk} uses={uses} setUses={(u) => {
+                // SL02 (0156): chọn Tồn sang ngày mai thì phần đó hiện sẵn ở Sữa lẻ hôm nay; bỏ chọn thì gỡ phần điền sẵn
+                const m = { ...milk };
+                for (const p of prevMilk) {
+                  if (u[p.product_id] === 'carry' && uses[p.product_id] !== 'carry' && !m[p.product_id]) m[p.product_id] = p.ml;
+                  if (u[p.product_id] !== 'carry' && uses[p.product_id] === 'carry' && m[p.product_id] === p.ml) delete m[p.product_id];
+                }
+                setMilk(m); setUses(u); setErr(null);
+              }} nameOf={nameOf} />
+            : <LeftoverTodayCard products={products} milk={milk} setMilk={setMilk} nameOf={nameOf}
+                carried={Object.fromEntries(prevMilk.filter((p) => uses[p.product_id] === 'carry').map((p) => [p.product_id, p.made_date || p.date]))} />)}
         </main>
         <div className="bar" style={{ bottom: 0, paddingBottom: 'calc(12px + var(--safe-b))' }}>
           <div className="row" style={{ gap: 8 }}>
@@ -470,14 +487,12 @@ export default function DayEnd() {
         <Header title="Kiểm tiền" sub={`Ghi cuối ngày · bước 4/5 · ${ddmm(date)}`} back={() => setStep(needWeigh ? 6 : 3)} right={xBtn} />
         <main className="main with-bar">
           {stepsBar(4)}
+          <ShiftHandovers outletId={outlet.id} date={date} rows={data?.taken.rows || []} maxVnd={expectedBox} canManage={canManage} me={me} editing={!!editId}
+            add={addGive} setAdd={setAddGive} onDone={() => setVer((v) => v + 1)} />
           <section className="card">
-            <div className="h2">Kiểm tiền mặt</div>
+            <div className="h2">Đếm tiền còn trong hộp</div>
             {/* Chỉ đếm tiền mặt; chuyển khoản app tự ghi theo đơn (Tùng 10/12 19:47, thiết kế KT00–KT02) */}
             <span className="small muted">Chỉ đếm tiền mặt. Không có đồng nào thì gõ 0. Chuyển khoản app tự ghi theo đơn, không cần kiểm.</span>
-            <div className="seg" role="tablist" aria-label="Cách nhập tiền mặt">
-              <button type="button" className={mode === 'box' ? 'on' : ''} onClick={() => setCashMode('box')}>Tổng tiền trong hộp</button>
-              <button type="button" className={mode === 'collected' ? 'on' : ''} onClick={() => setCashMode('collected')}>Số tiền thu được</button>
-            </div>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }} onFocus={() => setCountDone(false)} onBlur={() => setCountDone(true)}>
               <span className="small strong">{mode === 'box' ? 'Tổng tiền mặt trong hộp' : 'Tiền mặt thu được hôm nay'}</span>
               <MoneyInput label={mode === 'box' ? 'Tổng tiền mặt trong hộp' : 'Tiền mặt thu được hôm nay'} value={cash} onChange={(v) => { setCash(v); setErr(null); }} placeholder="Đếm rồi gõ số" />
@@ -498,7 +513,7 @@ export default function DayEnd() {
                 color: bigDiff ? 'var(--danger)' : diff ? 'var(--warn)' : 'var(--ink-brand)' }}>{diffWord(diff || 0, ignoreVnd)}</div>
               {!!diff && !bigDiff && <span className="xs" style={{ color: 'var(--warn)' }}>Lệch không quá {vnd(ignoreVnd)} nên bỏ qua, không cần ghi lý do. Đếm lại nếu kịp.</span>}
               {/* 0148 (GT05): chủ giao trước lúc đếm két đầu ca thì nằm trong két đầu ca; giao sau là Chủ giao tiền mặt trong ca */}
-              {[['Tiền két đầu ca', vnd(open)], ...(givenShift ? [['Chủ giao tiền mặt trong ca', `+ ${vnd(givenShift)}`]] : []), ['Chi trong ca', `− ${vnd(data?.shift || 0)}`], ['Bán tiền mặt theo đơn', `+ ${vnd(data?.eCash || 0)}`]].map(([a, b], i) => (
+              {[['Tiền két đầu ca', vnd(open)], ...(givenShift ? [['Chủ giao tiền mặt trong ca', `+ ${vnd(givenShift)}`]] : []), ['Chi trong ca', `− ${vnd(data?.shift || 0)}`], ['Bán tiền mặt theo đơn', `+ ${vnd(data?.eCash || 0)}`], ...(taken ? [['Giao chủ trong ca (ở trên)', `− ${vnd(taken)}`]] : [])].map(([a, b], i) => (
                 <div key={a} style={{ display: 'contents' }}>
                   <div className="row between small"><span>{i + 1}. {a}</span><span className="num">{b}</span></div>
                   {i === 0 && givenOpen > 0 && <div className="row between xs muted" style={{ paddingLeft: 14 }}><span>gồm chủ giao</span><span className="num">{vnd(givenOpen)}</span></div>}
@@ -510,6 +525,13 @@ export default function DayEnd() {
           {hasMoney && countDone && bigDiff && (
             <section className="card" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
               <strong>Không khớp thì làm lần lượt</strong>
+              {/* KT09: thiếu có thể do đã đưa tiền cho chủ mà quên ghi */}
+              {diff! < 0 && !editId && (
+                <div style={{ background: '#fff4e0', borderRadius: 10, padding: '8px 10px' }}>
+                  <span className="xs" style={{ color: '#7a4a12' }}>Thiếu vì đã đưa tiền cho chủ mà quên ghi? Thêm lần giao ở trên, app tính lại ngay. Không phải thì làm tiếp các bước dưới.</span>
+                  <button type="button" className="btn secondary block" style={{ marginTop: 6, minHeight: 38 }} onClick={() => setAddGive(true)}>+ Thêm lần giao</button>
+                </div>
+              )}
               <div>
                 <div className="small strong">1. Xem lại đơn</div>
                 <span className="xs muted">Đơn chưa đánh dấu tiền mặt hay chuyển khoản, hoặc đánh dấu nhầm. Sửa xong quay lại đây, app tự tính lại.</span>
@@ -598,7 +620,7 @@ export default function DayEnd() {
         {(prevMilk.length > 0 || leftoverLines(milk).length > 0) && (
           <section className="card">
             <div className="row"><span className="h2 grow">Sữa lẻ</span>{editBtn(2)}</div>
-            {prevMilk.map((p) => <div key={p.product_id} className="row between small"><span>{nameOf(p.product_id)} · {ddmm(p.date)}</span><span className="num" style={uses[p.product_id] === 'discard' ? { color: 'var(--danger)' } : undefined}>{uses[p.product_id] === 'discard' ? 'Hủy' : 'Đổ thêm'} {p.ml} ml</span></div>)}
+            {prevMilk.map((p) => <div key={p.product_id} className="row between small"><span>{nameOf(p.product_id)} · {ddmm(p.date)}</span><span className="num" style={uses[p.product_id] === 'discard' ? { color: 'var(--danger)' } : undefined}>{uses[p.product_id] === 'discard' ? 'Hủy' : uses[p.product_id] === 'carry' ? 'Tồn sang mai' : 'Đổ thêm'} {p.ml} ml</span></div>)}
             {leftoverLines(milk).map((l) => <div key={l.product_id} className="row between small"><span>{nameOf(l.product_id)} · hôm nay</span><strong className="num">{l.ml} ml</strong></div>)}
             <span className="xs muted">Hủy thì trừ nguyên liệu theo tỷ lệ với một chai 330 ml (hủy 80 ml trừ 80/330 công thức một chai); đổ thêm để bán thì không trừ thêm.</span>
           </section>

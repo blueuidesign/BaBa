@@ -57,7 +57,7 @@ export default function Home() {
         .order('placed_at', { ascending: false })
         .limit(5),
       // Bản ghi cuối ngày gần nhất (hôm nay hoặc ngày trước) để hiện báo cáo trên Trang chủ
-      supabase.from('day_ends').select('id,business_date,left_total,waste_total,cash_counted_vnd,transfer_counted_vnd,cash_open_vnd,expected_cash_vnd,expected_transfer_vnd,shift_expense_vnd,cash_given_vnd')
+      supabase.from('day_ends').select('id,business_date,left_total,waste_total,cash_counted_vnd,transfer_counted_vnd,cash_open_vnd,expected_cash_vnd,expected_transfer_vnd,shift_expense_vnd,cash_given_vnd,cash_taken_vnd')
         .eq('outlet_id', oid).eq('status', 'active').lte('business_date', today).order('business_date', { ascending: false }).limit(1),
       supabase.from('cash_opens').select('amount_vnd').eq('outlet_id', oid).eq('business_date', today).order('created_at', { ascending: false }).limit(1),
       // Bàn giao tiền mặt (0088): chủ thấy mọi cơ sở mình quản lý, nhân viên thấy cơ sở của mình. Lỗi thì coi như chưa có.
@@ -99,7 +99,8 @@ export default function Home() {
       att: att && attSt ? { me: att.find((r) => r.user_id === profile?.id && !!r.in_id) || att.find((r) => !!r.in_id) || null, other: !att.some((r) => r.user_id === profile?.id && !!r.in_id) && att.some((r) => !!r.in_id), st: attSt, pending: pendingDay, photosDone: !!photos?.done_at, photosCount: Object.keys(photos?.photos || {}).filter((k) => k !== 'card').length } : null,
       cashHint,
       cashWaiting: { count: waiting.length, total: waiting.reduce((a, h) => a + h.declared_vnd, 0), rows: waiting },
-      cashToday: handovers.find((h) => h.outlet_id === oid && h.business_date === today && h.state !== 'cancelled') || null,
+      // 0154: giao nhiều lần trong ngày được
+      cashToday: handovers.filter((h) => h.outlet_id === oid && h.business_date === today && h.state !== 'cancelled' && h.declared_vnd > 0),
       sales, stock, recent: recent.data || [], labels, soak, states,
       ended: (closes.data || [])[0]?.business_date === today, lastEnd: ((closes.data || [])[0] as any) || null,
       cashOpen: (cashOpen.data || [])[0]?.amount_vnd as number | undefined,
@@ -245,6 +246,7 @@ export default function Home() {
           // Thẻ Hôm nay (thiết kế CN01): các việc trong ngày theo thứ tự, việc tới lượt có nút bấm
           const nowHM = data.att.st.server_now || new Date(Date.now() + 7 * 3600000).toISOString().slice(11, 16); // giờ máy chủ, dạng HH:MM
           const steps = todaySteps({ me: data.att.me, st: data.att.st, pending: data.att.pending, cashOpen: data.cashOpen ?? null, ended: data.ended, reportCopiedAt: data.reportCopiedAt, reportTo: `/bao-cao-ngay?o=${outlet.id}&d=${today}`, nowHM, photosDone: data.att.photosDone, photosCount: data.att.photosCount, labels: data.labels ? { cups: data.labels.cups, bottles: data.labels.bottles } : null, other: data.att.other,
+            handover: (() => { const hb = data.cashToday.filter((h) => h.handback); return hb.length ? { give: hb.reduce((a, h) => a + h.box_vnd, 0), keep: hb.reduce((a, h) => a + h.keep_vnd, 0), waiting: hb.some(isWaiting) } : null; })(),
             syrupMl: (() => { const sid = catalog?.ingredients.find((i) => i.code === 'syrup')?.id; return sid ? Number(data.stock.find((r) => r.ingredient_id === sid)?.qty_on_hand ?? 0) : null; })() });
           if (steps.every((x) => x.state === 'done' || x.state === 'optional')) return null;
           return (
@@ -302,25 +304,25 @@ export default function Home() {
           <section className="card tight"><Task icon="chart" title="Báo cáo cuối ngày" sub="Xem báo cáo từng chi nhánh, đổi ngày, danh sách theo ngày" to="/bao-cao-ngay" /></section>
         )}
 
-        {/* Tiền mặt (TM10) chỉ hiện cho chủ; Giao tiền cho chủ (GH01) cho nhân viên, chủ đã chấm công đứng bán cũng thấy (Tùng 11/12 09:04) */}
+        {/* Tiền mặt (TM10) chỉ hiện cho chủ; Giao tiền cho chủ (GH01) cho mọi người ở chi nhánh: chủ có đủ chức năng như nhân viên (Tùng 11/12 09:16) */}
         {canManage && (
           <Link to="/tien-mat" className="list-row card tight">
             <span className="ico-box"><Icon name="coin" size={20} /></span>
             <span className="grow" style={{ display: 'flex', flexDirection: 'column' }}>
               <span className="strong">{data.cashWaiting.count > 0 ? `Tiền mặt chờ nhận · ${vnd(data.cashWaiting.total)}` : 'Tiền mặt'}</span>
-              <span className="small muted">{data.cashWaiting.count > 0 ? `${data.cashWaiting.count} phiếu nhân viên báo giao` : 'Nhận tiền nhân viên giao, lấy tiền khỏi két, lịch sử'}</span>
+              <span className="small muted">{data.cashWaiting.count > 0 ? `${data.cashWaiting.count} phiếu nhân viên báo giao` : 'Nhận tiền nhân viên giao, lịch sử'}</span>
             </span>
             <Icon name="chev" size={20} style={{ color: 'var(--ink-muted)' }} />
           </Link>
         )}
-        {outlet.model !== 'KITCHEN' && (!canManage || (!!data.att?.me && !data.att.other)) && (data.ended || data.cashToday) && (
+        {outlet.model !== 'KITCHEN' && (
           <Link to="/giao-tien-chu" className="list-row card tight">
             <span className="ico-box"><Icon name="coin" size={20} /></span>
             <span className="grow" style={{ display: 'flex', flexDirection: 'column' }}>
-              <span className="strong">Giao tiền cho chủ</span>
+              <span className="strong">Bàn giao tiền</span>
               <span className="small muted">
-                {data.cashToday ? (data.cashToday.declared_vnd > 0 ? `Hôm nay giao ${vnd(data.cashToday.declared_vnd)}, để lại ${vnd(data.cashToday.keep_vnd)}${isWaiting(data.cashToday) ? ' · chờ chủ nhận' : ''}` : `Hôm nay chưa giao, ${vnd(data.cashToday.keep_vnd)} nằm lại trong két`)
-                  : 'Đã ghi cuối ngày. Ghi số tiền giao cho chủ.'}
+                {data.cashToday.length ? `Hôm nay đã giao ${data.cashToday.length} lần · ${vnd(data.cashToday.reduce((a, h) => a + h.declared_vnd, 0))}${data.cashToday.some(isWaiting) ? ' · chờ chủ nhận' : ''}`
+                  : 'Đưa chủ toàn bộ tiền mặt, nhận lại tiền làm két ngày mai.'}
               </span>
             </span>
             <Icon name="chev" size={20} style={{ color: 'var(--ink-muted)' }} />
@@ -331,7 +333,7 @@ export default function Home() {
           const e = data.lastEnd;
           // 0145: két lệch chỉ tính tiền mặt
           const counted = e.cash_counted_vnd != null;
-          const diff = (e.cash_counted_vnd || 0) - ((e.cash_open_vnd || 0) + (e.cash_given_vnd || 0) - (e.shift_expense_vnd || 0) + (e.expected_cash_vnd || 0));
+          const diff = (e.cash_counted_vnd || 0) - ((e.cash_open_vnd || 0) + (e.cash_given_vnd || 0) - (e.cash_taken_vnd || 0) - (e.shift_expense_vnd || 0) + (e.expected_cash_vnd || 0));
           return (
             <Link to={e.business_date === today ? '/cuoi-ngay' : `/cuoi-ngay?ngay=${e.business_date}`} className="card" style={{ textDecoration: 'none', color: 'inherit' }}>
               <div className="row between">

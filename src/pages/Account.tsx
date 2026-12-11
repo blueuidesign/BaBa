@@ -89,14 +89,14 @@ export default function Account() {
             <Item icon="chart" title="Báo cáo cuối ngày" sub={canManage ? 'Từng chi nhánh, từng ngày; danh sách theo ngày' : 'Báo cáo các ngày của cơ sở bạn'} to="/bao-cao-ngay" />
             {!canManage && <Item icon="history" title="Báo cáo của tôi" sub="Các ngày bạn đã ghi cuối ngày, theo tháng" to="/bao-cao-cua-toi" />}
             {canManage && <Item icon="coin" title="Tiền mặt" sub="Nhận tiền nhân viên giao, lấy tiền khỏi két, lịch sử" to="/tien-mat" />}
-            {outlet.model !== 'KITCHEN' && <Item icon="coin" title="Giao tiền cho chủ" sub="Ghi số tiền giao sau khi ghi cuối ngày, lịch sử bàn giao" to="/giao-tien-chu" />}
+            {outlet.model !== 'KITCHEN' && <Item icon="coin" title="Bàn giao tiền" sub="Đưa chủ tiền mặt, nhận lại tiền làm két, lịch sử bàn giao" to="/giao-tien-chu" />}
             {canManage && <Item icon="coin" title="Giao tiền mặt" sub="Chủ đưa tiền cho chi nhánh, nhân viên xác nhận; lịch sử" to="/giao-tien" />}
             {outlet.model === 'KITCHEN' && <Item icon="scale" title="Kế hoạch giao" sub="Số ly cho từng chi nhánh, ra gam cần giao và cần nấu" to="/bep/ke-hoach" />}
             {outlet.model === 'KITCHEN' && <Item icon="blender" title="Chế biến" sub="Ngâm, nấu, rang, tách theo kế hoạch giao; rà soát rồi chốt" to="/bep/che-bien" />}
             {outlet.model === 'KITCHEN' && <Item icon="blender" title="Lịch sử mẻ nấu" sub="Mẻ ngoài kế hoạch, hoàn tác mẻ cũ" to="/bep/me-nau" />}
             <Item icon="truck" title="Giao hàng" sub={outlet.model === 'KITCHEN' ? 'Lập phiếu giao cho chi nhánh, nhận hàng trả về' : 'Nhận hàng bếp gửi, phiếu chuyển kho'} to="/giao-hang" />
             <Item icon="box" title="Tồn kho và nhập hàng" sub="Nguyên liệu, bao bì, nhắc đặt hàng" to="/kho" />
-            {canManage && <Item icon="trash" title="Hủy hàng hỏng" sub="Ghi bù trong 7 ngày, ghi nhiều lần; nguyên liệu và vật tư" to="/kho/huy" />}
+            <Item icon="trash" title="Hủy hàng hỏng" sub="Ghi bù trong 7 ngày, ghi nhiều lần; nguyên liệu và vật tư" to="/kho/huy" />
             <Item icon="truck" title="Nhà cung cấp" sub="Ai cung cấp vật tư nào" to="/nha-cung-cap" />
             {outlet.model !== 'KITCHEN' && <Item icon="bottle" title="Chai đang có" sub="Tồn thành phẩm theo món" to="/kho/chai" />}
             {canManage && outlet.model !== 'KITCHEN' && <Item icon="history" title="Số liệu tháng cũ" sub="Nhập doanh thu, chi phí trước khi dùng app" to="/thang-cu" />}

@@ -15,7 +15,7 @@ Dựng một database trống từ **toàn bộ** file trong `supabase/migration
 | `t_05_gia_von_bao_cao.sql` | Giá vốn chuẩn, báo cáo lãi gộp và lãi ròng |
 | `t_06_chi_phi_kho.sql` | Chi phí, nhập hàng, kiểm kê, tiền đầu ngày |
 | `t_07_viec_tu_dong.sql` | Nhắc 06:00 và 21:00 |
-| `t_24_ban_giao_tien_mat.sql` | Bàn giao tiền mặt: nhân viên chưa ghi cuối ngày không giao được, để lại 200k, chủ nhận đủ hoặc thiếu, đổi thành chưa nhận phải có lý do, phân quyền |
+| `t_24_ban_giao_tien_mat.sql` | Bàn giao tiền mặt: chưa ghi cuối ngày thì giao giữa ca nhiều lần, trừ vào lẽ ra trong hộp (0154), ghi bù tính đúng ngày, để lại 200k, chủ nhận đủ hoặc thiếu, đổi thành chưa nhận phải có lý do, phân quyền |
 | `t_25_cham_cong.sql` | Chấm công: cách tính giờ công, chấm vào và ra, ảnh, tiền có sẵn trong két, bếp không chấm, phân quyền |
 | `t_26_cho_sua_bao_cao.sql` | Báo cáo cuối ngày chỉ sinh một lần: nhân viên không tự sửa, chủ cho sửa trong 3 ngày, dùng một lần, bản cũ còn trong sổ |
 | `t_27_thong_bao_van_hanh.sql` | Thông báo chủ và nhân viên: báo ngay theo việc, đúng người nhận; nhắc theo giờ, ngày nghỉ bán chỉ báo chưa chấm công; mỗi việc mỗi ngày báo một lần |
@@ -38,6 +38,9 @@ Dựng một database trống từ **toàn bộ** file trong `supabase/migration
 | `t_44_the_kho.sql` | Thẻ kho: đầu ngày, phát sinh, cuối ngày đúng sổ; nhân viên không thấy giá; người lạ bị chặn |
 | `t_54_sua_phieu_nhap.sql` | Sửa phiếu nhập: chỉ chủ cơ sở, phải có lý do, phiếu cũ thành đã hủy, kho và chi phí theo số mới, không sửa phiếu đã hủy |
 | `t_67_buffet_nhom.sql` | Nhóm Buffet: 4 loại phổ thông mới hiện trong Buffet; chỉ admin gắn, bỏ nhóm ở Thiết lập; giá trị lạ, vật tư bị từ chối; ghi lịch sử; Buffet trả cờ hạt để xếp hạt trước (0152) |
+| `t_70_sua_le_ton.sql` | Sữa lẻ tồn sang ngày mai: không trừ kho, phải ghi lại ở Sữa lẻ hôm nay, giữ ngày xay; tồn tối đa 2 ngày, ngày thứ ba chỉ đổ thêm hoặc hủy (0156) |
+| `t_69_ban_giao_tien.sql` | Bàn giao tiền: chủ giữ = đưa − đưa lại; giữa ca trừ khi kiểm tiền; đưa nhiều hơn két vẫn ghi, hiện ở Cần xử lý của chủ và nhân viên, hủy thì hết; bật lại bước cân (0155) |
+| `t_68_nhan_vien_sua_cua_minh.sql` | Nhân viên hủy hàng hỏng ở màn riêng; hoàn tác phiếu hủy, sửa, hủy chi phí của mình trong 7 ngày; khoản chi mua nguyên liệu hủy luôn phiếu nhập kèm; khoản, phiếu của người khác vẫn bị chặn (0153) |
 | `t_55_sua_phieu_tu_chi_phi.sql` | Phiếu ghi từ Chi phí sửa được, đổi sang đồ đã nấu: kho đúng, còn một khoản chi, giữ loại chi, theo số tiền mới; đồ đã nấu có giá vào Nguyên liệu chính |
 | `t_64_che_bien.sql` | Chế biến 4 bước: bước cuối từng loại, bắp luộc ra sơ chế rồi tách hạt, mẻ ngâm gắn kế hoạch, sửa một mẻ trong một lần, chốt thì khóa, mở lại khi chưa có phiếu giao |
 | `t_65_kiem_tien_mat.sql` | Kiểm tiền chỉ tiền mặt: lệch quá 1.000 đ mà không có lý do thì chặn; lệch 500 đ bỏ qua, thông báo ok, không vào Cần xử lý; chuyển khoản không tính vào két |

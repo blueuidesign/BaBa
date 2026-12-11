@@ -3,6 +3,7 @@ import { useApp } from '../lib/app';
 import { supabase, errorText } from '../lib/supabase';
 import { useLoad } from '../lib/data';
 import { ddmm, num, unitLabel, vnd, vnToday } from '../lib/format';
+import { addDays } from '../lib/period';
 import { Empty, Header, Loading, useToast } from '../components/ui';
 import { damageReasonLabel, reasonLabel } from '../components/DamageStep';
 import { usePeople } from '../lib/waste';
@@ -25,7 +26,7 @@ const shiftMonth = (m: string, n: number) => {
  * Phiếu ghi ở màn riêng hoàn tác được kèm lý do; phiếu của Ghi cuối ngày sửa, hoàn tác ở Ghi cuối ngày.
  */
 export default function WasteRecords() {
-  const { outlet, catalog, canManage, bump } = useApp();
+  const { outlet, catalog, canManage, bump, session } = useApp();
   const toast = useToast();
   const [month, setMonth] = useState(vnToday().slice(0, 7));
   const [undo, setUndo] = useState<{ id: string; why: string } | null>(null);
@@ -74,7 +75,8 @@ export default function WasteRecords() {
             {recs.map((r) => {
               const by = nameOf(r.destroyed_by) || nameOf(r.created_by);
               const resp = nameOf(r.responsible_id);
-              const canUndo = canManage && !r.day_end_id && r.status === 'active';
+              // Nhân viên hoàn tác phiếu do chính mình ghi trong 7 ngày (Tùng 11/12 10:06); chủ mọi phiếu
+              const canUndo = !r.day_end_id && r.status === 'active' && (canManage || (r.created_by === session?.user.id && r.business_date >= addDays(vnToday(), -6)));
               return (
                 <div key={r.id} style={{ padding: '10px 0', borderBottom: '1px solid var(--border)', opacity: r.status === 'active' ? 1 : 0.55 }}>
                   <div className="row between">

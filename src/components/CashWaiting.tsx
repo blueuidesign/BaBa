@@ -48,7 +48,8 @@ export default function CashWaiting({ rows, variant, onDone }: { rows: CashHando
           {rows.map((h) => (
             <div key={h.id} style={{ paddingTop: 10, borderTop: '1px solid var(--border)' }}>
               <div className="row between"><span className="num strong" style={{ fontSize: 17 }}>{vnd(h.declared_vnd)}</span></div>
-              <span className="small muted">{who(h)} · {h.outlet_name} · {timeHM(h.created_at)}</span>
+              <span className="small muted">{who(h)}{h.handback ? ' bàn giao' : ''} · {h.outlet_name} · {timeHM(h.created_at)}</span>
+              {h.handback && <HandbackRows h={h} />}
               {h.state === 'unreceived' && <span className="xs" style={{ display: 'block', color: 'var(--warn)' }}>Đã đổi thành chưa nhận: {h.events[h.events.length - 1]?.note}</span>}
               {buttons(h)}
             </div>
@@ -63,7 +64,8 @@ export default function CashWaiting({ rows, variant, onDone }: { rows: CashHando
                 <span className="strong">{h.outlet_name} · {timeHM(h.created_at)}</span>
                 <span className="num strong" style={{ fontSize: 18 }}>{vnd(h.declared_vnd)}</span>
               </div>
-              <span className="small muted">{who(h)} báo giao, để lại {vnd(h.keep_vnd)} trong két</span>
+              {h.handback ? <><span className="small muted">{who(h)} bàn giao</span>{h.handback && <HandbackRows h={h} />}</>
+                : <span className="small muted">{who(h)} báo giao{h.in_shift ? ' giữa ca' : `, để lại ${vnd(h.keep_vnd)} trong két`}</span>}
               {h.state === 'unreceived' && <span className="xs" style={{ color: 'var(--warn)' }}>Đã đổi thành chưa nhận: {h.events[h.events.length - 1]?.note}</span>}
               {buttons(h)}
             </section>
@@ -97,5 +99,18 @@ export default function CashWaiting({ rows, variant, onDone }: { rows: CashHando
         </>
       )}
     </>
+  );
+}
+
+/** BG04 (Tùng 11/12 10:35): nhân viên đưa, chủ đưa lại làm két, chủ giữ; bấm Đã nhận đủ khi đã cầm đủ và đã đưa lại */
+function HandbackRows({ h }: { h: CashHandover }) {
+  const over = h.box_avail_vnd != null && h.box_vnd > h.box_avail_vnd;
+  return (
+    <div className="small" style={{ display: 'flex', flexDirection: 'column', marginTop: 4 }}>
+      <div className="row between"><span>Nhân viên đưa bạn</span><span className="num">{vnd(h.box_vnd)}</span></div>
+      <div className="row between"><span>Bạn đưa lại làm két</span><span className="num">− {vnd(h.keep_vnd)}</span></div>
+      <div className="row between strong" style={{ borderTop: '1px solid var(--border)', marginTop: 2, paddingTop: 2 }}><span>Bạn giữ lại</span><span className="num">{vnd(h.declared_vnd)}</span></div>
+      {over && <span className="xs" style={{ color: 'var(--danger)' }}>Nhiều hơn tiền lẽ ra còn trong két ({vnd(h.box_avail_vnd)}) là {vnd(h.box_vnd - (h.box_avail_vnd || 0))}.</span>}
+    </div>
   );
 }

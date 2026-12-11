@@ -40,7 +40,7 @@ const SHADES = ['1', '0.78', '0.58', '0.42', '0.3', '0.22', '0.16'];
 
 /** Màn Chi phí 1.1 (H01, H05, H06): theo 4 nhóm, bấm nhóm xem theo loại; lịch sử theo ngày; thêm, sửa bằng bottom sheet. */
 export default function Expenses({ openNew = false }: { openNew?: boolean }) {
-  const { outlet, canManage, bump, dataVersion } = useApp();
+  const { outlet, canManage, bump, dataVersion, session } = useApp();
   const nav = useNavigate();
   const toast = useToast();
   // Kỳ đang xem giữ trong phiên để bấm Chi tiết rồi quay lại vẫn đúng kỳ
@@ -281,8 +281,8 @@ export default function Expenses({ openNew = false }: { openNew?: boolean }) {
                     <span className="num">{vnd(rows.filter((r) => r.status === 'active').reduce((s, r) => s + r.amount_vnd, 0))}</span>
                   </div>
                   {rows.map((r) => {
-                    // Nhân viên chỉ xem và thêm; sửa, hủy khoản chi là việc của chủ cơ sở
-                    const gone = r.status !== 'active' || !canManage;
+                    // Nhân viên sửa, hủy khoản chi do chính mình ghi trong 7 ngày (Tùng 11/12 10:06); chủ mọi khoản
+                    const gone = r.status !== 'active' || !(canManage || (r.created_by === session?.user.id && r.spent_on >= addDays(vnToday(), -6)));
                     return (
                       <button key={r.id} type="button" className="list-row" disabled={gone}
                         style={{ border: 0, borderBottom: '1px solid var(--border)', background: 'transparent', width: '100%', textAlign: 'left', cursor: gone ? 'default' : 'pointer', opacity: 1, color: 'var(--ink)' }}
@@ -305,7 +305,7 @@ export default function Expenses({ openNew = false }: { openNew?: boolean }) {
                 <button className="btn quiet block" onClick={() => setShowAll(true)}>Xem thêm {list.length - shown.length} khoản</button>
               )}
             </section>
-            <p className="xs muted">{canManage ? 'Bấm một khoản để sửa hoặc hủy.' : 'Cần sửa hoặc hủy một khoản thì nhờ chủ cơ sở.'} Sửa xong, khoản cũ vẫn còn với chữ "đã sửa". Khoản "Từ file cũ" chép từ file Excel và Knote trước khi dùng app.</p>
+            <p className="xs muted">{canManage ? 'Bấm một khoản để sửa hoặc hủy.' : 'Bấm khoản bạn ghi trong 7 ngày gần đây để sửa hoặc hủy. Khoản khác thì nhờ chủ cơ sở.'} Sửa xong, khoản cũ vẫn còn với chữ "đã sửa". Khoản "Từ file cũ" chép từ file Excel và Knote trước khi dùng app.</p>
           </>
         )}
       </main>

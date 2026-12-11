@@ -1,5 +1,6 @@
 -- Bàn giao tiền mặt (0088): mặc định để lại 200k; không bắt giao mỗi ngày; chủ nhận đủ, thiếu; đổi thành chưa nhận phải có lý do;
 -- nhân viên không tự xác nhận; chủ tự bán ghi nhận luôn; sổ chỉ thêm; người ngoài không thấy
+-- 0154: giao giữa ca khi chưa ghi cuối ngày, nhiều lần trong ngày, trừ vào số lẽ ra trong hộp
 begin;
 do $$
 declare f jsonb := t.fixture(); a uuid := (f->>'a')::uuid; r jsonb; h uuid; h2 uuid; x jsonb; l jsonb;
@@ -7,18 +8,40 @@ begin
   perform t.eq(cash_keep_default(a), 200000, 'mặc định để lại 200.000');
   perform t.login((f->>'staff')::uuid);
 
-  -- Chưa ghi cuối ngày, không nhập số trong két: chặn
-  perform t.throws(format($q$select fn_declare_cash_handover('{"outlet_id":"%s","client_id":"%s"}')$q$, a, gen_random_uuid()), 'chưa có số tiền trong két bị chặn', 'Ghi cuối ngày trước');
-  -- 0150 (Tùng 11/12 09:04): nhân viên chưa ghi cuối ngày thì không giao được, kể cả tự gõ số trong két
-  perform t.throws(format($q$select fn_declare_cash_handover('{"outlet_id":"%s","client_id":"%s","box_vnd":300000}')$q$, a, gen_random_uuid()), 'nhân viên chưa ghi cuối ngày không giao tiền được', 'Ghi cuối ngày trước');
-  -- Ghi cuối ngày đếm 431.000 rồi báo giao: mặc định để lại 200.000, giao 231.000
+  -- 0154 (Tùng 11/12 09:16, 09:22): chưa ghi cuối ngày thì giao giữa ca, chỉ cần số tiền, nhiều lần trong ngày
+  perform t.throws(format($q$select fn_declare_cash_handover('{"outlet_id":"%s","client_id":"%s"}')$q$, a, gen_random_uuid()), 'giao giữa ca phải có số tiền', 'Gõ số tiền');
+  r := fn_declare_cash_handover(jsonb_build_object('outlet_id', a, 'client_id', gen_random_uuid(), 'amount_vnd', 70000));
+  perform t.eq((r->>'in_shift')::boolean, true, 'chưa ghi cuối ngày: giao giữa ca');
+  -- Đếm két đầu ca sau lần giao đầu: lần đó không trừ ở Kiểm tiền (két đầu ca đã thiếu phần đó)
+  perform fn_confirm_cash_open(jsonb_build_object('outlet_id', a, 'client_id', gen_random_uuid(), 'amount_vnd', 300000, 'expected_vnd', 300000));
+  r := fn_declare_cash_handover(jsonb_build_object('outlet_id', a, 'client_id', gen_random_uuid(), 'amount_vnd', 150000));
+  perform t.eq(r->>'state', 'pending', 'giao giữa ca: chờ chủ nhận');
+  perform t.ok((select body like '%giao giữa ca%' from notifications where outlet_id = a and kind = 'cash_handover' order by created_at desc limit 1), 'báo chủ: giao giữa ca');
+  r := fn_declare_cash_handover(jsonb_build_object('outlet_id', a, 'client_id', gen_random_uuid(), 'amount_vnd', 50000, 'late', true));
+  perform t.eq((select recorded_late from cash_handovers where id = (r->>'id')::uuid), true, 'ghi lúc kiểm tiền: đánh dấu ghi muộn');
+  r := fn_declare_cash_handover(jsonb_build_object('outlet_id', a, 'client_id', gen_random_uuid(), 'amount_vnd', 40000));
+  perform fn_cancel_cash_handover(jsonb_build_object('handover_id', r->>'id', 'reason', 'ghi nhầm'));
+  perform t.eq(_cash_taken(a, vn_today()), 200000, 'giao chủ trong ca: sau lúc đếm két đầu ca, bỏ lần đã hủy');
+  -- Ghi cuối ngày: chụp giao chủ trong ca, trừ khỏi số lẽ ra trong hộp
+  perform fn_post_day_end(jsonb_build_object('outlet_id', a, 'client_id', gen_random_uuid(), 'lines', '[]'::jsonb, 'cash_counted_vnd', 100000));
+  perform t.eq((select cash_taken_vnd from day_ends where outlet_id = a and business_date = vn_today() and status = 'active'), 200000, 'bản ghi cuối ngày giữ giao chủ trong ca');
+  perform t.eq((select cash_counted_vnd - cash_open_vnd + cash_taken_vnd from day_ends where outlet_id = a and business_date = vn_today() and status = 'active'), 0, 'két 300.000 − giao 200.000 = đếm 100.000: khớp');
+  -- Ghi cuối ngày hoàn tác rồi ghi lại với số đếm 431.000 để giao cuối ngày
+  perform t.login((f->>'owner')::uuid);
+  perform fn_reverse_day_end((select id from day_ends where outlet_id = a and business_date = vn_today() and status = 'active'));
+  perform t.login((f->>'staff')::uuid);
   perform fn_post_day_end(jsonb_build_object('outlet_id', a, 'client_id', gen_random_uuid(), 'lines', '[]'::jsonb, 'cash_diff_reason', 'Không rõ', 'cash_counted_vnd', 431000));
   r := fn_declare_cash_handover(jsonb_build_object('outlet_id', a, 'client_id', gen_random_uuid()));
   h := (r->>'id')::uuid;
+  perform t.eq((r->>'in_shift')::boolean, false, 'đã ghi cuối ngày: giao cuối ngày');
   perform t.eq((r->>'keep_vnd')::int, 200000, 'để lại 200.000');
   perform t.eq((r->>'declared_vnd')::int, 231000, 'giao 231.000');
   perform t.eq(r->>'state', 'pending', 'chờ chủ nhận');
-  perform t.throws(format($q$select fn_declare_cash_handover('{"outlet_id":"%s","client_id":"%s"}')$q$, a, gen_random_uuid()), 'một ngày chỉ một lần báo giao còn hiệu lực', 'đã báo giao');
+  -- Giao thêm sau đó: két còn 200.000
+  perform t.throws(format($q$select fn_declare_cash_handover('{"outlet_id":"%s","client_id":"%s","amount_vnd":250000}')$q$, a, gen_random_uuid()), 'giao nhiều hơn két còn bị chặn', 'nhiều hơn');
+  r := fn_declare_cash_handover(jsonb_build_object('outlet_id', a, 'client_id', gen_random_uuid(), 'amount_vnd', 50000));
+  perform t.eq((r->>'keep_vnd')::int, 150000, 'giao thêm 50.000: để lại 150.000');
+  perform fn_cancel_cash_handover(jsonb_build_object('handover_id', r->>'id'));
   -- Nhân viên không tự xác nhận, không đổi trạng thái
   perform t.throws(format($q$select fn_confirm_cash_handover('{"handover_id":"%s"}')$q$, h), 'nhân viên không xác nhận nhận tiền', 'chủ cơ sở');
   -- Không ghi thẳng vào bảng
@@ -44,28 +67,27 @@ begin
   perform t.eq((select count(*)::int from cash_handover_events where handover_id = h), 3, 'lịch sử giữ đủ 3 lần bấm');
   perform t.throws(format($q$select fn_cancel_cash_handover('{"handover_id":"%s"}')$q$, h), 'đã nhận thì không hủy lần báo', 'đã nhận');
 
-  l := fn_cash_handovers(a, null, null);
-  perform t.eq(jsonb_array_length(l), 1, 'danh sách có 1 lần giao');
+  l := (select jsonb_agg(e) from jsonb_array_elements(fn_cash_handovers(a, null, null)) e where e->>'id' = h::text);
   perform t.eq(l->0->>'state', 'received', 'trạng thái mới nhất là đã nhận');
   perform t.eq(jsonb_array_length(l->0->'events'), 3, 'danh sách kèm lịch sử');
+  perform t.eq(jsonb_array_length(fn_cash_handovers(a, null, null)), 6, 'danh sách có đủ 6 lần giao, kể cả lần đã hủy');
 
-  -- Chủ tự đứng bán, ngày hôm qua, nhập số trong két: ghi nhận luôn
-  r := fn_declare_cash_handover(jsonb_build_object('outlet_id', a, 'client_id', gen_random_uuid(), 'business_date', vn_today() - 1, 'box_vnd', 505000));
-  perform t.eq(r->>'state', 'received', 'chủ tự bán: nhận luôn');
-  perform t.eq((r->>'declared_vnd')::int, 305000, 'chủ lấy 305.000');
-  -- Hôm nay chưa giao: để lại hết, không cần ai xác nhận, hủy được
-  r := fn_declare_cash_handover(jsonb_build_object('outlet_id', a, 'client_id', gen_random_uuid(), 'business_date', vn_today() - 2, 'box_vnd', 372000, 'keep_vnd', 372000));
-  h2 := (r->>'id')::uuid;
-  perform t.eq(r->>'state', 'skipped', 'để lại hết: chưa giao');
-  perform fn_cancel_cash_handover(jsonb_build_object('handover_id', h2));
-  perform t.eq(_cash_handover_state(h2), 'cancelled', 'hủy lần báo chưa giao');
-  perform t.throws(format($q$select fn_declare_cash_handover('{"outlet_id":"%s","client_id":"%s","business_date":"%s","box_vnd":100000,"keep_vnd":150000}')$q$, a, gen_random_uuid(), vn_today() - 3),
-                   'để lại nhiều hơn tiền trong két bị chặn', 'nhiều hơn');
+  -- Chủ tự đứng bán, ngày hôm qua chưa ghi cuối ngày: giao giữa ca cho mình, ghi nhận luôn (Tùng 11/12 09:46)
+  r := fn_declare_cash_handover(jsonb_build_object('outlet_id', a, 'client_id', gen_random_uuid(), 'business_date', vn_today() - 1, 'amount_vnd', 305000));
+  perform t.eq(r->>'state', 'received', 'chủ tự giao cho mình: nhận luôn');
+  perform t.eq((r->>'declared_vnd')::int, 305000, 'chủ tự giao 305.000');
+  perform t.throws(format($q$select fn_cancel_cash_handover('{"handover_id":"%s"}')$q$, r->>'id'), 'đã nhận thì không hủy', 'đã nhận');
 
-  -- Nhân viên chỉ báo cho hôm nay
+  -- Nhân viên ghi bù cuối ngày cho ngày trước (chưa ghi cuối ngày): lần giao tính vào đúng ngày đó
   perform t.login((f->>'staff')::uuid);
-  perform t.throws(format($q$select fn_declare_cash_handover('{"outlet_id":"%s","client_id":"%s","business_date":"%s","box_vnd":100000}')$q$, a, gen_random_uuid(), vn_today() - 4),
-                   'nhân viên không báo giao cho ngày khác', 'hôm nay');
+  r := fn_declare_cash_handover(jsonb_build_object('outlet_id', a, 'client_id', gen_random_uuid(), 'business_date', vn_today() - 4, 'amount_vnd', 100000, 'late', true));
+  perform t.eq((select business_date from cash_handovers where id = (r->>'id')::uuid), vn_today() - 4, 'ghi bù: lần giao tính vào ngày đó');
+  -- Ngày đã ghi cuối ngày thì nhân viên chỉ giao cho hôm nay
+  perform t.login((f->>'owner')::uuid);
+  perform fn_post_day_end(jsonb_build_object('outlet_id', a, 'client_id', gen_random_uuid(), 'business_date', vn_today() - 5, 'lines', '[]'::jsonb, 'cash_diff_reason', 'Không rõ', 'cash_counted_vnd', 100000));
+  perform t.login((f->>'staff')::uuid);
+  perform t.throws(format($q$select fn_declare_cash_handover('{"outlet_id":"%s","client_id":"%s","business_date":"%s","amount_vnd":10000}')$q$, a, gen_random_uuid(), vn_today() - 5),
+                   'nhân viên không báo giao cho ngày đã ghi cuối ngày', 'hôm nay');
   perform t.throws($q$select fn_set_cash_keep(100000)$q$, 'nhân viên không đổi số để lại', 'admin');
 
   -- Người ngoài không thấy gì
