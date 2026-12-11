@@ -2713,15 +2713,15 @@
    "x": 0,
    "y": 70460,
    "w": 390,
-   "h": 900,
-   "title": "HN01 · Thẻ Hôm nay mới lúc 07:05, có phiếu giao (chờ duyệt)",
+   "h": 820,
+   "title": "HN01 · Thẻ Hôm nay lúc 07:05, có phiếu giao; bỏ bước Bán (chờ duyệt, sửa 15:53)",
    "is_interactive": true
   },
   "HN02.dc.html": {
    "x": 470,
    "y": 70460,
    "w": 390,
-   "h": 900,
+   "h": 820,
    "title": "HN02 · Thẻ Hôm nay lúc 10:35, không có phiếu giao (chờ duyệt)",
    "is_interactive": true
   },

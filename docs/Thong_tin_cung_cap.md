@@ -10,6 +10,7 @@ Sổ ghi thông tin gốc, theo quy tắc trong `CLAUDE.md` (Tùng 07/12/2026): 
 
 | Ngày | Ai | Nội dung |
 | --- | --- | --- |
+| 11/12/2026 15:53 | Tùng | "nút xem quy trình, chỉ cần text và chevron, khỏi cần icon và border. Bỏ step bán. Step Đối chiếu nguyên liệu, thu gọn giải thích lại, 1 dòng là đủ." | Sửa HN01–HN02 |
 | 11/12/2026 15:47 | Tùng | Duyệt giả định: "2. OK" (chấm ra không khóa khi chưa ghi cuối ngày), "5: OK" (chấm ra trước 11:00 tính tới giờ chấm ra, chờ chủ duyệt, chủ chọn trừ 30.000 hay không), "6: Ok" (Đối chiếu nguyên liệu: 1 phiếu mở phiếu, nhiều phiếu mở danh sách; bỏ dòng Nhận hàng riêng trên Trang chủ); "7,8: khỏi cân những nguyên liệu ca cao, macha, thốt nốt, hoa nhài => đây là nguyên liệu để lâu được, kiểm kê sẽ kiểm sau nhé" | Đang vẽ thẻ Hôm nay mới và Xem quy trình |
 | 11/12/2026 15:44 | Tùng | "vậy là Ghi cuối ngày -> Chấm công cuối ngày -> Gửi báo cáo -> bàn giao tiền. gửi báo cáo sẽ sau phần chấm công cuối ngày nhé, đúng là Gửi báo cáo sẽ như cũ và cũng không cần bàn giao tiền trong báo cáo." | Đã ghi: bỏ CD04–CD05 (đánh dấu cũ); bước Báo cáo cuối ngày đổi tên Gửi báo cáo; bỏ mục Giao tiền cho chủ và "Bàn giao tiền" ở mục Chưa làm trong báo cáo. Chờ code |
 | 11/12/2026 15:36 | Tùng | "vậy vẫn để báo cáo ở cuối sau khi chấm công nhé, thứ tự là: ghi cuối ngày -> chấm công -> Gửi báo cáo" | Đã ghi; hỏi lại chỗ đặt Bàn giao tiền và có giữ CD04–CD05 không |
