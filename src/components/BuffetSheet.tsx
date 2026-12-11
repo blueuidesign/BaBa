@@ -12,7 +12,10 @@ export type BuffetPick = { key: string; container: 'chai' | 'coc'; less: boolean
   /** Số chai (cốc) giống hệt nhau trong dòng này (BF06, 07/12/2026); không có = 1 */
   qty?: number };
 export type Tier = 'premium' | 'regular';
-export type BuffetIng = { ingredient_id: string; name: string; unit: string; tier: Tier };
+export type BuffetIng = { ingredient_id: string; name: string; unit: string; tier: Tier; seed?: boolean };
+/** Hạt, đậu, ngũ cốc (ingredients.is_seed) trước, nguyên liệu khác sau; mỗi nhóm theo ABC tiếng Việt (Tùng 11/12 09:18, 09:24; 0152). */
+export const seedFirst = <T extends { name: string; seed?: boolean }>(a: T, b: T) =>
+  Number(!a.seed) - Number(!b.seed) || a.name.localeCompare(b.name, 'vi');
 export type BuffetCombo = { id: string; name: string; n_premium: number; n_regular: number; price: number };
 
 export const BUFFET_PRICE = 30000;
@@ -51,7 +54,7 @@ export function BuffetTag({ items, combo, tierOf }: { items: Record<string, numb
   return <span className="bf-tag">{combo ? '' : 'Khác · '}{parts.join(' · ')}</span>;
 }
 
-/** Nguyên liệu (có nhóm cao cấp, phổ thông; hay dùng nhất ở trên) và combo đang dùng (fn_buffet_options, 0066). */
+/** Nguyên liệu (có nhóm cao cấp, phổ thông; app xếp hạt trước rồi theo ABC, 0152) và combo đang dùng (fn_buffet_options, 0066). */
 export function useBuffetOptions(outletId: string | undefined) {
   return useLoad(async () => {
     if (!outletId) return { ingredients: [], combos: [] } as { ingredients: BuffetIng[]; combos: BuffetCombo[] };
@@ -123,7 +126,7 @@ export default function BuffetSheet({ outletId, value, onSave, onClose, onDelete
   const out = (): BuffetPick => ({ ...b, price, qty: n });
 
   const group = (tier: Tier, title: string, need: number | null, n: number) => {
-    const items = list.filter((i) => i.tier === tier);
+    const items = list.filter((i) => i.tier === tier).sort(seedFirst);
     const full = need != null && n >= need;
     const cls = need == null ? '' : n === need ? 'ok' : n > need ? 'over' : '';
     return (

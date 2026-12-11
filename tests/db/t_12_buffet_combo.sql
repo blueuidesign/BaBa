@@ -8,7 +8,7 @@ begin
   select id into hn from ingredients where code = 'hanh_nhan'; select id into dau from ingredients where code = 'dau_do';
   select id into me from ingredients where code = 'me'; select id into sen from ingredients where code = 'hat_sen';
   perform t.eq((select count(*)::int from ingredients where buffet_tier = 'premium'), 3, '3 loại cao cấp');
-  perform t.eq((select count(*)::int from ingredients where buffet_tier = 'regular'), 8, '8 loại phổ thông');
+  perform t.eq((select count(*)::int from ingredients where buffet_tier = 'regular'), 11, '11 loại phổ thông (0151 thêm gạo lứt, đậu phộng, khoai; đậu đen chỉ có ở production)');
   select id into c21 from buffet_combos where n_premium = 2 and n_regular = 1;
   select id into c22 from buffet_combos where n_premium = 2 and n_regular = 2;
   perform t.eq((select price_vnd from buffet_combos where id = c21), 30000, 'combo 2+1 giá 30.000');
@@ -16,7 +16,7 @@ begin
   perform t.login((f->>'staff')::uuid);
   opt := fn_buffet_options(a);
   perform t.eq(jsonb_array_length(opt->'combos'), 3, 'app thấy 3 combo');
-  perform t.eq(jsonb_array_length(opt->'ingredients'), 11, 'app thấy 11 nguyên liệu');
+  perform t.eq(jsonb_array_length(opt->'ingredients'), 14, 'app thấy 14 nguyên liệu (0151)');
 
   -- Combo đúng: giá theo combo dù app gửi giá khác
   r := fn_post_order(jsonb_build_object('outlet_id', a, 'client_id', gen_random_uuid(), 'lines', jsonb_build_array(

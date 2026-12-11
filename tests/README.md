@@ -37,6 +37,7 @@ Dựng một database trống từ **toàn bộ** file trong `supabase/migration
 | `t_43_tong_quan_chuoi.sql` | Tổng quan chuỗi đếm ly và doanh thu cùng nguồn với màn Doanh thu; nhân viên không thấy cơ sở nào |
 | `t_44_the_kho.sql` | Thẻ kho: đầu ngày, phát sinh, cuối ngày đúng sổ; nhân viên không thấy giá; người lạ bị chặn |
 | `t_54_sua_phieu_nhap.sql` | Sửa phiếu nhập: chỉ chủ cơ sở, phải có lý do, phiếu cũ thành đã hủy, kho và chi phí theo số mới, không sửa phiếu đã hủy |
+| `t_67_buffet_nhom.sql` | Nhóm Buffet: 4 loại phổ thông mới hiện trong Buffet; chỉ admin gắn, bỏ nhóm ở Thiết lập; giá trị lạ, vật tư bị từ chối; ghi lịch sử; Buffet trả cờ hạt để xếp hạt trước (0152) |
 | `t_55_sua_phieu_tu_chi_phi.sql` | Phiếu ghi từ Chi phí sửa được, đổi sang đồ đã nấu: kho đúng, còn một khoản chi, giữ loại chi, theo số tiền mới; đồ đã nấu có giá vào Nguyên liệu chính |
 | `t_64_che_bien.sql` | Chế biến 4 bước: bước cuối từng loại, bắp luộc ra sơ chế rồi tách hạt, mẻ ngâm gắn kế hoạch, sửa một mẻ trong một lần, chốt thì khóa, mở lại khi chưa có phiếu giao |
 | `t_65_kiem_tien_mat.sql` | Kiểm tiền chỉ tiền mặt: lệch quá 1.000 đ mà không có lý do thì chặn; lệch 500 đ bỏ qua, thông báo ok, không vào Cần xử lý; chuyển khoản không tính vào két |

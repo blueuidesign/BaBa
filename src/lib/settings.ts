@@ -13,6 +13,8 @@ export type OrgSettings = {
   ratios: { name: string; batches: number; ratio: number }[];
   /** 0122: tỷ lệ nấu dùng để tính, mỗi loại hạt bếp nấu */
   cook_items?: { id: string; name: string; cook_ratio: number; needs_soak?: boolean; soak_ratio?: number; prep_final?: 'nau' | 'rang' | 'tach'; needs_boil?: boolean }[];
+  /** 0151: nguyên liệu khô mua về và nhóm Buffet (premium cao cấp, regular phổ thông, null không dùng) */
+  buffet_items?: { id: string; name: string; tier: 'premium' | 'regular' | null }[];
   log: { key: string; old: string | null; new: string | null; by: string; at: string }[];
 };
 export async function fetchOrgSettings(outletId: string): Promise<OrgSettings> {
@@ -46,4 +48,4 @@ export const SETTING_LABEL: Record<string, string> = {
   'attendance.photos_per_check': 'Ảnh mỗi lần chấm', 'cash.keep_vnd': 'Tiền để lại trong két', 'cash.diff_ignore_vnd': 'Tiền mặt lệch bỏ qua', box: 'Danh sách hộp'
 };
 export const settingLabel = (key: string, outlets: { id: string; name: string }[]) =>
-  key.startsWith('cook_ratio:') ? 'Tỷ lệ nấu' : key.startsWith('needs_soak:') ? 'Cần ngâm' : key.startsWith('needs_boil:') ? 'Luộc trước' : key.startsWith('prep_final:') ? 'Bước cuối' : key.startsWith('soak_ratio:') ? 'Tỷ lệ ngâm' : key.startsWith('kitchen_of:') ? `Bếp của ${outlets.find((o) => o.id === key.slice(11))?.name || 'chi nhánh'}` : key.startsWith('sells_cooked:') ? `Dùng bếp: ${outlets.find((o) => o.id === key.slice(13))?.name || 'chi nhánh'}` : SETTING_LABEL[key] || key;
+  key.startsWith('cook_ratio:') ? 'Tỷ lệ nấu' : key.startsWith('buffet_tier:') ? 'Nhóm Buffet' : key.startsWith('needs_soak:') ? 'Cần ngâm' : key.startsWith('needs_boil:') ? 'Luộc trước' : key.startsWith('prep_final:') ? 'Bước cuối' : key.startsWith('soak_ratio:') ? 'Tỷ lệ ngâm' : key.startsWith('kitchen_of:') ? `Bếp của ${outlets.find((o) => o.id === key.slice(11))?.name || 'chi nhánh'}` : key.startsWith('sells_cooked:') ? `Dùng bếp: ${outlets.find((o) => o.id === key.slice(13))?.name || 'chi nhánh'}` : SETTING_LABEL[key] || key;
