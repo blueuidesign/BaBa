@@ -2,11 +2,11 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { errorText, supabase } from '../lib/supabase';
 import { timeHM, uuid, vnd } from '../lib/format';
-import { STATE_LABEL, type CashHandover } from '../lib/cash';
+import { STATE_LABEL, handbackText, type CashHandover } from '../lib/cash';
 import { MoneyInput, confirmDialog, useToast } from './ui';
 
 /**
- * Mục 1 của bước Kiểm tiền: Tiền đã giao chủ hôm nay (thiết kế KT05–KT09; Tùng 11/12 09:31, 09:37, 09:46, 09:47, 09:51).
+ * Đầu bước Kiểm tiền: Tiền đã giao chủ hôm nay (từ 0155 chỉ hiện danh sách khi đã có lần giao; nút thêm luôn có, Tùng 11/12 10:42) (thiết kế KT05–KT09; Tùng 11/12 09:31, 09:37, 09:46, 09:47, 09:51).
  * App hiện sẵn mọi lần đã ghi (giao trong ca, sau lúc đếm két đầu ca), không cần nhập lại.
  * Thêm lần giao: đã đưa rồi mà quên ghi, hoặc giao ngay bây giờ. Số trùng một lần đã ghi thì hỏi lại (KT07);
  * lớn hơn tiền lẽ ra đang có trong hộp thì không cho ghi (KT08). Người ghi hủy được lần của mình khi chủ chưa nhận.
@@ -52,26 +52,31 @@ export default function ShiftHandovers({ outletId, date, rows, maxVnd, canManage
 
   return (
     <>
+      {/* KT10, KT11 (Tùng 11/12 10:35, 10:42): chưa có lần giao thì không hiện danh sách, chỉ giữ nút thêm phòng khi đã giao mà quên ghi */}
       <section className="card" style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-        <div className="h2">1. Tiền đã giao chủ hôm nay</div>
-        <span className="xs muted">App tự hiện mọi lần đã ghi trong ngày, kể cả lần chủ tự giao cho mình. Không cần nhập lại.</span>
-        {rows.length === 0 && <span className="small muted">Hôm nay chưa có lần giao nào.</span>}
-        {rows.map((h) => (
-          <div key={h.id} style={{ padding: '6px 0', borderBottom: '1px solid var(--border)' }}>
-            <div className="row between"><span className="small strong">{timeHM(h.created_at)} · {h.self_received ? `${h.created_by_name || 'Chủ'} (chủ)` : h.created_by_name || 'Nhân viên'} giao</span><span className="num strong">{vnd(h.declared_vnd)}</span></div>
-            <div className="row between">
-              <span className="xs" style={{ color: waiting(h) ? 'var(--warn)' : 'var(--muted)' }}>{status(h)}{h.recorded_late ? ' · ghi lúc kiểm tiền' : ''}{h.note ? ` · ${h.note}` : ''}</span>
-              {waiting(h) && (h.created_by === me || canManage) && <button type="button" className="xs strong" style={{ background: 'none', border: 0, color: 'var(--danger)', cursor: 'pointer' }} onClick={() => cancel(h)}>Ghi nhầm? Hủy</button>}
-            </div>
-          </div>
-        ))}
-        {rows.length > 0 && <div className="row between" style={{ paddingTop: 4 }}><strong>Tổng đã giao</strong><strong className="num">{vnd(total)}</strong></div>}
+        {rows.length > 0 && (
+          <>
+            <div className="h2">Tiền đã giao chủ hôm nay</div>
+            <span className="xs muted">App tự hiện mọi lần đã ghi trong ngày, kể cả lần chủ tự giao cho mình. Không cần nhập lại.</span>
+            {rows.map((h) => (
+              <div key={h.id} style={{ padding: '6px 0', borderBottom: '1px solid var(--border)' }}>
+                <div className="row between"><span className="small strong">{timeHM(h.created_at)} · {h.self_received ? `${h.created_by_name || 'Chủ'} (chủ)` : h.created_by_name || 'Nhân viên'} {h.handback ? 'bàn giao' : 'giao'}</span><span className="num strong">{vnd(h.declared_vnd)}</span></div>
+                {handbackText(h) && <span className="xs muted" style={{ display: 'block' }}>{handbackText(h)}, chủ giữ {vnd(h.declared_vnd)}</span>}
+                <div className="row between">
+                  <span className="xs" style={{ color: waiting(h) ? 'var(--warn)' : 'var(--muted)' }}>{status(h)}{h.recorded_late ? ' · ghi lúc kiểm tiền' : ''}{h.note ? ` · ${h.note}` : ''}</span>
+                  {waiting(h) && (h.created_by === me || canManage) && <button type="button" className="xs strong" style={{ background: 'none', border: 0, color: 'var(--danger)', cursor: 'pointer' }} onClick={() => cancel(h)}>Ghi nhầm? Hủy</button>}
+                </div>
+              </div>
+            ))}
+            <div className="row between" style={{ paddingTop: 4 }}><strong>Tổng chủ giữ</strong><strong className="num">{vnd(total)}</strong></div>
+          </>
+        )}
         {editing ? (
-          <span className="xs muted" style={{ marginTop: 6 }}>Đang sửa báo cáo nên không thêm lần giao ở đây. Giao thêm thì dùng Giao tiền cho chủ ở Trang chủ.</span>
+          <span className="xs muted" style={{ marginTop: rows.length ? 6 : 0 }}>Đang sửa báo cáo nên không thêm lần giao ở đây. Giao thêm thì dùng Bàn giao tiền ở Trang chủ.</span>
         ) : (
           <>
-            <span className="small strong" style={{ marginTop: 8 }}>Còn lần nào chưa có ở trên?</span>
-            <span className="xs muted">Chỉ bấm khi đã đưa tiền cho chủ mà chưa ghi, hoặc muốn giao ngay bây giờ. Lần nào đã có ở trên thì không nhập lại.</span>
+            <span className="small strong" style={{ marginTop: rows.length ? 8 : 0 }}>{rows.length ? 'Còn lần nào chưa có ở trên?' : 'Đã đưa tiền cho chủ mà chưa ghi?'}</span>
+            <span className="xs muted">Chỉ bấm khi đã đưa tiền cho chủ mà chưa ghi, hoặc muốn giao ngay bây giờ.{rows.length ? ' Lần nào đã có ở trên thì không nhập lại.' : ''}</span>
             <button type="button" className="btn secondary block" style={{ marginTop: 6 }} onClick={() => setAdd(true)}>+ Thêm lần giao</button>
           </>
         )}
@@ -85,7 +90,7 @@ export default function ShiftHandovers({ outletId, date, rows, maxVnd, canManage
             {rows.length > 0 && <span className="xs muted">Đã có {rows.length} lần giao hôm nay ({vnd(total)}). Lần đó có trong danh sách thì không cần thêm.</span>}
             {/* Tùng 09:37, 09:47: cho người ghi biết có thể ghi cuối ngày xong rồi mới giao */}
             <div className="xs" style={{ background: '#eef4f0', color: 'var(--ink-brand)', borderRadius: 10, padding: '8px 10px' }}>
-              Bạn cũng không nhất thiết phải giao ngay bây giờ. Có thể ghi cuối ngày xong rồi mới giao, bằng nút <strong>Giao tiền cho chủ</strong> ở <Link to="/" style={{ color: 'var(--ink-brand)' }}>Trang chủ</Link>.
+              Bạn cũng không nhất thiết phải giao ngay bây giờ. Có thể ghi cuối ngày xong rồi mới giao, bằng bước <strong>Bàn giao tiền</strong> ở <Link to="/" style={{ color: 'var(--ink-brand)' }}>Trang chủ</Link>.
             </div>
             {/* GH04 (Tùng 09:46): chủ tự giao cho mình thì ghi đã nhận ngay */}
             {canManage && <div className="xs" style={{ background: '#eef4f0', color: 'var(--ink-brand)', borderRadius: 10, padding: '8px 10px' }}><strong>Bạn là chủ chi nhánh này.</strong> Tiền giao cho chính mình nên app ghi là đã nhận ngay, không cần ai xác nhận.</div>}

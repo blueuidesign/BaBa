@@ -1,4 +1,5 @@
 import { supabase } from './supabase';
+import { vnd } from './format';
 
 /** Bàn giao tiền mặt (migration 0088, thiết kế TM01–TM09). */
 export type CashEvent = { id: string; kind: 'received' | 'short' | 'over' | 'unreceived' | 'cancelled'; received_vnd: number | null; note: string | null; by_name: string | null; created_at: string };
@@ -7,6 +8,7 @@ export type CashHandover = {
   id: string; outlet_id: string; outlet_name: string; business_date: string;
   box_vnd: number; keep_vnd: number; declared_vnd: number; self_received: boolean; note: string | null;
   /** 0154: giao trước khi ghi cuối ngày (giữa ca); ghi ở bước Kiểm tiền vì quên ghi */ in_shift?: boolean; recorded_late?: boolean;
+  /** 0155: ghi từ bước Bàn giao tiền: box_vnd = nhân viên đưa chủ, keep_vnd = chủ đưa lại, declared_vnd = chủ giữ */ handback?: boolean; box_avail_vnd?: number | null;
   created_by: string | null; created_by_name: string | null; created_at: string;
   state: CashState; can_manage: boolean; events: CashEvent[];
 };
@@ -30,6 +32,9 @@ export function takenOf(hs: CashHandover[], outletId: string, date: string, open
 export const giverLabel = (h: CashHandover) => (h.self_received ? `${h.created_by_name || 'Chủ'} (chủ) tự giao` : `${h.created_by_name || 'Nhân viên'} giao`);
 
 /** Chủ còn phải bấm nhận: nhân viên đã báo giao, hoặc chủ vừa đổi thành chưa nhận. */
+/** Bàn giao tiền (0155): "Đưa chủ X, chủ đưa lại Y"; lần giao thường trả null */
+export const handbackText = (h: CashHandover) => (h.handback ? `Đưa chủ ${vnd(h.box_vnd)}${h.keep_vnd ? `, chủ đưa lại ${vnd(h.keep_vnd)}` : ''}` : null);
+
 export const isWaiting = (h: CashHandover) => h.state === 'pending' || h.state === 'unreceived';
 
 /** Số chủ đã thực nhận ở trạng thái hiện tại; null khi chưa nhận. */

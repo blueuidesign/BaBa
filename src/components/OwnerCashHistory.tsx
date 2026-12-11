@@ -103,6 +103,7 @@ export default function OwnerCashHistory({ outletIds, ver, onUnreceive, busy }: 
                   : h.state === 'received' ? `${who} báo giao · chủ nhận đủ`
                   : h.state === 'short' || h.state === 'over' ? `${who} báo giao ${vnd(h.declared_vnd)} · chủ nhận`
                   : `${who} báo giao · chờ chủ nhận`;
+                // 0155: Bàn giao hiện số đưa, số chủ đưa lại
                 const last = [...h.events].reverse().find((e) => e.received_vnd != null);
                 return (
                   <div key={h.id} style={{ padding: '10px 0', borderBottom: line }}>
@@ -114,7 +115,7 @@ export default function OwnerCashHistory({ outletIds, ver, onUnreceive, busy }: 
                     </button>
                     {open === h.id && (
                       <div style={{ marginTop: 6 }}>
-                        <span className="xs muted" style={{ display: 'block' }}>{timeHM(h.created_at)} · {h.self_received ? 'chủ tự giao' : `${who} báo giao`} {vnd(h.declared_vnd)}{h.in_shift ? ` giữa ca${h.recorded_late ? ', ghi lúc kiểm tiền' : ''}` : `, trong két ${vnd(h.box_vnd)}, để lại ${vnd(h.keep_vnd)}`}</span>
+                        <span className="xs muted" style={{ display: 'block' }}>{timeHM(h.created_at)} · {h.self_received ? 'chủ tự giao' : `${who} báo giao`} {vnd(h.declared_vnd)}{h.handback ? ` · bàn giao: đưa chủ ${vnd(h.box_vnd)}, chủ đưa lại ${vnd(h.keep_vnd)}` : h.in_shift ? ` giữa ca${h.recorded_late ? ', ghi lúc kiểm tiền' : ''}` : `, trong két ${vnd(h.box_vnd)}, để lại ${vnd(h.keep_vnd)}`}</span>
                         {h.events.map((e) => (
                           <span key={e.id} className="xs muted" style={{ display: 'block' }}>{ddmm(e.created_at.slice(0, 10))} {timeHM(e.created_at)} · {e.by_name || 'Chủ'} · {e.kind === 'received' ? `nhận ${vnd(e.received_vnd)}` : e.kind === 'short' || e.kind === 'over' ? `nhận ${vnd(e.received_vnd)}` : e.kind === 'unreceived' ? 'đổi thành chưa nhận' : 'hủy'}{e.note ? ` · "${e.note}"` : ''}</span>
                         ))}
