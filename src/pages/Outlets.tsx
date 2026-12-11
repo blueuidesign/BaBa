@@ -3,11 +3,12 @@ import { useNavigate, Link } from 'react-router-dom';
 import { MODELS, useApp } from '../lib/app';
 import { supabase, errorText } from '../lib/supabase';
 import { Empty, Icon } from '../components/ui';
+import { confirmSwitch } from '../components/OutletAsk';
 
 const ROLE: Record<string, string> = { owner: 'Chủ cơ sở', staff: 'Nhân viên', admin: 'Admin BaBa' };
 
 export default function Outlets() {
-  const { outlets, outlet, selectOutlet, selectChain, chain, profile, isAdmin, reloadOutlets } = useApp();
+  const { outlets, outlet, selectOutlet, selectChain, chain, profile, isAdmin, reloadOutlets, session } = useApp();
   // Cả chuỗi (thiết kế BK19): khi quản lý từ 2 cơ sở trở lên
   const managed = outlets.filter((o) => o.role === 'owner' || o.role === 'admin' || isAdmin);
   const nShop = managed.filter((o) => o.model !== 'KITCHEN').length;
@@ -69,7 +70,8 @@ export default function Outlets() {
                 key={o.id}
                 className="card"
                 style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: '12px 16px', minHeight: 64, textAlign: 'left', cursor: 'pointer', border: !chain && outlet?.id === o.id ? '2px solid var(--brand)' : '1px solid var(--border)' }}
-                onClick={() => {
+                onClick={async () => {
+                  if ((chain || outlet?.id !== o.id) && !(await confirmSwitch(o, session?.user.id))) return;
                   selectOutlet(o.id);
                   nav('/');
                 }}

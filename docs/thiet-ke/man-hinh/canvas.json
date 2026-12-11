@@ -2624,14 +2624,14 @@
    "y": 63000,
    "w": 390,
    "h": 760,
-   "title": "KC03 · Xác nhận khi chuyển sang chi nhánh có người đứng quầy (chờ duyệt)"
+   "title": "KC03 · Xác nhận khi chuyển sang chi nhánh có người đứng quầy (đã làm)"
   },
   "KC04.dc.html": {
    "x": 1410,
    "y": 63000,
    "w": 390,
    "h": 620,
-   "title": "KC04 · Mở app trong ca thì vào thẳng cơ sở đang chấm công (chờ duyệt)"
+   "title": "KC04 · CŨ, Tùng bỏ 14:53: mở app vẫn vào cơ sở chọn lần cuối"
   }
  },
  "order": [
@@ -3502,7 +3502,7 @@
   "row47": {
    "x": 0,
    "y": 62910,
-   "text": "KC01–KC02 · ĐÃ LÀM 11/12 (0160, 0161): Cảnh báo ghi nhầm cơ sở. Popup hiện khi mở chức năng ở chi nhánh có người khác đứng quầy; mỗi lần chọn chi nhánh, mỗi chức năng hỏi một lần (Tùng 11/12 11:11–12:16) · KC03–KC04 CHỜ DUYỆT: xác nhận khi chuyển cơ sở, mở app vào thẳng cơ sở đang chấm công (Tùng 14:46)",
+   "text": "KC01–KC02 · ĐÃ LÀM 11/12 (0160, 0161): Cảnh báo ghi nhầm cơ sở. Popup hiện khi mở chức năng ở chi nhánh có người khác đứng quầy; mỗi lần chọn chi nhánh, mỗi chức năng hỏi một lần (Tùng 11/12 11:11–12:16) · KC03 ĐÃ LÀM: xác nhận khi chuyển cơ sở; KC04 bỏ (Tùng 14:46–14:53)",
    "kind": "title1",
    "maxW": 1800
   },

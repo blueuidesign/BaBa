@@ -10,6 +10,7 @@ Sổ ghi thông tin gốc, theo quy tắc trong `CLAUDE.md` (Tùng 07/12/2026): 
 
 | Ngày | Ai | Nội dung |
 | --- | --- | --- |
+| 11/12/2026 14:53 | Tùng | "không cần phức tạp như vậy, mở app cứ mở cơ sở chọn lần cuối là được. code luôn" (bỏ KC04; code KC03) | Xong: `confirmSwitch` ở màn Chọn cơ sở (PR) |
 | 11/12/2026 14:51 | Tùng | Chọn "Vẫn hỏi ở từng chức năng" (đã xác nhận lúc chuyển cơ sở thì popup ở từng chức năng vẫn hỏi như cũ) | Ghi vào thiết kế KC03; chờ duyệt KC03–KC04 |
 | 11/12/2026 14:46 | Tùng | "cố ý ghi cho cơ sở khác là hiếm, họ được cảnh báo là ok rồi. 2 đề xuất của bạn OK. Nếu chuyển cơ sở cũng sẽ có thông báo xác nhận rằng: cơ sở Phan văn hớn đang được vận hành bởi A, bạn có muốn xem thao tác với cơ sở này không?" (trả lời: câu hỏi Hà bỏ; đề xuất mở app trong ca vào thẳng cơ sở đang chấm công: đồng ý) | Đã vẽ KC03–KC04, chờ duyệt và chờ Tùng chọn có hỏi lại ở từng chức năng sau khi đã xác nhận lúc chuyển không |
 | 11/12/2026 12:16 | Tùng | "nhưng nếu chuyển sang chức năng khác lại hỏi tiếp nhé, và chuyển sang chi nhánh khác mà có nhân viên rồi vẫn hỏi lại từ đầu. Chi nhánh Gò Dầu thì hà là chủ cơ sở nhưng chính là nhân viên, tôi là admin vào thì vẫn phải hỏi như thường nhé" | Xong: 0161, người khác đứng quầy = nhân viên hoặc người khác đã chấm công ở chi nhánh trong 14 ngày (cách A, Tùng 11:04) |
