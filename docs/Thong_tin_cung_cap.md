@@ -10,6 +10,8 @@ Sổ ghi thông tin gốc, theo quy tắc trong `CLAUDE.md` (Tùng 07/12/2026): 
 
 | Ngày | Ai | Nội dung |
 | --- | --- | --- |
+| 11/12/2026 15:51 | Tùng | "Mục này" (ảnh khoanh dòng "Báo cáo cuối ngày · Xem báo cáo từng chi nhánh, đổi ngày, danh sách theo ngày" ở Trang chủ chi nhánh) | Xong: bỏ dòng đó ở Trang chủ; vẫn vào từ Tài khoản, tab Báo cáo |
+| 11/12/2026 15:49 | Tùng | "Bỏ mục Báo cáo cuối ngày ở các chi nhánh đi nhé, phần này thừa, lặp lại. Tôi không nói đến bước Gửi báo cáo trong \"Hôm nay\" đâu nhé" | Xong: giữ bước Hôm nay và thẻ tóm tắt báo cáo hôm nay |
 | 11/12/2026 15:45 | Tùng | "nếu chấm vào trước giờ quy định hoặc chấm ra sau giờ quy định thì vẫn tính công, chỉ là báo cho chủ lúc duyệt bảng công" | Xong: 0166 |
 | 11/12/2026 15:45 | Tùng | "vẫn tính là 5 giờ nhé, còn khi xác nhận giờ công thì chủ xem lại thôi." (chấm vào 06:02, ra 11:56 đang ra 0 giờ) | Xong: 0166 |
 | 11/12/2026 15:40 | Tùng | "dấu đó phải đặt cạnh nút 8 đơn nhé. Nhưng bấm vào cả cái thẻ to đều cho vào màn hình hóa đơn" | Xong: chevron sau số đơn, cả thẻ vẫn là link Hóa đơn |

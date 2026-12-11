@@ -251,10 +251,6 @@ export default function Home() {
         {/* Nấu nước đường (0120, Tùng 09/12 15:57): chi nhánh và bếp ghi số ml nấu ra */}
         {outlet.model === 'KITCHEN' && <section className="card tight"><Task icon="blender" title="Nấu nước đường" sub="Gõ số ml syrup nấu ra, kho tự trừ đường thốt nốt và hoa nhài" to="/nuoc-duong" /></section>}
 
-        {canManage && outlet.model !== 'KITCHEN' && (
-          <section className="card tight"><Task icon="chart" title="Báo cáo cuối ngày" sub="Xem báo cáo từng chi nhánh, đổi ngày, danh sách theo ngày" to="/bao-cao-ngay" /></section>
-        )}
-
         {/* Tiền mặt (TM20, TM21; Tùng 11/12 11:13–11:37): một lối vào chung cho chủ và nhân viên */}
         {(outlet.model !== 'KITCHEN' || canManage) && (
           <Link to="/tien-mat" className="list-row card tight">
