@@ -64,7 +64,7 @@ export function Attention() {
     const st = { gap: 10, textDecoration: 'none', color: 'inherit', alignItems: 'flex-start', flex: 1, minWidth: 0 } as const;
     return (
       <div key={i.key || n} className="row" style={{ gap: 8, padding: '10px 0', borderBottom: n < list.length - 1 ? '1px solid var(--border)' : 0, alignItems: 'center', opacity: i.seen ? 0.7 : 1 }}>
-        {canManage ? <Link to={i.link} className="row" style={st}>{body}</Link> : <div className="row" style={st}>{body}</div>}
+        {canManage || /^\/(giao-hang|tien-mat)/.test(i.link) ? <Link to={i.link} className="row" style={st}>{body}</Link> : <div className="row" style={st}>{body}</div>}
         {can && i.key && <button type="button" className="btn secondary sm" style={{ flexShrink: 0, minHeight: 36, padding: '0 10px' }} disabled={busy === i.key} onClick={() => mark(i, !i.seen)}>{i.seen ? 'Bỏ đã xem' : 'Đã xem'}</button>}
       </div>
     );

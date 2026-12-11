@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { errorText } from '../lib/supabase';
 import { uuid } from '../lib/format';
 import { confirmDialog, useToast } from '../components/ui';
@@ -18,12 +18,19 @@ import { fetchCashHandovers, handbackText, isWaiting, receivedOf, STATE_LABEL } 
  * Bên dưới giữ Chờ nhận và Lịch sử (tổng tháng như trước).
  */
 export default function CashToOwner({ history = false }: { history?: boolean }) {
-  const { outlet, bump, canManage, session } = useApp();
+  const { outlet: cur, outlets, bump, canManage, session } = useApp();
+  // TM27 (Tùng 11/12 11:35): ở bếp, Bàn giao tiền chọn chi nhánh trước (?cn=)
+  const [sp] = useSearchParams();
+  const kitchen = cur?.model === 'KITCHEN';
+  const branches = kitchen ? outlets.filter((o) => o.model !== 'KITCHEN' && o.kitchen_id === cur!.id) : [];
+  const outlet = kitchen ? branches.find((o) => o.id === sp.get('cn')) || null : cur;
   const toast = useToast();
   const today = vnToday();
   const [ver, setVer] = useState(0);
   const [tab, setTab] = useState<'wait' | 'hist'>('wait');
-  const { data, loading } = useLoad(async (oid) => {
+  const { data, loading } = useLoad(async () => {
+    const oid = outlet?.id;
+    if (!oid) return null;
     const [rows, end, keep] = await Promise.all([
       fetchCashHandovers(oid, vnToday(-45)),
       supabase.from('day_ends').select('cash_counted_vnd,created_at,created_by').eq('outlet_id', oid).eq('business_date', today).eq('status', 'active').order('created_at', { ascending: false }).limit(1),
@@ -35,7 +42,22 @@ export default function CashToOwner({ history = false }: { history?: boolean }) 
     // Đã giao sau lúc ghi cuối ngày hôm nay (0154): trừ khỏi tiền trong két
     const after = e ? mine.filter((r) => r.business_date === today && !r.in_shift && r.state !== 'cancelled').reduce((a, r) => a + r.declared_vnd, 0) : 0;
     return { rows: mine, box: { counted: e ? e.cash_counted_vnd ?? 0 : null, at: e?.created_at ?? null, after, by: by ? (by.full_name || '').trim() || by.email : null }, keepDefault: (keep.data as number) ?? 200000 };
-  }, [ver]);
+  }, [ver, outlet?.id]);
+  if (kitchen && !outlet) return (
+    <div className="screen">
+      <Header title="Bàn giao tiền" sub={`${cur!.name} · chọn chi nhánh`} back="/tien-mat" />
+      <main className="main no-nav">
+        <section className="card tight" style={{ padding: '2px 14px' }}>
+          {branches.length === 0 && <span className="small muted" style={{ display: 'block', padding: '10px 0' }}>Bếp chưa có chi nhánh nào.</span>}
+          {branches.map((b, i) => (
+            <Link key={b.id} to={`?cn=${b.id}`} className="row between" style={{ padding: '12px 0', borderTop: i ? '1px solid var(--border)' : 0, textDecoration: 'none', color: 'inherit' }}>
+              <span className="strong">{b.name}</span><span className="muted">›</span>
+            </Link>
+          ))}
+        </section>
+      </main>
+    </div>
+  );
   if (!outlet) return null;
   const reload = () => { setVer((v) => v + 1); bump(); };
   const rows = data?.rows || [];
@@ -51,9 +73,9 @@ export default function CashToOwner({ history = false }: { history?: boolean }) 
     <div className="screen">
       {/* BG06, BG07 (Tùng 11/12 10:56): lịch sử vào nút nhỏ góc trên bên phải, mở màn riêng */}
       {history
-        ? <Header title="Lịch sử bàn giao" sub={outlet.name} back="/giao-tien-chu" />
-        : <Header title="Bàn giao tiền" sub={`${outlet.name} · ${weekdayLabel(today)}`} back="/"
-            right={<Link to="/giao-tien-chu/lich-su" className="chip" style={{ textDecoration: 'none', whiteSpace: 'nowrap' }}>Lịch sử{waiting.length ? ` · ${waiting.length}` : ''}</Link>} />}
+        ? <Header title="Lịch sử tiền mặt" sub={outlet.name} back="/tien-mat" />
+        : <Header title="Bàn giao tiền" sub={`${outlet.name} · ${weekdayLabel(today)}`} back={true}
+            right={<Link to="/tien-mat/lich-su" className="chip" style={{ textDecoration: 'none', whiteSpace: 'nowrap' }}>Lịch sử{waiting.length ? ` · ${waiting.length}` : ''}</Link>} />}
       <main className="main no-nav">
         {loading && !data ? <Loading /> : !data ? null : (
           <>

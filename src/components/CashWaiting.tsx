@@ -2,7 +2,8 @@ import { useState } from 'react';
 import { errorText, supabase } from '../lib/supabase';
 import { timeHM, uuid, vnd } from '../lib/format';
 import type { CashHandover } from '../lib/cash';
-import { Icon, MoneyInput, useToast } from './ui';
+import { useNavigate } from 'react-router-dom';
+import { Icon, useToast } from './ui';
 
 /**
  * Phiếu nhân viên báo giao tiền đang chờ chủ nhận (thiết kế CH01, TM10; Tùng 11/12 08:51, 08:54).
@@ -13,22 +14,22 @@ export default function CashWaiting({ rows, variant, onDone }: { rows: CashHando
   const toast = useToast();
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
-  const [other, setOther] = useState<{ h: CashHandover; amount: string; note: string } | null>(null);
+  const nav = useNavigate();
 
-  async function confirm(h: CashHandover, amount?: number, note?: string) {
+  async function confirm(h: CashHandover) {
     setErr(null); setBusy(true);
-    const { error } = await supabase.rpc('fn_confirm_cash_handover', { p: { handover_id: h.id, client_id: uuid(), ...(amount != null ? { received_vnd: amount, note } : {}) } });
+    const { error } = await supabase.rpc('fn_confirm_cash_handover', { p: { handover_id: h.id, client_id: uuid(), } });
     setBusy(false);
     if (error) { setErr(errorText(error)); return false; }
-    toast.show(amount != null ? `Đã lưu: nhận ${vnd(amount)}` : `Đã nhận đủ ${vnd(h.declared_vnd)}`);
+    toast.show(`Đã nhận đủ ${vnd(h.declared_vnd)}`);
     onDone();
     return true;
   }
   const who = (h: CashHandover) => h.created_by_name || 'Nhân viên';
   const buttons = (h: CashHandover) => (
     <div className="row" style={{ gap: 8, marginTop: 6 }}>
-      <button className="btn secondary" style={{ flex: 1, minHeight: 38 }} disabled={busy} onClick={() => { setErr(null); setOther({ h, amount: '', note: '' }); }}>{variant === 'home' ? 'Số khác' : 'Nhận số khác'}</button>
-      <button className="btn" style={{ flex: 1, minHeight: 38 }} disabled={busy} onClick={() => confirm(h)}>Nhận đủ</button>
+      <button className="btn secondary" style={{ flex: 1, minHeight: 38 }} disabled={busy} onClick={() => nav(`/tien-mat/nhan/bg/${h.id}`)}>Nhận số khác</button>
+      <button className="btn" style={{ flex: 1, minHeight: 38 }} disabled={busy} onClick={() => confirm(h)}>Đã nhận đủ</button>
     </div>
   );
   const total = rows.reduce((a, h) => a + h.declared_vnd, 0);
@@ -73,31 +74,6 @@ export default function CashWaiting({ rows, variant, onDone }: { rows: CashHando
         </>
       )}
 
-      {other && (
-        <>
-          <div className="sheet-back" onClick={() => setOther(null)} />
-          <div className="sheet" role="dialog" aria-label="Nhận số khác">
-            <strong style={{ fontSize: 17 }}>{other.h.outlet_name} · nhận số khác</strong>
-            <div className="row between"><span>{who(other.h)} báo giao</span><span className="num strong">{vnd(other.h.declared_vnd)}</span></div>
-            <span className="small strong">Thực nhận</span>
-            <MoneyInput value={other.amount} onChange={(v) => setOther({ ...other, amount: v })} label="Thực nhận" big />
-            {other.amount !== '' && Number(other.amount) !== other.h.declared_vnd && (
-              <div className="row between"><span className="strong">{Number(other.amount) < other.h.declared_vnd ? 'Thiếu' : 'Thừa'}</span>
-                <span className="num strong" style={{ color: 'var(--danger)' }}>{vnd(Math.abs(other.h.declared_vnd - Number(other.amount)))}</span></div>
-            )}
-            <label className="field">
-              <span className="small strong">Ghi chú (bắt buộc)</span>
-              <textarea rows={2} value={other.note} placeholder="Ví dụ: đếm 2 lần, thiếu 1 tờ 10k" onChange={(e) => setOther({ ...other, note: e.target.value })} />
-            </label>
-            {err && <span className="err">{err}</span>}
-            <div className="row" style={{ gap: 8 }}>
-              <button className="btn secondary" style={{ flex: 1 }} onClick={() => setOther(null)}>Hủy</button>
-              <button className="btn" style={{ flex: 1 }} disabled={busy || other.amount === '' || Number(other.amount) === other.h.declared_vnd || !other.note.trim()}
-                onClick={async () => { if (await confirm(other.h, Number(other.amount), other.note.trim())) setOther(null); }}>Lưu</button>
-            </div>
-          </div>
-        </>
-      )}
     </>
   );
 }
