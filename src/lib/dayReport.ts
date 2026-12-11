@@ -202,7 +202,8 @@ export function reportText(r: DayReport, outletName: string, productName: (id: s
   S('TIỀN MẶT');
   L.push(`${k()} Két đầu ca: ${m.open == null ? 'chưa ghi' : money(m.open)}${m.givenOpen ? ` (gồm chủ cơ sở giao ${money(m.givenOpen)})` : ''}`);
   if (m.givenShift) L.push(`${k()} Chủ giao trong ca: +${money(m.givenShift)}`);
-  if (m.spent) L.push(`${k()} Chi trong ca: −${money(m.spent)}${m.spentNote ? ` (${m.spentNote})` : ''}`);
+  // Tùng 11/12 15:38: bản sao chép không ghi tên khoản chi trong ca
+  if (m.spent) L.push(`${k()} Chi trong ca: −${money(m.spent)}`);
   L.push(`${k()} Bán tiền mặt: +${money(m.cash)}`);
   if (m.taken) L.push(`${k()} Giao chủ trong ca: −${money(m.taken)}${r.taken.length > 1 ? ` (${r.taken.map((h) => `${hm(h.created_at)} ${money(h.declared_vnd)}`).join(', ')})` : ''}`);
   L.push(`${k()} Lẽ ra trong hộp: ${money(m.total)}`);

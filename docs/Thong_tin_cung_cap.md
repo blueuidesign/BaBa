@@ -10,6 +10,7 @@ Sổ ghi thông tin gốc, theo quy tắc trong `CLAUDE.md` (Tùng 07/12/2026): 
 
 | Ngày | Ai | Nội dung |
 | --- | --- | --- |
+| 11/12/2026 15:38 | Tùng | "trong báo cáo copy, chi trong ca không cần ghi rõ mục gì nhé" | Xong: `reportText` bỏ tên khoản chi |
 | 11/12/2026 15:20 | Tùng | "tính từ 10/12 là ok" (quy tắc Chi trong ca = mọi khoản chi chỉ áp dụng từ 10/12; ngày trước giữ cách cũ) | Xong: 0165 |
 | 11/12/2026 15:05 | Tùng | "không cần đánh dấu lấy từ két nữa nhé, cứ lấy mọi khoản chi là được rồi. 4 OK 3 OK" (Chi trong ca = mọi khoản chi của chi nhánh trong ngày; khoản ghi sau chấm ra vẫn tính; khoản ghi bù tính theo ngày của khoản chi) | Xong: 0163 |
 | 11/12/2026 14:56 | Tùng | "duyệt cả 3 nhé" (3 điểm Thay ảnh: lý do bắt buộc; chụp hoặc chọn ảnh có sẵn; thay sau 07:15 không tính trễ, không báo chủ) | Xong: chạy production 14:58 (số migration đổi 0162 → 0164 vì luồng Quản trị đã dùng 0162), PR #237 |
