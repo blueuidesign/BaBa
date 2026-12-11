@@ -136,9 +136,11 @@ export default function Home() {
               <div className="stat">
                 <div className="l">Đã bán hôm nay</div>
                 <div className="v">{data.sales.bottles} chai</div>
-                <div className="small muted">
+                {/* Tùng 11/12 15:40: dấu > đặt cạnh số đơn; bấm cả thẻ vẫn mở Hóa đơn */}
+                <div className="small muted" style={{ display: 'flex', alignItems: 'center', gap: 2 }}>
                   {data.sales.orders_count + (data.sales.gift_orders_count || 0)} đơn
                   {data.sales.gift_orders_count ? ` · ${data.sales.gift_orders_count} tặng` : ''}
+                  <Icon name="chev" size={16} style={{ color: 'var(--ink-muted)', flexShrink: 0 }} />
                 </div>
               </div>
               <span className="divider" />
@@ -148,7 +150,6 @@ export default function Home() {
                 <div className="small muted">{data.ended ? 'Đã ghi cuối ngày' : 'Chưa ghi cuối ngày'}</div>
               </div>
             </div>
-            <Icon name="chev" size={20} style={{ color: 'var(--ink-muted)', flexShrink: 0 }} />
           </Link>
         )}
 
