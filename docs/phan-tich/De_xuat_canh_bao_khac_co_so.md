@@ -1,16 +1,19 @@
 # Đề xuất: khi nào cảnh báo ghi nhầm cơ sở
 
-Phiên bản 0.1 · 11/12/2026 · **chờ Tùng duyệt, chưa thiết kế artboard, chưa code**
+Phiên bản 0.2 · 11/12/2026 · **chờ Tùng duyệt, chưa thiết kế artboard, chưa code**
+
+Thay đổi 0.2 (Tùng 09:53): thêm điều kiện 4, chỉ hỏi khi cơ sở đích có nhân viên riêng.
 
 Nguồn yêu cầu: Tùng 11/12/2026 09:42 "làm sao để cảnh báo sai cơ sở? chẳng lẽ lúc nào cũng cảnh báo?". Tách từ đề xuất sửa bản ghi nhầm v0.1, mục 4.1 (tầng chặn). Số liệu lấy từ DB production lúc 09:50–10:00 hôm nay.
 
 ## 1. Kết luận
 
-Không cảnh báo mọi lúc. Chỉ hỏi khi **cả ba điều** cùng đúng:
+Không cảnh báo mọi lúc. Chỉ hỏi khi **cả bốn điều** cùng đúng:
 
 1. **Người dùng đang trong ca**: hôm nay đã chấm vào ở cơ sở A, chưa chấm ra, và chưa quá giờ chấm ra muộn nhất (`checkout_last`, hiện 15:00).
 2. **Bản ghi sắp lưu thuộc cơ sở B khác A.**
 3. **Bản ghi là việc phải đứng tại quầy mới làm được**: tiền đầu ngày, ảnh cơ sở, dán tem, ghi đơn, hủy hàng hỏng, nước đường, ghi cuối ngày. Nhập hàng, chi phí, việc của bếp, xem báo cáo thì không hỏi, vì chủ làm những việc này cho cơ sở khác là bình thường.
+4. **Cơ sở B có nhân viên riêng** (Tùng 09:53). Cơ sở chỉ có Hà vừa là chủ vừa đứng bán thì không hỏi. Cách nhận biết: xem mục 2b.
 
 Nếu đã bấm "Vẫn ghi B" thì không hỏi lại về B trong ca đó.
 
@@ -29,6 +32,22 @@ Gốc của lỗi: app mở lại cơ sở chọn lần trước (`profiles.last
 | Cơ sở đang chọn lần trước (`last_outlet_id`) | Có | Không | Đây chính là nguyên nhân gây nhầm, không phải tín hiệu. |
 | Người khác đã chấm công ở B hôm nay | Có | Chỉ để ghi thêm vào câu hỏi | Hôm nay Loan đứng Phan Văn Hớn, nên câu hỏi có thể nói "Loan đang trong ca ở Phan Văn Hớn". Một mình nó không đủ để hỏi, vì chủ ghi nhập hàng cho cơ sở có người đứng là chuyện thường. |
 | Vị trí GPS | `outlets.lat/lng` đang trống ở mọi cơ sở | Chưa | Cần nhập tọa độ và xin quyền vị trí trên điện thoại. Để dành cho sau (mục 6). |
+
+## 2b. Nhận biết "cơ sở có nhân viên riêng"
+
+Không dùng vai trò trong `memberships` được: Loan đứng bán Phan Văn Hớn nhưng tài khoản Loan có vai trò `owner`, không phải `staff`. Lọc theo `staff` thì sẽ coi như Phan Văn Hớn không có Loan.
+
+Dùng chấm công thay thế. Dữ liệu chấm vào tới hôm nay: Phan Văn Hớn chỉ Loan (10, 11/12); Gò Dầu chỉ Hà (09–11/12).
+
+| Cách | Bắt lỗi sáng nay? | Bỏ sót |
+| --- | --- | --- |
+| **A. Người khác (không phải người đang ghi) đã chấm công ở B trong 14 ngày gần đây** (đề xuất) | Có | Chi nhánh mới mở, nhân viên chưa chấm lần nào |
+| B. Người khác đã chấm công ở B hôm nay | Có (Loan chấm 05:52, Hà ghi nhầm 06:04) | Hà ghi nhầm trước khi nhân viên tới chấm công |
+| C. B có tài khoản vai trò `staff` | Không chắc: hiện có 2 tài khoản `staff` ở Phan Văn Hớn nhưng không phải Loan | Nhân viên mang vai trò `owner` như Loan |
+
+Mốc 14 ngày lấy theo luật nhắc chấm công có sẵn ("chỉ nhắc chi nhánh có chấm công trong 14 ngày gần đây"), Tùng đổi được.
+
+Gò Dầu hiện chỉ có Hà chấm công, nên mọi lần ghi vào Gò Dầu không bao giờ bị hỏi; ghi vào Phan Văn Hớn trong lúc Hà đang trong ca ở Gò Dầu thì hỏi.
 
 ## 3. Chạy thử trên dữ liệu thật (08–11/12)
 
@@ -107,6 +126,7 @@ Tài liệu phải cập nhật khi duyệt: `docs/Thong_tin_cung_cap.md`, `docs
 | G3 | Bấm "Vẫn ghi B" một lần thì không hỏi lại về B tới hết ca | Hỏi lại mỗi lần lưu |
 | G4 | Thêm dải nhắc trên Trang chủ | Chỉ hỏi lúc lưu |
 | G5 | Không dùng GPS ở bản này | Làm GPS (cần tọa độ từng cơ sở, xin quyền vị trí) |
+| G6 | "Có nhân viên riêng" = người khác đã chấm công ở cơ sở đó trong 14 ngày gần đây (cách A, mục 2b) | Cách B hoặc C |
 
 ## 8. Câu hỏi
 
