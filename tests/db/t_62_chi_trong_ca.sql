@@ -11,6 +11,10 @@ begin
   insert into attendance_events (outlet_id, user_id, business_date, kind) values (a, st, date '2026-12-01', 'in');
   insert into expenses (outlet_id, spent_on, category, amount_vnd, created_by) values (a, date '2026-12-01', 'khac', 7000, st), (a, date '2026-12-01', 'khac', 90000, ow);
   perform t.eq(_shift_expense(a, date '2026-12-01'), 7000, 'trước 10/12: chỉ khoản người chấm công ghi');
+  -- 0168 (Tùng 11/12 16:40): khoản ghi sau lúc chấm ra không tính vào chi trong ca; ghi trước vẫn tính
+  insert into attendance_events (outlet_id, user_id, business_date, kind, at) values (a, st, vn_today(), 'out', now() + interval '1 minute');
+  insert into expenses (outlet_id, spent_on, category, amount_vnd, created_by, created_at) values (a, vn_today(), 'khac', 284000, ow, now() + interval '2 hours');
+  perform t.eq(_shift_expense(a, vn_today()), 50000, 'khoản ghi sau chấm ra không tính vào chi trong ca');
   perform t.login(st);
   perform t.eq(fn_shift_expense(a, vn_today()), 50000, 'nhân viên xem được chi trong ca');
   d := (fn_post_day_end(jsonb_build_object('outlet_id', a, 'client_id', gen_random_uuid(), 'cash_counted_vnd', 150000, 'lines', '[]'::jsonb))->>'id')::uuid;

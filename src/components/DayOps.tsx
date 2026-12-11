@@ -64,6 +64,8 @@ export function DayOps({ outletId, date, part }: { outletId: string; date: strin
           <div style={{ borderTop: '1px solid var(--border)', marginTop: 4 }}>{row('Đếm được', e.cash_counted_vnd != null ? <>{vnd(e.cash_counted_vnd)} <span style={cd ? bad : ok}>{cd ? `(${cd > 0 ? '+' : '−'}${vnd(Math.abs(cd))})` : '✓'}</span></> : 'chưa đếm')}</div>
           {diffChanged(e) && <span className="xs" style={{ color: '#a8571e', display: 'block' }}>Lúc đếm {localHM(e.created_at)}: {diffText(snapDiff(e) ?? 0)}. Sau đó {liveChanges(e).join(', ')}.</span>}
           {r.transfer > 0 && row('Chuyển khoản (chỉ ghi ra)', vnd(r.transfer))}
+          {/* 0168 (Tùng 11/12 16:44): chi ngoài ca, không trừ két */}
+          {(r.offShiftExpenses || []).length > 0 && row('Chi ngoài ca (chỉ ghi ra)', vnd(r.offShiftExpenses!.reduce((a, x) => a + x.amount, 0)))}
           <span className="xs muted">{handoverLine(r.handover)}</span>
         </section>
       )}
