@@ -9,11 +9,11 @@ const states = (s: ReturnType<typeof todaySteps>) => s.map((x) => `${x.key}:${x.
 describe('thẻ Hôm nay', () => {
   it('hôm trước chưa ghi cuối ngày: việc ghi bù đứng đầu, chưa tới lượt chấm công', () => {
     const s = todaySteps({ me: null, st, pending: '2026-12-07', cashOpen: null, ended: false, nowHM: '05:50' });
-    expect(states(s)).toBe('pending:now start:todo photo:todo sell:todo out:todo end:todo report:todo');
+    expect(states(s)).toBe('pending:now start:todo photo:todo end:todo out:todo report:todo');
     expect(s[0].to).toBe('/cuoi-ngay?ngay=2026-12-07');
   });
   it('đầu ngày chưa chấm công: tới lượt Ghi đầu ngày, quá 06:10 thì báo trễ', () => {
-    expect(states(todaySteps({ me: null, st, pending: null, cashOpen: null, ended: false, nowHM: '05:50' }))).toBe('start:now photo:todo sell:todo out:todo end:todo report:todo');
+    expect(states(todaySteps({ me: null, st, pending: null, cashOpen: null, ended: false, nowHM: '05:50' }))).toBe('start:now photo:todo end:todo out:todo report:todo');
     expect(todaySteps({ me: null, st, pending: null, cashOpen: null, ended: false, nowHM: '06:15' })[0].late).toBe(true);
   });
   it('chấm công rồi mà thiếu tiền két thì vẫn ở Ghi đầu ngày; có tiền két thì xong, không cần ảnh (0118)', () => {
@@ -25,29 +25,34 @@ describe('thẻ Hôm nay', () => {
     expect(s[1].key).toBe('photo'); expect(s[1].state).toBe('now'); expect(s[1].late).toBe(true);
     expect(todaySteps({ me: me({}), st, pending: null, cashOpen: 200000, ended: false, nowHM: '07:20', photosDone: true })[1].state).toBe('done');
   });
-  it('xong đầu ngày: đang bán; sau 11:00 tới lượt chấm ra; chấm ra xong tới lượt ghi cuối ngày', () => {
-    expect(states(todaySteps({ me: me({}), st, pending: null, cashOpen: 200000, ended: false, nowHM: '08:00', photosDone: true }))).toBe('start:done photo:done sell:now out:todo end:todo report:todo');
-    expect(states(todaySteps({ me: me({}), st, pending: null, cashOpen: 200000, ended: false, nowHM: '11:05', photosDone: true }))).toBe('start:done photo:done sell:done out:now end:now report:todo');
-    // Tùng 10/12 10:52: chưa chấm ra vẫn mở Ghi cuối ngày khi đã xong Ghi đầu ngày, Chụp ảnh và tới giờ
-    expect(states(todaySteps({ me: me({}), st: { ...st, day_end_open: '10:40' }, pending: null, cashOpen: 200000, ended: false, nowHM: '10:45', photosDone: true }))).toBe('start:done photo:done sell:now out:todo end:now report:todo');
-    expect(states(todaySteps({ me: me({}), st: { ...st, day_end_open: '10:40' }, pending: null, cashOpen: 200000, ended: false, nowHM: '10:30', photosDone: true }))).toBe('start:done photo:done sell:now out:todo end:todo report:todo');
-    expect(states(todaySteps({ me: me({ out_id: 'o', out_time: '11:10', out_photos: ['c', 'd'] }), st, pending: null, cashOpen: 200000, ended: false, nowHM: '11:20', photosDone: true }))).toBe('start:done photo:done sell:done out:done end:now report:todo');
-    expect(states(todaySteps({ me: me({ out_id: 'o', out_time: '11:10', out_photos: ['c', 'd'] }), st, pending: null, cashOpen: 200000, ended: true, nowHM: '12:00', photosDone: true }))).toBe('start:done photo:done sell:done out:done end:done report:now');
+  it('thứ tự mới: Ghi cuối ngày → Chấm công cuối ngày → Gửi báo cáo; báo cáo có sau khi chấm ra (Tùng 11/12 15:44)', () => {
+    const st2 = { ...st, checkout_open: '08:00', day_end_open: '08:00', day_end_target: '10:30' };
+    expect(states(todaySteps({ me: me({}), st: st2, pending: null, cashOpen: 200000, ended: false, nowHM: '07:30', photosDone: true }))).toBe('start:done photo:done end:todo out:todo report:todo');
+    const s1 = todaySteps({ me: me({}), st: st2, pending: null, cashOpen: 200000, ended: false, nowHM: '08:05', photosDone: true });
+    expect(states(s1)).toBe('start:done photo:done end:now out:now report:todo');
+    expect(s1.find((x) => x.key === 'end')!.sub).toBe('Ghi lúc 10:30 (mở từ 08:00, ghi trước 10:30 thì báo chủ)');
+    expect(s1.find((x) => x.key === 'out')!.sub).toBe('Kết thúc ca 11:00, chấm ra sau giờ này. Chấm sớm thì chờ chủ duyệt');
+    expect(todaySteps({ me: me({}), st: st2, pending: null, cashOpen: 200000, ended: false, nowHM: '10:35', photosDone: true }).find((x) => x.key === 'end')!.sub).toBe('Đến giờ ghi (10:30): cân nguyên liệu, đếm tiền cuối ca');
+    const out = me({ out_id: 'o', out_time: '11:10', out_photos: ['c', 'd'] });
+    expect(states(todaySteps({ me: me({}), st: st2, pending: null, cashOpen: 200000, ended: true, nowHM: '10:50', photosDone: true }))).toBe('start:done photo:done end:done out:now report:todo');
+    const r = todaySteps({ me: out, st: st2, pending: null, cashOpen: 200000, ended: true, nowHM: '11:12', photosDone: true });
+    expect(states(r)).toBe('start:done photo:done end:done out:done report:now');
+    expect(r.find((x) => x.key === 'report')!.title).toBe('Gửi báo cáo');
   });
   it('quá 14:00 chưa ghi cuối ngày thì báo trễ', () => {
     const s = todaySteps({ me: me({ out_id: 'o', out_time: '11:10', out_photos: ['c', 'd'] }), st, pending: null, cashOpen: 200000, ended: false, nowHM: '14:20' });
     expect(s.find((x) => x.key === 'end')!.late).toBe(true);
   });
-  it('nấu nước đường: dưới Bán, không bắt buộc, bên phải ghi còn bao nhiêu ml (Tùng 09/12 16:56)', () => {
+  it('nấu nước đường: trước Ghi cuối ngày, không bắt buộc, bên phải ghi còn bao nhiêu ml (Tùng 09/12 16:56)', () => {
     const s = todaySteps({ me: me({}), st, pending: null, cashOpen: 200000, ended: false, nowHM: '08:00', photosDone: true, syrupMl: 1250.4 });
     const i = s.findIndex((x) => x.key === 'syrup');
-    expect(s[i - 1].key).toBe('sell');
+    expect(s[i + 1].key).toBe('end');
     expect(s[i]).toMatchObject({ state: 'optional', right: 'còn 1.250 ml', to: '/nuoc-duong' });
   });
-  it('dán tem: sau Chụp ảnh, trước Bán; ghi rồi thì xong, vẫn ghi thêm được (Tùng 10/12 08:56)', () => {
+  it('dán tem: sau Chụp ảnh; ghi rồi thì xong, vẫn ghi thêm được (Tùng 10/12 08:56)', () => {
     const s0 = todaySteps({ me: me({}), st, pending: null, cashOpen: 200000, ended: false, nowHM: '07:30', photosDone: true, labels: null });
     const i = s0.findIndex((x) => x.key === 'label');
-    expect(s0[i - 1].key).toBe('photo'); expect(s0[i + 1].key).toBe('sell');
+    expect(s0[i - 1].key).toBe('photo'); expect(s0[i + 1].key).toBe('end');
     expect(s0[i]).toMatchObject({ state: 'now', to: '/dan-tem' });
     const s1 = todaySteps({ me: me({}), st, pending: null, cashOpen: 200000, ended: false, nowHM: '07:30', photosDone: true, labels: { cups: 20, bottles: 30 } });
     expect(s1[i]).toMatchObject({ state: 'done', action: 'Ghi thêm' });
@@ -63,16 +68,25 @@ describe('thẻ Hôm nay', () => {
   });
   it('người xem không phải người chấm công: theo dòng của người đã chấm, chấm ra không có nút (Tùng 10/12 10:59)', () => {
     const s = todaySteps({ me: me({ name: 'Lan' }), st: { ...st, checkout_open: '10:00', day_end_open: '10:40' }, pending: null, cashOpen: 200000, ended: false, nowHM: '10:59', photosDone: true, other: true });
-    expect(states(s)).toBe('start:done photo:done sell:now out:todo end:now report:todo');
+    expect(states(s)).toBe('start:done photo:done end:now out:todo report:todo');
     expect(s.find((x) => x.key === 'out')!.action).toBeUndefined();
   });
-  it('Bàn giao tiền: bước cuối, luôn bấm được, xong vẫn bàn giao thêm (BG01)', () => {
+  it('Bàn giao tiền: bước cuối; đã giao thì tóm tắt, ô xanh, chevron xem chi tiết, không còn nút (Tùng 11/12 15:59)', () => {
     const s0 = todaySteps({ me: me({}), st, pending: null, cashOpen: 200000, ended: false, nowHM: '08:00', photosDone: true, handover: null });
-    expect(s0[s0.length - 1].key).toBe('handover');
-    expect(s0[s0.length - 1].state).toBe('now');
-    const s1 = todaySteps({ me: me({}), st, pending: null, cashOpen: 200000, ended: true, nowHM: '11:40', photosDone: true, handover: { give: 641000, keep: 200000, waiting: true } });
-    expect(s1[s1.length - 1].state).toBe('done');
-    expect(s1[s1.length - 1].action).toBe('Bàn giao thêm');
-    expect(s1[s1.length - 1].sub).toContain('chờ chủ nhận');
+    expect(s0[s0.length - 1]).toMatchObject({ key: 'handover', state: 'now', action: 'Bàn giao' });
+    const s1 = todaySteps({ me: me({}), st, pending: null, cashOpen: 200000, ended: true, nowHM: '11:40', photosDone: true, handover: { give: 93000, keep: 200000, waiting: true } });
+    const h = s1[s1.length - 1];
+    expect(h).toMatchObject({ state: 'done', detail: '/tien-mat/lich-su' });
+    expect(h.action).toBeUndefined();
+    expect(h.sub).toMatch(/^Đưa chủ 93.000.*để lại két 200.000.*chờ chủ nhận$/);
+  });
+  it('Đối chiếu nguyên liệu: sau Ghi đầu ngày; có phiếu chờ thì sáng, không có thì mờ (Tùng 11/12 15:14, 15:47)', () => {
+    const base = { me: me({}), st, pending: null, cashOpen: 200000, ended: false, nowHM: '07:00', photosDone: true };
+    const one = todaySteps({ ...base, receive: { waiting: [{ id: 't1', code: 'PG-1112-01', from: 'Bếp chính 01' }], received: [] } });
+    expect(one[1]).toMatchObject({ key: 'receive', state: 'now', to: '/giao-hang/t1', sub: 'PG-1112-01 từ Bếp chính 01 chờ nhận' });
+    const two = todaySteps({ ...base, receive: { waiting: [{ id: 't1', code: 'A', from: 'B' }, { id: 't2', code: 'C', from: 'B' }], received: [] } });
+    expect(two[1].to).toBe('/giao-hang');
+    expect(todaySteps({ ...base, receive: { waiting: [], received: [] } })[1]).toMatchObject({ state: 'none', sub: 'Không có đơn giao nào chờ' });
+    expect(todaySteps({ ...base, receive: { waiting: [], received: [{ code: 'PG-1112-01', at: '2026-12-11T00:05:00Z' }] } })[1]).toMatchObject({ state: 'done', sub: 'Đã nhận PG-1112-01 lúc 07:05' });
   });
 });

@@ -13,6 +13,8 @@ export type AttSettings = {
   photos_per_check: number; photo_keep_days: number; server_now: string;
   /** 0137 (Tùng 10/12 10:36): chấm ra mở từ checkout_open, ghi cuối ngày hôm nay mở từ day_end_open */
   checkout_open?: string; day_end_open?: string;
+  /** 0167 (Tùng 11/12 15:14): giờ nên ghi cuối ngày (10:30); ghi sớm hơn thì báo chủ ở Cần xử lý */
+  day_end_target?: string;
 };
 export type AttRow = {
   user_id: string; name: string; business_date: string;
