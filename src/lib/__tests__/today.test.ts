@@ -49,13 +49,19 @@ describe('thẻ Hôm nay', () => {
     expect(s[i + 1].key).toBe('end');
     expect(s[i]).toMatchObject({ state: 'optional', right: 'còn 1.250 ml', to: '/nuoc-duong' });
   });
-  it('dán tem: sau Chụp ảnh; ghi rồi thì xong, vẫn ghi thêm được (Tùng 10/12 08:56)', () => {
-    const s0 = todaySteps({ me: me({}), st, pending: null, cashOpen: 200000, ended: false, nowHM: '07:30', photosDone: true, labels: null });
+  it('Ghi cuối ngày không chờ Chụp ảnh (Tùng 11/12 16:39)', () => {
+    const st2 = { ...st, day_end_open: '08:00' };
+    expect(todaySteps({ me: me({}), st: st2, pending: null, cashOpen: 200000, ended: false, nowHM: '10:35', photosDone: false }).find((x) => x.key === 'end')!.state).toBe('now');
+  });
+  it('dán tem: bước 3 sau Đối chiếu nguyên liệu, trước Chụp ảnh, 06:25, nút Ghi (Tùng 11/12 16:37)', () => {
+    const recv = { waiting: [], received: [] };
+    const s0 = todaySteps({ me: me({}), st, pending: null, cashOpen: 200000, ended: false, nowHM: '06:26', photosDone: false, labels: null, receive: recv });
     const i = s0.findIndex((x) => x.key === 'label');
-    expect(s0[i - 1].key).toBe('photo'); expect(s0[i + 1].key).toBe('end');
-    expect(s0[i]).toMatchObject({ state: 'now', to: '/dan-tem' });
-    const s1 = todaySteps({ me: me({}), st, pending: null, cashOpen: 200000, ended: false, nowHM: '07:30', photosDone: true, labels: { cups: 20, bottles: 30 } });
-    expect(s1[i]).toMatchObject({ state: 'done', action: 'Ghi thêm' });
+    expect(i).toBe(2);
+    expect(s0[i - 1].key).toBe('receive'); expect(s0[i + 1].key).toBe('photo');
+    expect(s0[i]).toMatchObject({ state: 'now', to: '/dan-tem', action: 'Ghi', sub: '06:25 Ghi số ly/chai đã dán tem' });
+    const s1 = todaySteps({ me: me({}), st, pending: null, cashOpen: 200000, ended: false, nowHM: '07:30', photosDone: true, labels: { cups: 20, bottles: 30 }, receive: recv });
+    expect(s1[i].state).toBe('done');
     expect(s1[i].sub).toContain('20 ly, 30 chai');
   });
   it('chấm ra mở từ 10:00, ghi cuối ngày mở từ 10:40 (Tùng 10/12 10:36)', () => {
