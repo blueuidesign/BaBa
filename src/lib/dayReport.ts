@@ -4,6 +4,9 @@ import { fetchCashGives, givenSplit, type CashGive } from './cashGive';
 import { fetchCashHandovers, STATE_LABEL, receivedOf, takenOf, giverLabel, type CashHandover } from './cash';
 
 /** Báo cáo cuối ngày của một cơ sở trong một ngày (thiết kế BK13–BK15, CN13, CN15): gom từ bản ghi cuối ngày, đơn bán, chấm công, bàn giao tiền. */
+/** Từ ngày này Chi trong ca lấy mọi khoản chi của chi nhánh (0163, 0165); trước đó chỉ khoản người chấm công ghi (0141) */
+export const SHIFT_ALL_FROM = '2026-12-10';
+
 export type DayReport = {
   outletId: string; date: string;
   end: { id: string; created_at: string; created_by: string | null; cash_counted_vnd: number | null; transfer_counted_vnd: number | null; cash_open_vnd: number | null;
@@ -70,7 +73,8 @@ export async function fetchDayReport(outletId: string, date: string): Promise<Da
     damageCount: (dmg.data || []).length,
     expenses: ((exps.data || []) as ExpRow[]).map(expOf),
     given: givenSplit(gives, outletId, date, op?.created_at || null), openNow: op?.amount_vnd ?? null,
-    shiftExpenses: ((exps.data || []) as ExpRow[]).map(expOf)
+    // 0165 (Tùng 11/12 15:20): mọi khoản chi tính từ 10/12; ngày trước đó chỉ khoản người chấm công ghi (như _shift_expense)
+    shiftExpenses: ((exps.data || []) as ExpRow[]).filter((e) => date >= SHIFT_ALL_FROM || (e.created_by && att.some((a) => a.user_id === e.created_by))).map(expOf)
   };
 }
 
