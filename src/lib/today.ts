@@ -46,6 +46,15 @@ export function todaySteps(a: { me: AttRow | null; st: AttSettings; pending: str
       : { key: 'receive', title: 'Đối chiếu nguyên liệu', state: 'none', sub: 'Không có đơn giao nào chờ' });
   }
 
+  // Dán tem vào ly, chai: bước 3, ngay sau Đối chiếu nguyên liệu, làm 06:25–06:30, nút chỉ ghi "Ghi" (Tùng 11/12 16:37).
+  // Ghi nhiều lần trong ngày; chỉ để báo cáo, so với số đã bán (Tùng 10/12 08:56, 0135).
+  if (a.labels !== undefined) {
+    const lb = a.labels, any = !!lb && lb.cups + lb.bottles > 0;
+    steps.push({ key: 'label', title: 'Dán tem vào ly, chai', to: '/dan-tem', action: 'Ghi',
+      state: any ? 'done' : startDone ? 'now' : 'todo',
+      sub: any ? `06:25 · Đã dán ${lb!.cups} ly, ${lb!.bottles} chai · dán thêm thì ghi thêm` : '06:25 Ghi số ly/chai đã dán tem' });
+  }
+
   // Chụp ảnh cơ sở (0118): quầy, bảng hiệu, card xanh và card trắng; từ 07:00 tới 07:15
   const from = st.photo_from || '07:00', until = st.photo_until || '07:15';
   steps.push({
@@ -55,14 +64,6 @@ export function todaySteps(a: { me: AttRow | null; st: AttSettings; pending: str
     // Tùng 10/12 11:17 (0140): quầy, bảng hiệu bắt buộc; card không bắt buộc. photosCount đếm ảnh bắt buộc
     sub: photosDone ? 'Đã có ảnh quầy, bảng hiệu' : `${from}–${until}: quầy, bảng hiệu (card không bắt buộc)${a.photosCount ? ` · đã có ${a.photosCount}/2` : ''}`
   });
-
-  // Dán tem vào ly, chai (Tùng 10/12 08:56, 0135): sau Chụp ảnh, trước Bán. Ghi nhiều lần trong ngày; chỉ để báo cáo, so với số đã bán.
-  if (a.labels !== undefined) {
-    const lb = a.labels, any = !!lb && lb.cups + lb.bottles > 0;
-    steps.push({ key: 'label', title: 'Dán tem vào ly, chai', to: '/dan-tem', action: any ? 'Ghi thêm' : 'Ghi số dán',
-      state: any ? 'done' : startDone ? 'now' : 'todo',
-      sub: any ? `Đã dán ${lb!.cups} ly, ${lb!.bottles} chai · dán thêm thì ghi thêm` : 'Ghi số ly, số chai đã dán tem để so với số bán' });
-  }
 
   const outDone = !!me?.out_id && me.out_photos.length >= st.photos_per_check;
   // Bỏ bước Bán khỏi thẻ Hôm nay (Tùng 11/12 15:53)
@@ -76,8 +77,8 @@ export function todaySteps(a: { me: AttRow | null; st: AttSettings; pending: str
   const endOpen = st.day_end_open || '10:40', target = st.day_end_target || '10:30';
   steps.push({
     key: 'end', title: 'Ghi cuối ngày', to: '/cuoi-ngay', action: 'Ghi cuối ngày',
-    // Tùng 10/12 10:52: chỉ cần Ghi đầu ngày, Chụp ảnh và tới giờ mở
-    state: ended ? 'done' : startDone && photosDone && nowHM >= endOpen ? 'now' : 'todo',
+    // Tùng 11/12 16:39: chỉ cần Ghi đầu ngày và tới giờ mở, không chờ Chụp ảnh (thay quy tắc 10/12 10:52)
+    state: ended ? 'done' : startDone && nowHM >= endOpen ? 'now' : 'todo',
     late: !!me && !ended && nowHM > st.day_end_deadline,
     sub: ended ? 'Đã ghi' : nowHM >= target ? `Đến giờ ghi (${target}): cân nguyên liệu, đếm tiền cuối ca` : `Ghi lúc ${target} (mở từ ${endOpen}, ghi trước ${target} thì báo chủ)`
   });

@@ -220,7 +220,7 @@ export default function Home() {
             receive: { waiting: data.toReceive.map((t) => ({ id: t.id, code: t.code, from: t.from_name })), received: data.receivedToday.map((t) => ({ code: t.code, at: t.received_at! })) },
             handover: (() => { const hb = data.cashToday; return hb.length ? { give: hb.reduce((a, h) => a + (h.handback ? h.box_vnd : h.declared_vnd), 0), keep: hb.reduce((a, h) => a + h.keep_vnd, 0), waiting: hb.some(isWaiting) } : null; })(),
             syrupMl: (() => { const sid = catalog?.ingredients.find((i) => i.code === 'syrup')?.id; return sid ? Number(data.stock.find((r) => r.ingredient_id === sid)?.qty_on_hand ?? 0) : null; })() });
-          if (steps.every((x) => x.state === 'done' || x.state === 'optional' || x.state === 'none')) return null;
+          // Tùng 11/12 16:39: thẻ luôn hiện kể cả khi mọi bước đã xong, các bước có dấu ✓
           return (
             <section className="card tight">
               {/* HN01 (Tùng 11/12 15:53): nút Xem quy trình chỉ chữ và chevron */}

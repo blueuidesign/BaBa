@@ -10,6 +10,9 @@ Sổ ghi thông tin gốc, theo quy tắc trong `CLAUDE.md` (Tùng 07/12/2026): 
 
 | Ngày | Ai | Nội dung |
 | --- | --- | --- |
+| 11/12/2026 16:39 | Tùng | Chọn "Luôn hiện, các bước đều ✓" (thẻ Hôm nay khi mọi bước đã xong) và "Không chờ Chụp ảnh" (Ghi cuối ngày) | Đã code |
+| 11/12/2026 16:38 | Tùng | "tại sao Gò Dầu lại không hiển thị thẻ HÔm nay" | Đã trả lời: mọi bước Gò Dầu đã xong nên thẻ tự ẩn (bàn giao tiền giờ mới được tính). Đã hỏi Tùng: luôn hiện thẻ, thu thành một dòng có Xem quy trình, hay ẩn hẳn |
+| 11/12/2026 16:37 | Tùng | "dán tem vào ly chai đổi lên bước 3, làm từ 6h25-6h30. Ghi thêm giờ vào bước này (06:25 Ghi số ly/chai đã dán tem. Nút chi cần ghi \"Ghi\" / tại sao Ghi cuối ngày bây giờ Loan không ghi được?" | Dán tem: đã code (bước 3 sau Đối chiếu nguyên liệu, nút Ghi). Loan: Phan Văn Hớn 11/12 chưa có ảnh cơ sở nên nút Ghi cuối ngày trên thẻ chưa mở (quy tắc 10/12 10:52); đã hỏi Tùng có bỏ điều kiện Chụp ảnh không |
 | 11/12/2026 15:59 | Tùng | (luồng Quản trị, chuyển sang luồng này) "nếu step bàn giao tiền trong mục hôm nay của chi nhánh đã làm rồi thì cần ghi tóm tắt nội dung nhé, và đánh dấu hoàn thành bằng màu xanh của ô số thứ tự. Cũng không cần hiện nút \"bàn giao\" lần nữa. mà thay bằng nút chevron xem chi tiết," | Đang code; nội dung tóm tắt và chevron mở Lịch sử tiền mặt chờ Tùng duyệt. Nguyên nhân: lần giao Gò Dầu 11/12 10:33 ghi kiểu cũ (handback = false) nên thẻ chưa tính là đã bàn giao |
 | 11/12/2026 15:57 | Tùng | "tốt rồi, code đi" (duyệt HN01–HN02, QT01) | Đã code: thẻ Hôm nay, màn Xem quy trình `/quy-trinh`, migration 0167 (mốc 10:30, ghi sớm báo Cần xử lý, chấm ra sớm chờ chủ duyệt) |
 | 11/12/2026 15:53 | Tùng | "nút xem quy trình, chỉ cần text và chevron, khỏi cần icon và border. Bỏ step bán. Step Đối chiếu nguyên liệu, thu gọn giải thích lại, 1 dòng là đủ." | Sửa HN01–HN02 |
