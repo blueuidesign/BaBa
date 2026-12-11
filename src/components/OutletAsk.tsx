@@ -13,17 +13,17 @@ type Check = { ask: boolean; staff?: string[]; here_id?: string | null; here_nam
  * Mở màn ở chi nhánh có nhân viên thì hỏi chủ có đúng đang làm cho cơ sở này không (KC01, KC02).
  * Chỉ nhắc, không chặn: bấm "Đúng" là làm tiếp; database không chặn ghi.
  */
-export function OutletAsk({ children }: { children: ReactNode }) {
+export function OutletAsk({ fn, children }: { fn: string; children: ReactNode }) {
   const { outlet, outlets, selectOutlet } = useApp();
   const nav = useNavigate();
   const id = outlet?.id;
   useEffect(() => {
-    if (!id || !outlet || outlet.model === 'KITCHEN' || !canAsk(readAsk(), id)) return;
+    if (!id || !outlet || outlet.model === 'KITCHEN' || !canAsk(readAsk(), id, fn)) return;
     let off = false;
     supabase.rpc('fn_outlet_check', { p_outlet: id }).then(async ({ data, error }) => {
       const c = data as Check | null;
-      if (off || error || !c?.ask || !canAsk(readAsk(), id)) return;
-      writeAsk(countAsk(readAsk(), id));
+      if (off || error || !c?.ask || !canAsk(readAsk(), id, fn)) return;
+      writeAsk(countAsk(readAsk(), id, fn));
       const here = c.here_id ? outlets.find((o) => o.id === c.here_id) : undefined;
       const staff = (c.staff || []).join(', ');
       const go = await confirmDialog({
@@ -42,6 +42,6 @@ export function OutletAsk({ children }: { children: ReactNode }) {
     return () => { off = true; };
     // Hỏi một lần mỗi lần mở màn, và lại hỏi khi đổi cơ sở ngay trên màn đó
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [id]);
+  }, [id, fn]);
   return <>{children}</>;
 }
