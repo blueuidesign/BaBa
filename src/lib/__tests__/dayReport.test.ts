@@ -21,14 +21,15 @@ describe('báo cáo cuối ngày', () => {
     expect(t).toContain('→ KHỚP');
     expect(t).toContain('14 ly bán · 0 tặng');
     expect(t).toContain('Hủy 1: Bắp 1');
-    expect(t).toContain('VI. GIAO TIỀN CHO CHỦ\nChưa giao');
+    // Tùng 11/12 15:44: báo cáo không có phần bàn giao tiền
+    expect(t).not.toContain('GIAO TIỀN CHO CHỦ');
   });
   it('ngày chưa ghi cuối ngày thì nói rõ', () => {
     const t = reportText({ ...rep, end: null, att: [{ user_id: 'u', name: 'Lan', in_time: '06:00', out_time: null, work_minutes: 0 } as any] }, 'Tân Phú', () => 'x', () => null);
     expect(t).toContain('\nChưa ghi cuối ngày\n');
     expect(t).toContain('Đếm được: chưa đếm');
     expect(t).toContain('IV. CHAI HỦY · CHAI TỒN\nChưa ghi (ghi ở Ghi cuối ngày)');
-    expect(t).toContain('VI. CHƯA LÀM\nChấm ra · Ghi cuối ngày (chai hủy, chai tồn, đếm tiền) · Bàn giao tiền');
+    expect(t).toContain('V. CHƯA LÀM\nChấm ra · Ghi cuối ngày (chai hủy, chai tồn, đếm tiền)');
   });
   it('dòng giao tiền', () => {
     const h: any = { declared_vnd: 231000, keep_vnd: 200000, state: 'pending', events: [] };

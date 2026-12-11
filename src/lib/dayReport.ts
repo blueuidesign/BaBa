@@ -180,7 +180,7 @@ export function pendingSteps(r: DayReport): string[] {
   if (!r.att.length) out.push('Ghi đầu ngày (chấm công)');
   else if (r.att.some((a) => !a.out_time && !a.no_credit)) out.push('Chấm ra');
   if (!r.end) out.push('Ghi cuối ngày (chai hủy, chai tồn, đếm tiền)');
-  if (!r.handover) out.push('Bàn giao tiền');
+  // Tùng 11/12 15:44: báo cáo không cần bàn giao tiền (Gửi báo cáo làm trước Bàn giao tiền)
   return out;
 }
 
@@ -237,8 +237,6 @@ export function reportText(r: DayReport, outletName: string, productName: (id: s
     S('HÀNG HỎNG');
     L.push(r.damageCount ? `${money(r.damageVnd)} đ` : 'Không có');
   } else L.push('Chưa ghi (ghi ở Ghi cuối ngày)');
-  S('GIAO TIỀN CHO CHỦ');
-  L.push(r.handover ? handoverLine(r.handover) : 'Chưa giao');
   const pend = pendingSteps(r);
   if (pend.length) { S('CHƯA LÀM'); L.push(pend.join(' · ')); }
   return L.join('\n');
