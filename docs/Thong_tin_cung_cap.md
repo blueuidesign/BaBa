@@ -10,6 +10,7 @@ Sổ ghi thông tin gốc, theo quy tắc trong `CLAUDE.md` (Tùng 07/12/2026): 
 
 | Ngày | Ai | Nội dung |
 | --- | --- | --- |
+| 11/12/2026 11:23 | Tùng | Trả lời giả định TM20–TM25: "1. Đúng 2. dòng chờ nhận này hiển thị trên cả Việc cần làm trên trang chủ. Sửa cả các thông báo giao hàng cũng vậy 3. Đúng 4. Nên vào cùng một màn hình thôi. Nếu có tiền chờ thì hiển thị trên cùng là được. Và có menu để thực hiện thao tác bàn giao tiền hay xe lịch sử. 5. Ok 6. Sẽ xem thiết kế 7. Đúng 8. Sẽ xem thiết kế" | Đang vẽ lại TM21, TM23–TM27, chờ duyệt. |
 | 11/12/2026 11:13 | Tùng | "cân nhắc cả việc chủ cũng là nhân viên nữa" (về việc gộp Tiền mặt và Bàn giao tiền) | Đang vẽ TM20–TM25 cùng phương án gộp, chờ duyệt. |
 | 11/12/2026 11:13 | Tùng | "cần bỏ chức năng Tiền đầu ngày trên trang chủ, vì nó trùng với Ghi đầu ngày. Chức năng tiền mặt và bàn giao tiền cũng nên gộp chung lại thành 1 chăng? Tức là bàn giao tiền cho chủ, nhận tiền mặt từ nhân viên, hay lịch sử đều là 1 lối vào chung, tùy role mà thấy khác nhau" | Đang vẽ TM20–TM25, chờ duyệt giả định trước khi code. |
 | 11/12/2026 11:07 | Tùng | Về thiết kế BG06: "bỏ ghi chú màu vàng bên dưới đi nhé, không cần giải thích cho nút lịch sử làm gì" | Xong: bỏ ghi chú ở artboard BG06, BG07 (app không có ghi chú này). |
