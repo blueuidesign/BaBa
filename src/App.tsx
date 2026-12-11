@@ -24,6 +24,10 @@ import MilkBook from './pages/MilkBook';
 import DayEnd from './pages/DayEnd';
 import CashToOwner from './pages/CashToOwner';
 import CashHandover from './pages/CashHandover';
+import CashHub from './pages/CashHub';
+import CashKet from './pages/CashKet';
+import CashToOwnerOneWay from './pages/CashToOwnerOneWay';
+import CashReceiveOther from './pages/CashReceiveOther';
 import StartDay from './pages/StartDay';
 import ShopPhotos from './pages/ShopPhotos';
 import Labels from './pages/Labels';
@@ -127,10 +131,14 @@ export default function App() {
       <Route path="/kho/:id/the" element={<StockCard />} />
       <Route path="/cuoi-ngay" element={<DayEnd />} />
       <Route path="/doi-chieu" element={<DayEnd />} />
-      <Route path="/tien-mat" element={<CashHandover />} />
+      <Route path="/tien-mat" element={<CashHub />} />
+      <Route path="/tien-mat/ket" element={<CashKet />} />
+      <Route path="/tien-mat/giao-chu" element={<CashToOwnerOneWay />} />
+      <Route path="/tien-mat/nhan/:kind/:id" element={<CashReceiveOther />} />
+      <Route path="/tien-mat/lich-su" element={<CashHandover />} />
       <Route path="/tien-mat/lay" element={<Navigate to="/giao-tien-chu" replace />} />
       <Route path="/giao-tien-chu" element={<CashToOwner />} />
-      <Route path="/giao-tien-chu/lich-su" element={<CashToOwner history />} />
+      <Route path="/giao-tien-chu/lich-su" element={<Navigate to="/tien-mat/lich-su" replace />} />
       <Route path="/dau-ngay" element={<StartDay />} />
       <Route path="/cham-ra" element={<StartDay kind="out" />} />
       <Route path="/chup-anh" element={<ShopPhotos />} />

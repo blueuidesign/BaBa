@@ -68,7 +68,7 @@ export default function CashGivePage() {
 
   return (
     <div className="screen">
-      <Header title="Giao tiền mặt" sub={`${outlet.name} · ${ddmm(today)}`} back="/" right={<button type="button" className="small strong" style={{ ...plain, color: 'var(--ink-brand)' }} onClick={() => setHist((h) => !h)}>{hist ? 'Hôm nay' : 'Lịch sử'}</button>} />
+      <Header title="Giao tiền cho chi nhánh" sub={`${outlet.name} · ${ddmm(today)}`} back="/tien-mat" right={<button type="button" className="small strong" style={{ ...plain, color: 'var(--ink-brand)' }} onClick={() => setHist((h) => !h)}>{hist ? 'Hôm nay' : 'Lịch sử'}</button>} />
       <main className="main with-bar">
         {!canManage ? <p className="muted">Chỉ chủ cơ sở giao tiền cho chi nhánh. Tiền chủ giao cho bạn hiện ở Trang chủ để xác nhận.</p> : loading && !data ? <Loading /> : (
           <>

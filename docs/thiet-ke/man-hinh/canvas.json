@@ -2471,6 +2471,132 @@
    "w": 390,
    "h": 760,
    "title": "KC02 · Popup khi mở Ghi đầu ngày, chưa chấm công (chờ duyệt)"
+  },
+  "TM20.dc.html": {
+   "x": 0,
+   "y": 64200,
+   "w": 390,
+   "h": 1060,
+   "title": "TM20 · Trang chủ nhân viên (đã làm)"
+  },
+  "TM21.dc.html": {
+   "x": 470,
+   "y": 64200,
+   "w": 390,
+   "h": 1080,
+   "title": "TM21 · Trang chủ chủ (đã làm)"
+  },
+  "TM22.dc.html": {
+   "x": 940,
+   "y": 64200,
+   "w": 390,
+   "h": 800,
+   "title": "TM22 · Tiền mặt · nhân viên (đã làm)"
+  },
+  "TM23.dc.html": {
+   "x": 1880,
+   "y": 64200,
+   "w": 390,
+   "h": 860,
+   "title": "TM23 · Tiền mặt · chủ, có tiền chờ (đã làm)"
+  },
+  "TM24.dc.html": {
+   "x": 2350,
+   "y": 64200,
+   "w": 390,
+   "h": 520,
+   "title": "TM24 · Tiền mặt · chủ, không có tiền chờ (đã làm)"
+  },
+  "TM25.dc.html": {
+   "x": 2820,
+   "y": 64200,
+   "w": 390,
+   "h": 900,
+   "title": "TM25 · Bàn giao tiền · chủ (đã làm)"
+  },
+  "LS01.dc.html": {
+   "x": 0,
+   "y": 65500,
+   "w": 390,
+   "h": 860,
+   "title": "LS01 · Lịch sử bản ghi đủ mọi loại (chờ duyệt)"
+  },
+  "LS02.dc.html": {
+   "x": 470,
+   "y": 65500,
+   "w": 390,
+   "h": 760,
+   "title": "LS02 · Chi tiết bản ghi, lịch sử thay đổi, Sửa (chờ duyệt)"
+  },
+  "LS03.dc.html": {
+   "x": 940,
+   "y": 65500,
+   "w": 390,
+   "h": 760,
+   "title": "LS03 · Màn sửa = màn ghi gốc ở chế độ sửa (chờ duyệt)"
+  },
+  "LS04.dc.html": {
+   "x": 1410,
+   "y": 65500,
+   "w": 390,
+   "h": 820,
+   "title": "LS04 · Xem lại thay đổi, lý do (chờ duyệt)"
+  },
+  "LS05.dc.html": {
+   "x": 1880,
+   "y": 65500,
+   "w": 390,
+   "h": 760,
+   "title": "LS05 · Ngoại lệ: ảnh, chấm công sửa ở chi tiết (chờ duyệt)"
+  },
+  "LS06.dc.html": {
+   "x": 2350,
+   "y": 65500,
+   "w": 390,
+   "h": 760,
+   "title": "LS06 · Sửa đơn bằng màn Ghi đơn gốc (chờ duyệt)"
+  },
+  "TM26.dc.html": {
+   "x": 3290,
+   "y": 64200,
+   "w": 390,
+   "h": 640,
+   "title": "TM26 · Lịch sử tiền mặt · chủ (đã làm)"
+  },
+  "TM27.dc.html": {
+   "x": 3760,
+   "y": 64200,
+   "w": 390,
+   "h": 900,
+   "title": "TM27 · Tiền mặt · chủ ở bếp (đã làm)"
+  },
+  "TM28.dc.html": {
+   "x": 4230,
+   "y": 64200,
+   "w": 390,
+   "h": 900,
+   "title": "TM28 · Nhận số khác (đã làm)"
+  },
+  "TM29.dc.html": {
+   "x": 4700,
+   "y": 64200,
+   "w": 390,
+   "h": 760,
+   "title": "TM29 · Trong két còn · cách tính (đã làm)"
+  },
+  "TM30.dc.html": {
+   "x": 5170,
+   "y": 64200,
+   "w": 390,
+   "h": 480,
+   "title": "TM30 · Trong két còn · sau bàn giao (đã làm)"
+  },
+  "TM31.dc.html": {
+   "x": 1410,
+   "y": 64200,
+   "w": 390,
+   "h": 620,
+   "title": "TM31 · Giao tiền cho chủ · một chiều (đã làm)"
   }
  },
  "order": [
@@ -2808,7 +2934,25 @@
   "SL01.dc.html",
   "SL02.dc.html",
   "KC01.dc.html",
-  "KC02.dc.html"
+  "KC02.dc.html",
+  "TM20.dc.html",
+  "TM21.dc.html",
+  "TM22.dc.html",
+  "TM23.dc.html",
+  "TM24.dc.html",
+  "TM25.dc.html",
+  "LS01.dc.html",
+  "LS02.dc.html",
+  "LS03.dc.html",
+  "LS04.dc.html",
+  "LS05.dc.html",
+  "LS06.dc.html",
+  "TM26.dc.html",
+  "TM27.dc.html",
+  "TM28.dc.html",
+  "TM29.dc.html",
+  "TM30.dc.html",
+  "TM31.dc.html"
  ],
  "notes": {
   "row0": {
@@ -3283,23 +3427,23 @@
   "row43": {
    "x": 0,
    "y": 57710,
-   "text": "SN02–SN05 · CHỜ DUYỆT 11/12: Sửa bản ghi làm nhầm, đợt 1: gỡ và chuyển ảnh cơ sở, sửa tiền đầu ngày có lý do, chủ hủy lần chấm công nhầm (SN01 cảnh báo khác cơ sở đã chuyển sang luồng riêng)",
+   "text": "CŨ (Tùng không duyệt hướng này 11/12 11:19, thay bằng LS01–LS06) · SN02–SN05 · CHỜ DUYỆT 11/12: Sửa bản ghi làm nhầm, đợt 1: gỡ và chuyển ảnh cơ sở, sửa tiền đầu ngày có lý do, chủ hủy lần chấm công nhầm (SN01 cảnh báo khác cơ sở đã chuyển sang luồng riêng)",
    "kind": "title1",
    "maxW": 2270
   },
   "row44": {
    "x": 0,
    "y": 58970,
-   "text": "SN06–SN10 · CHỜ DUYỆT 11/12: Chủ sửa, chuyển cơ sở. Phương án A: nút Sửa trên từng bản ghi. Phương án B: một màn chuyển mọi bản ghi nhầm trong ngày. Lịch sử Đã sửa",
+   "text": "CŨ (Tùng không duyệt hướng này 11/12 11:19, thay bằng LS01–LS06) · SN06–SN10 · CHỜ DUYỆT 11/12: Chủ sửa, chuyển cơ sở. Phương án A: nút Sửa trên từng bản ghi. Phương án B: một màn chuyển mọi bản ghi nhầm trong ngày. Lịch sử Đã sửa",
    "kind": "title1",
    "maxW": 2270
   },
   "row45": {
    "x": 0,
-   "y": 60410,
-   "text": "BG01–BG04, KT10–KT11 · ĐÃ LÀM 11/12: Ghi cuối ngày chỉ kiểm hàng, đếm tiền; bước Bàn giao tiền riêng, luôn bật: nhân viên đưa chủ toàn bộ, chủ đưa lại 200.000 (Tùng 11/12 10:35)",
+   "y": 65210,
+   "text": "LS01–LS06 · CHỜ DUYỆT 11/12: Chủ sửa mọi bản ghi từ Lịch sử bản ghi (Tài khoản). Bấm dòng → chi tiết → Sửa mở màn ghi gốc ở chế độ sửa → xem lại cũ/mới, lý do",
    "kind": "title1",
-   "maxW": 3000
+   "maxW": 2740
   },
   "row46": {
    "x": 0,
@@ -3307,6 +3451,13 @@
    "text": "BG06–BG07, SL01–SL02 · ĐÃ LÀM 11/12: lịch sử bàn giao vào nút nhỏ; sữa lẻ có Tồn sang ngày mai (Tùng 11/12 10:56). Kiểm tiền bỏ tab Số tiền thu được: xem KT10",
    "kind": "title1",
    "maxW": 2000
+  },
+  "row_tm_gop": {
+   "x": 0,
+   "y": 64110,
+   "text": "TM20–TM31 · ĐÃ LÀM 11/12: bỏ Tiền đầu ngày ở Trang chủ; một mục Tiền mặt cho chủ và nhân viên: két còn, tiền chờ nhận, menu Bàn giao tiền, Giao tiền cho chi nhánh, Lịch sử; Nhận số khác thành màn riêng (Tùng 11/12 11:13–11:29)",
+   "kind": "title1",
+   "maxW": 2800
   },
   "row47": {
    "x": 0,
