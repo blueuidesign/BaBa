@@ -131,7 +131,7 @@ export default function Home() {
         <CashGiveInbox />
         {outlet.model === 'KITCHEN' ? null : (
           // Đã bán hôm nay gộp Đơn gần đây (Tùng 09/12 15:25): bấm cả thẻ mở trang Hóa đơn
-          <Link to="/hoa-don" className="card" style={{ padding: 20, display: 'flex', alignItems: 'center', gap: 8, textDecoration: 'none', color: 'inherit' }} aria-label="Đã bán hôm nay. Mở danh sách hóa đơn">
+          <Link to="/hoa-don" className="card" style={{ padding: 20, display: 'flex', flexDirection: 'row', alignItems: 'center', gap: 8, textDecoration: 'none', color: 'inherit' }} aria-label="Đã bán hôm nay. Mở danh sách hóa đơn">
             <div style={{ display: 'grid', gridTemplateColumns: '1fr auto 1fr', gap: 16, flex: 1 }}>
               <div className="stat">
                 <div className="l">Đã bán hôm nay</div>

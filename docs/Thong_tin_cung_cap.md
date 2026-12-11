@@ -10,6 +10,7 @@ Sổ ghi thông tin gốc, theo quy tắc trong `CLAUDE.md` (Tùng 07/12/2026): 
 
 | Ngày | Ai | Nội dung |
 | --- | --- | --- |
+| 11/12/2026 15:39 | Tùng | "trên trang chủ của chi nhánh, dấu chevron bị xuống dòng sai" (thẻ Đã bán hôm nay) | Xong: thẻ để `flexDirection: row` |
 | 11/12/2026 15:38 | Tùng | "cũng không cần giải thích thừa do đâu, cái đấy vào app xem nhé" (bản sao chép báo cáo) | Xong: bỏ dòng "(Lúc đếm… Sau đó…)" khỏi `reportText` |
 | 11/12/2026 15:38 | Tùng | "trong báo cáo copy, chi trong ca không cần ghi rõ mục gì nhé" | Xong: `reportText` bỏ tên khoản chi |
 | 11/12/2026 15:20 | Tùng | "tính từ 10/12 là ok" (quy tắc Chi trong ca = mọi khoản chi chỉ áp dụng từ 10/12; ngày trước giữ cách cũ) | Xong: 0165 |
