@@ -10,6 +10,7 @@ Sổ ghi thông tin gốc, theo quy tắc trong `CLAUDE.md` (Tùng 07/12/2026): 
 
 | Ngày | Ai | Nội dung |
 | --- | --- | --- |
+| 11/12/2026 08:48 | Tùng | "màn giao tiền đang phức tạp quá, chỉ cần ghi số tiền muốn giao là được, và nút HÔm nay chưa giao là để làm gì vậy? giống nút Hủy phải không? như vậy thì ghi là Hủy và thoát màn hình thôi. lựa chọn nhanh Để lại 200.000 và Giao hết thì vẫn có. Thiết kế trước nhé." | Đang vẽ GH01–GH02 |
 | 11/12/2026 08:36 | Tùng | "ghi đầu ngày chỉ cần cho nhập số tiền là được rồi, không cần nút đủ hay không đủ. Nhưng có ghi số tiền ước lượng sẽ có. Thiết kế trước phần này" | Đang vẽ DN01–DN02 |
 | 10/12/2026 20:53 | Tùng | "tab Lịch sử tháng ở màn Tiền mặt chưa có cột \"chủ đã giao\" => làm đi nhé. Và sau đó đưa lên production. Chức năng kiểm tồn kho trong Ghi cuối ngày tạm thời ẩn đi nhé. Có lỗi nên tôi sẽ check lại sau" | Xong: Lịch sử tháng có Chủ đã giao; 0149 tạm ẩn bước cân (weigh_enabled = false); 0148, 0149 lên production |
 | 10/12/2026 20:35 | Tùng | (ảnh màn Đối chiếu Gò Dầu 10/12: Đậu đỏ thừa 65,9 g, Bắp thiếu 87,3 g, 8 vượt mức) "phần này lấy cơ sở nào để đối chiếu, hà nghi đang không đúng" | Lỗi: ghi lại báo cáo cuối ngày đã lưu thì lẽ ra còn trừ chai hủy hai lần (sổ còn phần hủy của bản cũ). Sửa ở 0146; sổ kho đã lưu vẫn đúng. Bắp thiếu 87,3 g là lệch thật so với phiếu giao 300 g |
