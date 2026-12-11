@@ -246,6 +246,7 @@ export default function Home() {
           // Thẻ Hôm nay (thiết kế CN01): các việc trong ngày theo thứ tự, việc tới lượt có nút bấm
           const nowHM = data.att.st.server_now || new Date(Date.now() + 7 * 3600000).toISOString().slice(11, 16); // giờ máy chủ, dạng HH:MM
           const steps = todaySteps({ me: data.att.me, st: data.att.st, pending: data.att.pending, cashOpen: data.cashOpen ?? null, ended: data.ended, reportCopiedAt: data.reportCopiedAt, reportTo: `/bao-cao-ngay?o=${outlet.id}&d=${today}`, nowHM, photosDone: data.att.photosDone, photosCount: data.att.photosCount, labels: data.labels ? { cups: data.labels.cups, bottles: data.labels.bottles } : null, other: data.att.other,
+            handover: (() => { const hb = data.cashToday.filter((h) => h.handback); return hb.length ? { give: hb.reduce((a, h) => a + h.box_vnd, 0), keep: hb.reduce((a, h) => a + h.keep_vnd, 0), waiting: hb.some(isWaiting) } : null; })(),
             syrupMl: (() => { const sid = catalog?.ingredients.find((i) => i.code === 'syrup')?.id; return sid ? Number(data.stock.find((r) => r.ingredient_id === sid)?.qty_on_hand ?? 0) : null; })() });
           if (steps.every((x) => x.state === 'done' || x.state === 'optional')) return null;
           return (
@@ -318,10 +319,10 @@ export default function Home() {
           <Link to="/giao-tien-chu" className="list-row card tight">
             <span className="ico-box"><Icon name="coin" size={20} /></span>
             <span className="grow" style={{ display: 'flex', flexDirection: 'column' }}>
-              <span className="strong">Giao tiền cho chủ</span>
+              <span className="strong">Bàn giao tiền</span>
               <span className="small muted">
                 {data.cashToday.length ? `Hôm nay đã giao ${data.cashToday.length} lần · ${vnd(data.cashToday.reduce((a, h) => a + h.declared_vnd, 0))}${data.cashToday.some(isWaiting) ? ' · chờ chủ nhận' : ''}`
-                  : data.ended ? 'Đã ghi cuối ngày. Ghi số tiền giao cho chủ.' : 'Giao giữa ca hoặc sau khi ghi cuối ngày đều được.'}
+                  : 'Đưa chủ toàn bộ tiền mặt, nhận lại tiền làm két ngày mai.'}
               </span>
             </span>
             <Icon name="chev" size={20} style={{ color: 'var(--ink-muted)' }} />

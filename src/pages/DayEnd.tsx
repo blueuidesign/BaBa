@@ -480,7 +480,7 @@ export default function DayEnd() {
           <ShiftHandovers outletId={outlet.id} date={date} rows={data?.taken.rows || []} maxVnd={expectedBox} canManage={canManage} me={me} editing={!!editId}
             add={addGive} setAdd={setAddGive} onDone={() => setVer((v) => v + 1)} />
           <section className="card">
-            <div className="h2">2. Đếm tiền còn trong hộp</div>
+            <div className="h2">Đếm tiền còn trong hộp</div>
             {/* Chỉ đếm tiền mặt; chuyển khoản app tự ghi theo đơn (Tùng 10/12 19:47, thiết kế KT00–KT02) */}
             <span className="small muted">Chỉ đếm tiền mặt. Không có đồng nào thì gõ 0. Chuyển khoản app tự ghi theo đơn, không cần kiểm.</span>
             <div className="seg" role="tablist" aria-label="Cách nhập tiền mặt">
@@ -507,7 +507,7 @@ export default function DayEnd() {
                 color: bigDiff ? 'var(--danger)' : diff ? 'var(--warn)' : 'var(--ink-brand)' }}>{diffWord(diff || 0, ignoreVnd)}</div>
               {!!diff && !bigDiff && <span className="xs" style={{ color: 'var(--warn)' }}>Lệch không quá {vnd(ignoreVnd)} nên bỏ qua, không cần ghi lý do. Đếm lại nếu kịp.</span>}
               {/* 0148 (GT05): chủ giao trước lúc đếm két đầu ca thì nằm trong két đầu ca; giao sau là Chủ giao tiền mặt trong ca */}
-              {[['Tiền két đầu ca', vnd(open)], ...(givenShift ? [['Chủ giao tiền mặt trong ca', `+ ${vnd(givenShift)}`]] : []), ['Chi trong ca', `− ${vnd(data?.shift || 0)}`], ['Bán tiền mặt theo đơn', `+ ${vnd(data?.eCash || 0)}`], ...(taken ? [['Giao chủ trong ca (mục 1)', `− ${vnd(taken)}`]] : [])].map(([a, b], i) => (
+              {[['Tiền két đầu ca', vnd(open)], ...(givenShift ? [['Chủ giao tiền mặt trong ca', `+ ${vnd(givenShift)}`]] : []), ['Chi trong ca', `− ${vnd(data?.shift || 0)}`], ['Bán tiền mặt theo đơn', `+ ${vnd(data?.eCash || 0)}`], ...(taken ? [['Giao chủ trong ca (ở trên)', `− ${vnd(taken)}`]] : [])].map(([a, b], i) => (
                 <div key={a} style={{ display: 'contents' }}>
                   <div className="row between small"><span>{i + 1}. {a}</span><span className="num">{b}</span></div>
                   {i === 0 && givenOpen > 0 && <div className="row between xs muted" style={{ paddingLeft: 14 }}><span>gồm chủ giao</span><span className="num">{vnd(givenOpen)}</span></div>}
@@ -522,7 +522,7 @@ export default function DayEnd() {
               {/* KT09: thiếu có thể do đã đưa tiền cho chủ mà quên ghi */}
               {diff! < 0 && !editId && (
                 <div style={{ background: '#fff4e0', borderRadius: 10, padding: '8px 10px' }}>
-                  <span className="xs" style={{ color: '#7a4a12' }}>Thiếu vì đã đưa tiền cho chủ mà quên ghi? Thêm lần giao ở mục 1, app tính lại ngay. Không phải thì làm tiếp các bước dưới.</span>
+                  <span className="xs" style={{ color: '#7a4a12' }}>Thiếu vì đã đưa tiền cho chủ mà quên ghi? Thêm lần giao ở trên, app tính lại ngay. Không phải thì làm tiếp các bước dưới.</span>
                   <button type="button" className="btn secondary block" style={{ marginTop: 6, minHeight: 38 }} onClick={() => setAddGive(true)}>+ Thêm lần giao</button>
                 </div>
               )}
