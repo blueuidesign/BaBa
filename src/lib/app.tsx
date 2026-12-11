@@ -4,6 +4,7 @@ import { useSearchParams } from 'react-router-dom';
 import { readViewAs, supabase, VIEW_AS_KEY } from './supabase';
 import { NET_FAIL_EVENT, pingServer, readQueue, subscribeQueue, type QueuedCall } from './queue';
 import { vnToday } from './format';
+import { readAsk, startVisit, writeAsk } from './outletAsk';
 
 export type Outlet = { id: string; name: string; model: string; settings: any; price_list_id: string | null; org_id: string; /** bếp cấp hàng (0117) */ kitchen_id?: string | null };
 export type OutletAccess = Outlet & { role: 'owner' | 'staff' | 'admin' };
@@ -307,6 +308,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const selectOutlet = useCallback(
     (id: string) => {
       localStorage.setItem(OUTLET_KEY, id);
+      writeAsk(startVisit(readAsk(), id)); // đổi cơ sở thì lượt hỏi "đúng cơ sở" tính lại (0160)
       localStorage.removeItem(CHAIN_KEY);
       setChain(false);
       setOutletId(id);

@@ -1,6 +1,7 @@
-import { Link, Navigate, Route, Routes, useLocation } from 'react-router-dom';
+import { Link, Navigate, Route, Routes, useLocation, useParams } from 'react-router-dom';
 import { BranchPick, useApp } from './lib/app';
 import { DialogHost, Loading, OfflineGate } from './components/ui';
+import { OutletAsk } from './components/OutletAsk';
 import Login from './pages/Login';
 import Outlets from './pages/Outlets';
 import AdminMenu from './pages/AdminMenu';
@@ -113,9 +114,9 @@ export default function App() {
       <Route path="/tai-khoan/xem-nhu" element={<ViewAs />} />
       <Route path="/co-so" element={<Outlets />} />
       <Route path="/" element={chain ? <ChainHome /> : <Home />} />
-      <Route path="/ban" element={<Order />} />
+      <Route path="/ban" element={<OutletAsk><Order /></OutletAsk>} />
       <Route path="/ban/da-luu" element={<Navigate to="/ban" replace />} />
-      <Route path="/hoa-don" element={<DayOrders />} />
+      <Route path="/hoa-don" element={<OutletAsk><DayOrders /></OutletAsk>} />
       <Route path="/nau" element={<CookPlan />} />
       <Route path="/nau/nguyen-lieu" element={<Ingredients />} />
       <Route path="/nau/me" element={<Batches />} />
@@ -129,25 +130,25 @@ export default function App() {
       <Route path="/kho/sua-le" element={<MilkBook />} />
       <Route path="/kho/:id" element={<StockItem />} />
       <Route path="/kho/:id/the" element={<StockCard />} />
-      <Route path="/cuoi-ngay" element={<DayEnd />} />
+      <Route path="/cuoi-ngay" element={<OutletAsk><DayEnd /></OutletAsk>} />
       <Route path="/doi-chieu" element={<DayEnd />} />
       <Route path="/tien-mat" element={<CashHub />} />
       <Route path="/tien-mat/ket" element={<CashKet />} />
-      <Route path="/tien-mat/giao-chu" element={<CashToOwnerOneWay />} />
-      <Route path="/tien-mat/nhan/:kind/:id" element={<CashReceiveOther />} />
+      <Route path="/tien-mat/giao-chu" element={<OutletAsk><CashToOwnerOneWay /></OutletAsk>} />
+      <Route path="/tien-mat/nhan/:kind/:id" element={<NhanTien />} />
       <Route path="/tien-mat/lich-su" element={<CashHandover />} />
       <Route path="/tien-mat/lay" element={<Navigate to="/giao-tien-chu" replace />} />
-      <Route path="/giao-tien-chu" element={<CashToOwner />} />
+      <Route path="/giao-tien-chu" element={<OutletAsk><CashToOwner /></OutletAsk>} />
       <Route path="/giao-tien-chu/lich-su" element={<Navigate to="/tien-mat/lich-su" replace />} />
-      <Route path="/dau-ngay" element={<StartDay />} />
-      <Route path="/cham-ra" element={<StartDay kind="out" />} />
-      <Route path="/chup-anh" element={<ShopPhotos />} />
-      <Route path="/dan-tem" element={<Labels />} />
+      <Route path="/dau-ngay" element={<OutletAsk><StartDay /></OutletAsk>} />
+      <Route path="/cham-ra" element={<OutletAsk><StartDay kind="out" /></OutletAsk>} />
+      <Route path="/chup-anh" element={<OutletAsk><ShopPhotos /></OutletAsk>} />
+      <Route path="/dan-tem" element={<OutletAsk><Labels /></OutletAsk>} />
       <Route path="/bep/me-ngam" element={<SoakBatches />} />
       <Route path="/bep/che-bien" element={<Prep />} />
       <Route path="/giao-tien" element={<CashGivePage />} />
       <Route path="/bep/kho-theo-loai" element={<KitchenStates />} />
-      <Route path="/nuoc-duong" element={<Syrup />} />
+      <Route path="/nuoc-duong" element={<OutletAsk><Syrup /></OutletAsk>} />
       <Route path="/bang-cong" element={<Timesheet />} />
       <Route path="/bang-cong/nguoi/:id" element={<StaffMonth />} />
       <Route path="/bao-cao-ngay" element={<DayReports />} />
@@ -159,7 +160,7 @@ export default function App() {
       <Route path="/bep/chia-hang" element={<SharePlan />} />
       <Route path="/giao-hang" element={<TransferList />} />
       <Route path="/giao-hang/moi" element={<TransferNew />} />
-      <Route path="/giao-hang/:id" element={<TransferDetail />} />
+      <Route path="/giao-hang/:id" element={<OutletAsk><TransferDetail /></OutletAsk>} />
       <Route path="/bao-cao" element={<Revenue />} />
       <Route path="/thong-bao" element={<Notifications />} />
       <Route path="/thiet-lap" element={<Settings />} />
@@ -183,7 +184,7 @@ export default function App() {
       <Route path="/bao-cao/don/:id" element={<OrderDetail />} />
       <Route path="/bao-cao/don/:id/sua" element={<OrderEdit />} />
       <Route path="/lich-su-don" element={<OrderChanges />} />
-      <Route path="/chi-phi" element={<Expenses />} />
+      <Route path="/chi-phi" element={<OutletAsk><Expenses /></OutletAsk>} />
       <Route path="/chi-phi/moi" element={<Expenses openNew />} />
       <Route path="/chi-phi/chi-tiet" element={<ExpenseDetail />} />
       <Route path="/thang-cu" element={<Historical />} />
@@ -197,4 +198,10 @@ export default function App() {
     </Routes>
     </>
   );
+}
+
+/** Nhân viên nhận tiền chủ giao (cg) là việc tại quầy nên hỏi đúng cơ sở; chủ nhận tiền nhân viên giao (bg) thì không. */
+function NhanTien() {
+  const { kind } = useParams();
+  return kind === 'cg' ? <OutletAsk><CashReceiveOther /></OutletAsk> : <CashReceiveOther />;
 }
