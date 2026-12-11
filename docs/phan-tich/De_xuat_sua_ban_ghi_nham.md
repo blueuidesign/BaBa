@@ -1,8 +1,32 @@
 # Đề xuất: cho Hà sửa bản ghi làm nhầm
 
-Phiên bản 0.1 · 11/12/2026 · **chờ Tùng duyệt, chưa code, chưa sửa dữ liệu production**
+Phiên bản 0.2 · 11/12/2026 11:30 (0.1 lúc 09:50) · **chờ Tùng duyệt, chưa code, chưa sửa dữ liệu production**
 
 Nguồn yêu cầu: Tùng 11/12/2026 09:34 (dòng đầu `docs/Thong_tin_cung_cap.md`). Số liệu hôm nay lấy từ DB production lúc 09:40–09:50.
+
+## 0. Hướng mới (Tùng 11/12 11:19, thay mục 4.2 và 4.5)
+
+Tùng không duyệt hướng nút Sửa trên từng màn (SN02–SN10, phương án A, B). Hướng mới:
+
+- **Chỉ chủ cơ sở (và admin) sửa.** Nhân viên không thấy, không vào được. (Luật nhân viên tự sửa chi phí, hủy hàng của mình trong 7 ngày, đã chạy ở 0153, giữ nguyên.)
+- **Sửa ở một chỗ: Tài khoản → Lịch sử bản ghi** (`/lich-su`, đã chỉ chủ thấy). Có đủ mọi loại thông tin, lọc theo loại, ngày, người ghi (LS01).
+- Bấm một dòng → **chi tiết**: thông tin đang dùng, lịch sử thay đổi, nút Sửa và Hủy bản ghi (LS02).
+- **Màn sửa = màn ghi gốc ở chế độ sửa** (LS03, LS06): số cũ điền sẵn, thêm băng "Đang sửa" và hai ô Cơ sở, Ngày (màn gốc không có vì luôn ghi vào cơ sở đang chọn, hôm nay). Rồi **Xem lại thay đổi** (LS04): bảng cũ → mới, ảnh hưởng ở từng cơ sở, lý do bắt buộc.
+- **Ngoại lệ không có ô số** (ảnh cơ sở, chấm công): sửa ngay ở màn chi tiết (LS05): chuyển cơ sở, gỡ ảnh, sửa giờ, hủy lần chấm.
+
+Vì sao dùng lại màn gốc: chủ đã quen màn đó; kiểm tra số, trừ kho, tính tiền đi qua cùng hàm ghi (`fn_post_*`), nên bản sửa không lệch luật với bản ghi mới; ít màn mới phải làm. Giới hạn: mỗi màn gốc phải thêm chế độ sửa (nạp bản cũ, cho chọn cơ sở, ngày); màn nhiều bước (Ghi cuối ngày) đã có sửa riêng, giữ nguyên luồng đó.
+
+Loại thông tin trong Lịch sử: Đơn, Chi phí, Nhập hàng, Hủy hàng, Kiểm kho, Đầu ngày (chấm công vào, tiền đầu ngày), Ảnh cơ sở, Dán tem, Nước đường, Cuối ngày (chấm ra, ghi cuối ngày), Giao tiền (nhân viên giao chủ, chủ giao chi nhánh), Chuyển kho, Rã đông, mẻ chế biến ở bếp. Hiện `v_activity` chỉ có đơn, nấu, mẻ, nhập, kiểm kê, cuối ngày, chi phí.
+
+Giả định chờ duyệt (hướng mới):
+
+| # | Giả định |
+| --- | --- |
+| L1 | Lịch sử chỉ hiện bản ghi của cơ sở đang chọn; chọn bếp thì hiện bếp (theo luật 09/12 "mỗi màn chỉ cơ sở đang chọn") |
+| L2 | Chủ sửa được mọi ngày, không giới hạn 7 ngày; ngày đã ghi cuối ngày thì app hỏi thêm một lần vì két, chai của ngày đó sẽ đổi |
+| L3 | Mỗi lần sửa = hủy bản cũ bằng bản ghi đảo + ghi bản mới, nối với nhau; lý do bắt buộc; báo cho người đã ghi |
+| L4 | Màn Sửa đơn, Hóa đơn hiện có (nhân viên sửa trong 7 ngày) giữ nguyên; Lịch sử là chỗ thêm cho chủ |
+| L5 | Ảnh chuyển sang cơ sở khác giữ giờ chụp gốc |
 
 ## 1. Kết luận
 
