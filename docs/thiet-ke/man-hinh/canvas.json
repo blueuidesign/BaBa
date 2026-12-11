@@ -2675,6 +2675,7 @@
    "h": 620,
    "title": "KC04 · CŨ, Tùng bỏ 14:53: mở app vẫn vào cơ sở chọn lần cuối"
   },
+<<<<<<< HEAD
   "BV01.dc.html": {
    "x": 0,
    "y": 72900,
@@ -2688,6 +2689,23 @@
    "w": 390,
    "h": 1290,
    "title": "BV02 · Bấm Hiện thêm: mở hết tại chỗ, cuối có Thu gọn (đã làm)"
+=======
+  "CD04.dc.html": {
+   "x": 0,
+   "y": 69000,
+   "w": 390,
+   "h": 1100,
+   "title": "CD04 · Đã lưu cuối ngày: hiện báo cáo, nút Sao chép (chờ duyệt)",
+   "is_interactive": true
+  },
+  "CD05.dc.html": {
+   "x": 470,
+   "y": 69000,
+   "w": 390,
+   "h": 760,
+   "title": "CD05 · Sau khi bấm Sao chép (chờ duyệt)",
+   "is_interactive": true
+>>>>>>> b164720 (Thiết kế CD04–CD05: màn Đã lưu cuối ngày hiện báo cáo và nút Sao chép (chờ duyệt))
   }
  },
  "order": [
@@ -3055,8 +3073,13 @@
   "BL04.dc.html",
   "KC03.dc.html",
   "KC04.dc.html",
+<<<<<<< HEAD
   "BV01.dc.html",
   "BV02.dc.html"
+=======
+  "CD04.dc.html",
+  "CD05.dc.html"
+>>>>>>> b164720 (Thiết kế CD04–CD05: màn Đã lưu cuối ngày hiện báo cáo và nút Sao chép (chờ duyệt))
  ],
  "notes": {
   "row0": {
@@ -3584,12 +3607,21 @@
    "kind": "title1",
    "maxW": 2000
   },
+<<<<<<< HEAD
   "row_bv": {
    "x": 0,
    "y": 72600,
    "text": "BV01–BV02 · ĐÃ LÀM 11/12: Việc bất thường trong ca xuống dưới Lãi gộp, tối đa 2 việc, nút Hiện thêm (Tùng 15:57)",
    "kind": "title1",
    "maxW": 860
+=======
+  "row_cd_copy": {
+   "x": 0,
+   "y": 68760,
+   "text": "CD04–CD05 · CHỜ DUYỆT 11/12: bỏ bước Báo cáo cuối ngày ở thẻ Hôm nay; màn Đã lưu cuối ngày hiện sẵn báo cáo và nút Sao chép (Tùng 15:19, 15:21)",
+   "kind": "title1",
+   "maxW": 1800
+>>>>>>> b164720 (Thiết kế CD04–CD05: màn Đã lưu cuối ngày hiện báo cáo và nút Sao chép (chờ duyệt))
   }
  },
  "designSystems": [
