@@ -2274,28 +2274,14 @@
    "y": 63000,
    "w": 390,
    "h": 760,
-   "title": "KC01 · Hỏi trước khi lưu vào cơ sở khác nơi đang trong ca (chờ duyệt)"
+   "title": "KC01 · Popup khi mở chức năng, đang chấm công ở cơ sở khác (chờ duyệt)"
   },
   "KC02.dc.html": {
    "x": 470,
    "y": 63000,
    "w": 390,
-   "h": 620,
-   "title": "KC02 · Trang chủ nhắc đang chấm công ở cơ sở khác (chờ duyệt)"
-  },
-  "KC03.dc.html": {
-   "x": 940,
-   "y": 63000,
-   "w": 390,
-   "h": 620,
-   "title": "KC03 · Sau khi bấm Chuyển sang Gò Dầu (chờ duyệt)"
-  },
-  "KC04.dc.html": {
-   "x": 1410,
-   "y": 63000,
-   "w": 390,
-   "h": 620,
-   "title": "KC04 · Sau khi bấm Vẫn ghi Phan Văn Hớn (chờ duyệt)"
+   "h": 760,
+   "title": "KC02 · Popup khi mở Ghi đầu ngày, chưa chấm công (chờ duyệt)"
   }
  },
  "order": [
@@ -2606,9 +2592,7 @@
   "TM11.dc.html",
   "TM12.dc.html",
   "KC01.dc.html",
-  "KC02.dc.html",
-  "KC03.dc.html",
-  "KC04.dc.html"
+  "KC02.dc.html"
  ],
  "notes": {
   "row0": {
@@ -3069,7 +3053,7 @@
   "row47": {
    "x": 0,
    "y": 62910,
-   "text": "KC01–KC04 · CHỜ DUYỆT 11/12: Cảnh báo ghi nhầm cơ sở. Chỉ hỏi khi đang trong ca ở A, lưu việc tại quầy vào B, và B có người khác chấm công trong 14 ngày (Tùng 11/12 09:53, 11:04)",
+   "text": "KC01–KC02 · CHỜ DUYỆT 11/12: Cảnh báo ghi nhầm cơ sở. Popup hiện ngay khi mở chức năng ở cơ sở có thành viên không phải chủ (Tùng 11/12 11:11)",
    "kind": "title1",
    "maxW": 1800
   }
