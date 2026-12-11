@@ -10,6 +10,7 @@ Sổ ghi thông tin gốc, theo quy tắc trong `CLAUDE.md` (Tùng 07/12/2026): 
 
 | Ngày | Ai | Nội dung |
 | --- | --- | --- |
+| 11/12/2026 16:54 | Tùng | "Mục Tồn kho của Bếp chính, mặc định là xem bếp chính, nhưng cho phép đổi sang xem cả chi nhánh nữa nhé, đổi bằng cách đặt nút chevron down ở bên cạnh subtitle Bếp chính 01 11/12, bấm vào đó ra bottom sheet để chọn chi nhánh" | Gửi giả định C1–C7 chờ Tùng duyệt, chưa vẽ, chưa code |
 | 11/12/2026 16:46 | Tùng | "Khánh Hà tự giao cho mình là dữ liệu sai, đó là Hà test, xóa đi nhé" (lần giao giữa ca 90.600 ở Phan Văn Hớn 16:43) | Xong: production thêm dòng hủy (cancelled) cho lần giao đó, kèm lý do; lần Loan giao 90.600 giữ nguyên |
 | 11/12/2026 16:44 | Tùng | Duyệt 4 giả định chi sau chấm ra: "1. đúng. Khoản chi ngoài ca thì thêm mục Chi ngoài ca, để dưới mục tiền chuyển khoản, chỉ note để theo dõi 2. Đúng 3. Đúng 4. đúng" | Xong: 0168 |
 | 11/12/2026 16:40 | Tùng | "Đổi lại việc báo cáo: chi phí đã ghi sau khi chấm hết ca thì không tính vào chi phí trong ca khi báo cáo nhé, như vậy việc mua cây của Hà không tính vào chi phí" | Xong: 0168 (Tùng duyệt 16:44) |
