@@ -10,7 +10,7 @@ import { errorText, supabase } from '../lib/supabase';
 import { uuid } from '../lib/format';
 import { usePeople } from '../lib/waste';
 import { fetchAttSettings, hoursLabel } from '../lib/attendance';
-import { isWaiting } from '../lib/cash';
+import { giverLabel, isWaiting } from '../lib/cash';
 import { cashDiff, fetchDayReport, moneyBlock, fetchMonthSummaries, handoverLine, localDate, localHM, reportText } from '../lib/dayReport';
 
 const shiftDay = (d: string, n: number) => { const t = new Date(`${d}T00:00:00Z`); t.setUTCDate(t.getUTCDate() + n); return t.toISOString().slice(0, 10); };
@@ -154,6 +154,9 @@ export default function DayReports() {
                         <Row a={`${k()} Tiền bán hàng`} b="" />
                         <Row sub a="Tiền mặt" b={vnd(m.cash)} />
                         <Row sub a="Chuyển khoản" b={vnd(m.transfer)} />
+                        {/* 0154 (KT04): Giao chủ trong ca, mỗi lần một dòng con */}
+                        {m.taken > 0 && <Row a={`${k()} Giao chủ trong ca`} b={vnd(m.taken)} />}
+                        {m.taken > 0 && r.taken.map((h) => <Row key={h.id} sub a={`${localHM(h.created_at)} ${giverLabel(h)}`} b={vnd(h.declared_vnd)} />)}
                         <Row total a={`${k()} Tổng tiền mặt cuối ca`} b={vnd(m.total)} />
                       </>); })()}
                       {r.end && <Row a="Đếm được" b={r.end.cash_counted_vnd != null ? vnd(r.end.cash_counted_vnd) : 'chưa đếm'} />}

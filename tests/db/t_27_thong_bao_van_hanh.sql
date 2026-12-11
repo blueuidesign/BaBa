@@ -42,7 +42,7 @@ begin
   perform t.eq((select count(*)::int from notifications where outlet_id = a and kind = 'day_end_edit' and audience = 'all'), 1, 'chủ cho sửa: báo cơ sở');
   -- Chủ tự bán lấy tiền: không tự báo cho mình
   select count(*) into n from notifications where kind = 'cash_handover';
-  perform fn_declare_cash_handover(jsonb_build_object('outlet_id', a, 'client_id', gen_random_uuid(), 'business_date', vn_today() - 1, 'box_vnd', 300000));
+  perform fn_declare_cash_handover(jsonb_build_object('outlet_id', a, 'client_id', gen_random_uuid(), 'business_date', vn_today() - 1, 'amount_vnd', 300000));
   perform t.eq((select count(*)::int from notifications where kind = 'cash_handover'), n, 'chủ tự lấy tiền: không sinh thông báo');
 
   -- Ai đọc được gì

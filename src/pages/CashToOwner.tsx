@@ -1,4 +1,7 @@
 import { useState } from 'react';
+import { errorText } from '../lib/supabase';
+import { uuid } from '../lib/format';
+import { confirmDialog, useToast } from '../components/ui';
 import { useApp } from '../lib/app';
 import { supabase } from '../lib/supabase';
 import { useLoad } from '../lib/data';
@@ -9,12 +12,13 @@ import { Empty, Header, Loading } from '../components/ui';
 import { fetchCashHandovers, isWaiting, receivedOf, STATE_LABEL } from '../lib/cash';
 
 /**
- * Giao tiền cho chủ (thiết kế GH01; Tùng 11/12 08:48, 08:51, 09:04): nhân viên ghi số tiền muốn giao, hai nút nhanh
- * Để lại 200.000 và Giao hết; Hủy là thoát màn. Phải ghi cuối ngày trước (GH02 thay bằng lời nhắc).
+ * Giao tiền cho chủ (thiết kế GH01, GH03, GH04; Tùng 11/12 08:48, 08:51, 09:16, 09:22, 09:46): ghi số tiền muốn giao, giao giữa ca
+ * khi chưa ghi cuối ngày, nhiều lần trong ngày; chủ đứng bán tự giao cho mình không cần xác nhận.
  * Bên dưới giữ Chờ nhận và Lịch sử (tổng tháng như trước).
  */
 export default function CashToOwner() {
-  const { outlet, bump } = useApp();
+  const { outlet, bump, canManage, session } = useApp();
+  const toast = useToast();
   const today = vnToday();
   const [ver, setVer] = useState(0);
   const [tab, setTab] = useState<'wait' | 'hist'>('wait');
@@ -25,12 +29,20 @@ export default function CashToOwner() {
       supabase.rpc('cash_keep_default', { p_outlet: oid })
     ]);
     const e = (end.data || [])[0] as { cash_counted_vnd: number | null; created_at: string } | undefined;
-    return { rows: rows.filter((r) => r.outlet_id === oid), box: { counted: e?.cash_counted_vnd ?? null, at: e?.created_at ?? null }, keepDefault: (keep.data as number) ?? 200000 };
+    const mine = rows.filter((r) => r.outlet_id === oid);
+    // Đã giao sau lúc ghi cuối ngày hôm nay (0154): trừ khỏi tiền trong két
+    const after = e ? mine.filter((r) => r.business_date === today && !r.in_shift && r.state !== 'cancelled').reduce((a, r) => a + r.declared_vnd, 0) : 0;
+    return { rows: mine, box: { counted: e ? e.cash_counted_vnd ?? 0 : null, at: e?.created_at ?? null, after }, keepDefault: (keep.data as number) ?? 200000 };
   }, [ver]);
   if (!outlet) return null;
   const reload = () => { setVer((v) => v + 1); bump(); };
   const rows = data?.rows || [];
-  const mine = rows.find((r) => r.business_date === today && r.state !== 'cancelled') || null;
+  async function cancel(id: string, amount: number) {
+    if (!(await confirmDialog({ title: 'Hủy lần giao này?', text: `Lần giao ${vnd(amount)} sẽ bị hủy. Giao lại thì ghi lần mới.`, ok: 'Hủy lần giao', cancel: 'Giữ', danger: true }))) return;
+    const { error } = await supabase.rpc('fn_cancel_cash_handover', { p: { handover_id: id, client_id: uuid(), reason: 'Báo nhầm' } });
+    if (error) { toast.show(errorText(error)); return; }
+    toast.show('Đã hủy lần giao'); reload();
+  }
   const waiting = rows.filter(isWaiting);
 
   return (
@@ -39,7 +51,7 @@ export default function CashToOwner() {
       <main className="main no-nav">
         {loading && !data ? <Loading /> : !data ? null : (
           <>
-            <CashGiveForm outletId={outlet.id} box={data.box} keepDefault={data.keepDefault} today={mine} mode="give" onDone={reload} back="/" />
+            <CashGiveForm outletId={outlet.id} box={data.box} keepDefault={data.keepDefault} canManage={canManage} onDone={reload} back="/" />
             <div className="row" style={{ gap: 8 }}>
               <button type="button" className={`chip ${tab === 'wait' ? 'on' : ''}`} onClick={() => setTab('wait')}>Chờ nhận {waiting.length || ''}</button>
               <button type="button" className={`chip ${tab === 'hist' ? 'on' : ''}`} onClick={() => setTab('hist')}>Lịch sử</button>
@@ -49,7 +61,8 @@ export default function CashToOwner() {
             ) : waiting.map((h) => (
               <section key={h.id} className="card tight" style={{ padding: '10px 14px' }}>
                 <div className="row between"><span className="strong">{weekdayLabel(h.business_date)} · Giao cho chủ</span><span className="num strong">{vnd(h.declared_vnd)}</span></div>
-                <span className="xs muted" style={{ display: 'block' }}>{timeHM(h.created_at)} · {h.created_by_name || 'Nhân viên'} báo giao, để lại {vnd(h.keep_vnd)} · <b style={{ color: 'var(--warn)' }}>Chờ chủ nhận</b></span>
+                <span className="xs muted" style={{ display: 'block' }}>{timeHM(h.created_at)} · {h.created_by_name || 'Nhân viên'} báo giao{h.in_shift ? ' giữa ca' : `, để lại ${vnd(h.keep_vnd)}`} · <b style={{ color: 'var(--warn)' }}>Chờ chủ nhận</b></span>
+                {h.created_by === session?.user.id && <button type="button" className="xs strong" style={{ background: 'none', border: 0, padding: 0, color: 'var(--danger)', cursor: 'pointer', alignSelf: 'flex-start' }} onClick={() => cancel(h.id, h.declared_vnd)}>Báo nhầm? Hủy</button>}
               </section>
             )))}
             {tab === 'hist' && <CashHistory outletIds={[outlet.id]} ver={ver} renderHandover={(h) => {
@@ -57,8 +70,8 @@ export default function CashToOwner() {
               const bad = h.state === 'short' || h.state === 'over';
               return (
                 <section className="card tight" style={{ padding: '10px 14px' }}>
-                  <div className="row between"><span className="strong">{ddmm(h.business_date)} · {h.self_received ? 'Chủ lấy khỏi két' : 'Giao cho chủ'}</span><span className="num strong">{vnd(h.declared_vnd)}</span></div>
-                  <span className="xs muted" style={{ display: 'block' }}>{timeHM(h.created_at)} · {h.created_by_name || 'Nhân viên'} {h.declared_vnd > 0 ? 'báo giao' : 'ghi chưa giao'}, để lại {vnd(h.keep_vnd)} · <b style={{ color: bad ? 'var(--danger)' : r != null ? 'var(--ink-brand)' : 'var(--warn)' }}>
+                  <div className="row between"><span className="strong">{ddmm(h.business_date)} · {h.self_received ? 'Chủ tự giao cho mình' : h.in_shift ? 'Giao chủ giữa ca' : 'Giao cho chủ'}</span><span className="num strong">{vnd(h.declared_vnd)}</span></div>
+                  <span className="xs muted" style={{ display: 'block' }}>{timeHM(h.created_at)} · {h.created_by_name || 'Nhân viên'} {h.declared_vnd > 0 ? 'báo giao' : 'ghi chưa giao'}{h.in_shift ? '' : `, để lại ${vnd(h.keep_vnd)}`} · <b style={{ color: bad ? 'var(--danger)' : r != null ? 'var(--ink-brand)' : 'var(--warn)' }}>
                     {h.state === 'short' ? `Chủ nhận ${vnd(r)}, thiếu ${vnd(h.declared_vnd - (r || 0))}` : h.state === 'over' ? `Chủ nhận ${vnd(r)}, thừa ${vnd((r || 0) - h.declared_vnd)}` : h.state === 'received' ? 'Chủ đã nhận đủ' : STATE_LABEL[h.state]}</b></span>
                 </section>
               );

@@ -6,6 +6,7 @@ export type CashState = 'pending' | 'skipped' | 'received' | 'short' | 'over' | 
 export type CashHandover = {
   id: string; outlet_id: string; outlet_name: string; business_date: string;
   box_vnd: number; keep_vnd: number; declared_vnd: number; self_received: boolean; note: string | null;
+  /** 0154: giao trước khi ghi cuối ngày (giữa ca); ghi ở bước Kiểm tiền vì quên ghi */ in_shift?: boolean; recorded_late?: boolean;
   created_by: string | null; created_by_name: string | null; created_at: string;
   state: CashState; can_manage: boolean; events: CashEvent[];
 };
@@ -15,6 +16,18 @@ export async function fetchCashHandovers(outletId: string | null, from: string |
   if (error) throw error;
   return (data as CashHandover[]) || [];
 }
+
+/**
+ * Giao chủ trong ca (0154, thiết kế KT04, KT05): các lần giao trước khi ghi cuối ngày, sau lúc đếm két đầu ca, chưa hủy.
+ * Cùng cách tính với _cash_taken ở DB. openAt null = chưa đếm két đầu ca thì tính mọi lần.
+ */
+export function takenOf(hs: CashHandover[], outletId: string, date: string, openAt: string | null) {
+  const rows = hs.filter((h) => h.outlet_id === outletId && h.business_date === date && h.in_shift && h.state !== 'cancelled' && (!openAt || h.created_at > openAt))
+    .sort((a, b) => (a.created_at < b.created_at ? -1 : 1));
+  return { rows, total: rows.reduce((a, h) => a + h.declared_vnd, 0) };
+}
+/** Tên người giao ở dòng con: chủ tự giao cho mình ghi rõ */
+export const giverLabel = (h: CashHandover) => (h.self_received ? `${h.created_by_name || 'Chủ'} (chủ) tự giao` : `${h.created_by_name || 'Nhân viên'} giao`);
 
 /** Chủ còn phải bấm nhận: nhân viên đã báo giao, hoặc chủ vừa đổi thành chưa nhận. */
 export const isWaiting = (h: CashHandover) => h.state === 'pending' || h.state === 'unreceived';
