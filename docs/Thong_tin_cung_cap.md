@@ -10,6 +10,7 @@ Sổ ghi thông tin gốc, theo quy tắc trong `CLAUDE.md` (Tùng 07/12/2026): 
 
 | Ngày | Ai | Nội dung |
 | --- | --- | --- |
+| 11/12/2026 10:01 | Tùng | "tiền mặt gồm những phần gì, tại sao Loan ko thấy? Hủy hàng hỏng Loan vẫn cần thấy, bảng công cũng có. Nhập hàng và sửa chi phí vẫn cho nhé" (sau khi Loan đổi sang nhân viên) | Chờ Tùng duyệt phạm vi: nhân viên dùng màn Hủy hàng hỏng, sửa/hủy chi phí; Bảng công (công của mình) và Nhập hàng nhân viên đã có sẵn |
 | 11/12/2026 09:59 | Tùng | "Gán Loan thành nhân viên nhé, không phải chủ." (Phan Văn Hớn) | Xong 10:01: `memberships.role` của Loan ở Phan Văn Hớn đổi `owner` → `staff` trên production (chạy SQL trực tiếp, cùng tác dụng với mời lại vai trò nhân viên) |
 | 11/12/2026 09:53 | Tùng | "Chỉ hỏi nếu Hà đang thao tác cho một chi nhánh mà có nhân viên riêng thôi, còn chi nhánh mà không có nhân viên mà chỉ có Hà là chủ và cũng là nhân viên thì khỏi phải hỏi gì cả" (cảnh báo ghi nhầm cơ sở) | Thêm điều kiện thứ 4 vào đề xuất v0.2; chờ Tùng chọn cách nhận biết "có nhân viên riêng" |
 | 11/12/2026 09:42 | Tùng | "làm sao để cảnh báo sai cơ sở? chẳng lẽ lúc nào cũng cảnh báo? đưa việc này vào trong một luồng riêng" (tầng chặn của đề xuất sửa bản ghi nhầm) | Đề xuất v0.1 `docs/phan-tich/De_xuat_canh_bao_khac_co_so.md`, chờ Tùng duyệt G1–G5 |
