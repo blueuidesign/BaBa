@@ -1,4 +1,4 @@
--- 0162 (Tùng 11/12/2026 11:19, 14:34; thiết kế LS01–LS06): chủ cơ sở sửa bản ghi ở Tài khoản → Lịch sử bản ghi.
+-- 0164 (đặt số 0162 lúc viết, đổi số vì luồng khác đã dùng 0162) (Tùng 11/12/2026 11:19, 14:34; thiết kế LS01–LS06): chủ cơ sở sửa bản ghi ở Tài khoản → Lịch sử bản ghi.
 -- 1. fn_history: danh sách mọi loại bản ghi của một cơ sở trong một khoảng ngày, chỉ chủ cơ sở và admin.
 -- 2. Dán tem: fn_edit_label (chỉ chủ) = dòng đảo + dòng mới cùng cơ sở, cùng ngày, nối bằng label_logs.edit_of; lý do bắt buộc.
 -- 3. Ảnh cơ sở (Tùng 14:40: "Không thể gỡ ảnh quầy như vậy vì thông tin đó là bắt buộc của task đó, gỡ đi thì phải thay thế mới cho lưu"):

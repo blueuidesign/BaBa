@@ -1,4 +1,4 @@
--- 0162 (Tùng 11/12 11:19, 14:34): chủ sửa bản ghi ở Lịch sử: danh sách đủ loại, sửa dán tem, gỡ ảnh cơ sở
+-- 0164 (Tùng 11/12 11:19, 14:34): chủ sửa bản ghi ở Lịch sử: danh sách đủ loại, sửa dán tem, gỡ ảnh cơ sở
 begin;
 do $$
 declare f jsonb := t.fixture(); a uuid := (f->>'a')::uuid; owner uuid := (f->>'owner')::uuid;

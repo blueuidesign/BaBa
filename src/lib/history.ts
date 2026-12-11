@@ -1,7 +1,7 @@
 import { supabase } from './supabase';
 
 /**
- * Lịch sử bản ghi cho chủ cơ sở (0162; Tùng 11/12/2026 11:19, 14:34, 14:40; thiết kế LS01–LS06).
+ * Lịch sử bản ghi cho chủ cơ sở (0164; Tùng 11/12/2026 11:19, 14:34, 14:40; thiết kế LS01–LS06).
  * Một danh sách mọi loại bản ghi; bấm một dòng ra chi tiết; Sửa, Hủy đi qua hàm riêng từng loại.
  * Không chuyển cơ sở: bản sửa giữ cơ sở, ngày của bản cũ.
  */

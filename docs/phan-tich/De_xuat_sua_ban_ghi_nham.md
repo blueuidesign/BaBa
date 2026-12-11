@@ -1,6 +1,6 @@
 # Đề xuất: cho Hà sửa bản ghi làm nhầm
 
-Phiên bản 0.3 · 11/12/2026 14:50 (0.2 lúc 11:30, 0.1 lúc 09:50) · **thiết kế LS01–LS06 Tùng duyệt 14:34, LS05 Thay ảnh duyệt 14:56; phần 1 đã làm (0162)**
+Phiên bản 0.3 · 11/12/2026 14:50 (0.2 lúc 11:30, 0.1 lúc 09:50) · **thiết kế LS01–LS06 Tùng duyệt 14:34, LS05 Thay ảnh duyệt 14:56; phần 1 đã làm (0164)**
 
 Nguồn yêu cầu: Tùng 11/12/2026 09:34 (dòng đầu `docs/Thong_tin_cung_cap.md`). Số liệu hôm nay lấy từ DB production lúc 09:40–09:50.
 
