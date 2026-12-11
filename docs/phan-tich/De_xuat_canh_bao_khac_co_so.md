@@ -1,6 +1,6 @@
 # Đề xuất: khi nào cảnh báo ghi nhầm cơ sở
 
-Phiên bản 0.2 · 11/12/2026 · **chờ Tùng duyệt, chưa thiết kế artboard, chưa code**
+Phiên bản 0.3 · 11/12/2026 · **Tùng đã duyệt 11:04 (G1–G6, cách A), chưa thiết kế artboard, chưa code**
 
 Thay đổi 0.2 (Tùng 09:53): thêm điều kiện 4, chỉ hỏi khi cơ sở đích có nhân viên riêng.
 
@@ -126,7 +126,7 @@ Tài liệu phải cập nhật khi duyệt: `docs/Thong_tin_cung_cap.md`, `docs
 | G3 | Bấm "Vẫn ghi B" một lần thì không hỏi lại về B tới hết ca | Hỏi lại mỗi lần lưu |
 | G4 | Thêm dải nhắc trên Trang chủ | Chỉ hỏi lúc lưu |
 | G5 | Không dùng GPS ở bản này | Làm GPS (cần tọa độ từng cơ sở, xin quyền vị trí) |
-| G6 | "Có nhân viên riêng" = người khác đã chấm công ở cơ sở đó trong 14 ngày gần đây (cách A, mục 2b) | Cách B hoặc C |
+| G6 (duyệt) | "Có nhân viên riêng" = người khác đã chấm công ở cơ sở đó trong 14 ngày gần đây (cách A, mục 2b) | Cách B hoặc C |
 
 ## 8. Câu hỏi
 
