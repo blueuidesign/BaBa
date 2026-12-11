@@ -15,17 +15,22 @@ begin
     (a, s, d, 'in', (d + time '05:40') at time zone 'Asia/Ho_Chi_Minh', null), (a, s, d, 'out', (d + time '11:10') at time zone 'Asia/Ho_Chi_Minh', null),
     (a, s, d + 1, 'in', (d + 1 + time '06:30') at time zone 'Asia/Ho_Chi_Minh', 'kẹt xe'), (a, s, d + 1, 'out', (d + 1 + time '11:10') at time zone 'Asia/Ho_Chi_Minh', null),
     (a, s, d + 2, 'in', (d + 2 + time '07:20') at time zone 'Asia/Ho_Chi_Minh', 'ốm'), (a, s, d + 2, 'out', (d + 2 + time '11:00') at time zone 'Asia/Ho_Chi_Minh', null),
-    (a, s, d + 3, 'in', (d + 3 + time '06:00') at time zone 'Asia/Ho_Chi_Minh', null), (a, s, d + 3, 'out', (d + 3 + time '10:40') at time zone 'Asia/Ho_Chi_Minh', null);
+    (a, s, d + 3, 'in', (d + 3 + time '06:00') at time zone 'Asia/Ho_Chi_Minh', null), (a, s, d + 3, 'out', (d + 3 + time '10:40') at time zone 'Asia/Ho_Chi_Minh', null),
+    (a, s, d + 4, 'in', (d + 4 + time '06:02') at time zone 'Asia/Ho_Chi_Minh', null), (a, s, d + 4, 'out', (d + 4 + time '11:56') at time zone 'Asia/Ho_Chi_Minh', null);
   perform t.login((f->>'owner')::uuid);
   r := fn_attendance(a, d, d + 3);
   perform t.eq((select x->>'pending' from jsonb_array_elements(r) x where x->>'business_date' = d::text), 'in_early', 'vào sớm: chờ duyệt');
-  perform t.eq((select (x->>'work_minutes')::int from jsonb_array_elements(r) x where x->>'business_date' = d::text), 0, 'chưa duyệt: 0 phút');
+  perform t.eq((select (x->>'work_minutes')::int from jsonb_array_elements(r) x where x->>'business_date' = d::text), 300, '0166: vào sớm chưa duyệt vẫn tính 06:00–11:00');
   perform t.eq((select (x->>'work_minutes')::int from jsonb_array_elements(r) x where x->>'business_date' = (d + 1)::text), 300, 'vào 06:30: vẫn tính đủ từ 06:00');
   perform t.eq((select (x->>'penalty_vnd')::int from jsonb_array_elements(r) x where x->>'business_date' = (d + 1)::text), 30000, 'vào 06:30: trừ 30.000');
   perform t.eq((select x->>'pending' from jsonb_array_elements(r) x where x->>'business_date' = (d + 2)::text), 'in_too_late', 'vào 07:20: chờ duyệt');
   perform t.eq((select (x->>'penalty_vnd')::int from jsonb_array_elements(r) x where x->>'business_date' = (d + 2)::text), 0, 'chưa duyệt: không tính công, không trừ');
   perform t.eq((select (x->>'work_minutes')::int from jsonb_array_elements(r) x where x->>'business_date' = (d + 3)::text), 280, 'về sớm 10:40: 280 phút');
   perform t.eq((select x->>'approve_from' || '-' || (x->>'approve_to') from jsonb_array_elements(r) x where x->>'business_date' = (d + 2)::text), '06:00-11:00', 'duyệt: 06:00 tới 11:00');
+  r := fn_attendance(a, d, d + 4);
+  perform t.eq((select x->>'pending' from jsonb_array_elements(r) x where x->>'business_date' = (d + 4)::text), 'out_late', 'ra 11:56: vẫn chờ chủ xem lại');
+  perform t.eq((select (x->>'work_minutes')::int from jsonb_array_elements(r) x where x->>'business_date' = (d + 4)::text), 300, '0166: ra 11:56 vẫn tính 5 giờ');
+  perform t.eq((select (x->>'work_minutes')::int from jsonb_array_elements(r) x where x->>'business_date' = (d + 2)::text), 0, 'vào sau 07:00 chưa duyệt vẫn 0 phút');
 
   -- Chủ duyệt ngày vào 07:20, chọn trừ 30.000
   perform fn_adjust_attendance(jsonb_build_object('outlet_id', a, 'user_id', s, 'business_date', d + 2, 'work_from', '06:00', 'work_to', '11:00', 'penalty_vnd', 30000, 'reason', 'Chủ duyệt công', 'client_id', gen_random_uuid()));

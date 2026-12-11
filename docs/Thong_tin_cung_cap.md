@@ -10,6 +10,8 @@ Sổ ghi thông tin gốc, theo quy tắc trong `CLAUDE.md` (Tùng 07/12/2026): 
 
 | Ngày | Ai | Nội dung |
 | --- | --- | --- |
+| 11/12/2026 15:45 | Tùng | "nếu chấm vào trước giờ quy định hoặc chấm ra sau giờ quy định thì vẫn tính công, chỉ là báo cho chủ lúc duyệt bảng công" | Xong: 0166 |
+| 11/12/2026 15:45 | Tùng | "vẫn tính là 5 giờ nhé, còn khi xác nhận giờ công thì chủ xem lại thôi." (chấm vào 06:02, ra 11:56 đang ra 0 giờ) | Xong: 0166 |
 | 11/12/2026 15:40 | Tùng | "dấu đó phải đặt cạnh nút 8 đơn nhé. Nhưng bấm vào cả cái thẻ to đều cho vào màn hình hóa đơn" | Xong: chevron sau số đơn, cả thẻ vẫn là link Hóa đơn |
 | 11/12/2026 15:39 | Tùng | "trên trang chủ của chi nhánh, dấu chevron bị xuống dòng sai" (thẻ Đã bán hôm nay) | Xong: thẻ để `flexDirection: row` |
 | 11/12/2026 15:38 | Tùng | "cũng không cần giải thích thừa do đâu, cái đấy vào app xem nhé" (bản sao chép báo cáo) | Xong: bỏ dòng "(Lúc đếm… Sau đó…)" khỏi `reportText` |
