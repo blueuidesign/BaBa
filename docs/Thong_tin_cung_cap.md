@@ -10,6 +10,7 @@ Sổ ghi thông tin gốc, theo quy tắc trong `CLAUDE.md` (Tùng 07/12/2026): 
 
 | Ngày | Ai | Nội dung |
 | --- | --- | --- |
+| 11/12/2026 15:03 | Tùng | Gửi "Quy trình làm việc của 1 Ca 6-11h (Gò Dầu)" (nguyên văn ở `docs/van-hanh/Quy_trinh_ca_Go_Dau.md`). Yêu cầu: (1) đối chiếu thẻ "Hôm nay" của chi nhánh đã đủ chưa, chỉ tính phần cần thao tác với app; (2) trên thẻ Hôm nay có nút **Xem quy trình**, mở ra quy trình đầy đủ dạng timeline theo giờ, đánh dấu thời điểm hiện tại; việc cần làm trong app thì đánh dấu đã làm, chưa làm; việc không bắt buộc thì không đánh dấu | Đã đối chiếu, gửi bảng và câu hỏi cho Tùng; chờ duyệt trước khi thiết kế |
 | 11/12/2026 16:00 | Tùng | "duyệt" (4 giả định BV01–BV02: ngay dưới thẻ Lãi gộp, trên Theo món; nút "Hiện thêm N việc ▾", mở ra có "Thu gọn ▴"; giữ thứ tự sớm trước; đổi ngày thì thu gọn lại) | Xong |
 | 11/12/2026 15:57 | Tùng | "trong báo cáo của chi nhánh, Việc bất thường trong ca đưa xuống dưới lãi gộp, mục này hiện tối đa 2, nếu nhiều hơn mở ra bằng nút \"Hiện thêm\" ở cuối danh sách. sẽ expand thêm nội dung" | Xong: `DayOdd` trong `src/components/DayOps.tsx`, đặt dưới thẻ Lãi gộp ở `Revenue.tsx` |
 | 11/12/2026 15:51 | Tùng | "Mục này" (ảnh khoanh dòng "Báo cáo cuối ngày · Xem báo cáo từng chi nhánh, đổi ngày, danh sách theo ngày" ở Trang chủ chi nhánh) | Xong: bỏ dòng đó ở Trang chủ; vẫn vào từ Tài khoản, tab Báo cáo |
