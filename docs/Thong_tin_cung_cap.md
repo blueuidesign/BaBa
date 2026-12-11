@@ -10,6 +10,8 @@ Sổ ghi thông tin gốc, theo quy tắc trong `CLAUDE.md` (Tùng 07/12/2026): 
 
 | Ngày | Ai | Nội dung |
 | --- | --- | --- |
+| 11/12/2026 12:13 | Tùng | "nhớ đưa phần Thông tin kho xuống dưới cùng của trang chủ Bếp nhé" | Xong. |
+| 11/12/2026 12:12 | Tùng | "Trên màn hình của Bếp của 3 mục trên trang chủ: kho khô sắp thiếu, Kho bếp và kho theo loại, tôi thấy 3 mục này quá dài. Tôi nghĩ chỉ nên gộp thành \"Thông tin kho\", bên dưới có 2-3 dòng tóm tắt nội dung của kho, chú ý bao nhiêu loại sắp thiếu, bấm vào thì vào thẳng màn hình tồn kho và nhập hàng, tab tổng quan cũng hiển thị tương tự vậy rồi. Và ở phần tổng quan những nguyên liệu nào sắp hết thì hiện màu cam. Dưới cùng có chú thích màu cam là sắp hêt. => phần này thì làm luôn. Cũng nên thiết kế lại màn hình tồn kho của chi nhánh cho nhất quán về mặt thiết kế, cân nhắc các điểm khác nhau. Đề xuất thiết kế nhé." | Xong phần bếp (Thông tin kho, tô cam ở Tổng quan); màn tồn kho chi nhánh: đề xuất TK01–TK03, chờ duyệt. |
 <<<<<<< HEAD
 | 11/12/2026 11:42 | Tùng | "1. đúng 2. đúng 3. đúng" (H1: đóng mở app vẫn cùng lượt, chỉ đổi cơ sở mới tính lại; H2: admin không là thành viên cũng hỏi; H3: chỉ đếm nhân viên đang hoạt động) | Xong: migration 0160, popup `OutletAsk` (PR) |
 | 11/12/2026 11:38 | Tùng | "ko phải mỗi cơ sở hỏi tối đa 2 ngày mà lần chủ vào một chi nhánh mà có nhân viên thì hỏi tối đa 2 lần, nếu chủ chuyển sang cơ sở khác rồi lại quay lại thì lại tính từ đầu, lại hỏi lại tối đa 2 lần" | Xong, xem dòng 11:42 |
