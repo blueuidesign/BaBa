@@ -2675,20 +2675,6 @@
    "h": 620,
    "title": "KC04 · CŨ, Tùng bỏ 14:53: mở app vẫn vào cơ sở chọn lần cuối"
   },
-  "BV01.dc.html": {
-   "x": 0,
-   "y": 72900,
-   "w": 390,
-   "h": 1150,
-   "title": "BV01 · Báo cáo ngày chi nhánh: Việc bất thường dưới Lãi gộp, hiện 2 việc (đã làm)"
-  },
-  "BV02.dc.html": {
-   "x": 470,
-   "y": 72900,
-   "w": 390,
-   "h": 1290,
-   "title": "BV02 · Bấm Hiện thêm: mở hết tại chỗ, cuối có Thu gọn (đã làm)"
-  },
   "CD04.dc.html": {
    "x": 0,
    "y": 69000,
@@ -2728,6 +2714,80 @@
    "h": 1990,
    "title": "QT01 · Xem quy trình: timeline cả ca (đã làm)",
    "is_interactive": true
+  },
+  "BV01.dc.html": {
+   "x": 0,
+   "y": 72900,
+   "w": 390,
+   "h": 1150,
+   "title": "BV01 · Báo cáo ngày chi nhánh: Việc bất thường dưới Lãi gộp, hiện 2 việc (đã làm)"
+  },
+  "BV02.dc.html": {
+   "x": 470,
+   "y": 72900,
+   "w": 390,
+   "h": 1290,
+   "title": "BV02 · Bấm Hiện thêm: mở hết tại chỗ, cuối có Thu gọn (đã làm)"
+  },
+  "RK01.dc.html": {
+   "x": 0,
+   "y": 75600,
+   "w": 390,
+   "h": 620,
+   "title": "RK01 · Tài khoản: dòng Reset kho về 0 (chờ duyệt)",
+   "is_interactive": true
+  },
+  "RK02.dc.html": {
+   "x": 470,
+   "y": 75600,
+   "w": 390,
+   "h": 1180,
+   "title": "RK02 · Chọn cơ sở, mặt hàng, số đếm được (chờ duyệt)",
+   "is_interactive": true
+  },
+  "RK03.dc.html": {
+   "x": 940,
+   "y": 75600,
+   "w": 390,
+   "h": 700,
+   "title": "RK03 · Xác nhận trước khi đặt lại (chờ duyệt)",
+   "is_interactive": true
+  },
+  "RK04.dc.html": {
+   "x": 1410,
+   "y": 75600,
+   "w": 390,
+   "h": 660,
+   "title": "RK04 · Đã đặt lại, lịch sử, hoàn tác (chờ duyệt)",
+   "is_interactive": true
+  },
+  "KX01.dc.html": {
+   "x": 0,
+   "y": 77180,
+   "w": 390,
+   "h": 720,
+   "title": "KX01 · Tồn kho bếp: chevron cạnh subtitle (chờ duyệt)"
+  },
+  "KX02.dc.html": {
+   "x": 470,
+   "y": 77180,
+   "w": 390,
+   "h": 720,
+   "title": "KX02 · Bottom sheet chọn kho để xem (chờ duyệt)"
+  },
+  "KX03.dc.html": {
+   "x": 940,
+   "y": 77180,
+   "w": 390,
+   "h": 760,
+   "title": "KX03 · Xem tồn kho Gò Dầu từ bếp, chỉ xem (chờ duyệt)"
+  },
+  "KX04.dc.html": {
+   "x": 1410,
+   "y": 77180,
+   "w": 390,
+   "h": 640,
+   "title": "KX04 · Chi tiết mặt hàng chi nhánh, chỉ xem (chờ duyệt)"
   }
  },
  "order": [
@@ -3095,13 +3155,21 @@
   "BL04.dc.html",
   "KC03.dc.html",
   "KC04.dc.html",
-  "BV01.dc.html",
-  "BV02.dc.html",
   "CD04.dc.html",
   "CD05.dc.html",
   "HN01.dc.html",
   "HN02.dc.html",
-  "QT01.dc.html"
+  "QT01.dc.html",
+  "BV01.dc.html",
+  "BV02.dc.html",
+  "RK01.dc.html",
+  "RK02.dc.html",
+  "RK03.dc.html",
+  "RK04.dc.html",
+  "KX01.dc.html",
+  "KX02.dc.html",
+  "KX03.dc.html",
+  "KX04.dc.html"
  ],
  "notes": {
   "row0": {
@@ -3629,13 +3697,6 @@
    "kind": "title1",
    "maxW": 2000
   },
-  "row_bv": {
-   "x": 0,
-   "y": 72600,
-   "text": "BV01–BV02 · ĐÃ LÀM 11/12: Việc bất thường trong ca xuống dưới Lãi gộp, tối đa 2 việc, nút Hiện thêm (Tùng 15:57)",
-   "kind": "title1",
-   "maxW": 860
-  },
   "row_cd_copy": {
    "x": 0,
    "y": 68760,
@@ -3649,6 +3710,27 @@
    "text": "HN01–HN02, QT01 · ĐÃ LÀM 11/12 (0167): thẻ Hôm nay theo quy trình ca, nút Xem quy trình (Tùng 15:03–15:47)",
    "kind": "title1",
    "maxW": 1330
+  },
+  "row_bv": {
+   "x": 0,
+   "y": 72600,
+   "text": "BV01–BV02 · ĐÃ LÀM 11/12: Việc bất thường trong ca xuống dưới Lãi gộp, tối đa 2 việc, nút Hiện thêm (Tùng 15:57)",
+   "kind": "title1",
+   "maxW": 860
+  },
+  "row_reset_kho": {
+   "x": 0,
+   "y": 75300,
+   "text": "RK01–RK04 · CHỜ DUYỆT 11/12: Reset kho về 0 trước kiểm kê, tạm thời, chỉ chủ và admin (Tùng 16:48)",
+   "kind": "title1",
+   "maxW": 1800
+  },
+  "row_kx": {
+   "x": 0,
+   "y": 76890,
+   "text": "KX01–KX04 · CHỜ DUYỆT 11/12: Tồn kho Bếp chính xem được kho chi nhánh, chevron cạnh subtitle mở bottom sheet (Tùng 16:54; C1–C7 duyệt 17:00)",
+   "kind": "title1",
+   "maxW": 1800
   }
  },
  "designSystems": [
