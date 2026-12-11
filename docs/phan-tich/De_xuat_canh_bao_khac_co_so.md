@@ -1,6 +1,6 @@
 # Đề xuất: khi nào cảnh báo ghi nhầm cơ sở
 
-Phiên bản 0.4 · 11/12/2026 · **Quy tắc đổi theo Tùng 11:11–11:38, artboard KC01–KC02 chờ duyệt, chưa code**
+Phiên bản 0.5 · 11/12/2026 (0.5: mỗi chức năng hỏi một lần, Tùng 12:15) · **Quy tắc đổi theo Tùng 11:11–11:38, artboard KC01–KC02 chờ duyệt, chưa code**
 
 Thay đổi 0.4 (Tùng 11:11, 11:18, 11:38): thay toàn bộ mục 1, 5, 6, 7 bằng mục 0 dưới đây. Mục 1–9 cũ giữ lại làm nền (số liệu chạy thử, ca bỏ sót).
 Thay đổi 0.2 (Tùng 09:53): thêm điều kiện 4, chỉ hỏi khi cơ sở đích có nhân viên riêng.
@@ -9,11 +9,11 @@ Nguồn yêu cầu: Tùng 11/12/2026 09:42 "làm sao để cảnh báo sai cơ s
 
 ## 0. Quy tắc v0.4 (thay mục 1, 5, 6, 7)
 
-**Khi nào hỏi.** Chủ cơ sở (không phải nhân viên của cơ sở đó) mở một trong 13 chức năng ở mục 0.1, khi cơ sở đang chọn có ít nhất một thành viên khác đang hoạt động với vai trò nhân viên (`memberships.role = 'staff'`, Tùng 11:11). Không còn điều kiện "đang chấm công ở cơ sở khác" (Tùng 11:38 mô tả quy tắc chỉ dựa vào chi nhánh có nhân viên). Nhờ vậy bắt được cả ca chấm công nhầm cơ sở.
+**Khi nào hỏi.** Chủ cơ sở (không phải nhân viên của cơ sở đó) mở một trong 13 chức năng ở mục 0.1, khi cơ sở đang chọn có ít nhất một thành viên khác đang hoạt động với vai trò nhân viên (`memberships.role = 'staff'`, Tùng 11:11), **hoặc** có người khác đã chấm công ở chi nhánh đó trong 14 ngày gần đây (Tùng 12:16, 0161: Gò Dầu chỉ có Hà là chủ nhưng tự đứng quầy, admin vào thì vẫn hỏi; Hà vào thì không, vì người đứng quầy chính là Hà). Không còn điều kiện "đang chấm công ở cơ sở khác" (Tùng 11:38 mô tả quy tắc chỉ dựa vào chi nhánh có nhân viên). Nhờ vậy bắt được cả ca chấm công nhầm cơ sở.
 
 **Hỏi lúc nào.** Popup hiện ngay khi mở chức năng, trước khi gõ số (Tùng 11:11), không phải lúc bấm Lưu.
 
-**Hỏi bao nhiêu lần.** Mỗi lượt chủ vào một chi nhánh có nhân viên, popup hiện tối đa 2 lần (2 lần mở chức năng đầu tiên, bấm "Đúng" vẫn hỏi lần sau). Chủ chuyển sang cơ sở khác rồi quay lại thì tính lại từ đầu, lại hỏi tối đa 2 lần (Tùng 11:18, 11:38).
+**Hỏi bao nhiêu lần.** Mỗi lần chủ chọn một chi nhánh có nhân viên, mỗi chức năng chỉ hỏi một lần: đã hỏi ở Bán thì mở Bán lần sau không hỏi nữa, nhưng mở Dán tem vẫn hỏi (Tùng 11/12 12:15, thay "tối đa 2 lần mỗi lượt vào" của 11:18, 11:38). Chủ chuyển sang cơ sở khác rồi quay lại thì hỏi lại từ đầu.
 
 **Popup** (KC01, KC02): tiêu đề "Bạn đang làm cho <cơ sở>?", nội dung "<cơ sở> có nhân viên riêng (<tên>)", thêm "Hôm nay bạn chấm công ở <A> lúc <giờ>" nếu đã chấm công ở cơ sở khác. Nút trái (viền) "Đúng, <cơ sở>": làm tiếp. Nút phải (đậm): "Chuyển sang <A>" nếu đã chấm công ở A, ngược lại "Đổi cơ sở" mở danh sách cơ sở.
 
@@ -51,7 +51,7 @@ Không hỏi: xem Báo cáo cuối ngày, Cần xử lý (chỉ đọc), và cá
 | --- | --- | --- |
 | Cờ tính năng | Migration | `org_attendance_settings.warn_other_outlet boolean default true` |
 | Có nhân viên | Client | Đọc `memberships` của cơ sở đang chọn (kiểm RLS cho chủ đọc được; nếu không thì thêm RPC chỉ trả số và tên nhân viên) |
-| Đếm lượt | Client | Bộ đếm trên máy gắn với cơ sở đang chọn, về 0 khi đổi cơ sở |
+| Đếm lượt | Client | Danh sách chức năng đã hỏi, lưu trên máy, gắn với cơ sở đang chọn, xóa khi đổi cơ sở |
 | Popup | Client | Component chung `OutletConfirm`, gọi ở 13 chức năng mục 0.1 |
 | Phân quyền | Không đổi | Chỉ nhắc trên giao diện, không chặn ở DB |
 | Kiểm tra | Vitest + thử tay | Hỏi 2 lần rồi thôi; đổi cơ sở rồi quay lại thì hỏi lại; nhân viên không bao giờ thấy; cơ sở không có nhân viên không hỏi |

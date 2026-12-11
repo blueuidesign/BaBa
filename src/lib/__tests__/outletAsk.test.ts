@@ -1,27 +1,26 @@
 import { describe, expect, it } from 'vitest';
 import { canAsk, countAsk, startVisit } from '../outletAsk';
 
-describe('hỏi đúng cơ sở: tối đa 2 lần mỗi lượt vào', () => {
-  it('hỏi 2 lần rồi thôi', () => {
+describe('hỏi đúng cơ sở: mỗi chức năng một lần mỗi lần chọn chi nhánh', () => {
+  it('đã hỏi Bán thì không hỏi Bán nữa, nhưng vẫn hỏi Dán tem', () => {
     let s = startVisit(null, 'pvh');
-    expect(canAsk(s, 'pvh')).toBe(true);
-    s = countAsk(s, 'pvh');
-    expect(canAsk(s, 'pvh')).toBe(true);
-    s = countAsk(s, 'pvh');
-    expect(canAsk(s, 'pvh')).toBe(false);
+    expect(canAsk(s, 'pvh', '/ban')).toBe(true);
+    s = countAsk(s, 'pvh', '/ban');
+    expect(canAsk(s, 'pvh', '/ban')).toBe(false);
+    expect(canAsk(s, 'pvh', '/dan-tem')).toBe(true);
   });
-  it('đổi sang cơ sở khác rồi quay lại thì đếm lại', () => {
-    let s = countAsk(countAsk(null, 'pvh'), 'pvh');
+  it('đổi sang cơ sở khác rồi quay lại thì hỏi lại từ đầu', () => {
+    let s = countAsk(countAsk(null, 'pvh', '/ban'), 'pvh', '/dan-tem');
     s = startVisit(s, 'godau');
     s = startVisit(s, 'pvh');
-    expect(s.n).toBe(0);
-    expect(canAsk(s, 'pvh')).toBe(true);
+    expect(canAsk(s, 'pvh', '/ban')).toBe(true);
+    expect(canAsk(s, 'pvh', '/dan-tem')).toBe(true);
   });
-  it('chọn lại đúng cơ sở đang ở không tính lượt mới (H1)', () => {
-    const s = countAsk(countAsk(null, 'pvh'), 'pvh');
-    expect(startVisit(s, 'pvh').n).toBe(2);
+  it('chọn lại đúng cơ sở đang ở không tính lần mới (H1)', () => {
+    const s = countAsk(null, 'pvh', '/ban');
+    expect(canAsk(startVisit(s, 'pvh'), 'pvh', '/ban')).toBe(false);
   });
-  it('lần đầu mở app ở một cơ sở là lượt mới', () => {
-    expect(canAsk({ outletId: 'godau', n: 2 }, 'pvh')).toBe(true);
+  it('lần đầu mở app ở một cơ sở là lần chọn mới', () => {
+    expect(canAsk({ outletId: 'godau', done: ['/ban'] }, 'pvh', '/ban')).toBe(true);
   });
 });
