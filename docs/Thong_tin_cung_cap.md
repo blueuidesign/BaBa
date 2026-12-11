@@ -10,6 +10,8 @@ Sổ ghi thông tin gốc, theo quy tắc trong `CLAUDE.md` (Tùng 07/12/2026): 
 
 | Ngày | Ai | Nội dung |
 | --- | --- | --- |
+| 11/12/2026 14:55 | Tùng | "chỉ lấy theo người chi đã chấm công ngày đó nhé hoặc mọi khoản chi mà có đánh dấu lấy từ két" (thay dòng 14:54) | Đang làm: chờ duyệt giả định (dấu "lấy từ két" chưa có trong app) |
+| 11/12/2026 14:54 | Tùng | "lấy mọi khoản chi có trong ngày nhé, vì hầu hết là lấy từ két thôi nhé" | Bị thay bởi dòng 14:55 |
 | 11/12/2026 14:39 | Tùng | "tốt. Duyệt cả 3 giả định" (1: mọi chỗ hiện lệch két dùng cách tính mới, hàm máy chủ, migration mới; 2: Đếm được giữ số đã gõ, lý do lệch giữ kèm ghi chú là lý do lúc đếm; 3: thông báo két lệch đã gửi không gửi lại, lệch đổi chỉ hiện ở Cần xử lý) | Xong: 0162 |
 | 11/12/2026 14:36 | Tùng | "bản sao chép thì phân các mục lớn bằng I, II, III, IV. Các mục nhỏ ghi 1 , 2, 3, 4, 5 từ két đầu ca, đến đếm được. Không cần thụt dòng bằng dấu cách nữa" | Xong: BL03, `reportText` |
 | 11/12/2026 14:30 | Tùng | "4 dòng bên dưới két đầu ca có thể thụt vào bằng dấu cách không? ok hết các đề xuất của bạn" (duyệt: báo cáo tính lại từ dữ liệu mới nhất, giữ số người dùng gõ, ghi việc chưa làm, giờ cập nhật ở đầu; lệch đổi sau lúc đếm thì ghi cả hai và đưa vào Cần xử lý; giữ quy tắc chủ cho sửa 0091; phần tiền dạng phép tính) | Xong: 0162, BL01–BL04 |
