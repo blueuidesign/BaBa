@@ -10,8 +10,9 @@ Sổ ghi thông tin gốc, theo quy tắc trong `CLAUDE.md` (Tùng 07/12/2026): 
 
 | Ngày | Ai | Nội dung |
 | --- | --- | --- |
-| 11/12/2026 14:55 | Tùng | "chỉ lấy theo người chi đã chấm công ngày đó nhé hoặc mọi khoản chi mà có đánh dấu lấy từ két" (thay dòng 14:54) | Đang làm: chờ duyệt giả định (dấu "lấy từ két" chưa có trong app) |
-| 11/12/2026 14:54 | Tùng | "lấy mọi khoản chi có trong ngày nhé, vì hầu hết là lấy từ két thôi nhé" | Bị thay bởi dòng 14:55 |
+| 11/12/2026 15:05 | Tùng | "không cần đánh dấu lấy từ két nữa nhé, cứ lấy mọi khoản chi là được rồi. 4 OK 3 OK" (Chi trong ca = mọi khoản chi của chi nhánh trong ngày; khoản ghi sau chấm ra vẫn tính; khoản ghi bù tính theo ngày của khoản chi) | Xong: 0163 |
+| 11/12/2026 14:55 | Tùng | "chỉ lấy theo người chi đã chấm công ngày đó nhé hoặc mọi khoản chi mà có đánh dấu lấy từ két" (thay dòng 14:54) | Bị thay bởi dòng 15:05 |
+| 11/12/2026 14:54 | Tùng | "lấy mọi khoản chi có trong ngày nhé, vì hầu hết là lấy từ két thôi nhé" | Bị thay bởi 14:55, rồi Tùng quay lại cách này lúc 15:05 |
 | 11/12/2026 14:53 | Tùng | "không cần phức tạp như vậy, mở app cứ mở cơ sở chọn lần cuối là được. code luôn" (bỏ KC04; code KC03) | Xong: `confirmSwitch` ở màn Chọn cơ sở (PR) |
 | 11/12/2026 14:51 | Tùng | Chọn "Vẫn hỏi ở từng chức năng" (đã xác nhận lúc chuyển cơ sở thì popup ở từng chức năng vẫn hỏi như cũ) | Ghi vào thiết kế KC03; chờ duyệt KC03–KC04 |
 | 11/12/2026 14:46 | Tùng | "cố ý ghi cho cơ sở khác là hiếm, họ được cảnh báo là ok rồi. 2 đề xuất của bạn OK. Nếu chuyển cơ sở cũng sẽ có thông báo xác nhận rằng: cơ sở Phan văn hớn đang được vận hành bởi A, bạn có muốn xem thao tác với cơ sở này không?" (trả lời: câu hỏi Hà bỏ; đề xuất mở app trong ca vào thẳng cơ sở đang chấm công: đồng ý) | Đã vẽ KC03–KC04, chờ duyệt và chờ Tùng chọn có hỏi lại ở từng chức năng sau khi đã xác nhận lúc chuyển không |
