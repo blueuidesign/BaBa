@@ -130,6 +130,7 @@ export default function App() {
       <Route path="/tien-mat" element={<CashHandover />} />
       <Route path="/tien-mat/lay" element={<Navigate to="/giao-tien-chu" replace />} />
       <Route path="/giao-tien-chu" element={<CashToOwner />} />
+      <Route path="/giao-tien-chu/lich-su" element={<CashToOwner history />} />
       <Route path="/dau-ngay" element={<StartDay />} />
       <Route path="/cham-ra" element={<StartDay kind="out" />} />
       <Route path="/chup-anh" element={<ShopPhotos />} />

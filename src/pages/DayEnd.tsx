@@ -157,7 +157,8 @@ export default function DayEnd() {
   // Kiểm tiền chỉ đối chiếu tiền mặt (Tùng 10/12 19:47; 0145). Hai cách nhập: tổng trong hộp, hoặc số thu được (app cộng két đầu ca).
   // DB luôn lưu TỔNG tiền mặt trong hộp, để hôm sau điền sẵn vào Tiền đầu ngày.
   const open = data?.open || 0;
-  const mode = cashMode ?? (open > 0 ? 'box' : 'collected');
+  // Tùng 11/12 10:56: bỏ tab Số tiền thu được, chỉ còn Tổng tiền mặt trong hộp
+  const mode = cashMode ?? 'box';
   const cashBox = mode === 'box' ? Number(cash) || 0 : (Number(cash) || 0) + open;
   // Lẽ ra trong hộp = két đầu ca − chi trong ca + bán tiền mặt theo đơn; chuyển khoản chỉ ghi ra
   const givenShift = data?.given.shift || 0, givenOpen = data?.given.open || 0;
@@ -435,8 +436,17 @@ export default function DayEnd() {
             );
           })}
           {catalog && (isWaste
-            ? <LeftoverPrevCard prev={prevMilk} uses={uses} setUses={(u) => { setUses(u); setErr(null); }} nameOf={nameOf} />
-            : <LeftoverTodayCard products={products} milk={milk} setMilk={setMilk} nameOf={nameOf} />)}
+            ? <LeftoverPrevCard prev={prevMilk} uses={uses} setUses={(u) => {
+                // SL02 (0156): chọn Tồn sang ngày mai thì phần đó hiện sẵn ở Sữa lẻ hôm nay; bỏ chọn thì gỡ phần điền sẵn
+                const m = { ...milk };
+                for (const p of prevMilk) {
+                  if (u[p.product_id] === 'carry' && uses[p.product_id] !== 'carry' && !m[p.product_id]) m[p.product_id] = p.ml;
+                  if (u[p.product_id] !== 'carry' && uses[p.product_id] === 'carry' && m[p.product_id] === p.ml) delete m[p.product_id];
+                }
+                setMilk(m); setUses(u); setErr(null);
+              }} nameOf={nameOf} />
+            : <LeftoverTodayCard products={products} milk={milk} setMilk={setMilk} nameOf={nameOf}
+                carried={Object.fromEntries(prevMilk.filter((p) => uses[p.product_id] === 'carry').map((p) => [p.product_id, p.made_date || p.date]))} />)}
         </main>
         <div className="bar" style={{ bottom: 0, paddingBottom: 'calc(12px + var(--safe-b))' }}>
           <div className="row" style={{ gap: 8 }}>
@@ -483,10 +493,6 @@ export default function DayEnd() {
             <div className="h2">Đếm tiền còn trong hộp</div>
             {/* Chỉ đếm tiền mặt; chuyển khoản app tự ghi theo đơn (Tùng 10/12 19:47, thiết kế KT00–KT02) */}
             <span className="small muted">Chỉ đếm tiền mặt. Không có đồng nào thì gõ 0. Chuyển khoản app tự ghi theo đơn, không cần kiểm.</span>
-            <div className="seg" role="tablist" aria-label="Cách nhập tiền mặt">
-              <button type="button" className={mode === 'box' ? 'on' : ''} onClick={() => setCashMode('box')}>Tổng tiền trong hộp</button>
-              <button type="button" className={mode === 'collected' ? 'on' : ''} onClick={() => setCashMode('collected')}>Số tiền thu được</button>
-            </div>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }} onFocus={() => setCountDone(false)} onBlur={() => setCountDone(true)}>
               <span className="small strong">{mode === 'box' ? 'Tổng tiền mặt trong hộp' : 'Tiền mặt thu được hôm nay'}</span>
               <MoneyInput label={mode === 'box' ? 'Tổng tiền mặt trong hộp' : 'Tiền mặt thu được hôm nay'} value={cash} onChange={(v) => { setCash(v); setErr(null); }} placeholder="Đếm rồi gõ số" />
@@ -614,7 +620,7 @@ export default function DayEnd() {
         {(prevMilk.length > 0 || leftoverLines(milk).length > 0) && (
           <section className="card">
             <div className="row"><span className="h2 grow">Sữa lẻ</span>{editBtn(2)}</div>
-            {prevMilk.map((p) => <div key={p.product_id} className="row between small"><span>{nameOf(p.product_id)} · {ddmm(p.date)}</span><span className="num" style={uses[p.product_id] === 'discard' ? { color: 'var(--danger)' } : undefined}>{uses[p.product_id] === 'discard' ? 'Hủy' : 'Đổ thêm'} {p.ml} ml</span></div>)}
+            {prevMilk.map((p) => <div key={p.product_id} className="row between small"><span>{nameOf(p.product_id)} · {ddmm(p.date)}</span><span className="num" style={uses[p.product_id] === 'discard' ? { color: 'var(--danger)' } : undefined}>{uses[p.product_id] === 'discard' ? 'Hủy' : uses[p.product_id] === 'carry' ? 'Tồn sang mai' : 'Đổ thêm'} {p.ml} ml</span></div>)}
             {leftoverLines(milk).map((l) => <div key={l.product_id} className="row between small"><span>{nameOf(l.product_id)} · hôm nay</span><strong className="num">{l.ml} ml</strong></div>)}
             <span className="xs muted">Hủy thì trừ nguyên liệu theo tỷ lệ với một chai 330 ml (hủy 80 ml trừ 80/330 công thức một chai); đổ thêm để bán thì không trừ thêm.</span>
           </section>
