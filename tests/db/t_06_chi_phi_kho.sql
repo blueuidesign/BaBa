@@ -1,4 +1,4 @@
--- Chi phí, nhập hàng, kiểm kê: nhân viên thêm được chi phí nhưng không hủy; nhập hàng cộng kho; kiểm kê đưa kho về số đếm
+-- Chi phí, nhập hàng, kiểm kê: nhân viên thêm được chi phí, chỉ hủy khoản của mình (0153, chi tiết ở t_68); nhập hàng cộng kho; kiểm kê đưa kho về số đếm
 begin;
 do $$
 declare f jsonb := t.fixture(); a uuid := (f->>'a')::uuid; r jsonb; x jsonb; cat uuid; ing uuid; n int;
@@ -6,11 +6,10 @@ begin
   select id into cat from expense_categories where code = 'dien_nuoc';
   select id into ing from ingredients where code = 'dau_do';
 
-  -- Nhân viên thêm chi phí được, không hủy được; chủ cơ sở hủy được và có bản ghi đảo
+  -- Nhân viên thêm chi phí được; chủ cơ sở hủy được và có bản ghi đảo
   perform t.login((f->>'staff')::uuid);
   r := fn_post_expense_v2(jsonb_build_object('outlet_id', a, 'client_id', gen_random_uuid(), 'category_id', cat, 'amount_vnd', 50000, 'item_name', 'Tiền điện', 'spent_on', vn_today()));
   perform t.ok((r->>'id') is not null, 'nhân viên thêm được chi phí');
-  perform t.throws(format('select fn_reverse_expense(%L, %L)', r->>'id', 'nhầm'), 'nhân viên không hủy được chi phí');
   perform t.throws(format($q$select fn_post_expense_v2('{"outlet_id":"%s","client_id":"%s","category_id":"%s","amount_vnd":-5,"item_name":"x"}')$q$, a, gen_random_uuid(), cat), 'số tiền âm bị từ chối');
   perform t.ok((fn_find_duplicate_expense(a, vn_today(), cat, 50000)) is not null, 'tìm được khoản chi trùng ngày, nhóm, số tiền');
   perform t.login((f->>'owner')::uuid);

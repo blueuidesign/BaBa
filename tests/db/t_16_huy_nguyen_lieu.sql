@@ -1,4 +1,4 @@
--- Hủy hàng hỏng, màn riêng (0071 → 0082): chỉ chủ cơ sở ghi được, lý do theo dòng, có vật tư, trừ kho, tiền theo giá chuẩn,
+-- Hủy hàng hỏng, màn riêng (0071 → 0082; từ 0153 nhân viên cũng ghi được, xem t_68): lý do theo dòng, có vật tư, trừ kho, tiền theo giá chuẩn,
 -- người hủy (mặc định người đang ghi), người phụ trách phải thuộc cơ sở; hoàn tác cộng lại kho
 begin;
 do $$
@@ -11,8 +11,6 @@ begin
   c0 := t.stock(a, 'chai_330');
 
   perform t.login(staff);
-  perform t.throws(format($q$select fn_post_ingredient_waste('{"outlet_id":"%s","lines":[{"ingredient_id":"%s","qty":200,"reason_code":"hong"}]}')$q$, a, dau),
-                   'nhân viên không ghi được ở màn riêng', 'Chỉ chủ cơ sở');
   perform t.ok(exists (select 1 from fn_outlet_people(a) p where p.user_id = staff), 'nhân viên xem được danh sách người của cơ sở');
 
   perform t.login(owner);
@@ -52,7 +50,7 @@ begin
   perform t.throws(format('select fn_reverse_ingredient_waste(%L, %L)', wid, 'lần 2'), 'không hoàn tác 2 lần', 'đã hoàn tác');
 
   perform t.login((f->>'other')::uuid);
-  perform t.throws(format($q$select fn_post_ingredient_waste('{"outlet_id":"%s","lines":[{"ingredient_id":"%s","qty":5,"reason_code":"hong"}]}')$q$, a, dau), 'người ngoài không ghi được', 'Chỉ chủ cơ sở');
+  perform t.throws(format($q$select fn_post_ingredient_waste('{"outlet_id":"%s","lines":[{"ingredient_id":"%s","qty":5,"reason_code":"hong"}]}')$q$, a, dau), 'người ngoài không ghi được', 'không có quyền');
 
   -- Ghi cuối ngày: nhân viên ghi hàng hỏng kèm người hủy, người phụ trách
   perform t.login(staff);

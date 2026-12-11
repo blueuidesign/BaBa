@@ -21,7 +21,7 @@ const dayLabel = (d: string, today: string) =>
  * Chỉ chủ cơ sở hoặc admin (DB chặn ở fn_post_ingredient_waste); nhân viên hủy ở Ghi cuối ngày.
  */
 export default function IngredientWaste() {
-  const { outlet, catalog, canManage, bump, session } = useApp();
+  const { outlet, catalog, bump, session } = useApp();
   const nav = useNavigate();
   const toast = useToast();
   const today = vnToday();
@@ -48,15 +48,6 @@ export default function IngredientWaste() {
   }, [costs, catalog]);
   if (!outlet) return null;
 
-  if (!canManage) return (
-    <div className="screen">
-      <Header title="Hủy hàng hỏng" sub={outlet.name} back="/tai-khoan" />
-      <main className="main no-nav">
-        <Empty icon="trash" title="Chỉ chủ cơ sở dùng màn này" text="Nhân viên ghi hàng hỏng ở bước Hủy hàng hỏng của Ghi cuối ngày." />
-        <button className="btn block" onClick={() => nav('/cuoi-ngay')}>Mở Ghi cuối ngày</button>
-      </main>
-    </div>
-  );
 
   const c = damageCount(damage);
   const total = damageTotal(damage, costsAll);

@@ -10,6 +10,10 @@ Sổ ghi thông tin gốc, theo quy tắc trong `CLAUDE.md` (Tùng 07/12/2026): 
 
 | Ngày | Ai | Nội dung |
 | --- | --- | --- |
+| 11/12/2026 10:06 | Tùng | "ok cả 3" (1. nhân viên ghi hủy hàng, sửa, hủy chi phí chỉ trong 7 ngày; 2. hủy khoản chi mua nguyên liệu thì hủy luôn phiếu nhập kèm, ngoài ra không sửa phiếu nhập; 3. nhân viên chỉ hoàn tác phiếu hủy hàng của mình) | Xong: 0153, PR nhan-vien-sua-cua-minh |
+| 11/12/2026 10:04 | Tùng | "hãy thêm hủy hàng hỏng và sửa, hủy chi phí cho những gì nhân viên tự làm. Thay đổi ma trận phân quyền cho những điểm trên" | Xong: 0153, `Ma_tran_phan_quyen.md` 1.1 |
+| 11/12/2026 10:01 | Tùng | "tiền mặt gồm những phần gì, tại sao Loan ko thấy? Hủy hàng hỏng Loan vẫn cần thấy, bảng công cũng có. Nhập hàng và sửa chi phí vẫn cho nhé" | Trả lời: Tiền mặt là phía chủ nhận tiền (chỉ chủ, Tùng 09:04); Bảng công (công của mình), nhập hàng nhân viên đã có |
+| 11/12/2026 09:59 | Tùng | "Gán Loan thành nhân viên nhé, không phải chủ." | Xong 10:01 trên production: Loan ở Phan Văn Hớn `owner` → `staff` |
 | 11/12/2026 09:24 | Tùng | (chọn trên thẻ hỏi "Nguyên liệu nào tính là hạt") "Chỉ hạt, đậu, ngũ cốc thật": hạt = đậu đỏ, đậu đen, đậu phộng, mè đen, gạo lứt, bắp; khác = bí đỏ, thanh long, khoai lang và 3 loại bột; cần thêm một cột đánh dấu hạt | Xong: 0152 `ingredients.is_seed` (gồm cả hạt điều, hạnh nhân, óc chó ở nhóm cao cấp) |
 | 11/12/2026 09:18 | Tùng | "các loại hạt hiển thị theo hướng hạt trước và các loại nguyên liệu khác sau nhé. Và trong 2 nhóm đó thì mỗi nhóm sẽ hiển thị theo dạng alphabeta" | Xong: 0152, bảng chọn Buffet xếp hạt trước, ABC tiếng Việt |
 | 11/12/2026 09:09 | Tùng | (trả lời câu hỏi: Buffet thiếu Đậu đen, Gạo lứt, Đậu phộng, Khoai lang mật; nhóm nào, thêm loại nào; đề xuất thêm ô Nhóm Buffet ở màn sửa nguyên liệu) "đều là hạt phổ thông nhé. và thêm hết. ĐỒng ý với đề xuất của bạn" | Xong: 0151 gắn 4 loại phổ thông; Thiết lập có mục Nhóm Buffet (chỉ admin sửa)
