@@ -10,6 +10,7 @@ Sổ ghi thông tin gốc, theo quy tắc trong `CLAUDE.md` (Tùng 07/12/2026): 
 
 | Ngày | Ai | Nội dung |
 | --- | --- | --- |
+| 12/12/2026 13:48–13:52 | Tùng | "ẩn cho tôi mục cân nguyên liệu ở ghi cuối ngày đi nhé"; rồi "vậy bạn ẩn đi cho Phan văn hớn và gò dầu nhé"; "ok" với cách làm: cột `outlets.weigh_enabled`, tắt ở hai cơ sở, công tắc chung vẫn bật; chấp nhận: hai cơ sở này không còn chỉnh sổ theo số cân, không tự lập phiếu trả bếp hàng hết hạn, không cảnh báo lệch; Sửa ngày đã cân thì mất số cân ngày đó | Xong: 0172 |
 | 12/12/2026 14:21 | Tùng | Chọn "Sửa cả hai" ở câu hỏi sửa thêm màn chấm công: đồng hồ màn chấm công lấy giờ máy chủ; máy chủ đòi lý do thì app tự hiện ô lý do | Xong: 0170 |
 | 12/12/2026 14:20 | Tùng | Chọn "Merge PR 249 và chạy 0169" | Xong: 0169 đã chạy production |
 | 12/12/2026 08:44 | Tùng | "Vậy đồng nhất lại nhé, 6h11 mới coi là muộn" (sau sự cố 06:10 sáng 12/12: Loan, Hà bấm Chấm công trong phút 06:10, màn hình không hiện ô lý do còn máy chủ đòi lý do) | Xong: 0169 |
