@@ -11,7 +11,8 @@ import { uuid } from '../lib/format';
 import { usePeople } from '../lib/waste';
 import { fetchAttSettings, hoursLabel } from '../lib/attendance';
 import { giverLabel, isWaiting } from '../lib/cash';
-import { cashDiff, diffChanged, diffText, fetchDayReport, liveChanges, moneyBlock, fetchMonthSummaries, localDate, localHM, pendingSteps, reportText, snapDiff } from '../lib/dayReport';
+import { AfterCountPart, UnpaidAtCount } from '../components/CashAtCount';
+import { cashDiff, fetchDayReport, moneyBlock, fetchMonthSummaries, localDate, localHM, pendingSteps, reportText } from '../lib/dayReport';
 
 const shiftDay = (d: string, n: number) => { const t = new Date(`${d}T00:00:00Z`); t.setUTCDate(t.getUTCDate() + n); return t.toISOString().slice(0, 10); };
 const monthEnd = (m: string) => { const [y, mo] = m.split('-').map(Number); return new Date(Date.UTC(y, mo, 0)).toISOString().slice(0, 10); };
@@ -142,7 +143,7 @@ export default function DayReports() {
                   <div className="strong">BÁO CÁO CUỐI NGÀY {ddmm(date)} · {cur.name.toUpperCase()}</div>
                   <div className="small muted">{r.end ? `${pname(r.end.created_by) || 'Nhân viên'} ghi cuối ngày lúc ${localHM(r.end.created_at)}${localDate(r.end.created_at) !== date ? ` ngày ${ddmm(localDate(r.end.created_at))} (ghi bù)` : ''}` : 'Chưa ghi cuối ngày'} · <b>số liệu cập nhật {localHM(new Date().toISOString())}</b></div>
                   {/* 0162 (BL01, BL02, Tùng 11/12 14:28): tiền tính lại từ dữ liệu mới nhất, dạng phép tính; chỉ Đếm được giữ số đã gõ */}
-                  {(() => { const m = moneyBlock(r); const e = r.end; const changed = !!e && diffChanged(e); return (
+                  {(() => { const m = moneyBlock(r); const e = r.end; return (
                     <Sec t="TIỀN MẶT">
                       <Row a="Két đầu ca" b={m.open == null ? 'chưa ghi' : vnd(m.open)} />
                       {m.givenOpen > 0 && <Row sub a="gồm chủ cơ sở giao" b={vnd(m.givenOpen)} />}
@@ -154,12 +155,10 @@ export default function DayReports() {
                       <div style={{ paddingLeft: 12 }}><Row a="= Lẽ ra trong hộp" b={vnd(m.total)} /></div>
                       <Row top a={<>Đếm được{e && e.cash_counted_vnd != null ? <span className="muted"> (lúc {localHM(e.created_at)})</span> : null}</>} b={e && e.cash_counted_vnd != null ? vnd(e.cash_counted_vnd) : <span style={bad}>chưa đếm</span>} />
                       {e && e.cash_counted_vnd != null && <div style={{ textAlign: 'right', textTransform: 'uppercase' }}>{diffLabel(cashDiff(e))}</div>}
-                      {changed && e && (
-                        <div className="small" style={{ marginTop: 6, background: '#fff4e0', color: '#7a4a12', borderRadius: 10, padding: '8px 10px' }}>
-                          <b>Lệch đã đổi sau lúc đếm.</b> Lúc đếm {localHM(e.created_at)} app tính {diffText(snapDiff(e) ?? 0)}. Sau đó {liveChanges(e).join(', ')}.
-                        </div>
-                      )}
-                      {e?.cash_diff_reason && <div className="small muted">Lý do lệch{changed ? ' lúc đếm' : ''}: {e.cash_diff_reason}</div>}
+                      {e?.cash_diff_reason && <div className="small muted">Lý do lệch: {e.cash_diff_reason}</div>}
+                      {/* 0171 (BL05–BL09, Tùng 12/12 20:25–20:38): số trên là lúc đếm; khoản đổi sau khi đếm tách riêng */}
+                      {r.after && <UnpaidAtCount a={r.after} date={date} />}
+                      {r.after && <AfterCountPart a={r.after} date={date} outAt={r.att.map((a) => a.out_at).filter((x): x is string => !!x).sort()[0] || null} />}
                       {e?.money_note && <div className="small muted">Ghi chú tiền: {e.money_note}</div>}
                       {m.transfer > 0 && <Row top a={<>Chuyển khoản <span className="muted">(chỉ ghi ra)</span></>} b={vnd(m.transfer)} />}
                       {/* 0168 (Tùng 11/12 16:44): khoản chi ghi sau lúc chấm ra, không trừ két, chỉ ghi để theo dõi */}

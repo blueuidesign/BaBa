@@ -10,6 +10,12 @@ Sổ ghi thông tin gốc, theo quy tắc trong `CLAUDE.md` (Tùng 07/12/2026): 
 
 | Ngày | Ai | Nội dung |
 | --- | --- | --- |
+| 12/12/2026 20:38 | Tùng | "duyệt, làm đi nhe" (duyệt BL05–BL09 có đơn chưa nhận tiền) | Xong: 0171, PR này |
+| 12/12/2026 20:35 | Tùng | "chưa đánh dấu thì coi như là chưa có trong két nhé, nếu đã nhận tiền mà chưa đánh dấu thì khi kiểm nhân viên sẽ thấy ngay điều này" (đơn đánh dấu tiền mặt sau khi đếm nằm ở phần Sau khi đếm, khác đơn bán mới) | Xong: 0171 |
+| 12/12/2026 20:33 | Tùng | "đơn được đánh dấu sau khi đếm và đơn bán sau khi đếm đều hiển thị giống nhau à?" | Đã tách nhãn: "bán mới" và "bán HH:MM, đánh dấu tiền mặt" (BL09) |
+| 12/12/2026 20:31 | Tùng | "trong thiết kế này chưa tính phần chưa nhận tiền à?" | Thêm dòng Chưa nhận tiền lúc đếm, Bây giờ còn chưa nhận tiền |
+| 12/12/2026 20:25 | Tùng | "nhớ bán thêm sau khi đếm thì vẫn lưu nó vào data tiền nhé, để nó tồn sau đó (khi bàn giao hoặc sang hôm sau). Còn lại ok hết nhé." (duyệt giả định K1–K7: kết quả theo lúc đếm, phần Sau khi đếm riêng, chi sau khi đếm vẫn theo quy tắc Chi ngoài ca, nhãn ghi sau khi chấm ra, xong khi đếm lại hoặc có bàn giao sau đó, Cần xử lý chỉ khi chưa xong, bản sao chép một dòng) | Xong: 0171 |
+| 12/12/2026 19:37 | Tùng | "VẠy mục lẽ ra đếm được phải nên là số liệu lúc kiểm tiền chứ" (Phan Văn Hớn 12/12: đếm 11:23 thừa 400, đơn 20.000 tiền mặt ghi 16:31, báo cáo hiện THIẾU 19.600) | Xong: 0171 |
 | 12/12/2026 13:48–13:52 | Tùng | "ẩn cho tôi mục cân nguyên liệu ở ghi cuối ngày đi nhé"; rồi "vậy bạn ẩn đi cho Phan văn hớn và gò dầu nhé"; "ok" với cách làm: cột `outlets.weigh_enabled`, tắt ở hai cơ sở, công tắc chung vẫn bật; chấp nhận: hai cơ sở này không còn chỉnh sổ theo số cân, không tự lập phiếu trả bếp hàng hết hạn, không cảnh báo lệch; Sửa ngày đã cân thì mất số cân ngày đó | Xong: 0172 |
 | 12/12/2026 14:21 | Tùng | Chọn "Sửa cả hai" ở câu hỏi sửa thêm màn chấm công: đồng hồ màn chấm công lấy giờ máy chủ; máy chủ đòi lý do thì app tự hiện ô lý do | Xong: 0170 |
 | 12/12/2026 14:20 | Tùng | Chọn "Merge PR 249 và chạy 0169" | Xong: 0169 đã chạy production |

@@ -1,7 +1,7 @@
 -- 0162 Báo cáo không chốt: lệch két tính lại khi có đơn đánh dấu tiền mặt sau lúc ghi cuối ngày (Tùng 11/12 14:28–14:39).
 begin;
 do $$
-declare f jsonb := t.fixture(); a uuid := (f->>'a')::uuid; md uuid := t.product('md'); o jsonb; d jsonb; it jsonb; cat uuid;
+declare f jsonb := t.fixture(); a uuid := (f->>'a')::uuid; md uuid := t.product('md'); o jsonb; d jsonb; cat uuid;
 begin
   perform t.login((f->>'staff')::uuid);
   -- Một đơn 30.000 tiền mặt, một đơn 30.000 chưa đánh dấu cách nhận tiền
@@ -19,10 +19,9 @@ begin
   perform t.eq((d->>'expected_cash_vnd')::int, 60000, 'bán tiền mặt tính lại');
   perform t.eq((d->>'box_vnd')::int, 60000, 'lẽ ra trong hộp tính lại');
   perform t.eq((select expected_cash_vnd from day_ends where outlet_id = a and status = 'active'), 30000, 'số chụp lúc ghi giữ nguyên');
-  select x into it from jsonb_array_elements(fn_attention()->'items') x where x->>'title' like '%két%';
-  perform t.ok(it->>'title' like '%két lệch đổi sau lúc đếm · thiếu 30.000', 'cần xử lý: lệch đổi sau lúc đếm');
-  perform t.ok(it->>'sub' like 'Lúc đếm khớp%', 'cần xử lý: ghi lệch lúc đếm');
-  perform t.eq((select (x->>'cash_diff')::int from jsonb_array_elements(fn_chain_overview(vn_today(), vn_today())->'outlets') x where x->>'id' = a::text), -30000, 'tổng quan chuỗi dùng lệch tính lại');
+  -- 0171 (Tùng 12/12 20:25): kết quả két chỉ theo lúc đếm; thay đổi sau khi đếm xem ở t_77
+  perform t.ok(not exists (select 1 from jsonb_array_elements(fn_attention()->'items') x where x->>'title' like '%két%'), 'két lệch theo lúc đếm: vẫn khớp');
+  perform t.eq((select (x->>'cash_diff')::int from jsonb_array_elements(fn_chain_overview(vn_today(), vn_today())->'outlets') x where x->>'id' = a::text), 0, 'tổng quan chuỗi dùng lệch lúc đếm');
 
   -- 0163 (Tùng 11/12 15:05): chi trong ca = mọi khoản chi của chi nhánh ngày đó, kể cả người không chấm công (chủ) ghi
   select id into cat from expense_categories where code = 'dien_nuoc';

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { cashDiff, diffChanged, handoverLine, liveChanges, moneyBlock, pendingSteps, reportText, snapDiff, transferDiff, withLive, type DayReport } from '../dayReport';
+import { cashDiff, handoverLine, moneyBlock, pendingSteps, reportText, snapDiff, transferDiff, withLive, type DayReport } from '../dayReport';
 
 // Số của ví dụ Tân Phú 11/12 trong thiết kế CN13: tiền đầu ngày 200k, bán tiền mặt 231k, đếm 431k, chuyển khoản 45k
 const end = { id: 'e', created_at: '2026-12-11T05:38:00Z', created_by: 'u', cash_counted_vnd: 431000, transfer_counted_vnd: 45000, cash_open_vnd: 200000,
@@ -72,16 +72,18 @@ describe('báo cáo cuối ngày', () => {
     for (const x of ['4. Giao chủ trong ca: −350.000 (09:40 250.000, 13:10 100.000)', '5. Lẽ ra trong hộp: 295.000', '6. Đếm được']) expect(t).toContain(x);
     expect(t.indexOf('4. Giao chủ trong ca')).toBeGreaterThan(t.indexOf('3. Bán tiền mặt'));
   });
-  it('0162: két Gò Dầu 11/12, đơn đánh dấu tiền mặt sau lúc đếm thì lệch tính lại (Tùng 14:28)', () => {
-    const snap = { ...end, cash_open_vnd: 200000, shift_expense_vnd: 5000, expected_cash_vnd: 97500, expected_transfer_vnd: 72000, cash_counted_vnd: 293000, created_at: '2026-12-11T03:32:00Z' };
-    const e = withLive(snap, { cash_open_vnd: 200000, cash_given_open_vnd: 0, cash_given_vnd: 0, shift_expense_vnd: 5000, cash_taken_vnd: 0, expected_cash_vnd: 122500, expected_transfer_vnd: 72000, box_vnd: 317500 });
-    expect(snapDiff(e)).toBe(500);
-    expect(cashDiff(e)).toBe(-24500);
-    expect(diffChanged(e)).toBe(true);
-    expect(liveChanges(e)).toEqual(['bán tiền mặt tăng 25.000 (97.500 → 122.500)']);
-    const t = reportText({ ...rep, end: e, cash: 122500, shiftExpenses: [{ name: 'Đá', amount: 5000 }] }, 'Gò Dầu', () => 'x', () => 'Khánh Hà', new Date('2026-12-11T07:30:00Z'));
-    for (const x of ['Cập nhật 14:30', '4. Lẽ ra trong hộp: 317.500', '5. Đếm được (10:32): 293.000 → THIẾU 24.500']) expect(t).toContain(x);
-    expect(t).not.toContain('Lúc đếm'); // Tùng 15:38: không giải thích lệch đổi do đâu trong bản sao chép
+  it('0171: Phan Văn Hớn 12/12 kết quả theo lúc đếm, bán thêm sau khi đếm ghi một dòng (Tùng 12/12 20:25)', () => {
+    const snap = { ...end, cash_open_vnd: 200000, shift_expense_vnd: 70000, expected_cash_vnd: 165600, expected_transfer_vnd: 0, cash_counted_vnd: 296000, created_at: '2026-12-12T04:23:00Z' };
+    // số tính lại đã có đơn 20.000 ghi sau khi đếm, nhưng kết quả vẫn so lúc đếm
+    const e = withLive(snap, { cash_open_vnd: 200000, cash_given_open_vnd: 0, cash_given_vnd: 0, shift_expense_vnd: 70000, cash_taken_vnd: 0, expected_cash_vnd: 185600, expected_transfer_vnd: 0, box_vnd: 315600 });
+    expect(snapDiff(e)).toBe(400);
+    expect(cashDiff(e)).toBe(400);
+    const after = { counted_at: '2026-12-12T04:23:00Z', counted_vnd: 296000, box_at_count_vnd: 295600, diff_at_count_vnd: 400, delta_vnd: 20000, handover_at: null, pending_vnd: 20000,
+      items: [{ kind: 'new' as const, at: '2026-12-12T09:31:31Z', order_id: 'o10', seq: 10, edit_from: null, placed_at: '2026-12-12T09:31:30Z', amount_vnd: 20000 }],
+      unpaid_at_count: { n: 1, vnd: 15300 }, unpaid_now: { n: 1, vnd: 15300 } };
+    const t = reportText({ ...rep, end: e, cash: 185600, shiftExpenses: [{ name: 'Đá', amount: 70000 }], after }, 'Phan Văn Hớn', () => 'x', () => 'Loan', new Date('2026-12-12T11:30:00Z'));
+    for (const x of ['3. Bán tiền mặt: +165.600', '4. Lẽ ra trong hộp: 295.600', '5. Đếm được (11:23): 296.000 → THỪA 400', 'Bán thêm sau khi đếm: +20.000']) expect(t).toContain(x);
+    expect(t).not.toContain('THIẾU');
   });
   it('ngày nghỉ bán không có mục Chưa làm', () => {
     expect(pendingSteps({ ...rep, end: null, att: [], sales: { bottles: 0, revenue_vnd: 0, orders_count: 0 } })).toEqual([]);
