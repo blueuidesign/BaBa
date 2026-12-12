@@ -1,11 +1,13 @@
-import { diffChanged, diffText, fetchCashLive, liveChanges, snapDiff, withLive } from '../lib/dayReport';
+import { fetchCashLive, withLive } from '../lib/dayReport';
+import { fetchAfterCount } from '../lib/afterCount';
+import { AfterCountPart, UnpaidAtCount } from '../components/CashAtCount';
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { fetchOrgSettings } from '../lib/settings';
 import { fetchCashGives, givenSplit, type CashGive } from '../lib/cashGive';
 import { fetchCashHandovers, takenOf, type CashHandover } from '../lib/cash';
 import ShiftHandovers from '../components/ShiftHandovers';
-import { fetchAttSettings, fetchPendingDay } from '../lib/attendance';
+import { fetchAttSettings, fetchAttendance, fetchPendingDay } from '../lib/attendance';
 import { LINES, useApp } from '../lib/app';
 import { supabase, errorText } from '../lib/supabase';
 import { useLoad, fetchStock } from '../lib/data';
@@ -95,7 +97,7 @@ export default function DayEnd() {
   const needWeigh = weighItems.length > 0;
 
   const { data, loading } = useLoad(async (oid) => {
-    const [ex, sold, pays, open, dmg, shift, gives, hands, live] = await Promise.all([
+    const [ex, sold, pays, open, dmg, shift, gives, hands, live, after, att] = await Promise.all([
       supabase.from('day_ends').select('id,created_at,left_total,waste_total,cash_counted_vnd,transfer_counted_vnd,cash_open_vnd,expected_cash_vnd,expected_transfer_vnd,shift_expense_vnd,cash_given_vnd,cash_taken_vnd,cash_given_open_vnd,money_note,cash_diff_reason,day_end_lines(product_id,left_qty,waste_qty),day_end_leftovers(product_id,ml),day_end_leftover_uses!day_end_leftover_uses_day_end_id_fkey(product_id,action)')
         .eq('outlet_id', oid).eq('business_date', date).eq('status', 'active').maybeSingle(),
       supabase.from('v_sales_by_product').select('product_id,qty').eq('outlet_id', oid).eq('business_date', date),
@@ -107,14 +109,18 @@ export default function DayEnd() {
       supabase.rpc('fn_shift_expense', { p_outlet: oid, p_date: date }),
       fetchCashGives(oid, date, date).catch(() => [] as CashGive[]),
       fetchCashHandovers(oid, date, date).catch(() => [] as CashHandover[]),
-      fetchCashLive([oid], date, date)
+      fetchCashLive([oid], date, date),
+      // 0171: tiền mặt đổi sau lúc đếm (BL05–BL09)
+      fetchAfterCount(oid, date),
+      fetchAttendance(oid, date, date).catch(() => [])
     ]);
     const ps = (pays.data || []) as any[];
     const sum = (m: string | null) => ps.filter((o) => (o.payment_method || null) === m).reduce((a, o) => a + o.total_vnd, 0);
     const soldMap = new Map<string, number>();
     ((sold.data || []) as any[]).forEach((r) => soldMap.set(r.product_id, (soldMap.get(r.product_id) || 0) + (r.qty || 0)));
     return {
-      // 0162: bản ghi đã lưu hiện lệch tính lại từ dữ liệu mới nhất, số chụp lúc ghi ở snap
+      // 0171: bản ghi đã lưu hiện kết quả lúc đếm; thay đổi sau khi đếm ở `after`
+      after, outAt: att.map((a) => a.out_at).filter((x): x is string => !!x).sort()[0] || null,
       existing: ex.data ? (withLive(ex.data as any, live.get(`${oid}|${date}`)) as any) : null, sold: soldMap,
       damage: ((dmg.data || []) as any[]).filter((w) => w.day_end_id === (ex.data as any)?.id)
         .flatMap((w) => (w.waste_record_lines || []).map((l: any) => ({ ingredient_id: l.ingredient_id as string, qty: Number(l.qty), reason: l.reason_code as string | null,
@@ -294,16 +300,19 @@ export default function DayEnd() {
             <div className="row between"><span className="h2">Tồn sang ngày mai</span><strong>{ex.left_total} chai</strong></div>
             {ls.filter((l) => l.left_qty > 0).map((l) => <div key={l.product_id} className="row between small"><span>{nameOf(l.product_id)}</span><span className="num">{l.left_qty} chai</span></div>)}
           </section>
+          {/* 0171 (Tùng 12/12 19:37–20:38, BL05–BL09): kết quả là phép so lúc đếm; thay đổi sau khi đếm tách riêng, không tính thiếu thừa */}
           <section className="card">
-            <div className="h2">Kiểm tiền</div>
+            <div className="h2">Kiểm tiền{exDiff != null ? ` · lúc đếm ${timeHM(ex.created_at)}` : ''}</div>
             {exDiff == null ? <span className="small muted">Không kiểm tiền.</span> : (
               <>
                 <div className="row between small"><span>Lẽ ra trong hộp</span><span className="num">{vnd((ex.cash_open_vnd || 0) + (ex.cash_given_vnd || 0) - (ex.cash_taken_vnd || 0) - (ex.shift_expense_vnd || 0) + (ex.expected_cash_vnd || 0))}</span></div>
+                <span className="xs muted">Két đầu {vnd(ex.cash_open_vnd || 0).replace(' đ', '')}{ex.cash_given_vnd ? ` + chủ giao ${vnd(ex.cash_given_vnd).replace(' đ', '')}` : ''} + bán tiền mặt {vnd(ex.expected_cash_vnd || 0).replace(' đ', '')}{ex.shift_expense_vnd ? ` − chi trong ca ${vnd(ex.shift_expense_vnd).replace(' đ', '')}` : ''}{ex.cash_taken_vnd ? ` − giao chủ ${vnd(ex.cash_taken_vnd).replace(' đ', '')}` : ''}</span>
                 <div className="row between small"><span>Đếm được</span><span className="num">{vnd(ex.cash_counted_vnd || 0)}</span></div>
-                <div className="row between small"><span>Tiền mặt</span><strong className="num" style={{ color: Math.abs(exDiff) > ignoreVnd ? 'var(--danger)' : exDiff ? 'var(--warn)' : 'var(--ink-brand)' }}>{diffWord(exDiff, ignoreVnd)}</strong></div>
-                {diffChanged(ex) && <span className="xs" style={{ color: '#a8571e' }}>Lúc đếm: {diffText(snapDiff(ex) ?? 0)}. Sau đó {liveChanges(ex).join(', ')}.</span>}
-                {ex.cash_diff_reason && <span className="xs muted">Lý do lệch{diffChanged(ex) ? ' lúc đếm' : ''}: {ex.cash_diff_reason}</span>}
-                <div className="row between small"><span>Chuyển khoản theo đơn (chỉ ghi ra)</span><span className="num">{vnd(ex.expected_transfer_vnd || 0)}</span></div>
+                <div className="row between small"><b>Kết quả</b><strong className="num" style={{ color: Math.abs(exDiff) > ignoreVnd ? 'var(--danger)' : exDiff ? 'var(--warn)' : 'var(--ink-brand)' }}>{diffWord(exDiff, ignoreVnd)}</strong></div>
+                {ex.cash_diff_reason && <span className="xs muted">Lý do lệch: {ex.cash_diff_reason}</span>}
+                {data?.after && <UnpaidAtCount a={data.after} date={date} />}
+                {data?.after && <AfterCountPart a={data.after} date={date} outAt={data.outAt} onRecount={canEditEx ? () => startEdit(ex) : undefined} />}
+                <div className="row between small" style={{ borderTop: '1px solid var(--border)', marginTop: 8, paddingTop: 6 }}><span>Chuyển khoản theo đơn (chỉ ghi ra)</span><span className="num">{vnd(ex.expected_transfer_vnd || 0)}</span></div>
                 {ex.money_note && <span className="xs muted">Ghi chú: {ex.money_note}</span>}
               </>
             )}

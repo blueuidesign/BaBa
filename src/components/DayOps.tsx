@@ -3,7 +3,8 @@ import { Link } from 'react-router-dom';
 import { supabase } from '../lib/supabase';
 import { useLoad } from '../lib/data';
 import { ddmm, vnd } from '../lib/format';
-import { cashDiff, diffChanged, diffText, fetchDayReport, handoverLine, liveChanges, localDate, localHM, moneyBlock, snapDiff } from '../lib/dayReport';
+import { cashDiff, fetchDayReport, handoverLine, localDate, localHM, moneyBlock } from '../lib/dayReport';
+import { handoverHM } from '../lib/afterCount';
 
 const ok = { color: 'var(--ink-brand)', fontWeight: 700 } as const;
 const bad = { color: 'var(--danger)', fontWeight: 700 } as const;
@@ -62,7 +63,8 @@ export function DayOps({ outletId, date, part }: { outletId: string; date: strin
             {row(<span style={{ ...ind, fontWeight: 700 }}>= Lẽ ra trong hộp</span>, <b>{vnd(m.total)}</b>)}
           </>); })()}
           <div style={{ borderTop: '1px solid var(--border)', marginTop: 4 }}>{row('Đếm được', e.cash_counted_vnd != null ? <>{vnd(e.cash_counted_vnd)} <span style={cd ? bad : ok}>{cd ? `(${cd > 0 ? '+' : '−'}${vnd(Math.abs(cd))})` : '✓'}</span></> : 'chưa đếm')}</div>
-          {diffChanged(e) && <span className="xs" style={{ color: '#a8571e', display: 'block' }}>Lúc đếm {localHM(e.created_at)}: {diffText(snapDiff(e) ?? 0)}. Sau đó {liveChanges(e).join(', ')}.</span>}
+          {/* 0171: số trên là lúc đếm; tiền mặt đổi sau khi đếm ghi một dòng */}
+          {!!r.after?.delta_vnd && <span className="xs muted" style={{ display: 'block' }}>Sau khi đếm {localHM(e.created_at)}: tiền mặt {r.after.delta_vnd > 0 ? '+' : '−'}{vnd(Math.abs(r.after.delta_vnd))} · {r.after.pending_vnd === 0 && handoverHM(r.after) ? `đã gộp vào bàn giao ${handoverHM(r.after)}` : 'chưa đếm'}</span>}
           {r.transfer > 0 && row('Chuyển khoản (chỉ ghi ra)', vnd(r.transfer))}
           {/* 0168 (Tùng 11/12 16:44): chi ngoài ca, không trừ két */}
           {(r.offShiftExpenses || []).length > 0 && row('Chi ngoài ca (chỉ ghi ra)', vnd(r.offShiftExpenses!.reduce((a, x) => a + x.amount, 0)))}

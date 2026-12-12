@@ -122,6 +122,7 @@ Dùng chung: `src/lib/app.tsx` (phiên, cơ sở, danh mục, hàng đợi, `bum
 
 ## 6. Câu hỏi cần hỏi Hà
 
+- **Bàn giao Phan Văn Hớn 12/12 18:31 (0171).** Loan đưa 385.600, Hà đưa lại 200.000. Lẽ ra trong két là 316.000 (296.000 đếm lúc 11:23 + 20.000 đơn #10 ghi lúc 16:31), tức Loan đưa nhiều hơn 69.600, gần bằng 70.000 chi trong ca. Hà gõ số chưa trừ khoản chi, hay 70.000 đó không chi từ két?
 - Ngoài đơn, Hà có cần ghi nấu và nhập hàng khi mất mạng không, hay lúc đó thường đang ở nhà có wifi?
 - Cuối ngày Hà có nhận chuyển khoản không, và xem tổng chuyển khoản trong ngày ở app ngân hàng nào?
 - Nhân viên có được xem doanh thu tháng không (hiện chỉ xem hôm nay)?

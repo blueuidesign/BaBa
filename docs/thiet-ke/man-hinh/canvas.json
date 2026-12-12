@@ -2638,7 +2638,7 @@
    "y": 67800,
    "w": 390,
    "h": 760,
-   "title": "BL01 · Báo cáo cuối ngày · đã ghi, lệch đổi sau lúc đếm (đã làm)"
+   "title": "BL01 · Báo cáo cuối ngày · đã ghi, lệch đổi sau lúc đếm (cũ: phần lệch đổi sau lúc đếm thay bằng BL05–BL09)"
   },
   "BL02.dc.html": {
    "x": 470,
@@ -2728,6 +2728,41 @@
    "h": 1990,
    "title": "QT01 · Xem quy trình: timeline cả ca (đã làm)",
    "is_interactive": true
+  },
+  "BL05.dc.html": {
+   "x": 0,
+   "y": 78480,
+   "w": 390,
+   "h": 800,
+   "title": "BL05 · Kiểm tiền theo lúc đếm, không có gì sau khi đếm (đã làm)"
+  },
+  "BL06.dc.html": {
+   "x": 470,
+   "y": 78480,
+   "w": 390,
+   "h": 1080,
+   "title": "BL06 · Bán tiền mặt sau khi đếm, chưa bàn giao (đã làm)"
+  },
+  "BL07.dc.html": {
+   "x": 940,
+   "y": 78480,
+   "w": 390,
+   "h": 1090,
+   "title": "BL07 · Đã bàn giao, phần sau khi đếm xong (đã làm)"
+  },
+  "BL08.dc.html": {
+   "x": 1410,
+   "y": 78480,
+   "w": 390,
+   "h": 1080,
+   "title": "BL08 · Ví dụ: hủy đơn tiền mặt sau khi đếm (đã làm)"
+  },
+  "BL09.dc.html": {
+   "x": 1880,
+   "y": 78480,
+   "w": 390,
+   "h": 1080,
+   "title": "BL09 · Ví dụ: đơn đánh dấu tiền mặt sau khi đếm (đã làm)"
   }
  },
  "order": [
@@ -3101,7 +3136,12 @@
   "CD05.dc.html",
   "HN01.dc.html",
   "HN02.dc.html",
-  "QT01.dc.html"
+  "QT01.dc.html",
+  "BL05.dc.html",
+  "BL06.dc.html",
+  "BL07.dc.html",
+  "BL08.dc.html",
+  "BL09.dc.html"
  ],
  "notes": {
   "row0": {
@@ -3649,6 +3689,13 @@
    "text": "HN01–HN02, QT01 · ĐÃ LÀM 11/12 (0167): thẻ Hôm nay theo quy trình ca, nút Xem quy trình (Tùng 15:03–15:47)",
    "kind": "title1",
    "maxW": 1330
+  },
+  "row_bl_lucdem": {
+   "x": 0,
+   "y": 78240,
+   "text": "BL05–BL09 · ĐÃ LÀM 12/12 (0171): thẻ Kiểm tiền tính theo lúc đếm; thay đổi sau khi đếm tách riêng, vẫn tính vào két tới khi bàn giao hoặc sang hôm sau; đơn chưa đánh dấu coi như chưa có trong két (Tùng 20:25, 20:35, 20:38)",
+   "kind": "title1",
+   "maxW": 1800
   }
  },
  "designSystems": [
