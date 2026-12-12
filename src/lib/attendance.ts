@@ -15,6 +15,8 @@ export type AttSettings = {
   checkout_open?: string; day_end_open?: string;
   /** 0167 (Tùng 11/12 15:14): giờ nên ghi cuối ngày (10:30); ghi sớm hơn thì báo chủ ở Cần xử lý */
   day_end_target?: string;
+  /** 0170: giờ máy chủ lúc trả về (mili giây từ 1970), để tính độ lệch đồng hồ điện thoại */
+  server_ms?: number;
 };
 export type AttRow = {
   user_id: string; name: string; business_date: string;
@@ -53,10 +55,24 @@ export const hoursLabel = (min: number) => (min % 60 === 0 ? `${min / 60} giờ`
 export { toHM };
 
 export async function fetchAttSettings(outletId: string): Promise<AttSettings> {
+  const t0 = Date.now();
   const { data, error } = await supabase.rpc('fn_attendance_settings', { p_outlet: outletId });
   if (error) throw error;
-  return data as AttSettings;
+  const st = data as AttSettings;
+  if (typeof st.server_ms === 'number') serverOffsetMs = clockOffset(st.server_ms, t0, Date.now());
+  return st;
 }
+
+/** Độ lệch giờ máy chủ so với điện thoại (ms), cập nhật mỗi lần tải mốc giờ chấm công (0170, sự cố 12/12 06:10). */
+let serverOffsetMs = 0;
+/** Máy chủ ghi giờ khoảng giữa lúc gửi và lúc nhận nên lấy điểm giữa. */
+export const clockOffset = (serverMs: number, sentMs: number, recvMs: number) => Math.round(serverMs - (sentMs + recvMs) / 2);
+/** Giờ máy chủ hiện tại theo Asia/Ho_Chi_Minh, dạng HH:MM. */
+export function serverHM(nowMs = Date.now(), offsetMs = serverOffsetMs): string {
+  return new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Ho_Chi_Minh', hour: '2-digit', minute: '2-digit', hour12: false }).format(new Date(nowMs + offsetMs));
+}
+/** Máy chủ từ chối chấm công vì thiếu lý do chấm muộn (thông báo của fn_check_attendance). */
+export const needsLateNote = (msg: string | null | undefined) => !!msg && msg.includes('cần ghi lý do chấm muộn');
 export async function fetchAttendance(outletId: string, from: string, to: string): Promise<AttRow[]> {
   const { data, error } = await supabase.rpc('fn_attendance', { p_outlet: outletId, p_from: from, p_to: to });
   if (error) throw error;

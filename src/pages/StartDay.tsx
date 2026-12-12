@@ -7,10 +7,11 @@ import { useLoad } from '../lib/data';
 import { ddmm, uuid, vnd, vnToday, weekdayLabel } from '../lib/format';
 import { Header, Loading, MoneyInput, useToast } from '../components/ui';
 import { AttendancePhotos } from '../components/AttendancePhotos';
-import { fetchAttendance, fetchAttSettings, fetchPendingDay, hoursLabel, minutesBetween, workFrom } from '../lib/attendance';
+import { fetchAttendance, fetchAttSettings, fetchPendingDay, hoursLabel, minutesBetween, needsLateNote, serverHM, workFrom } from '../lib/attendance';
 import { fetchCashHandovers } from '../lib/cash';
 
-const nowHM = () => new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Ho_Chi_Minh', hour: '2-digit', minute: '2-digit', hour12: false }).format(new Date());
+// 0170 (Tùng 12/12): đồng hồ theo giờ máy chủ, không theo giờ điện thoại
+const nowHM = () => serverHM();
 
 function StepBar({ step, total }: { step: number; total: number }) {
   return (
@@ -37,7 +38,15 @@ export default function StartDay({ kind = 'in' }: { kind?: 'in' | 'out' }) {
   const [added, setAdded] = useState<string[]>([]);
   const [cashIn, setCashIn] = useState('');
   const [lateNote, setLateNote] = useState('');
-  useEffect(() => { const t = setInterval(() => setClock(nowHM()), 15000); return () => clearInterval(t); }, []);
+  // Máy chủ đòi lý do mà màn chưa hiện ô (ví dụ đồng hồ lệch): hiện ô ngay để gõ rồi bấm lại (Tùng 12/12)
+  const [askNote, setAskNote] = useState(false);
+  // 5 giây một lần và ngay khi mở lại app, để không hiện giờ cũ ở phút sát hạn (sự cố 12/12 06:10)
+  useEffect(() => {
+    const tick = () => setClock(nowHM());
+    const t = setInterval(tick, 5000);
+    document.addEventListener('visibilitychange', tick);
+    return () => { clearInterval(t); document.removeEventListener('visibilitychange', tick); };
+  }, []);
 
   const { data, loading } = useLoad(async (oid) => {
     const [st, rows, open, hand, lastEnd, pending, gives] = await Promise.all([
@@ -58,6 +67,8 @@ export default function StartDay({ kind = 'in' }: { kind?: 'in' | 'out' }) {
     const hint = end ? { date: end.business_date, prev: end.cash_counted_vnd || 0, after, given, amount: Math.max(0, (end.cash_counted_vnd || 0) - after) + given } : null;
     return { given: gives.filter((g) => g.outlet_id === oid && g.state !== 'cancelled').reduce((a, g) => a + g.effective_vnd, 0), st, pending, me: rows.find((r) => r.user_id === profile?.id && !!r.in_id) || null, cashOpen: (open.data || [])[0]?.amount_vnd as number | undefined, hint };
   }, [ver, profile?.id]);
+  // Tải xong mốc giờ thì đã có độ lệch đồng hồ mới: tính lại giờ ngay
+  useEffect(() => { if (data?.st) setClock(nowHM()); }, [data?.st]);
   if (!outlet) return null;
   if (outlet.model === 'KITCHEN') {
     return (<div className="screen"><Header title="Ghi đầu ngày" sub={outlet.name} back="/" /><main className="main no-nav"><p className="muted">Bếp chính chưa dùng chấm công.</p></main></div>);
@@ -75,12 +86,13 @@ export default function StartDay({ kind = 'in' }: { kind?: 'in' | 'out' }) {
   const title = kind === 'in' ? 'Ghi đầu ngày' : 'Chấm công cuối ngày';
   const deadline = kind === 'in' ? st?.checkin_deadline : st?.checkout_deadline;
   const left = deadline ? minutesBetween(clock, deadline) : 0;
+  const late = kind === 'in' && (left < 0 || askNote);
 
   async function rpc(fn: string, p: Record<string, unknown>) {
     setErr(null); setBusy(true);
     const { error } = await supabase.rpc(fn, { p: { ...p, client_id: uuid() } });
     setBusy(false);
-    if (error) { setErr(errorText(error)); return false; }
+    if (error) { const m = errorText(error); setErr(m); if (needsLateNote(m)) { setAskNote(true); setClock(nowHM()); } return false; }
     setVer((v) => v + 1); bump();
     return true;
   }
@@ -145,14 +157,14 @@ export default function StartDay({ kind = 'in' }: { kind?: 'in' | 'out' }) {
                     <span className="xs muted">Công tính từ {me?.work_from} tới {st.work_end}. Chấm ra trước {st.work_end} thì tính tới giờ chấm ra, chờ chủ duyệt (chủ chọn trừ {vnd(st.late_penalty_vnd ?? 30000)} hay không). Chấm ra sau {st.checkout_deadline} hoặc không chấm ra thì ngày này chờ chủ duyệt mới tính công.</span>
                   </section>
                 )}
-                {kind === 'in' && left < 0 && (
+                {late && (
                   <label className="field"><span className="small strong">Lý do chấm muộn (bắt buộc)</span>
                     <textarea rows={2} value={lateNote} placeholder="Ví dụ: xe hỏng giữa đường" onChange={(e) => setLateNote(e.target.value)} />
                     <span className="xs muted">{minutesBetween(clock, st.late_cutoff || '07:00') >= 0
                       ? `Chấm sau ${st.checkin_deadline}: vẫn tính công từ ${st.work_start}, trừ ${vnd(st.late_penalty_vnd ?? 30000)}.`
                       : `Chấm sau ${st.late_cutoff || '07:00'}: hôm nay chưa tính công, chờ chủ cơ sở duyệt.`}</span></label>
                 )}
-                <button className="btn lg block" disabled={busy || (kind === 'in' && left < 0 && !lateNote.trim())} onClick={() => rpc('fn_check_attendance', { outlet_id: outlet.id, kind, note: kind === 'in' && left < 0 ? lateNote.trim() : undefined })}>
+                <button className="btn lg block" disabled={busy || (late && !lateNote.trim())} onClick={() => rpc('fn_check_attendance', { outlet_id: outlet.id, kind, note: late ? lateNote.trim() : undefined })}>
                   {kind === 'in' ? 'Chấm công' : 'Chấm ra'} {clock}
                 </button>
               </>
