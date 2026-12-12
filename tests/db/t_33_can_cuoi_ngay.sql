@@ -29,6 +29,11 @@ begin
   update org_kitchen_settings set weigh_enabled = false;
   perform t.eq(jsonb_array_length(fn_day_end_weigh_items(a)), 0, 'tạm ẩn bước cân: danh sách cân rỗng');
   update org_kitchen_settings set weigh_enabled = true;
+  -- 0172: tắt riêng một cơ sở thì cơ sở đó không phải cân, cơ sở khác vẫn cân (Tùng 12/12 13:51)
+  update outlets set weigh_enabled = false where id = a;
+  perform t.eq(jsonb_array_length(fn_day_end_weigh_items(a)), 0, 'ẩn bước cân ở cơ sở này: danh sách cân rỗng');
+  update outlets set weigh_enabled = true where id = a;
+  perform t.eq(jsonb_array_length(fn_day_end_weigh_items(a)), 1, 'bật lại cơ sở: phải cân như cũ');
 
   perform t.throws(format($q$select fn_day_end_weigh_check('{"outlet_id":"%s","lines":[],"weighs":[]}')$q$, a), 'chưa cân đủ thì chưa xem đối chiếu', 'chưa cân');
   x := fn_day_end_weigh_check(jsonb_build_object('outlet_id', a, 'lines', lines, 'weighs', jsonb_build_array(jsonb_build_object('ingredient_id', cooked, 'gross', need * 7 + 110, 'tare', 110))))->0;
