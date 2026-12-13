@@ -10,6 +10,8 @@ Sổ ghi thông tin gốc, theo quy tắc trong `CLAUDE.md` (Tùng 07/12/2026): 
 
 | Ngày | Ai | Nội dung |
 | --- | --- | --- |
+| 13/12/2026 20:36 | Tùng | "Admin cũng sửa đc" (sửa lịch sử tiền mặt: chủ cơ sở và admin). |
+| 13/12/2026 20:35 | Tùng | Duyệt giả định sửa lịch sử tiền mặt: "Chủ cơ sở mới được sửa; S2 đúng; S3 đúng làm hết; S4–S7 đúng; S8 thay thế số đã sửa vào các số cũ. Thay đổi kết quả của thừa thiếu tương ứng. Bạn cho thêm ý kiến; S9–S11 đúng". Claude đề xuất thêm 4 ý cho S8 (chỉ thay số bản ghi được sửa, theo giờ gốc, ghi "trước khi sửa", lệch mới > 1.000 vào Cần xử lý), vẽ ST01–ST09 chờ duyệt. |
 | 13/12/2026 08:29 | Tùng | "Ngoài ra cho tôi hỏi con số này đã trừ đi khoản giữ lại két chưa" (ảnh Kiểm tiền Gò Dầu 12/12, lần 10:50 Khánh Hà (chủ) bàn giao 387.000). Đã trả lời: 387.000 là chủ giữ = đưa chủ 387.000 − để lại két 0; lúc 10:50 app tính trong hộp chỉ 339.000. |
 | 13/12/2026 08:29 | Tùng | "Thêm tính năng sửa lịch sử tiền mặt cho chủ nhé". Đang làm: liệt kê giả định S1–S10 chờ duyệt, chưa thiết kế, chưa code. |
 | 12/12/2026 20:38 | Tùng | "duyệt, làm đi nhe" (duyệt BL05–BL09 có đơn chưa nhận tiền) | Xong: 0171, PR này |
