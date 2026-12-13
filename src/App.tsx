@@ -30,6 +30,7 @@ import CashKet from './pages/CashKet';
 import ShiftProcess from './pages/ShiftProcess';
 import CashToOwnerOneWay from './pages/CashToOwnerOneWay';
 import CashReceiveOther from './pages/CashReceiveOther';
+import CashRecordPage from './pages/CashRecord';
 import StartDay from './pages/StartDay';
 import ShopPhotos from './pages/ShopPhotos';
 import Labels from './pages/Labels';
@@ -140,6 +141,8 @@ export default function App() {
       <Route path="/tien-mat/giao-chu" element={<OutletAsk fn="/tien-mat/giao-chu"><CashToOwnerOneWay /></OutletAsk>} />
       <Route path="/tien-mat/nhan/:kind/:id" element={<NhanTien />} />
       <Route path="/tien-mat/lich-su" element={<CashHandover />} />
+      <Route path="/tien-mat/ban-ghi/:kind/:id" element={<CashRecordPage />} />
+      <Route path="/tien-mat/ban-ghi/:kind/:id/sua" element={<CashRecordPage edit />} />
       <Route path="/tien-mat/lay" element={<Navigate to="/giao-tien-chu" replace />} />
       <Route path="/giao-tien-chu" element={<OutletAsk fn="/giao-tien-chu"><CashToOwner /></OutletAsk>} />
       <Route path="/giao-tien-chu/lich-su" element={<Navigate to="/tien-mat/lich-su" replace />} />

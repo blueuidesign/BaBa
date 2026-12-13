@@ -396,7 +396,7 @@ grant execute on function public.fn_cash_opens(uuid[], date, date) to authentica
 -- Chi tiết một bản ghi tiền mặt: số đang dùng, các bản trước, lần sửa, hủy, ảnh hưởng tới Kiểm tiền (ST02, ST05)
 create or replace function public.fn_cash_record(p_kind text, p_id uuid) returns jsonb
 language plpgsql stable security definer set search_path = public as $$
-declare v_outlet uuid; v_date date; v_at timestamptz; v_ids uuid[] := array[p_id]; v_cur uuid := p_id; v_next uuid; r jsonb; v_de day_ends;
+declare v_outlet uuid; v_date date; v_at timestamptz; v_ids uuid[] := array[p_id]; v_cur uuid := p_id; v_next uuid; r jsonb; v_de day_ends; v_open_at timestamptz;
 begin
   if p_kind = 'handover' then select outlet_id, business_date, created_at into v_outlet, v_date, v_at from cash_handovers where id = p_id;
   elsif p_kind = 'give' then select outlet_id, business_date, created_at into v_outlet, v_date, v_at from cash_gives where id = p_id;
@@ -438,9 +438,15 @@ begin
       'by', public._person_label(c.created_by), 'amount_vnd', c.amount_vnd, 'expected_vnd', c.expected_vnd, 'state', 'active', 'edited', c.edit_of is not null)
       into r from cash_opens c join outlets o on o.id = c.outlet_id where c.id = v_cur;
   end if;
+  select max(c.created_at) into v_open_at from cash_opens c where c.outlet_id = v_outlet and c.business_date = v_date and c.created_at <= v_de.created_at;
   return r || jsonb_build_object(
     'can_edit', public.can_manage_outlet(v_outlet) and coalesce(r->>'state', '') <> 'cancelled',
     'counted_at', v_de.created_at, 'before_count', v_de.id is not null and v_at <= v_de.created_at,
+    -- cùng điều kiện với _cash_fix_d: sửa bản ghi này thì kết quả lúc đếm đổi theo
+    'affects_count', v_de.id is not null and v_de.cash_counted_vnd is not null and v_at <= v_de.created_at
+       and (p_kind = 'open' or ((p_kind = 'give' or (p_kind = 'handover' and coalesce((r->>'in_shift')::boolean, false))) and (v_open_at is null or v_at > v_open_at))),
+    'counted_vnd', v_de.cash_counted_vnd,
+    'diff_at_count', case when v_de.id is not null then public._cash_diff_count(v_outlet, v_date, v_de.cash_counted_vnd) end,
     'versions', coalesce((select jsonb_agg(x order by ord) from (
         select k.ord, case when p_kind = 'handover' then (select jsonb_build_object('id', h.id, 'box_vnd', h.box_vnd, 'keep_vnd', h.keep_vnd, 'declared_vnd', h.declared_vnd) from cash_handovers h where h.id = k.id)
                            when p_kind = 'give' then (select jsonb_build_object('id', g.id, 'amount_vnd', g.amount_vnd) from cash_gives g where g.id = k.id)

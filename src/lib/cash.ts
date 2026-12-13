@@ -11,6 +11,7 @@ export type CashHandover = {
   /** 0155: ghi từ bước Bàn giao tiền: box_vnd = nhân viên đưa chủ, keep_vnd = chủ đưa lại, declared_vnd = chủ giữ */ handback?: boolean; box_avail_vnd?: number | null;
   created_by: string | null; created_by_name: string | null; created_at: string;
   state: CashState; can_manage: boolean; events: CashEvent[];
+  /** 0173: bản sửa của lần giao nào (bản cũ hủy, giữ giờ gốc) */ edit_of?: string | null;
 };
 
 export async function fetchCashHandovers(outletId: string | null, from: string | null, to: string | null = null): Promise<CashHandover[]> {

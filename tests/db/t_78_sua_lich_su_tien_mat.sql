@@ -67,6 +67,8 @@ begin
   perform t.eq(jsonb_array_length(r->'versions'), 2, 'chi tiết: hai bản');
   perform t.eq(jsonb_array_length(r->'edits'), 2, 'chi tiết: một lần sửa, một lần hủy');
   perform t.eq((r->>'before_count')::boolean, true, 'ghi trước lúc đếm');
+  perform t.eq((r->>'affects_count')::boolean, true, 'giao giữa ca trước lúc đếm: đổi kết quả lúc đếm');
+  perform t.eq((r->>'diff_at_count')::int, -100000, 'chi tiết: lệch lúc đếm hiện tại');
   perform t.eq((r->>'can_edit')::boolean, false, 'đã hủy thì không sửa nữa');
   perform t.ok(exists (select 1 from jsonb_array_elements(fn_history(a, vn_today(), vn_today())) x where x->>'id' = h->>'id' and x->>'status' = 'edited'), 'Lịch sử bản ghi: đã sửa');
 
@@ -98,5 +100,6 @@ begin
   r := fn_cash_record('give', g);
   perform t.eq(jsonb_array_length(r->'versions'), 2, 'chi tiết chủ giao: hai bản');
   perform t.eq((r->>'before_count')::boolean, false, 'chủ giao sau lúc đếm');
+  perform t.eq((r->>'affects_count')::boolean, false, 'chủ giao sau lúc đếm: không đổi kết quả lúc đếm');
 end $$;
 rollback;

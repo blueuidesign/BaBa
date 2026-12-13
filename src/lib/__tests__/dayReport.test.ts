@@ -85,6 +85,24 @@ describe('báo cáo cuối ngày', () => {
     for (const x of ['3. Bán tiền mặt: +165.600', '4. Lẽ ra trong hộp: 295.600', '5. Đếm được (11:23): 296.000 → THỪA 400', 'Bán thêm sau khi đếm: +20.000']) expect(t).toContain(x);
     expect(t).not.toContain('THIẾU');
   });
+  it('0173: sửa lần giao chủ trong ca sau khi đếm thì thay số, kết quả đổi theo, ghi trước khi sửa (Tùng 13/12 20:35, S8)', () => {
+    // Gò Dầu 12/12 (ví dụ ST08): két đầu 200.000, chi 40.000, bán 234.000, giao chủ 387.000 sửa thành 339.000, đếm 0
+    const snap = { ...end, cash_open_vnd: 200000, shift_expense_vnd: 40000, expected_cash_vnd: 234000, expected_transfer_vnd: 0, cash_taken_vnd: 387000, cash_counted_vnd: 0, created_at: '2026-12-12T07:14:00Z' };
+    const live = { cash_open_vnd: 200000, cash_given_open_vnd: 0, cash_given_vnd: 0, shift_expense_vnd: 40000, cash_taken_vnd: 339000, expected_cash_vnd: 234000, expected_transfer_vnd: 0, box_vnd: 55000,
+      fix: { cash_open_vnd: 0, cash_given_vnd: 0, cash_taken_vnd: -48000, note: null,
+        edits: [{ id: 'x', kind: 'handover' as const, key: 'cash_taken_vnd' as const, record_id: 'h2', old_vnd: 387000, new_vnd: 339000, cancel: false, orig_at: '2026-12-12T03:50:00Z', at: '2026-12-13T13:40:00Z', by: 'Khánh Hà', reason: 'Gõ nhầm số' }] } };
+    const e = withLive(snap, live);
+    expect(e.cash_taken_vnd).toBe(339000);
+    expect(e.snap?.cash_taken_vnd).toBe(387000);
+    expect(snapDiff(e)).toBe(-7000);
+    expect(cashDiff(e)).toBe(-55000);
+    const t = reportText({ ...rep, end: e, cash: 234000, shiftExpenses: [{ name: 'Đá', amount: 40000 }], taken: [] }, 'Gò Dầu', () => 'x', () => 'Khánh Hà', new Date('2026-12-13T14:00:00Z'));
+    for (const x of ['Giao chủ trong ca: −339.000 (đã sửa từ 387.000)', 'Lẽ ra trong hộp: 55.000', '→ THIẾU 55.000', 'Trước khi sửa: THIẾU 7.000']) expect(t).toContain(x);
+    // không có lần sửa thì như cũ
+    const e0 = withLive(snap, { ...live, fix: { ...live.fix, cash_taken_vnd: 0, edits: [] } });
+    expect(e0.cash_taken_vnd).toBe(387000);
+    expect(reportText({ ...rep, end: e0, taken: [] }, 'Gò Dầu', () => 'x', () => 'Hà')).not.toContain('đã sửa');
+  });
   it('ngày nghỉ bán không có mục Chưa làm', () => {
     expect(pendingSteps({ ...rep, end: null, att: [], sales: { bottles: 0, revenue_vnd: 0, orders_count: 0 } })).toEqual([]);
   });

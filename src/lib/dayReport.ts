@@ -19,7 +19,8 @@ export type DayReport = {
     day_end_lines: { product_id: string; left_qty: number; waste_qty: number }[];
     /** Sữa lẻ (0125): dư hôm nay và xử lý phần hôm trước, theo ml */
     day_end_leftovers?: { product_id: string; ml: number }[]; day_end_leftover_uses?: { product_id: string; ml: number; action: string }[];
-    /** 0162: số chụp lúc ghi cuối ngày; các cột tiền ở trên đã được thay bằng số tính lại từ dữ liệu mới nhất */ snap?: CashSnap } | null;
+    /** 0162: số chụp lúc ghi cuối ngày; các cột tiền ở trên đã được thay bằng số tính lại từ dữ liệu mới nhất */ snap?: CashSnap;
+    /** 0173: các lần sửa lịch sử tiền mặt đã thay vào số lúc đếm */ fix?: CashFix | null } | null;
   sales: { bottles: number; revenue_vnd: number; orders_count: number; gift_bottles?: number; gift_orders_count?: number };
   cash: number; transfer: number;
   byProduct: { product_id: string; qty: number }[];
@@ -94,7 +95,14 @@ export async function fetchDayReport(outletId: string, date: string): Promise<Da
 
 /** Số tiền tính lại từ dữ liệu mới nhất (0162, fn_cash_live_days), cùng tên cột với day_ends. */
 export type CashLive = { cash_open_vnd: number | null; cash_given_open_vnd: number; cash_given_vnd: number; shift_expense_vnd: number; cash_taken_vnd: number;
-  expected_cash_vnd: number; expected_transfer_vnd: number; box_vnd: number };
+  expected_cash_vnd: number; expected_transfer_vnd: number; box_vnd: number;
+  /** 0173: phần sửa, hủy sau giờ đếm của bản ghi trước giờ đếm (thay vào số lúc đếm) */ fix?: CashFix | null };
+/** 0173 (Tùng 13/12 20:35, ST08–ST09): một lần sửa, hủy két đầu, chủ giao trong ca, giao chủ trong ca sau giờ đếm. */
+export type CashFixEdit = { id: string; kind: 'handover' | 'give' | 'open'; key: 'cash_open_vnd' | 'cash_given_vnd' | 'cash_taken_vnd'; record_id: string;
+  old_vnd: number; new_vnd: number; cancel: boolean; orig_at: string; at: string; by: string | null; reason: string };
+export type CashFix = { cash_open_vnd: number; cash_given_vnd: number; cash_taken_vnd: number; edits: CashFixEdit[];
+  /** Lý do chủ ghi cho lệch mới, sau lần sửa cuối */ note: { reason: string; at: string; by: string | null } | null };
+const FIX_KEYS = ['cash_open_vnd', 'cash_given_vnd', 'cash_taken_vnd'] as const;
 const LIVE_KEYS = ['cash_open_vnd', 'cash_given_open_vnd', 'cash_given_vnd', 'shift_expense_vnd', 'cash_taken_vnd', 'expected_cash_vnd', 'expected_transfer_vnd'] as const;
 export type CashSnap = { [K in (typeof LIVE_KEYS)[number]]?: number | null };
 /** Số tính lại của các bản ghi cuối ngày trong khoảng ngày; khóa `outlet|ngày`. Lỗi thì trả rỗng (màn dùng số chụp như cũ). */
@@ -110,12 +118,19 @@ export async function fetchCashLive(outletIds: string[], from: string, to: strin
  * 0171 (Tùng 12/12 19:37–20:38, BL05–BL09): kết quả két luôn tính theo lúc đếm, nên các cột tiền giữ số chụp lúc ghi cuối ngày;
  * thay đổi sau khi đếm xem ở `fetchAfterCount`. Hàm giữ tên cũ (0162 thay bằng số tính lại) để các màn gọi không đổi.
  */
-export function withLive<E extends CashSnap>(e: E, l: CashLive | undefined): E & { snap?: CashSnap } {
+export function withLive<E extends CashSnap>(e: E, l: CashLive | undefined): E & { snap?: CashSnap; fix?: CashFix | null } {
   if (!l) return e;
   const snap: CashSnap = {};
   for (const k of LIVE_KEYS) snap[k] = e[k] ?? null;
-  return { ...e, snap };
+  // 0173 (Tùng 13/12 20:35, S8): số đã sửa thay vào số cũ ở kết quả lúc đếm; `snap` giữ số trước khi sửa
+  const fix = l.fix && l.fix.edits.length ? l.fix : null;
+  if (!fix) return { ...e, snap };
+  const out = { ...e, snap, fix } as E & { snap?: CashSnap; fix?: CashFix | null };
+  for (const k of FIX_KEYS) if (fix[k]) (out as CashSnap)[k] = (e[k] ?? 0) + fix[k];
+  return out;
 }
+/** Lệch lúc đếm có đổi do sửa lịch sử tiền mặt (0173) */
+export const fixChanged = (e: { fix?: CashFix | null }) => !!e.fix && e.fix.edits.length > 0;
 /** Lệch lúc đếm (theo số chụp lúc ghi cuối ngày). */
 export function snapDiff(e: { cash_counted_vnd: number | null; snap?: CashSnap } & CashSnap): number | null {
   if (e.cash_counted_vnd == null) return null;
@@ -198,19 +213,29 @@ export function reportText(r: DayReport, outletName: string, productName: (id: s
   L.push(`Cập nhật ${hm(now.toISOString())}`);
   const m = moneyBlock(r);
   let n = 0; const k = () => `${++n}.`;
+  // 0173 (Tùng 13/12 20:35, S8): số đã sửa thay vào số cũ, ghi kèm số trước khi sửa
+  const fixed = (key: 'cash_open_vnd' | 'cash_given_vnd' | 'cash_taken_vnd') => {
+    const f = r.end?.fix, sn = r.end?.snap;
+    return f && f[key] ? ` (đã sửa từ ${money(sn?.[key] ?? 0)})` : '';
+  };
   S('TIỀN MẶT');
-  L.push(`${k()} Két đầu ca: ${m.open == null ? 'chưa ghi' : money(m.open)}${m.givenOpen ? ` (gồm chủ cơ sở giao ${money(m.givenOpen)})` : ''}`);
-  if (m.givenShift) L.push(`${k()} Chủ giao trong ca: +${money(m.givenShift)}`);
+  L.push(`${k()} Két đầu ca: ${m.open == null ? 'chưa ghi' : money(m.open)}${m.givenOpen ? ` (gồm chủ cơ sở giao ${money(m.givenOpen)})` : ''}${fixed('cash_open_vnd')}`);
+  if (m.givenShift || fixed('cash_given_vnd')) L.push(`${k()} Chủ giao trong ca: +${money(m.givenShift)}${fixed('cash_given_vnd')}`);
   // Tùng 11/12 15:38: bản sao chép không ghi tên khoản chi trong ca
   if (m.spent) L.push(`${k()} Chi trong ca: −${money(m.spent)}`);
   L.push(`${k()} Bán tiền mặt: +${money(m.cash)}`);
-  if (m.taken) L.push(`${k()} Giao chủ trong ca: −${money(m.taken)}${r.taken.length > 1 ? ` (${r.taken.map((h) => `${hm(h.created_at)} ${money(h.declared_vnd)}`).join(', ')})` : ''}`);
+  if (m.taken || fixed('cash_taken_vnd')) L.push(`${k()} Giao chủ trong ca: −${money(m.taken)}${r.taken.length > 1 ? ` (${r.taken.map((h) => `${hm(h.created_at)} ${money(h.declared_vnd)}`).join(', ')})` : ''}${fixed('cash_taken_vnd')}`);
   L.push(`${k()} Lẽ ra trong hộp: ${money(m.total)}`);
   const e = r.end;
   if (!e || e.cash_counted_vnd == null) L.push(`${k()} Đếm được: chưa đếm`);
   else {
     const d = cashDiff(e) ?? 0;
     L.push(`${k()} Đếm được (${hm(e.created_at)}): ${money(e.cash_counted_vnd)} → ${diffText(d).toUpperCase()}`);
+    if (fixChanged(e)) {
+      const d0 = snapDiff(e);
+      if (d0 != null && d0 !== d) L.push(`Trước khi sửa: ${diffText(d0).toUpperCase()}`);
+      if (e.fix?.note) L.push(`Lý do lệch sau khi sửa: ${e.fix.note.reason}`);
+    }
     // 0162: lệch đổi sau lúc đếm thì ghi lệch lúc đếm và khoản đã đổi
     // Tùng 11/12 15:38: bản sao chép không giải thích lệch đổi do đâu (xem trong app)
     // 0171 (K7, Tùng 12/12 20:25): ghi một dòng khoản tiền mặt đổi sau khi đếm, không giải thích thêm

@@ -1,10 +1,12 @@
 import { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { useApp } from '../lib/app';
 import { useLoad } from '../lib/data';
 import { ddmm, timeHM, vnd, vnToday } from '../lib/format';
 import { fetchCashHandovers, receivedOf, type CashHandover } from '../lib/cash';
 import { fetchCashGives, type CashGive } from '../lib/cashGive';
-import { Empty, Loading } from './ui';
+import { fetchCashOpenRows, recordPath, type CashOpenRow } from '../lib/cashRecord';
+import { Empty, Icon, Loading } from './ui';
 
 const monthEnd = (m: string) => { const [y, mo] = m.split('-').map(Number); return new Date(Date.UTC(y, mo, 0)).toISOString().slice(0, 10); };
 const shiftMonth = (m: string, n: number) => { const [y, mo] = m.split('-').map(Number); return new Date(Date.UTC(y, mo - 1 + n, 1)).toISOString().slice(0, 7); };
@@ -23,32 +25,57 @@ export function ownerMonth(rows: CashHandover[]) {
 
 /**
  * Tab Lịch sử ở màn Tiền mặt của chủ (thiết kế TM12; Tùng 11/12 08:59): lọc theo chi nhánh và theo tháng,
- * tổng tháng theo bộ lọc, rồi từng lần nhận hoặc lấy tiền, mới nhất lên đầu. Bấm một dòng để xem các lần bấm và đổi thành chưa nhận.
+ * tổng tháng theo bộ lọc, rồi từng lần nhận hoặc lấy tiền, mới nhất lên đầu.
+ * 0173 (Tùng 13/12 20:35, ST01): mỗi dòng bấm mở chi tiết để xem, sửa, hủy (đổi thành chưa nhận cũng ở đó); có cả két đầu ngày;
+ * nhãn đã sửa; lần đã hủy ẩn, bật "Hiện cả lần đã hủy" để xem. Bản cũ của lần đã sửa xem trong chi tiết bản mới.
  */
-export default function OwnerCashHistory({ outletIds, ver, onUnreceive, busy }: { outletIds: string[]; ver: number; onUnreceive: (h: CashHandover) => void; busy: boolean }) {
+export default function OwnerCashHistory({ outletIds, ver }: { outletIds: string[]; ver: number }) {
   const { outlets } = useApp();
+  const nav = useNavigate();
   const thisMonth = vnToday().slice(0, 7);
   const [month, setMonth] = useState(thisMonth);
   const [only, setOnly] = useState('');
-  const [open, setOpen] = useState<string | null>(null);
+  const [showCancelled, setShowCancelled] = useState(false);
   const { data, loading, error } = useLoad(async () => {
     const from = `${month}-01`, to = monthEnd(month);
-    const [rows, gs] = await Promise.all([fetchCashHandovers(null, from, to),
+    const [rows, gs, opens] = await Promise.all([fetchCashHandovers(null, from, to),
       // TM14 (Tùng 11/12 09:22): lịch sử có cả các lần chủ đưa tiền cho chi nhánh
-      Promise.all(outletIds.map((id) => fetchCashGives(id, from, to).catch(() => [] as CashGive[])))]);
+      Promise.all(outletIds.map((id) => fetchCashGives(id, from, to).catch(() => [] as CashGive[]))),
+      fetchCashOpenRows(outletIds, from, to).catch(() => [] as CashOpenRow[])]);
     const gives = new Map<string, CashGive>();
-    for (const g of gs.flat()) if (outletIds.includes(g.outlet_id) && g.state !== 'cancelled') gives.set(g.id, g);
-    return { hands: rows.filter((r) => outletIds.includes(r.outlet_id) && r.state !== 'cancelled' && r.declared_vnd > 0), gives: [...gives.values()] };
+    for (const g of gs.flat()) if (outletIds.includes(g.outlet_id)) gives.set(g.id, g);
+    const mine = rows.filter((r) => outletIds.includes(r.outlet_id));
+    // Bản cũ của lần đã sửa không hiện thành dòng riêng
+    const editedH = new Set(mine.map((h) => h.edit_of).filter(Boolean));
+    const editedG = new Set([...gives.values()].map((g) => g.edit_of).filter(Boolean));
+    return {
+      hands: mine.filter((r) => r.state !== 'cancelled' && r.declared_vnd > 0),
+      handsX: mine.filter((r) => r.state === 'cancelled' && r.declared_vnd > 0 && !editedH.has(r.id)),
+      gives: [...gives.values()].filter((g) => g.state !== 'cancelled'),
+      givesX: [...gives.values()].filter((g) => g.state === 'cancelled' && !editedG.has(g.id)),
+      opens
+    };
   }, [month, outletIds.join(','), ver]);
   const branches = outlets.filter((o) => outletIds.includes(o.id) && o.model !== 'KITCHEN');
   const months = Array.from({ length: 12 }, (_, i) => shiftMonth(thisMonth, -i));
-  const rows = (data?.hands || []).filter((r) => !only || r.outlet_id === only);
-  const gives = (data?.gives || []).filter((g) => !only || g.outlet_id === only);
-  type Item = { k: 'h'; h: CashHandover; date: string; at: string } | { k: 'g'; g: CashGive; date: string; at: string };
-  const items: Item[] = [...rows.map((h) => ({ k: 'h' as const, h, date: h.business_date, at: h.created_at })), ...gives.map((g) => ({ k: 'g' as const, g, date: g.business_date, at: g.created_at }))]
-    .sort((a, b) => (a.date === b.date ? b.at.localeCompare(a.at) : b.date.localeCompare(a.date)));
+  const pickO = <T extends { outlet_id: string }>(xs: T[] | undefined) => (xs || []).filter((r) => !only || r.outlet_id === only);
+  const rows = pickO(data?.hands);
+  const gives = pickO(data?.gives);
+  const nCancelled = pickO(data?.handsX).length + pickO(data?.givesX).length;
+  type Item = { k: 'h'; h: CashHandover; date: string; at: string } | { k: 'g'; g: CashGive; date: string; at: string } | { k: 'o'; o: CashOpenRow; date: string; at: string };
+  const items: Item[] = [
+    ...[...rows, ...(showCancelled ? pickO(data?.handsX) : [])].map((h) => ({ k: 'h' as const, h, date: h.business_date, at: h.created_at })),
+    ...[...gives, ...(showCancelled ? pickO(data?.givesX) : [])].map((g) => ({ k: 'g' as const, g, date: g.business_date, at: g.created_at })),
+    ...pickO(data?.opens).map((o) => ({ k: 'o' as const, o, date: o.business_date, at: o.created_at }))
+  ].sort((a, b) => (a.date === b.date ? b.at.localeCompare(a.at) : b.date.localeCompare(a.date)));
   const sum = ownerMonth(rows);
   const givenSum = gives.reduce((a, g) => a + g.effective_vnd, 0);
+  const tag = (t: string, bad = false) => <span className="xs strong" style={{ marginLeft: 6, padding: '1px 6px', borderRadius: 999, background: bad ? '#fdecea' : 'var(--bg-200, #eee)', color: bad ? 'var(--danger)' : 'var(--ink-2, #555)' }}>{t}</span>;
+  const rowBtn = (to: string, children: React.ReactNode, line: string | 0, key: string) => (
+    <button key={key} type="button" onClick={() => nav(to)} style={{ all: 'unset', display: 'flex', alignItems: 'center', gap: 6, width: '100%', boxSizing: 'border-box', cursor: 'pointer', padding: '10px 0', borderBottom: line }}>
+      <div style={{ flex: 1, minWidth: 0 }}>{children}</div><Icon name="chev" size={16} />
+    </button>
+  );
 
   return (
     <>
@@ -81,51 +108,49 @@ export default function OwnerCashHistory({ outletIds, ver, onUnreceive, busy }: 
               </div>
             )}
           </section>
+          {nCancelled > 0 && (
+            <label className="row small" style={{ gap: 8, alignItems: 'center' }}>
+              <input type="checkbox" checked={showCancelled} onChange={(e) => setShowCancelled(e.target.checked)} />
+              <span>Hiện cả lần đã hủy ({nCancelled})</span>
+            </label>
+          )}
           {items.length === 0 ? (
             <Empty icon="history" title="Tháng này chưa có lần nhận tiền nào" text="Đổi tháng hoặc chi nhánh ở bộ lọc phía trên để xem các lần khác." />
           ) : (
             <section className="card tight">
               {items.map((it, n) => {
                 const line = n < items.length - 1 ? '1px solid var(--border)' : 0;
+                if (it.k === 'o') {
+                  const o = it.o;
+                  return rowBtn(recordPath('open', o.id), (<>
+                    <div className="row between"><span className="small strong">{ddmm(o.business_date)} · {o.outlet}{o.edit_of && tag('đã sửa')}</span><span className="num strong">{vnd(o.amount_vnd)}</span></div>
+                    <span className="xs muted" style={{ display: 'block' }}>Két đầu ngày {timeHM(o.created_at)}{o.by ? ` · ${o.by}` : ''}</span>
+                  </>), line, `o${o.id}`);
+                }
                 if (it.k === 'g') {
                   const g = it.g;
-                  return (
-                    <div key={g.id} style={{ padding: '10px 0', borderBottom: line }}>
-                      <div className="row between"><span className="small strong">{ddmm(g.business_date)} · {g.outlet}</span><span className="num strong">+ {vnd(g.effective_vnd)}</span></div>
-                      <span className="xs" style={{ display: 'block', color: g.state === 'pending' ? 'var(--warn)' : '#1d5fa8' }}>{timeHM(g.created_at)} · Chủ đưa cho chi nhánh · {g.state === 'pending' ? 'chờ nhân viên nhận' : g.state === 'received' ? 'đã nhận đủ' : g.state === 'short' ? `nhận thiếu ${vnd(g.amount_vnd - (g.received_vnd || 0))}` : `nhận thừa ${vnd((g.received_vnd || 0) - g.amount_vnd)}`}</span>
-                    </div>
-                  );
+                  const x = g.state === 'cancelled';
+                  return rowBtn(recordPath('give', g.id), (<>
+                    <div className="row between"><span className="small strong">{ddmm(g.business_date)} · {g.outlet}{x ? tag('đã hủy', true) : g.edit_of ? tag('đã sửa') : null}</span><span className="num strong" style={x ? { textDecoration: 'line-through', color: 'var(--muted, #888)' } : undefined}>+ {vnd(x ? g.amount_vnd : g.effective_vnd)}</span></div>
+                    <span className="xs" style={{ display: 'block', color: x ? undefined : g.state === 'pending' ? 'var(--warn)' : '#1d5fa8' }}>{timeHM(g.created_at)} · Chủ đưa cho chi nhánh{x ? '' : ` · ${g.state === 'pending' ? 'chờ nhân viên nhận' : g.state === 'received' ? 'đã nhận đủ' : g.state === 'short' ? `nhận thiếu ${vnd(g.amount_vnd - (g.received_vnd || 0))}` : `nhận thừa ${vnd((g.received_vnd || 0) - g.amount_vnd)}`}`}</span>
+                  </>), line, `g${g.id}`);
                 }
                 const h = it.h;
+                const x = h.state === 'cancelled';
                 const r = receivedOf(h);
                 const who = h.created_by_name || 'Nhân viên';
                 const text = h.self_received ? `${who} (chủ) tự giao cho mình${h.in_shift ? ' giữa ca' : ''}`
+                  : x ? `${who} báo giao`
                   : h.state === 'received' ? `${who} báo giao · chủ nhận đủ`
                   : h.state === 'short' || h.state === 'over' ? `${who} báo giao ${vnd(h.declared_vnd)} · chủ nhận`
                   : `${who} báo giao · chờ chủ nhận`;
-                // 0155: Bàn giao hiện số đưa, số chủ đưa lại
                 const last = [...h.events].reverse().find((e) => e.received_vnd != null);
-                return (
-                  <div key={h.id} style={{ padding: '10px 0', borderBottom: line }}>
-                    <button type="button" onClick={() => setOpen(open === h.id ? null : h.id)} style={{ all: 'unset', display: 'block', width: '100%', cursor: 'pointer' }} aria-expanded={open === h.id}>
-                      <div className="row between"><span className="small strong">{ddmm(h.business_date)} · {h.outlet_name}</span><span className="num strong">{vnd(r ?? h.declared_vnd)}</span></div>
-                      <span className="xs muted" style={{ display: 'block', ...(r == null ? { color: 'var(--warn)' } : {}) }}>{text}</span>
-                      {h.state === 'short' && <span className="xs" style={{ display: 'block', color: 'var(--danger)' }}>Thiếu {vnd(h.declared_vnd - (r || 0))}{last?.note ? ` · ghi chú: ${last.note}` : ''}</span>}
-                      {h.state === 'over' && <span className="xs" style={{ display: 'block', color: 'var(--danger)' }}>Thừa {vnd((r || 0) - h.declared_vnd)}{last?.note ? ` · ghi chú: ${last.note}` : ''}</span>}
-                    </button>
-                    {open === h.id && (
-                      <div style={{ marginTop: 6 }}>
-                        <span className="xs muted" style={{ display: 'block' }}>{timeHM(h.created_at)} · {h.self_received ? 'chủ tự giao' : `${who} báo giao`} {vnd(h.declared_vnd)}{h.handback ? ` · bàn giao: đưa chủ ${vnd(h.box_vnd)}, chủ đưa lại ${vnd(h.keep_vnd)}` : h.in_shift ? ` giữa ca${h.recorded_late ? ', ghi lúc kiểm tiền' : ''}` : `, trong két ${vnd(h.box_vnd)}, để lại ${vnd(h.keep_vnd)}`}</span>
-                        {h.events.map((e) => (
-                          <span key={e.id} className="xs muted" style={{ display: 'block' }}>{ddmm(e.created_at.slice(0, 10))} {timeHM(e.created_at)} · {e.by_name || 'Chủ'} · {e.kind === 'received' ? `nhận ${vnd(e.received_vnd)}` : e.kind === 'short' || e.kind === 'over' ? `nhận ${vnd(e.received_vnd)}` : e.kind === 'unreceived' ? 'đổi thành chưa nhận' : 'hủy'}{e.note ? ` · "${e.note}"` : ''}</span>
-                        ))}
-                        {h.can_manage && !h.self_received && ['received', 'short', 'over'].includes(h.state) && (
-                          <button type="button" className="chip" style={{ marginTop: 6 }} disabled={busy} onClick={() => onUnreceive(h)}>Đổi thành chưa nhận</button>
-                        )}
-                      </div>
-                    )}
-                  </div>
-                );
+                return rowBtn(recordPath('handover', h.id), (<>
+                  <div className="row between"><span className="small strong">{ddmm(h.business_date)} · {h.outlet_name}{x ? tag('đã hủy', true) : h.edit_of ? tag('đã sửa') : null}</span><span className="num strong" style={x ? { textDecoration: 'line-through', color: 'var(--muted, #888)' } : undefined}>{vnd(x ? h.declared_vnd : r ?? h.declared_vnd)}</span></div>
+                  <span className="xs muted" style={{ display: 'block', ...(r == null && !x ? { color: 'var(--warn)' } : {}) }}>{timeHM(h.created_at)} · {text}</span>
+                  {!x && h.state === 'short' && <span className="xs" style={{ display: 'block', color: 'var(--danger)' }}>Thiếu {vnd(h.declared_vnd - (r || 0))}{last?.note ? ` · ghi chú: ${last.note}` : ''}</span>}
+                  {!x && h.state === 'over' && <span className="xs" style={{ display: 'block', color: 'var(--danger)' }}>Thừa {vnd((r || 0) - h.declared_vnd)}{last?.note ? ` · ghi chú: ${last.note}` : ''}</span>}
+                </>), line, `h${h.id}`);
               })}
             </section>
           )}
