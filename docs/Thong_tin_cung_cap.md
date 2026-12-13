@@ -10,6 +10,8 @@ Sổ ghi thông tin gốc, theo quy tắc trong `CLAUDE.md` (Tùng 07/12/2026): 
 
 | Ngày | Ai | Nội dung |
 | --- | --- | --- |
+| 13/12/2026 08:29 | Tùng | "Ngoài ra cho tôi hỏi con số này đã trừ đi khoản giữ lại két chưa" (ảnh Kiểm tiền Gò Dầu 12/12, lần 10:50 Khánh Hà (chủ) bàn giao 387.000). Đã trả lời: 387.000 là chủ giữ = đưa chủ 387.000 − để lại két 0; lúc 10:50 app tính trong hộp chỉ 339.000. |
+| 13/12/2026 08:29 | Tùng | "Thêm tính năng sửa lịch sử tiền mặt cho chủ nhé". Đang làm: liệt kê giả định S1–S10 chờ duyệt, chưa thiết kế, chưa code. |
 | 12/12/2026 20:38 | Tùng | "duyệt, làm đi nhe" (duyệt BL05–BL09 có đơn chưa nhận tiền) | Xong: 0171, PR này |
 | 12/12/2026 20:35 | Tùng | "chưa đánh dấu thì coi như là chưa có trong két nhé, nếu đã nhận tiền mà chưa đánh dấu thì khi kiểm nhân viên sẽ thấy ngay điều này" (đơn đánh dấu tiền mặt sau khi đếm nằm ở phần Sau khi đếm, khác đơn bán mới) | Xong: 0171 |
 | 12/12/2026 20:33 | Tùng | "đơn được đánh dấu sau khi đếm và đơn bán sau khi đếm đều hiển thị giống nhau à?" | Đã tách nhãn: "bán mới" và "bán HH:MM, đánh dấu tiền mặt" (BL09) |
