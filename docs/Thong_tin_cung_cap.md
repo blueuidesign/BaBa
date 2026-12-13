@@ -10,6 +10,7 @@ Sổ ghi thông tin gốc, theo quy tắc trong `CLAUDE.md` (Tùng 07/12/2026): 
 
 | Ngày | Ai | Nội dung |
 | --- | --- | --- |
+| 13/12/2026 21:36 | Tùng | "Làm tiếp", "Chạy nhé" (cho chạy migration 0173 sửa, hủy lịch sử tiền mặt lên production). Đã chạy 13/12 ~21:4x; kiểm: bảng `cash_edits`, `day_end_cash_notes`, 9 hàm mới có, lệch két các ngày từ 10/12 không đổi, `fn_cash_record` đọc được lần Gò Dầu 12/12 10:50. |
 | 13/12/2026 (sau 20:36) | Tùng | "Làm đi nhé, đảm bảo ko gây ra lỗi gì khác nhé" (duyệt ST01–ST09, làm sửa lịch sử tiền mặt) | Xong: 0173, PR sửa lịch sử tiền mặt |
 | 13/12/2026 (sau 20:36) | Tùng | "Gửi thiết kế dạng ảnh" (ST01–ST09) | Đã gửi ảnh ST01–ST09 |
 | 13/12/2026 20:36 | Tùng | "Admin cũng sửa đc" (sửa lịch sử tiền mặt: chủ cơ sở và admin). | Xong: 0173 |
