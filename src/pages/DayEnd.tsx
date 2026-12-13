@@ -1,4 +1,4 @@
-import { fetchCashLive, withLive } from '../lib/dayReport';
+import { diffText, fetchCashLive, snapDiff, withLive } from '../lib/dayReport';
 import { fetchAfterCount } from '../lib/afterCount';
 import { AfterCountPart, UnpaidAtCount } from '../components/CashAtCount';
 import { useEffect, useMemo, useState } from 'react';
@@ -310,6 +310,8 @@ export default function DayEnd() {
                 <div className="row between small"><span>Đếm được</span><span className="num">{vnd(ex.cash_counted_vnd || 0)}</span></div>
                 <div className="row between small"><b>Kết quả</b><strong className="num" style={{ color: Math.abs(exDiff) > ignoreVnd ? 'var(--danger)' : exDiff ? 'var(--warn)' : 'var(--ink-brand)' }}>{diffWord(exDiff, ignoreVnd)}</strong></div>
                 {ex.cash_diff_reason && <span className="xs muted">Lý do lệch: {ex.cash_diff_reason}</span>}
+                {/* 0173: chủ đã sửa lịch sử tiền mặt sau lúc đếm, số trên đã thay */}
+                {ex.fix && (() => { const d0 = snapDiff(ex); return d0 != null && d0 !== exDiff ? <span className="xs muted">Chủ đã sửa lịch sử tiền mặt sau lúc đếm · trước khi sửa {diffText(d0)}</span> : null; })()}
                 {data?.after && <UnpaidAtCount a={data.after} date={date} />}
                 {data?.after && <AfterCountPart a={data.after} date={date} outAt={data.outAt} onRecount={canEditEx ? () => startEdit(ex) : undefined} />}
                 <div className="row between small" style={{ borderTop: '1px solid var(--border)', marginTop: 8, paddingTop: 6 }}><span>Chuyển khoản theo đơn (chỉ ghi ra)</span><span className="num">{vnd(ex.expected_transfer_vnd || 0)}</span></div>

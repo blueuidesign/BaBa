@@ -2675,20 +2675,6 @@
    "h": 620,
    "title": "KC04 · CŨ, Tùng bỏ 14:53: mở app vẫn vào cơ sở chọn lần cuối"
   },
-  "BV01.dc.html": {
-   "x": 0,
-   "y": 72900,
-   "w": 390,
-   "h": 1150,
-   "title": "BV01 · Báo cáo ngày chi nhánh: Việc bất thường dưới Lãi gộp, hiện 2 việc (đã làm)"
-  },
-  "BV02.dc.html": {
-   "x": 470,
-   "y": 72900,
-   "w": 390,
-   "h": 1290,
-   "title": "BV02 · Bấm Hiện thêm: mở hết tại chỗ, cuối có Thu gọn (đã làm)"
-  },
   "CD04.dc.html": {
    "x": 0,
    "y": 69000,
@@ -2729,6 +2715,80 @@
    "title": "QT01 · Xem quy trình: timeline cả ca (đã làm)",
    "is_interactive": true
   },
+  "BV01.dc.html": {
+   "x": 0,
+   "y": 72900,
+   "w": 390,
+   "h": 1150,
+   "title": "BV01 · Báo cáo ngày chi nhánh: Việc bất thường dưới Lãi gộp, hiện 2 việc (đã làm)"
+  },
+  "BV02.dc.html": {
+   "x": 470,
+   "y": 72900,
+   "w": 390,
+   "h": 1290,
+   "title": "BV02 · Bấm Hiện thêm: mở hết tại chỗ, cuối có Thu gọn (đã làm)"
+  },
+  "RK01.dc.html": {
+   "x": 0,
+   "y": 75600,
+   "w": 390,
+   "h": 620,
+   "title": "RK01 · Tài khoản: dòng Reset kho về 0 (chờ duyệt)",
+   "is_interactive": true
+  },
+  "RK02.dc.html": {
+   "x": 470,
+   "y": 75600,
+   "w": 390,
+   "h": 1180,
+   "title": "RK02 · Chọn cơ sở, mặt hàng, số đếm được (chờ duyệt)",
+   "is_interactive": true
+  },
+  "RK03.dc.html": {
+   "x": 940,
+   "y": 75600,
+   "w": 390,
+   "h": 700,
+   "title": "RK03 · Xác nhận trước khi đặt lại (chờ duyệt)",
+   "is_interactive": true
+  },
+  "RK04.dc.html": {
+   "x": 1410,
+   "y": 75600,
+   "w": 390,
+   "h": 660,
+   "title": "RK04 · Đã đặt lại, lịch sử, hoàn tác (chờ duyệt)",
+   "is_interactive": true
+  },
+  "KX01.dc.html": {
+   "x": 0,
+   "y": 77180,
+   "w": 390,
+   "h": 720,
+   "title": "KX01 · Tồn kho bếp: chevron cạnh subtitle (chờ duyệt)"
+  },
+  "KX02.dc.html": {
+   "x": 470,
+   "y": 77180,
+   "w": 390,
+   "h": 720,
+   "title": "KX02 · Bottom sheet chọn kho để xem (chờ duyệt)"
+  },
+  "KX03.dc.html": {
+   "x": 940,
+   "y": 77180,
+   "w": 390,
+   "h": 760,
+   "title": "KX03 · Xem tồn kho Gò Dầu từ bếp, chỉ xem (chờ duyệt)"
+  },
+  "KX04.dc.html": {
+   "x": 1410,
+   "y": 77180,
+   "w": 390,
+   "h": 640,
+   "title": "KX04 · Chi tiết mặt hàng chi nhánh, chỉ xem (chờ duyệt)"
+  },
   "BL05.dc.html": {
    "x": 0,
    "y": 78480,
@@ -2763,6 +2823,69 @@
    "w": 390,
    "h": 1080,
    "title": "BL09 · Ví dụ: đơn đánh dấu tiền mặt sau khi đếm (đã làm)"
+  },
+  "ST01.dc.html": {
+   "x": 0,
+   "y": 79940,
+   "w": 390,
+   "h": 1100,
+   "title": "ST01 · Lịch sử tiền mặt: mỗi dòng bấm được, có két đầu ngày, nhãn đã sửa, đã hủy (chờ duyệt)"
+  },
+  "ST02.dc.html": {
+   "x": 470,
+   "y": 79940,
+   "w": 390,
+   "h": 760,
+   "title": "ST02 · Chi tiết một lần bàn giao: số đang dùng, ảnh hưởng, lịch sử, nút Hủy và Sửa (chờ duyệt)"
+  },
+  "ST03.dc.html": {
+   "x": 940,
+   "y": 79940,
+   "w": 390,
+   "h": 1140,
+   "title": "ST03 · Sửa lần bàn giao: số đưa, số để lại, giờ gốc khóa, lý do, xem trước ảnh hưởng (chờ duyệt)"
+  },
+  "ST04.dc.html": {
+   "x": 1410,
+   "y": 79940,
+   "w": 390,
+   "h": 760,
+   "title": "ST04 · Hủy lần giao: bottom sheet, lý do bắt buộc, hủy được cả lần đã nhận (chờ duyệt)"
+  },
+  "ST05.dc.html": {
+   "x": 1880,
+   "y": 79940,
+   "w": 390,
+   "h": 620,
+   "title": "ST05 · Sau khi sửa: số mới, nhãn đã sửa, lịch sử ghi số cũ, số mới, lý do (chờ duyệt)"
+  },
+  "ST06.dc.html": {
+   "x": 0,
+   "y": 81240,
+   "w": 390,
+   "h": 860,
+   "title": "ST06 · Sửa tiền chủ giao chi nhánh, kể cả khi nhân viên đã nhận (chờ duyệt)"
+  },
+  "ST07.dc.html": {
+   "x": 470,
+   "y": 81240,
+   "w": 390,
+   "h": 860,
+   "title": "ST07 · Sửa két đầu ngày: ảnh hưởng cả két lệch đầu ngày và Kiểm tiền (chờ duyệt)"
+  },
+  "ST08.dc.html": {
+   "x": 940,
+   "y": 81240,
+   "w": 390,
+   "h": 800,
+   "title": "ST08 · Kiểm tiền trong báo cáo sau khi sửa: thay số đã sửa, kết quả đổi theo, ghi số trước khi sửa (chờ duyệt)"
+  },
+  "ST09.dc.html": {
+   "x": 1410,
+   "y": 81240,
+   "w": 390,
+   "h": 820,
+   "title": "ST09 · Cần xử lý: két lệch sau khi sửa, chủ ghi lý do; thông báo cho người ghi gốc (chờ duyệt)"
   }
  },
  "order": [
@@ -3130,18 +3253,35 @@
   "BL04.dc.html",
   "KC03.dc.html",
   "KC04.dc.html",
-  "BV01.dc.html",
-  "BV02.dc.html",
   "CD04.dc.html",
   "CD05.dc.html",
   "HN01.dc.html",
   "HN02.dc.html",
   "QT01.dc.html",
+  "BV01.dc.html",
+  "BV02.dc.html",
+  "RK01.dc.html",
+  "RK02.dc.html",
+  "RK03.dc.html",
+  "RK04.dc.html",
+  "KX01.dc.html",
+  "KX02.dc.html",
+  "KX03.dc.html",
+  "KX04.dc.html",
   "BL05.dc.html",
   "BL06.dc.html",
   "BL07.dc.html",
   "BL08.dc.html",
-  "BL09.dc.html"
+  "BL09.dc.html",
+  "ST01.dc.html",
+  "ST02.dc.html",
+  "ST03.dc.html",
+  "ST04.dc.html",
+  "ST05.dc.html",
+  "ST06.dc.html",
+  "ST07.dc.html",
+  "ST08.dc.html",
+  "ST09.dc.html"
  ],
  "notes": {
   "row0": {
@@ -3669,13 +3809,6 @@
    "kind": "title1",
    "maxW": 2000
   },
-  "row_bv": {
-   "x": 0,
-   "y": 72600,
-   "text": "BV01–BV02 · ĐÃ LÀM 11/12: Việc bất thường trong ca xuống dưới Lãi gộp, tối đa 2 việc, nút Hiện thêm (Tùng 15:57)",
-   "kind": "title1",
-   "maxW": 860
-  },
   "row_cd_copy": {
    "x": 0,
    "y": 68760,
@@ -3690,12 +3823,40 @@
    "kind": "title1",
    "maxW": 1330
   },
+  "row_bv": {
+   "x": 0,
+   "y": 72600,
+   "text": "BV01–BV02 · ĐÃ LÀM 11/12: Việc bất thường trong ca xuống dưới Lãi gộp, tối đa 2 việc, nút Hiện thêm (Tùng 15:57)",
+   "kind": "title1",
+   "maxW": 860
+  },
+  "row_reset_kho": {
+   "x": 0,
+   "y": 75300,
+   "text": "RK01–RK04 · CHỜ DUYỆT 11/12: Reset kho về 0 trước kiểm kê, tạm thời, chỉ chủ và admin (Tùng 16:48)",
+   "kind": "title1",
+   "maxW": 1800
+  },
+  "row_kx": {
+   "x": 0,
+   "y": 76890,
+   "text": "KX01–KX04 · CHỜ DUYỆT 11/12: Tồn kho Bếp chính xem được kho chi nhánh, chevron cạnh subtitle mở bottom sheet (Tùng 16:54; C1–C7 duyệt 17:00)",
+   "kind": "title1",
+   "maxW": 1800
+  },
   "row_bl_lucdem": {
    "x": 0,
    "y": 78240,
    "text": "BL05–BL09 · ĐÃ LÀM 12/12 (0171): thẻ Kiểm tiền tính theo lúc đếm; thay đổi sau khi đếm tách riêng, vẫn tính vào két tới khi bàn giao hoặc sang hôm sau; đơn chưa đánh dấu coi như chưa có trong két (Tùng 20:25, 20:35, 20:38)",
    "kind": "title1",
    "maxW": 1800
+  },
+  "row_st": {
+   "x": 0,
+   "y": 79700,
+   "text": "ST01–ST09 · CHỜ DUYỆT 13/12: chủ cơ sở và admin sửa, hủy lịch sử tiền mặt (bàn giao, chủ giao, két đầu ngày); kết quả lúc đếm thay số đã sửa (Tùng 20:35)",
+   "kind": "title1",
+   "maxW": 2270
   }
  },
  "designSystems": [

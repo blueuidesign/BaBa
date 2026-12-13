@@ -73,7 +73,10 @@ export function editLink(r: Pick<HistoryRow, 'kind' | 'id' | 'date' | 'status'>)
     case 'batch': return { to: '/nuoc-duong', text: 'Mở Nước đường để hoàn tác' };
     case 'attendance': return { to: '/bang-cong', text: 'Mở Bảng công để sửa giờ công' };
     case 'transfer': return { to: `/giao-hang/${r.id}`, text: 'Mở phiếu chuyển kho' };
-    case 'handover': case 'cash_give': return { to: '/tien-mat/lich-su', text: 'Mở Lịch sử tiền mặt' };
+    // 0173 (Tùng 13/12 20:35, S2): chủ, admin sửa, hủy ở chi tiết bản ghi tiền mặt
+    case 'handover': return { to: `/tien-mat/ban-ghi/handover/${r.id}`, text: 'Mở chi tiết để sửa, hủy' };
+    case 'cash_give': return { to: `/tien-mat/ban-ghi/give/${r.id}`, text: 'Mở chi tiết để sửa, hủy' };
+    case 'cash_open': return { to: `/tien-mat/ban-ghi/open/${r.id}`, text: 'Mở chi tiết để sửa' };
     default: return null;
   }
 }

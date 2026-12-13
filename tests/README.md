@@ -39,6 +39,7 @@ Dựng một database trống từ **toàn bộ** file trong `supabase/migration
 | `t_75_cham_muon_theo_phut.sql` | 0169: chấm vào 06:10:56 không trễ, không trừ; 06:11:00 trễ, trừ 30.000; chấm trong phút của hạn không đòi lý do |
 | `t_76_gio_may_chu.sql` | 0170: mốc giờ chấm công trả thêm `server_ms` để màn chấm công hiện đồng hồ theo máy chủ |
 | `t_77_kiem_tien_luc_dem.sql` | 0171: kết quả két theo lúc đếm; bán mới, đánh dấu tiền mặt, hủy đơn sau khi đếm liệt kê riêng; bàn giao tính cả phần đó; Cần xử lý có việc tiền sau khi đếm chưa đếm tới khi bàn giao |
+| `t_78_sua_lich_su_tien_mat.sql` | 0173: chủ, admin sửa, hủy lần giao tiền (kể cả đã nhận), chủ giao, két đầu ngày; bản mới giữ giờ gốc, người gốc; số đã sửa thay vào kết quả lúc đếm, không hiện ở sau khi đếm; Cần xử lý "két lệch đổi sau khi sửa" tới khi chủ ghi lý do; nhân viên, người ngoài bị chặn; báo người ghi gốc |
 | `t_54_sua_phieu_nhap.sql` | Sửa phiếu nhập: chỉ chủ cơ sở, phải có lý do, phiếu cũ thành đã hủy, kho và chi phí theo số mới, không sửa phiếu đã hủy |
 | `t_73_lich_su_sua_ban_ghi.sql` | Lịch sử bản ghi (0164): chỉ chủ xem; sửa dán tem = bản đảo + bản mới cùng ngày, báo người ghi; ảnh quầy, bảng hiệu không gỡ, chỉ thay bằng ảnh mới (việc chụp vẫn xong); ảnh card gỡ được; danh sách đủ loại, đúng trạng thái |
 | `t_67_buffet_nhom.sql` | Nhóm Buffet: 4 loại phổ thông mới hiện trong Buffet; chỉ admin gắn, bỏ nhóm ở Thiết lập; giá trị lạ, vật tư bị từ chối; ghi lịch sử; Buffet trả cờ hạt để xếp hạt trước (0152) |

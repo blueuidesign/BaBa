@@ -12,6 +12,7 @@ import { usePeople } from '../lib/waste';
 import { fetchAttSettings, hoursLabel } from '../lib/attendance';
 import { giverLabel, isWaiting } from '../lib/cash';
 import { AfterCountPart, UnpaidAtCount } from '../components/CashAtCount';
+import { CashFixPart, FixedVnd } from '../components/CashFix';
 import { cashDiff, fetchDayReport, moneyBlock, fetchMonthSummaries, localDate, localHM, pendingSteps, reportText } from '../lib/dayReport';
 
 const shiftDay = (d: string, n: number) => { const t = new Date(`${d}T00:00:00Z`); t.setUTCDate(t.getUTCDate() + n); return t.toISOString().slice(0, 10); };
@@ -145,17 +146,19 @@ export default function DayReports() {
                   {/* 0162 (BL01, BL02, Tùng 11/12 14:28): tiền tính lại từ dữ liệu mới nhất, dạng phép tính; chỉ Đếm được giữ số đã gõ */}
                   {(() => { const m = moneyBlock(r); const e = r.end; return (
                     <Sec t="TIỀN MẶT">
-                      <Row a="Két đầu ca" b={m.open == null ? 'chưa ghi' : vnd(m.open)} />
+                      {/* 0173 (Tùng 13/12 20:35, S8; ST08): số đã sửa thay vào số cũ, số cũ gạch */}
+                      <Row a="Két đầu ca" b={m.open == null ? 'chưa ghi' : e?.fix?.cash_open_vnd ? <FixedVnd now={m.open} before={e.snap?.cash_open_vnd} /> : vnd(m.open)} />
                       {m.givenOpen > 0 && <Row sub a="gồm chủ cơ sở giao" b={vnd(m.givenOpen)} />}
-                      {m.givenShift > 0 && <Row ind a="+ Chủ giao trong ca" b={vnd(m.givenShift)} />}
+                      {(m.givenShift > 0 || !!e?.fix?.cash_given_vnd) && <Row ind a="+ Chủ giao trong ca" b={e?.fix?.cash_given_vnd ? <FixedVnd now={m.givenShift} before={e.snap?.cash_given_vnd} /> : vnd(m.givenShift)} />}
                       {m.spent > 0 && <Row ind a={<>− Chi trong ca{m.spentNote ? <span className="muted"> ({m.spentNote})</span> : null}</>} b={vnd(m.spent)} />}
                       <Row ind a="+ Bán tiền mặt" b={vnd(m.cash)} />
-                      {m.taken > 0 && <Row ind a="− Giao chủ trong ca" b={vnd(m.taken)} />}
+                      {(m.taken > 0 || !!e?.fix?.cash_taken_vnd) && <Row ind a="− Giao chủ trong ca" b={e?.fix?.cash_taken_vnd ? <FixedVnd now={m.taken} before={e.snap?.cash_taken_vnd} /> : vnd(m.taken)} />}
                       {m.taken > 0 && r.taken.length > 1 && r.taken.map((h) => <Row key={h.id} sub a={`${localHM(h.created_at)} ${giverLabel(h)}`} b={vnd(h.declared_vnd)} />)}
                       <div style={{ paddingLeft: 12 }}><Row a="= Lẽ ra trong hộp" b={vnd(m.total)} /></div>
                       <Row top a={<>Đếm được{e && e.cash_counted_vnd != null ? <span className="muted"> (lúc {localHM(e.created_at)})</span> : null}</>} b={e && e.cash_counted_vnd != null ? vnd(e.cash_counted_vnd) : <span style={bad}>chưa đếm</span>} />
                       {e && e.cash_counted_vnd != null && <div style={{ textAlign: 'right', textTransform: 'uppercase' }}>{diffLabel(cashDiff(e))}</div>}
-                      {e?.cash_diff_reason && <div className="small muted">Lý do lệch: {e.cash_diff_reason}</div>}
+                      {e?.cash_diff_reason && <div className="small muted">Lý do lệch{e.fix ? ' lúc đếm' : ''}: {e.cash_diff_reason}</div>}
+                      {e && <CashFixPart e={e} outletId={cur.id} date={date} canManage={canManage} onSaved={() => { setVer((v) => v + 1); bump(); }} />}
                       {/* 0171 (BL05–BL09, Tùng 12/12 20:25–20:38): số trên là lúc đếm; khoản đổi sau khi đếm tách riêng */}
                       {r.after && <UnpaidAtCount a={r.after} date={date} />}
                       {r.after && <AfterCountPart a={r.after} date={date} outAt={r.att.map((a) => a.out_at).filter((x): x is string => !!x).sort()[0] || null} />}
