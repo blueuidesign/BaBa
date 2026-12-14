@@ -24,7 +24,7 @@ begin
   perform t.throws(format($q$select fn_set_org_setting('{"outlet_id":"%s","key":"attendance.work_end","value":"25:00"}')$q$, a), 'giờ sai dạng', 'HH:MM');
   perform t.throws(format($q$select fn_set_org_setting('{"outlet_id":"%s","key":"orgs.name","value":"x"}')$q$, a), 'khóa lạ bị từ chối', 'Không có mục');
   perform t.throws(format($q$select fn_set_org_setting('{"outlet_id":"%s","key":"sells_cooked:%s","value":"true"}')$q$, a, b), 'chủ không bật dùng bếp được', 'Chỉ admin');
-  select count(*) into n from org_settings_log where org_id = (f->>'org')::uuid;
+  select count(*) into n from org_settings_log where org_id = (f->>'org')::uuid and key not like 'cook_ratio:%'; -- 0174 ghi sẵn tỷ lệ thanh long
   perform t.eq(n, 3, 'mỗi lần đổi ghi một dòng lịch sử');
   perform t.eq((select old_value || '>' || new_value from org_settings_log where key = 'kitchen.low_cups'), '1>2', 'lịch sử có số cũ và số mới');
 
