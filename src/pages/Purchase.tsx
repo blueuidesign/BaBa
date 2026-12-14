@@ -6,6 +6,7 @@ import { useLoad } from '../lib/data';
 import { fetchOrgSettings } from '../lib/settings';
 import { ddmm, num, unitLabel, uuid, vnd, vnToday } from '../lib/format';
 import { Header, Icon, Nav, NumberField, confirmDialog, reasonDialog } from '../components/ui';
+import { CashSourceField, useCashSource, type CashSource } from '../components/CashSource';
 
 type Line = { key: string; ingredient_id: string; qty: string; price: string; expires: string; /** ngày nấu, chỉ dòng đồ đã nấu */ cooked_on?: string };
 /** Loại kho nhập vào (Tùng 10/12 09:38, KH06): Khô · Đã ngâm · Đã nấu · Cấp đông. Phiếu khác Khô thì dòng chọn loại hạt khô, lúc lưu đổi sang mặt hàng của loại đó. */
@@ -30,6 +31,9 @@ export default function Purchase() {
   const [date, setDate] = useState(vnToday());
   const [err, setErr] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  // 0177 (Tùng 14/12 10:48, NT05): nguồn tiền chung cho cả phiếu; sửa phiếu thì điền sẵn nguồn đang lưu
+  const src = useCashSource(outlet?.id);
+  const [wasSrc, setWasSrc] = useState<CashSource | null>(null);
   const [lastSaved, setLastSaved] = useState<{ sig: string; at: number } | null>(() => JSON.parse(sessionStorage.getItem('kho-baba-last-purchase') || 'null'));
 
   // Nhập đồ đã nấu (Tùng 09/12 20:18): hiếm dùng, để đưa vào kho đồ đã nấu từ trước. Hạn bán = ngày nấu + số ngày bán đồ nấu ở Thiết lập
@@ -45,8 +49,13 @@ export default function Purchase() {
   useEffect(() => {
     if (!editId || loaded === editId) return;
     (async () => {
-      const { data } = await supabase.from('purchases').select('id,business_date,supplier_id,note,status,purchase_lines(ingredient_id,qty,unit_cost_vnd,expires_at)').eq('id', editId).maybeSingle();
+      const { data } = await supabase.from('purchases').select('id,business_date,supplier_id,note,status,cash_source,purchase_lines(ingredient_id,qty,unit_cost_vnd,expires_at)').eq('id', editId).maybeSingle();
       if (!data) return setErr('Không tìm thấy phiếu nhập này.');
+      // Phiếu cũ chưa có nguồn tiền: lấy theo khoản chi của phiếu (cách tính cũ)
+      const was = ((data as any).cash_source as CashSource | null)
+        ?? await supabase.from('expenses').select('in_till').eq('purchase_id', editId).eq('status', 'active').limit(1).maybeSingle()
+          .then(({ data: e }) => (e ? ((e as any).in_till ? 'till' : 'outside') as CashSource : null));
+      if (was) { setWasSrc(was); src.setValue(was); }
       if (data.status !== 'posted') setErr('Phiếu này đã được hủy hoặc đã sửa, không sửa tiếp được.');
       setSupplier(data.supplier_id || '');
       setDate(data.business_date);
@@ -137,7 +146,7 @@ export default function Purchase() {
       setBusy(true);
       const { error } = await supabase.rpc('fn_edit_purchase', {
         p_id: editId, p_reason: why.trim(),
-        p: { client_id: uuid(), business_date: date, supplier_id: supplier || null, note: note || null, total_vnd: total || null, lines: payloadLines }
+        p: { client_id: uuid(), business_date: date, supplier_id: supplier || null, note: note || null, total_vnd: total || null, lines: payloadLines, ...src.payload }
       });
       setBusy(false);
       if (error) return setErr(errorText(error));
@@ -149,7 +158,7 @@ export default function Purchase() {
     }
     setBusy(true);
     const { error } = await supabase.rpc('fn_post_purchase', {
-      p: { outlet_id: outlet!.id, client_id: uuid(), business_date: date, supplier_id: supplier || null, note: note || null, total_vnd: total || null, lines: payloadLines }
+      p: { outlet_id: outlet!.id, client_id: uuid(), business_date: date, supplier_id: supplier || null, note: note || null, total_vnd: total || null, lines: payloadLines, ...src.payload }
     });
     setBusy(false);
     if (error) return setErr(errorText(error));
@@ -264,6 +273,12 @@ export default function Purchase() {
             <input className="input sm" placeholder="Số lô, người giao, chứng từ…" value={note} onChange={(e) => setNote(e.target.value)} />
           </label>
         </section>
+        {src.on && (
+          <section className="card">
+            <CashSourceField value={src.value} onChange={src.setValue} owner={src.owner} was={wasSrc} amount={total || undefined} date={date}
+              note={src.value === 'till' ? 'Trừ vào tiền két. Hiện ở Kiểm tiền cuối ngày. Dùng chung cho cả phiếu.' : undefined} />
+          </section>
+        )}
       </main>
       <div className="bar">
         {err && <span className="err">{err}</span>}

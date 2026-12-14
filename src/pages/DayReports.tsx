@@ -150,7 +150,7 @@ export default function DayReports() {
                       <Row a="Két đầu ca" b={m.open == null ? 'chưa ghi' : e?.fix?.cash_open_vnd ? <FixedVnd now={m.open} before={e.snap?.cash_open_vnd} /> : vnd(m.open)} />
                       {m.givenOpen > 0 && <Row sub a="gồm chủ cơ sở giao" b={vnd(m.givenOpen)} />}
                       {(m.givenShift > 0 || !!e?.fix?.cash_given_vnd) && <Row ind a="+ Chủ giao trong ca" b={e?.fix?.cash_given_vnd ? <FixedVnd now={m.givenShift} before={e.snap?.cash_given_vnd} /> : vnd(m.givenShift)} />}
-                      {m.spent > 0 && <Row ind a={<>− Chi trong ca{m.spentNote ? <span className="muted"> ({m.spentNote})</span> : null}</>} b={vnd(m.spent)} />}
+                      {m.spent > 0 && <Row ind a={<>− Chi từ két{m.spentNote ? <span className="muted"> ({m.spentNote})</span> : null}</>} b={vnd(m.spent)} />}
                       <Row ind a="+ Bán tiền mặt" b={vnd(m.cash)} />
                       {(m.taken > 0 || !!e?.fix?.cash_taken_vnd) && <Row ind a="− Giao chủ trong ca" b={e?.fix?.cash_taken_vnd ? <FixedVnd now={m.taken} before={e.snap?.cash_taken_vnd} /> : vnd(m.taken)} />}
                       {m.taken > 0 && r.taken.length > 1 && r.taken.map((h) => <Row key={h.id} sub a={`${localHM(h.created_at)} ${giverLabel(h)}`} b={vnd(h.declared_vnd)} />)}
@@ -165,7 +165,7 @@ export default function DayReports() {
                       {e?.money_note && <div className="small muted">Ghi chú tiền: {e.money_note}</div>}
                       {m.transfer > 0 && <Row top a={<>Chuyển khoản <span className="muted">(chỉ ghi ra)</span></>} b={vnd(m.transfer)} />}
                       {/* 0168 (Tùng 11/12 16:44): khoản chi ghi sau lúc chấm ra, không trừ két, chỉ ghi để theo dõi */}
-                      {(r.offShiftExpenses || []).length > 0 && <Row top a={<>Chi ngoài ca <span className="muted">(chỉ ghi ra: {r.offShiftExpenses!.map((x) => `${x.name} ${vnd(x.amount)}`).join(', ')})</span></>} b={vnd(r.offShiftExpenses!.reduce((a, x) => a + x.amount, 0))} />}
+                      {(r.offShiftExpenses || []).length > 0 && <Row top a={<>Chi không lấy từ két <span className="muted">(chỉ ghi ra: {r.offShiftExpenses!.map((x) => `${x.name} ${vnd(x.amount)}`).join(', ')})</span></>} b={vnd(r.offShiftExpenses!.reduce((a, x) => a + x.amount, 0))} />}
                     </Sec>); })()}
                   {/* Tùng 10/12 20:19: chấm công dưới phần Tiền */}
                   {r.att.length === 0 && <Sec t="CHẤM CÔNG"><div className="muted">Chưa ai chấm công</div></Sec>}

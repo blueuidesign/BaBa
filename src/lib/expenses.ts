@@ -37,6 +37,10 @@ export type ExpenseRow = {
   reversal_of?: string | null;
   created_by?: string | null;
   created_at: string;
+  /** 0177: till = Tiền két, outside = Không lấy từ két; null = khoản ghi trước khi bật, tính theo cách cũ */
+  cash_source?: 'till' | 'outside' | null;
+  /** 0177: khoản này có đang trừ két không (cột tính sẵn in_till, khoản cũ theo cách tính cũ) */
+  in_till?: boolean;
 };
 
 let cache: ExpCat[] | null = null;

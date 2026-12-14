@@ -57,7 +57,7 @@ export function DayOps({ outletId, date, part }: { outletId: string; date: strin
           {(() => { const m = moneyBlock(r); const ind = { paddingLeft: 12 }; return (<>
             {row('Két đầu ca', m.open == null ? 'chưa ghi' : vnd(m.open))}
             {m.givenShift > 0 && row(<span style={ind}>+ Chủ giao trong ca</span>, vnd(m.givenShift))}
-            {m.spent > 0 && row(<span style={ind}>− Chi trong ca</span>, vnd(m.spent))}
+            {m.spent > 0 && row(<span style={ind}>− Chi từ két</span>, vnd(m.spent))}
             {row(<span style={ind}>+ Bán tiền mặt</span>, vnd(m.cash))}
             {m.taken > 0 && row(<span style={ind}>− Giao chủ trong ca</span>, vnd(m.taken))}
             {row(<span style={{ ...ind, fontWeight: 700 }}>= Lẽ ra trong hộp</span>, <b>{vnd(m.total)}</b>)}
@@ -66,8 +66,8 @@ export function DayOps({ outletId, date, part }: { outletId: string; date: strin
           {/* 0171: số trên là lúc đếm; tiền mặt đổi sau khi đếm ghi một dòng */}
           {!!r.after?.delta_vnd && <span className="xs muted" style={{ display: 'block' }}>Sau khi đếm {localHM(e.created_at)}: tiền mặt {r.after.delta_vnd > 0 ? '+' : '−'}{vnd(Math.abs(r.after.delta_vnd))} · {r.after.pending_vnd === 0 && handoverHM(r.after) ? `đã gộp vào bàn giao ${handoverHM(r.after)}` : 'chưa đếm'}</span>}
           {r.transfer > 0 && row('Chuyển khoản (chỉ ghi ra)', vnd(r.transfer))}
-          {/* 0168 (Tùng 11/12 16:44): chi ngoài ca, không trừ két */}
-          {(r.offShiftExpenses || []).length > 0 && row('Chi ngoài ca (chỉ ghi ra)', vnd(r.offShiftExpenses!.reduce((a, x) => a + x.amount, 0)))}
+          {/* 0168, đổi tên ở 0177 (Tùng 14/12 10:48): khoản không lấy từ két, không trừ két */}
+          {(r.offShiftExpenses || []).length > 0 && row('Chi không lấy từ két (chỉ ghi ra)', vnd(r.offShiftExpenses!.reduce((a, x) => a + x.amount, 0)))}
           <span className="xs muted">{handoverLine(r.handover)}</span>
         </section>
       )}
