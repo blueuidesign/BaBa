@@ -6,7 +6,7 @@ export type PlanIngredient = { ingredient_id: string; raw_id: string; name: stri
   needs_soak?: boolean; soak_ratio?: number; kitchen_soaked?: number };
 /** items: phần do bếp nấu (theo mặt hàng đã nấu). extras: bột chuyển kho không nấu. */
 /** 0136: sold_bottles_7, sold_cups_7 bán 7 ngày qua; bottles_left chai tồn ở lần ghi cuối ngày gần nhất. */
-export type PlanProduct = { product_id: string; name: string; sold_recent: number; syrup_ml?: number; sold_bottles_7?: number; sold_cups_7?: number; bottles_left?: number | null; items: { ingredient_id: string; qty: number }[]; extras: { ingredient_id: string; qty: number }[] };
+export type PlanProduct = { product_id: string; name: string; sold_recent: number; syrup_ml?: number; sold_bottles_7?: number; sold_cups_7?: number; bottles_left?: number | null; items: { ingredient_id: string; qty: number }[]; /** 0174: qty là gam gốc (gam công thức ÷ tỷ lệ), ready_qty là gam công thức */ extras: { ingredient_id: string; qty: number; ready_qty?: number }[] };
 /** fresh: nguyên liệu tươi không nấu (thanh long, cà rốt…; 0132): bếp chọn giao hoặc để chi nhánh tự dùng hàng có sẵn. Không fresh: bột, phụ gia. */
 export type PlanExtra = { ingredient_id: string; name: string; unit: string; kitchen_on_hand: number; fresh?: boolean };
 /** Nguyên liệu tươi bếp không giao cho chi nhánh: khóa `${outlet_id}:${ingredient_id}`. */
@@ -34,7 +34,7 @@ export async function fetchDeliveryPlan(kitchenId: string): Promise<DeliveryPlan
     extras: (d.extras || []).map((e) => ({ ...e, kitchen_on_hand: Number(e.kitchen_on_hand) })),
     ingredients: (d.ingredients || []).map((i) => ({ ...i, kitchen_cooked: Number(i.kitchen_cooked), kitchen_raw: Number(i.kitchen_raw), cook_ratio: Number(i.cook_ratio || 1), soak_ratio: Number(i.soak_ratio || 1), kitchen_soaked: Number(i.kitchen_soaked || 0) })),
     outlets: (d.outlets || []).map((o) => ({ ...o, pack: (o.pack || []).map((x) => ({ ...x, on_hand: Number(x.on_hand), kitchen_on_hand: Number(x.kitchen_on_hand) })), stock: Object.fromEntries(Object.entries(o.stock || {}).map(([k, v]) => [k, Number(v)])),
-      products: (o.products || []).map((p) => ({ ...p, syrup_ml: Number(p.syrup_ml || 0), sold_recent: Number(p.sold_recent), sold_bottles_7: Number(p.sold_bottles_7 || 0), sold_cups_7: Number(p.sold_cups_7 || 0), bottles_left: p.bottles_left == null ? null : Number(p.bottles_left), items: (p.items || []).map((x) => ({ ...x, qty: Number(x.qty) })), extras: (p.extras || []).map((x) => ({ ...x, qty: Number(x.qty) })) })) }))
+      products: (o.products || []).map((p) => ({ ...p, syrup_ml: Number(p.syrup_ml || 0), sold_recent: Number(p.sold_recent), sold_bottles_7: Number(p.sold_bottles_7 || 0), sold_cups_7: Number(p.sold_cups_7 || 0), bottles_left: p.bottles_left == null ? null : Number(p.bottles_left), items: (p.items || []).map((x) => ({ ...x, qty: Number(x.qty) })), extras: (p.extras || []).map((x) => ({ ...x, qty: Number(x.qty), ready_qty: x.ready_qty == null ? undefined : Number(x.ready_qty) })) })) }))
   };
 }
 

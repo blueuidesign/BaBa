@@ -12,6 +12,8 @@ export type OrgSettings = {
   boxes: Box[];
   ratios: { name: string; batches: number; ratio: number }[];
   /** 0122: tỷ lệ nấu dùng để tính, mỗi loại hạt bếp nấu */
+  /** 0174: hàng tươi không qua bếp có tỷ lệ dùng được/mua về (thanh long 0,65) */
+  fresh_items?: { id: string; name: string; cook_ratio: number }[];
   cook_items?: { id: string; name: string; cook_ratio: number; needs_soak?: boolean; soak_ratio?: number; prep_final?: 'nau' | 'rang' | 'tach'; needs_boil?: boolean }[];
   /** 0151: nguyên liệu khô mua về và nhóm Buffet (premium cao cấp, regular phổ thông, null không dùng) */
   buffet_items?: { id: string; name: string; tier: 'premium' | 'regular' | null }[];
@@ -21,7 +23,7 @@ export async function fetchOrgSettings(outletId: string): Promise<OrgSettings> {
   const { data, error } = await supabase.rpc('fn_org_settings', { p_outlet: outletId });
   if (error) throw error;
   const d = data as OrgSettings;
-  return { ...d, boxes: (d.boxes || []).map((b) => ({ ...b, tare_g: Number(b.tare_g) })), ratios: (d.ratios || []).map((r) => ({ ...r, ratio: Number(r.ratio), batches: Number(r.batches) })), cook_items: (d.cook_items || []).map((c: any) => ({ ...c, cook_ratio: Number(c.cook_ratio), soak_ratio: Number(c.soak_ratio || 1) })),
+  return { ...d, boxes: (d.boxes || []).map((b) => ({ ...b, tare_g: Number(b.tare_g) })), ratios: (d.ratios || []).map((r) => ({ ...r, ratio: Number(r.ratio), batches: Number(r.batches) })), fresh_items: (d.fresh_items || []).map((c: any) => ({ ...c, cook_ratio: Number(c.cook_ratio) })), cook_items: (d.cook_items || []).map((c: any) => ({ ...c, cook_ratio: Number(c.cook_ratio), soak_ratio: Number(c.soak_ratio || 1) })),
     kitchen: Object.fromEntries(Object.entries(d.kitchen).map(([k, v]) => [k, Number(v)])) as OrgSettings['kitchen'] };
 }
 export async function setOrgSetting(outletId: string, key: string, value: string) {

@@ -392,7 +392,7 @@ function PlanExplain({ plan, cups, back }: { plan: import('../lib/deliveryPlan')
               return (
                 <div key={e.ingredient_id + o.id} style={{ display: 'grid', gap: 2, paddingBottom: 6, borderBottom: '1px solid var(--border)' }}>
                   <span className="small strong">{e.name} · {o.name}</span>
-                  {rows.map((r) => line(`${r.p.name}: ${r.n} ly × ${g(r.it!.qty)} ${e.unit}`, `${g(r.n * r.it!.qty)} ${e.unit}`))}
+                  {rows.map((r) => line(`${r.p.name}: ${r.n} ly × ${r.it!.ready_qty != null && Math.abs(r.it!.ready_qty - r.it!.qty) > 0.05 ? `(${g(r.it!.ready_qty)} ÷ ${(r.it!.ready_qty / r.it!.qty).toLocaleString('vi-VN', { maximumFractionDigits: 2 })}) = ${g(r.it!.qty)}` : g(r.it!.qty)} ${e.unit}`, `${g(r.n * r.it!.qty)} ${e.unit}`))}
                   {line('Chi nhánh còn trên sổ', `− ${g(Math.max(0, stock))} ${e.unit}`)}
                   {line('Cần giao', `${g(Math.max(0, Math.round(need - Math.max(0, stock))))} ${e.unit}`, true)}
                 </div>

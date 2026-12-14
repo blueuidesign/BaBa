@@ -179,14 +179,16 @@ export default function Settings() {
             })()}
 
             <section className="card tight">
-              <div className="strong" style={{ padding: '12px 0 2px' }}>Tỷ lệ nấu dùng để tính</div>
+              <div className="strong" style={{ padding: '12px 0 2px' }}>Tỷ lệ sẵn dùng/gốc</div>
               {/* Tỷ lệ từng loại hạt (0122, Tùng 09/12 16:11): gam đã nấu ra từ 1 g gốc; Kế hoạch giao và Mẻ nấu dùng số này */}
               {(s.cook_items || []).map((c) => {
                 const real = s.ratios.find((r) => r.name === c.name);
                 const from = c.needs_soak ? 'đã ngâm' : 'khô';
-                return row(`cook_ratio:${c.id}`, c.name, String(c.cook_ratio), `1 g ${from} ra ${c.cook_ratio.toLocaleString('vi-VN')} g`, real ? `Tỷ lệ thật ${real.batches} mẻ: 100 g ${from} ra ${Math.round(real.ratio * 100)} g` : 'Chưa có mẻ cân trước, cân sau', 'num', true);
+                return row(`cook_ratio:${c.id}`, c.name, String(c.cook_ratio), `1 g gốc ra ${c.cook_ratio.toLocaleString('vi-VN')} g sẵn dùng`, real ? `Tỷ lệ thật ${real.batches} mẻ: 100 g ${from} ra ${Math.round(real.ratio * 100)} g` : 'Chưa có mẻ cân trước, cân sau', 'num', true);
               })}
-              <span className="xs muted" style={{ display: 'block', padding: '6px 0' }}>Chỉ admin sửa tỷ lệ. Loại cần ngâm tính từ đã ngâm, loại khác từ khô (Tùng 10/12 09:54). Kế hoạch giao tính cần lấy = cần nấu ÷ tỷ lệ; Mẻ nấu điền sẵn theo tỷ lệ, số cân sau để trống cho bếp cân thật. Giá vốn vẫn tính 1 g khô cho 1 g đã nấu.</span>
+              {/* 0174 (Tùng 14/12): hàng tươi không qua bếp (thanh long…) cũng có tỷ lệ: ruột dùng được từ 1 g trái */}
+              {(s.fresh_items || []).map((c) => row(`cook_ratio:${c.id}`, c.name, String(c.cook_ratio), `1 g mua về ra ${c.cook_ratio.toLocaleString('vi-VN')} g dùng được`, 'Hàng tươi, không qua bếp', 'num', true))}
+              <span className="xs muted" style={{ display: 'block', padding: '6px 0' }}>Chỉ admin sửa tỷ lệ. Tỷ lệ là gam sẵn dùng ra từ 1 g gốc lúc mua (Tùng 14/12), bước ngâm để 1. Công thức món ghi gam sẵn dùng, nên giá vốn = gam × giá gốc ÷ tỷ lệ; đồ đã nấu trong kho cũng tính giá như vậy. Kế hoạch giao tính gốc cần lấy = cần ÷ tỷ lệ; Mẻ nấu điền sẵn theo tỷ lệ, số cân sau để trống cho bếp cân thật. Đổi tỷ lệ chỉ áp cho đơn mới, đơn đã bán giữ giá vốn đã lưu.</span>
             </section>
 
             <section className="card tight">
