@@ -23,7 +23,7 @@ const hm = (ts: string) => new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Ho
 const OTHER: Record<string, [string, string]> = {
   cash_open_vnd: ['Két đầu ca tăng', 'Két đầu ca giảm'],
   cash_given_vnd: ['Chủ giao thêm tiền mặt', 'Tiền chủ giao giảm'],
-  shift_expense_vnd: ['Chi trong ca giảm', 'Chi trong ca tăng'],
+  shift_expense_vnd: ['Chi từ két giảm', 'Chi từ két tăng'],
   cash_taken_vnd: ['Giao chủ trong ca giảm', 'Giao chủ trong ca tăng'],
   sales: ['Bán tiền mặt tăng', 'Bán tiền mặt giảm']
 };

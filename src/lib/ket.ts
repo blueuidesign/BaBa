@@ -72,7 +72,7 @@ export async function fetchKet(oid: string, date: string): Promise<Ket> {
   const lines: KetLine[] = [
     { label: 'Tiền két đầu ca', sign: '', vnd: o?.amount_vnd || 0, sub: o ? `Đếm lúc Ghi đầu ngày ${hm(o.created_at)}${o.created_by && who.get(o.created_by) ? ` · ${who.get(o.created_by)}` : ''}${given.open ? ` · gồm chủ giao ${given.open.toLocaleString('vi-VN')}` : ''}` : 'Chưa ghi đầu ngày' },
     ...(given.shift ? [{ label: 'Chủ giao tiền mặt trong ca', sign: '+' as const, vnd: given.shift }] : []),
-    { label: 'Tiền chi', sign: '−', vnd: spent },
+    { label: 'Chi từ két', sign: '−', vnd: spent },
     { label: 'Tiền bán hàng (tiền mặt)', sign: '+', vnd: cash, sub: transfer ? `Chuyển khoản ${transfer.toLocaleString('vi-VN')} không tính` : undefined },
     ...(taken.total ? [{ label: 'Giao chủ trong ca', sign: '−' as const, vnd: taken.total }] : [])
   ];

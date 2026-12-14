@@ -2886,6 +2886,70 @@
    "w": 390,
    "h": 820,
    "title": "ST09 · Cần xử lý: két lệch sau khi sửa, chủ ghi lý do; thông báo cho người ghi gốc (chờ duyệt)"
+  },
+  "NT01.dc.html": {
+   "x": 0,
+   "y": 82580,
+   "w": 390,
+   "h": 844,
+   "title": "NT01 · Thêm khoản chi, nhân viên: Nguồn tiền mặc định Tiền két (chờ duyệt)",
+   "is_interactive": true
+  },
+  "NT02.dc.html": {
+   "x": 470,
+   "y": 82580,
+   "w": 390,
+   "h": 844,
+   "title": "NT02 · Thêm khoản chi, chủ cơ sở: mặc định Không lấy từ két, đang mở ô chọn (chờ duyệt)",
+   "is_interactive": true
+  },
+  "NT03.dc.html": {
+   "x": 940,
+   "y": 82580,
+   "w": 390,
+   "h": 900,
+   "title": "NT03 · Ghi nhiều khoản một lần: một Nguồn tiền chung cho cả lần lưu (chờ duyệt)",
+   "is_interactive": true
+  },
+  "NT04.dc.html": {
+   "x": 1410,
+   "y": 82580,
+   "w": 390,
+   "h": 960,
+   "title": "NT04 · Sửa khoản chi: đổi Nguồn tiền, báo trước ảnh hưởng tới két (chờ duyệt)",
+   "is_interactive": true
+  },
+  "NT05.dc.html": {
+   "x": 1880,
+   "y": 82580,
+   "w": 390,
+   "h": 900,
+   "title": "NT05 · Nhập hàng: Nguồn tiền chung cho cả phiếu (chờ duyệt)",
+   "is_interactive": true
+  },
+  "NT06.dc.html": {
+   "x": 2350,
+   "y": 82580,
+   "w": 390,
+   "h": 844,
+   "title": "NT06 · Danh sách Chi phí: nhãn Tiền két, lọc theo Nguồn tiền (chờ duyệt)",
+   "is_interactive": true
+  },
+  "NT07.dc.html": {
+   "x": 2820,
+   "y": 82580,
+   "w": 390,
+   "h": 844,
+   "title": "NT07 · Ghi cuối ngày, Kiểm tiền: dòng Chi từ két (chờ duyệt)",
+   "is_interactive": true
+  },
+  "NT08.dc.html": {
+   "x": 3290,
+   "y": 82580,
+   "w": 390,
+   "h": 760,
+   "title": "NT08 · Báo cáo cuối ngày: Chi từ két, Chi không lấy từ két, khoản từ két ghi sau khi đếm (chờ duyệt)",
+   "is_interactive": true
   }
  },
  "order": [
@@ -3281,7 +3345,15 @@
   "ST06.dc.html",
   "ST07.dc.html",
   "ST08.dc.html",
-  "ST09.dc.html"
+  "ST09.dc.html",
+  "NT01.dc.html",
+  "NT02.dc.html",
+  "NT03.dc.html",
+  "NT04.dc.html",
+  "NT05.dc.html",
+  "NT06.dc.html",
+  "NT07.dc.html",
+  "NT08.dc.html"
  ],
  "notes": {
   "row0": {
@@ -3857,6 +3929,13 @@
    "text": "ST01–ST09 · CHỜ DUYỆT 13/12: chủ cơ sở và admin sửa, hủy lịch sử tiền mặt (bàn giao, chủ giao, két đầu ngày); kết quả lúc đếm thay số đã sửa (Tùng 20:35)",
    "kind": "title1",
    "maxW": 2270
+  },
+  "row_nt": {
+   "x": 0,
+   "y": 82340,
+   "text": "NT01–NT08 · ĐÃ LÀM 14/12 (0177): chọn Nguồn tiền (Tiền két / Không lấy từ két) khi ghi chi phí và nhập hàng; chủ mặc định Không lấy từ két, nhân viên mặc định Tiền két (Tùng 10:48, duyệt 11:09)",
+   "kind": "title1",
+   "maxW": 3680
   }
  },
  "designSystems": [

@@ -51,7 +51,7 @@ describe('báo cáo cuối ngày', () => {
     const r2 = { ...rep, end: e2, shiftExpenses: [{ name: 'Đá', amount: 5000 }] };
     expect(moneyBlock(r2)).toMatchObject({ open: 200000, spent: 5000, spentNote: 'Đá', after: 195000, cash: 300000, transfer: 80000, total: 495000 });
     const t = reportText(r2, 'Phan Văn Hớn', () => 'Món', () => 'Hà');
-    for (const x of ['I. TIỀN MẶT\n1. Két đầu ca: 200.000', '2. Chi trong ca: −5.000\n', '3. Bán tiền mặt: +300.000', '4. Lẽ ra trong hộp: 495.000', '5. Đếm được (12:38): 495.000 → KHỚP', 'Chuyển khoản (chỉ ghi ra): 80.000']) expect(t).toContain(x);
+    for (const x of ['I. TIỀN MẶT\n1. Két đầu ca: 200.000', '2. Chi từ két: −5.000\n', '3. Bán tiền mặt: +300.000', '4. Lẽ ra trong hộp: 495.000', '5. Đếm được (12:38): 495.000 → KHỚP', 'Chuyển khoản (chỉ ghi ra): 80.000']) expect(t).toContain(x);
   });
   it('chủ giao tiền mặt: két đầu ca ghi rõ phần chủ giao, thêm dòng Chủ giao tiền mặt trong ca (GT06)', () => {
     const e3 = { ...end, cash_open_vnd: 300000, cash_given_open_vnd: 100000, cash_given_vnd: 50000, shift_expense_vnd: 5000, expected_cash_vnd: 100000, expected_transfer_vnd: 80000, cash_counted_vnd: 445000 };
@@ -59,7 +59,7 @@ describe('báo cáo cuối ngày', () => {
     expect(moneyBlock(r3)).toMatchObject({ after: 345000, total: 445000 });
     expect(cashDiff(e3)).toBe(0);
     const t = reportText(r3, 'Gò Dầu', () => 'Món', () => 'Hà');
-    for (const x of ['1. Két đầu ca: 300.000 (gồm chủ cơ sở giao 100.000)', '2. Chủ giao trong ca: +50.000', '3. Chi trong ca: −5.000', '5. Lẽ ra trong hộp: 445.000', '6. Đếm được']) expect(t).toContain(x);
+    for (const x of ['1. Két đầu ca: 300.000 (gồm chủ cơ sở giao 100.000)', '2. Chủ giao trong ca: +50.000', '3. Chi từ két: −5.000', '5. Lẽ ra trong hộp: 445.000', '6. Đếm được']) expect(t).toContain(x);
   });
   it('giao chủ trong ca đứng sau Tiền bán hàng, trừ khỏi tổng cuối ca (KT04, Tùng 11/12 09:46)', () => {
     const h = (id: string, at: string, v: number, self: boolean) => ({ id, outlet_id: 'o', outlet_name: 'P', business_date: '2026-12-11', box_vnd: v, keep_vnd: 0, declared_vnd: v, self_received: self, note: null,
@@ -107,9 +107,9 @@ describe('báo cáo cuối ngày', () => {
     expect(pendingSteps({ ...rep, end: null, att: [], sales: { bottles: 0, revenue_vnd: 0, orders_count: 0 } })).toEqual([]);
   });
 
-  it('0168: chi ngoài ca ghi dưới Chuyển khoản, không trừ két', () => {
+  it('0168, 0177: chi không lấy từ két ghi dưới Chuyển khoản, không trừ két', () => {
     const t = reportText({ ...rep, offShiftExpenses: [{ name: 'Cây xanh', amount: 114000 }, { name: 'Cây xanh', amount: 170000 }] }, 'Gò Dầu', () => 'x', () => 'Khánh Hà', new Date('2026-12-11T07:30:00Z'));
-    expect(t).toContain('Chuyển khoản (chỉ ghi ra): 45.000\nChi ngoài ca (chỉ ghi ra): 284.000');
+    expect(t).toContain('Chuyển khoản (chỉ ghi ra): 45.000\nChi không lấy từ két (chỉ ghi ra): 284.000');
     expect(t).not.toContain('Cây xanh');
   });
 });

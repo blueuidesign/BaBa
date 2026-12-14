@@ -97,7 +97,7 @@ export default function DayEnd() {
   const needWeigh = weighItems.length > 0;
 
   const { data, loading } = useLoad(async (oid) => {
-    const [ex, sold, pays, open, dmg, shift, gives, hands, live, after, att] = await Promise.all([
+    const [ex, sold, pays, open, dmg, shift, gives, hands, live, after, att, exps] = await Promise.all([
       supabase.from('day_ends').select('id,created_at,left_total,waste_total,cash_counted_vnd,transfer_counted_vnd,cash_open_vnd,expected_cash_vnd,expected_transfer_vnd,shift_expense_vnd,cash_given_vnd,cash_taken_vnd,cash_given_open_vnd,money_note,cash_diff_reason,day_end_lines(product_id,left_qty,waste_qty),day_end_leftovers(product_id,ml),day_end_leftover_uses!day_end_leftover_uses_day_end_id_fkey(product_id,action)')
         .eq('outlet_id', oid).eq('business_date', date).eq('status', 'active').maybeSingle(),
       supabase.from('v_sales_by_product').select('product_id,qty').eq('outlet_id', oid).eq('business_date', date),
@@ -105,14 +105,16 @@ export default function DayEnd() {
       supabase.from('cash_opens').select('amount_vnd,created_at').eq('outlet_id', oid).eq('business_date', date).order('created_at', { ascending: false }).limit(1),
       supabase.from('waste_records').select('day_end_id,total_vnd,destroyed_by,responsible_id,waste_record_lines(ingredient_id,qty,reason_code,cooked,note)')
         .eq('outlet_id', oid).eq('business_date', date).eq('status', 'active').not('day_end_id', 'is', null),
-      // Chi trong ca (0141, Tùng 10/12 13:44): khoản chi người chấm công ghi hôm đó, trừ khỏi tiền mặt
+      // Chi từ két (0141; 0177: khoản chọn Tiền két, khoản cũ theo cách cũ), trừ khỏi tiền mặt
       supabase.rpc('fn_shift_expense', { p_outlet: oid, p_date: date }),
       fetchCashGives(oid, date, date).catch(() => [] as CashGive[]),
       fetchCashHandovers(oid, date, date).catch(() => [] as CashHandover[]),
       fetchCashLive([oid], date, date),
       // 0171: tiền mặt đổi sau lúc đếm (BL05–BL09)
       fetchAfterCount(oid, date),
-      fetchAttendance(oid, date, date).catch(() => [])
+      fetchAttendance(oid, date, date).catch(() => []),
+      // 0177 (NT07): tên từng khoản từ két và không lấy từ két, để người đếm biết vì sao ra số đó
+      supabase.from('expenses').select('item_name,amount_vnd,created_by,in_till').eq('outlet_id', oid).eq('spent_on', date).eq('status', 'active').order('created_at')
     ]);
     const ps = (pays.data || []) as any[];
     const sum = (m: string | null) => ps.filter((o) => (o.payment_method || null) === m).reduce((a, o) => a + o.total_vnd, 0);
@@ -130,6 +132,7 @@ export default function DayEnd() {
       eCash: sum('cash'), eTransfer: sum('transfer'), unpaid: sum(null), nUnpaid: ps.filter((o) => !o.payment_method && o.total_vnd > 0).length,
       open: ((open.data || [])[0]?.amount_vnd as number | undefined) || 0,
       shift: Number(shift.data) || 0,
+      exps: ((exps.data || []) as { item_name: string | null; amount_vnd: number; created_by: string | null; in_till: boolean }[]),
       // 0148: tiền chủ giao, phần nằm trong két đầu ca và phần trong ca
       given: givenSplit(gives, oid, date, ((open.data || [])[0]?.created_at as string | undefined) || null),
       // 0154: giao chủ trong ca (sau lúc đếm két đầu ca, trước khi ghi cuối ngày)
@@ -306,7 +309,7 @@ export default function DayEnd() {
             {exDiff == null ? <span className="small muted">Không kiểm tiền.</span> : (
               <>
                 <div className="row between small"><span>Lẽ ra trong hộp</span><span className="num">{vnd((ex.cash_open_vnd || 0) + (ex.cash_given_vnd || 0) - (ex.cash_taken_vnd || 0) - (ex.shift_expense_vnd || 0) + (ex.expected_cash_vnd || 0))}</span></div>
-                <span className="xs muted">Két đầu {vnd(ex.cash_open_vnd || 0).replace(' đ', '')}{ex.cash_given_vnd ? ` + chủ giao ${vnd(ex.cash_given_vnd).replace(' đ', '')}` : ''} + bán tiền mặt {vnd(ex.expected_cash_vnd || 0).replace(' đ', '')}{ex.shift_expense_vnd ? ` − chi trong ca ${vnd(ex.shift_expense_vnd).replace(' đ', '')}` : ''}{ex.cash_taken_vnd ? ` − giao chủ ${vnd(ex.cash_taken_vnd).replace(' đ', '')}` : ''}</span>
+                <span className="xs muted">Két đầu {vnd(ex.cash_open_vnd || 0).replace(' đ', '')}{ex.cash_given_vnd ? ` + chủ giao ${vnd(ex.cash_given_vnd).replace(' đ', '')}` : ''} + bán tiền mặt {vnd(ex.expected_cash_vnd || 0).replace(' đ', '')}{ex.shift_expense_vnd ? ` − chi từ két ${vnd(ex.shift_expense_vnd).replace(' đ', '')}` : ''}{ex.cash_taken_vnd ? ` − giao chủ ${vnd(ex.cash_taken_vnd).replace(' đ', '')}` : ''}</span>
                 <div className="row between small"><span>Đếm được</span><span className="num">{vnd(ex.cash_counted_vnd || 0)}</span></div>
                 <div className="row between small"><b>Kết quả</b><strong className="num" style={{ color: Math.abs(exDiff) > ignoreVnd ? 'var(--danger)' : exDiff ? 'var(--warn)' : 'var(--ink-brand)' }}>{diffWord(exDiff, ignoreVnd)}</strong></div>
                 {ex.cash_diff_reason && <span className="xs muted">Lý do lệch: {ex.cash_diff_reason}</span>}
@@ -528,13 +531,19 @@ export default function DayEnd() {
                 color: bigDiff ? 'var(--danger)' : diff ? 'var(--warn)' : 'var(--ink-brand)' }}>{diffWord(diff || 0, ignoreVnd)}</div>
               {!!diff && !bigDiff && <span className="xs" style={{ color: 'var(--warn)' }}>Lệch không quá {vnd(ignoreVnd)} nên bỏ qua, không cần ghi lý do. Đếm lại nếu kịp.</span>}
               {/* 0148 (GT05): chủ giao trước lúc đếm két đầu ca thì nằm trong két đầu ca; giao sau là Chủ giao tiền mặt trong ca */}
-              {[['Tiền két đầu ca', vnd(open)], ...(givenShift ? [['Chủ giao tiền mặt trong ca', `+ ${vnd(givenShift)}`]] : []), ['Chi trong ca', `− ${vnd(data?.shift || 0)}`], ['Bán tiền mặt theo đơn', `+ ${vnd(data?.eCash || 0)}`], ...(taken ? [['Giao chủ trong ca (ở trên)', `− ${vnd(taken)}`]] : [])].map(([a, b], i) => (
+              {[['Tiền két đầu ca', vnd(open)], ...(givenShift ? [['Chủ giao tiền mặt trong ca', `+ ${vnd(givenShift)}`]] : []), ['Chi từ két', `− ${vnd(data?.shift || 0)}`], ['Bán tiền mặt theo đơn', `+ ${vnd(data?.eCash || 0)}`], ...(taken ? [['Giao chủ trong ca (ở trên)', `− ${vnd(taken)}`]] : [])].map(([a, b], i) => (
                 <div key={a} style={{ display: 'contents' }}>
                   <div className="row between small"><span>{i + 1}. {a}</span><span className="num">{b}</span></div>
                   {i === 0 && givenOpen > 0 && <div className="row between xs muted" style={{ paddingLeft: 14 }}><span>gồm chủ giao</span><span className="num">{vnd(givenOpen)}</span></div>}
                 </div>))}
               <div className="row between" style={{ borderTop: '1px solid var(--border)', paddingTop: 6 }}><strong>Lẽ ra trong hộp</strong><strong className="num">{vnd(expectedBox)}</strong></div>
               <div className="row between"><strong>Đếm được</strong><strong className="num">{vnd(cashBox)}</strong></div>
+              {!!data?.exps.length && (
+                <div className="xs muted" style={{ borderTop: '1px solid var(--border)', paddingTop: 6, lineHeight: '17px' }}>
+                  {data.exps.some((x) => x.in_till) && <div>Chi từ két: {data.exps.filter((x) => x.in_till).map((x) => `${x.item_name || 'Khoản chi'} ${vnd(x.amount_vnd)}`).join(', ')}</div>}
+                  {data.exps.some((x) => !x.in_till) && <div>Không lấy từ két, không trừ: {data.exps.filter((x) => !x.in_till).map((x) => `${x.item_name || 'Khoản chi'} ${vnd(x.amount_vnd)}`).join(', ')}</div>}
+                </div>
+              )}
             </section>
           )}
           {hasMoney && countDone && bigDiff && (

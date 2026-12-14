@@ -31,9 +31,9 @@ export type DayReport = {
   damageVnd: number; damageCount: number;
   /** Chi trong ngày (Tùng 09/12 17:04): các khoản chi ghi ngày này, không tính khoản đã hoàn tác */
   expenses: { name: string; amount: number }[];
-  /** Chi trong ca: mọi khoản chi của chi nhánh ngày đó (cùng cách tính với _shift_expense, 0163, Tùng 11/12 15:05) */
+  /** Chi từ két (tên cũ Chi trong ca): khoản đang trừ két, cột in_till của máy chủ (cùng cách tính với _shift_expense, 0177) */
   shiftExpenses: { name: string; amount: number }[];
-  /** Chi ngoài ca (0168, Tùng 11/12 16:40, 16:44): khoản ghi sau lúc chấm ra, không trừ két, chỉ ghi ra để theo dõi */
+  /** Chi không lấy từ két (tên cũ Chi ngoài ca, 0168; 0177): khoản không trừ két, chỉ ghi ra để theo dõi; chỉ từ 10/12 */
   offShiftExpenses?: { name: string; amount: number }[];
   /** Chủ giao tiền mặt tính tới lúc xem, dùng khi chưa ghi cuối ngày (0148) */
   given?: { open: number; shift: number };
@@ -52,7 +52,7 @@ export async function fetchDayReport(outletId: string, date: string): Promise<Da
     fetchAttendance(outletId, date, date).catch(() => [] as AttRow[]),
     fetchCashHandovers(outletId, date, date).catch(() => [] as CashHandover[]),
     supabase.from('waste_records').select('total_vnd').eq('outlet_id', outletId).eq('business_date', date).eq('status', 'active').not('day_end_id', 'is', null),
-    supabase.from('expenses').select('amount_vnd,item_name,note,category,category_id,created_at,created_by').eq('outlet_id', outletId).eq('spent_on', date).eq('status', 'active').order('created_at'),
+    supabase.from('expenses').select('amount_vnd,item_name,note,category,category_id,created_at,created_by,in_till').eq('outlet_id', outletId).eq('spent_on', date).eq('status', 'active').order('created_at'),
     supabase.from('expense_categories').select('id,name'),
     fetchCashGives(outletId, date, date).catch(() => [] as CashGive[]),
     supabase.from('cash_opens').select('amount_vnd,created_at').eq('outlet_id', outletId).eq('business_date', date).order('created_at', { ascending: false }).limit(1),
@@ -61,16 +61,12 @@ export async function fetchDayReport(outletId: string, date: string): Promise<Da
   ]);
   const op = ((opens.data || [])[0] as { amount_vnd: number; created_at: string } | undefined) || null;
   const catName = new Map(((cats.data || []) as { id: string; name: string }[]).map((c) => [c.id, c.name]));
-  type ExpRow = { amount_vnd: number; item_name: string | null; note: string | null; category_id: string | null; created_by: string | null; created_at: string };
+  type ExpRow = { amount_vnd: number; item_name: string | null; note: string | null; category_id: string | null; created_by: string | null; created_at: string; in_till?: boolean };
   const expOf = (e: ExpRow) => ({ name: e.item_name || (e.category_id && catName.get(e.category_id)) || e.note || 'Khoản chi', amount: e.amount_vnd });
   const os = (orders.data || []) as { total_vnd: number; payment_method: string }[];
-  // 0165 (Tùng 11/12 15:20): từ 10/12 tính mọi khoản chi; ngày trước đó chỉ khoản người chấm công ghi (như _shift_expense)
-  // 0168 (Tùng 11/12 16:44): từ 10/12, khoản ghi sau lúc chấm ra là chi ngoài ca, không trừ két
-  const outs = att.map((a) => a.out_at).filter((x): x is string => !!x).map((x) => Date.parse(x));
-  const outAt = outs.length ? Math.min(...outs) : null;
-  const inShift = (e: ExpRow) => date >= SHIFT_ALL_FROM
-    ? outAt == null || Date.parse(e.created_at) <= outAt
-    : !!e.created_by && att.some((a) => a.user_id === e.created_by);
+  // 0177 (Tùng 14/12 10:48): khoản có trừ két không do máy chủ tính (cột in_till, cùng cách với _shift_expense):
+  // khoản có Nguồn tiền theo nguồn tiền; khoản cũ theo cách cũ (0165: trước 10/12 khoản người chấm công ghi; 0168: từ 10/12 khoản ghi trước lúc chấm ra)
+  const inShift = (e: ExpRow) => !!e.in_till;
   return {
     outletId, date,
     // 0162 (Tùng 11/12 14:28): báo cáo không chốt, tiền tính lại từ dữ liệu mới nhất; chỉ số người dùng gõ giữ nguyên
@@ -222,7 +218,7 @@ export function reportText(r: DayReport, outletName: string, productName: (id: s
   L.push(`${k()} Két đầu ca: ${m.open == null ? 'chưa ghi' : money(m.open)}${m.givenOpen ? ` (gồm chủ cơ sở giao ${money(m.givenOpen)})` : ''}${fixed('cash_open_vnd')}`);
   if (m.givenShift || fixed('cash_given_vnd')) L.push(`${k()} Chủ giao trong ca: +${money(m.givenShift)}${fixed('cash_given_vnd')}`);
   // Tùng 11/12 15:38: bản sao chép không ghi tên khoản chi trong ca
-  if (m.spent) L.push(`${k()} Chi trong ca: −${money(m.spent)}`);
+  if (m.spent) L.push(`${k()} Chi từ két: −${money(m.spent)}`);
   L.push(`${k()} Bán tiền mặt: +${money(m.cash)}`);
   if (m.taken || fixed('cash_taken_vnd')) L.push(`${k()} Giao chủ trong ca: −${money(m.taken)}${r.taken.length > 1 ? ` (${r.taken.map((h) => `${hm(h.created_at)} ${money(h.declared_vnd)}`).join(', ')})` : ''}${fixed('cash_taken_vnd')}`);
   L.push(`${k()} Lẽ ra trong hộp: ${money(m.total)}`);
@@ -245,9 +241,9 @@ export function reportText(r: DayReport, outletName: string, productName: (id: s
     if (e.money_note) L.push(`Ghi chú tiền: ${e.money_note}`);
   }
   if (m.transfer) L.push(`Chuyển khoản (chỉ ghi ra): ${money(m.transfer)}`);
-  // 0168 (Tùng 11/12 16:44): Chi ngoài ca để dưới Chuyển khoản, chỉ ghi để theo dõi
+  // 0168 (Tùng 11/12 16:44): để dưới Chuyển khoản, chỉ ghi để theo dõi; 0177 (Tùng 14/12, N7) đổi tên thành Chi không lấy từ két
   const off = (r.offShiftExpenses || []).reduce((a, x) => a + x.amount, 0);
-  if (off) L.push(`Chi ngoài ca (chỉ ghi ra): ${money(off)}`);
+  if (off) L.push(`Chi không lấy từ két (chỉ ghi ra): ${money(off)}`);
   S('CHẤM CÔNG');
   if (!r.att.length) L.push('Chưa ai chấm công');
   for (const a of r.att) L.push(`${a.name}: vào ${a.in_time}${a.in_late ? ' (trễ)' : ''} · ra ${a.out_time || (a.no_credit ? 'quên chấm, không tính công' : 'chưa chấm')}${a.no_credit ? '' : ` · ${Math.floor(a.work_minutes / 60)} giờ${a.work_minutes % 60 ? ` ${a.work_minutes % 60} phút` : ''}`}`);

@@ -87,7 +87,7 @@ export default function Expenses({ openNew = false }: { openNew?: boolean }) {
 
   const { data, loading } = useLoad(
     async (oid) => {
-      let q = supabase.from('expenses').select('*').eq('outlet_id', oid).lt('spent_on', to);
+      let q = supabase.from('expenses').select('*,in_till').eq('outlet_id', oid).lt('spent_on', to);
       if (range !== 'all' || custOn) q = q.gte('spent_on', from);
       const [rows, used] = await Promise.all([
         q.order('spent_on', { ascending: false }).order('created_at', { ascending: false }).limit(1000),
@@ -124,9 +124,10 @@ export default function Expenses({ openNew = false }: { openNew?: boolean }) {
     const o = (r.status === 'reversal' && r.reversal_of && origOf.get(r.reversal_of)) || r;
     if (flt.by && o.created_by !== flt.by) return false;
     if (flt.src && o.source !== flt.src) return false;
+    if (flt.cash && (flt.cash === 'till') !== !!o.in_till) return false;
     return true;
   };
-  const fCount = (flt.by ? 1 : 0) + (flt.src ? 1 : 0) + (flt.gone ? 0 : 1);
+  const fCount = (flt.by ? 1 : 0) + (flt.src ? 1 : 0) + (flt.cash ? 1 : 0) + (flt.gone ? 0 : 1);
   const all = fCount ? loaded.filter(pass) : loaded;
   const viewGroup = group;
   // Tổng theo nhóm: gồm cả bản gốc đã hủy và bản đảo (tự triệt tiêu), như báo cáo
@@ -187,6 +188,7 @@ export default function Expenses({ openNew = false }: { openNew?: boolean }) {
           <div className="chips wrap flt-on">
             {flt.by && <button className="chip sm" onClick={() => setFlt({ ...flt, by: null })}>Người ghi: {nameOf[flt.by] || '…'} <Icon name="x" size={14} sw={2.2} /></button>}
             {flt.src && <button className="chip sm" onClick={() => setFlt({ ...flt, src: null })}>{SRC_NAME[flt.src]} <Icon name="x" size={14} sw={2.2} /></button>}
+            {flt.cash && <button className="chip sm" onClick={() => setFlt({ ...flt, cash: null })}>{flt.cash === 'till' ? 'Tiền két' : 'Không lấy từ két'} <Icon name="x" size={14} sw={2.2} /></button>}
             {!flt.gone && <button className="chip sm" onClick={() => setFlt({ ...flt, gone: true })}>Ẩn khoản đã sửa, đã hủy <Icon name="x" size={14} sw={2.2} /></button>}
           </div>
         )}
@@ -293,6 +295,7 @@ export default function Expenses({ openNew = false }: { openNew?: boolean }) {
                           <span className="xs muted row" style={{ gap: 6, flexWrap: 'wrap' }}>
                             <span>{catLabel(r)}{r.qty && r.purchase_id ? ` · ${r.qty}` : ''}{r.source !== 'import' && r.created_by && nameOf[r.created_by] ? ` · ${nameOf[r.created_by]}` : ''}</span>
                             {tag(r)}
+                            {r.status === 'active' && r.in_till && <span className="badge ok">Tiền két</span>}
                           </span>
                         </span>
                         <strong className="num" style={r.status !== 'active' ? { textDecoration: 'line-through', color: 'var(--ink-muted)' } : undefined}>{vnd(r.amount_vnd)}</strong>
@@ -321,8 +324,9 @@ export default function Expenses({ openNew = false }: { openNew?: boolean }) {
   );
 }
 
-type Filter = { by: string | null; src: 'manual' | 'purchase' | null; gone: boolean };
-const NO_FILTER: Filter = { by: null, src: null, gone: true };
+/** cash (0177, NT06): Nguồn tiền, till = khoản đang trừ két, outside = không lấy từ két */
+type Filter = { by: string | null; src: 'manual' | 'purchase' | null; cash?: 'till' | 'outside' | null; gone: boolean };
+const NO_FILTER: Filter = { by: null, src: null, cash: null, gone: true };
 const SRC_NAME: Record<string, string> = { manual: 'Ghi tay', purchase: 'Từ nhập kho' };
 
 /** Bảng lọc chi phí (CP02). Chọn xong bấm Áp dụng; Đặt lại về không lọc. */
@@ -352,6 +356,14 @@ function FilterSheet({ value, people, onClose, onApply }: { value: Filter; peopl
             {opt(!v.src, 'Tất cả', () => setV({ ...v, src: null }))}
             {opt(v.src === 'manual', SRC_NAME.manual, () => setV({ ...v, src: 'manual' }))}
             {opt(v.src === 'purchase', SRC_NAME.purchase, () => setV({ ...v, src: 'purchase' }))}
+          </div>
+        </div>
+        <div className="flt-sec">
+          <span className="label strong small">Nguồn tiền</span>
+          <div className="chips wrap">
+            {opt(!v.cash, 'Tất cả', () => setV({ ...v, cash: null }))}
+            {opt(v.cash === 'till', 'Tiền két', () => setV({ ...v, cash: 'till' }))}
+            {opt(v.cash === 'outside', 'Không lấy từ két', () => setV({ ...v, cash: 'outside' }))}
           </div>
         </div>
         <div className="row between small" style={{ minHeight: 40 }}>
