@@ -10,6 +10,7 @@ Sổ ghi thông tin gốc, theo quy tắc trong `CLAUDE.md` (Tùng 07/12/2026): 
 
 | Ngày | Ai | Nội dung |
 | --- | --- | --- |
+| 14/12/2026 10:31 | Tùng | "vậy để đầy đủ tính năng thì bạn cần làm những gì? liệt kê cho tôi xem. Tôi muốn tỷ lệ quy đổi trên áp dụng cho các đơn từ tháng 11 luôn" (sau khi Claude báo thanh long 0,65 chưa áp, báo cáo giá vốn app vẫn 1:1) | 10:2x production đã ghi `cook_ratio` (dòng 10:19). Đã gửi danh sách việc và giả định chờ duyệt; ước tính giá vốn đơn 11/2026 giảm ~544.000 đ, 12/2026 (tới 14/12) ~291.000 đ. Chưa sửa đơn cũ |
 | 14/12/2026 10:19 | Tùng | "gạo lứt dĩ nhiên là cần ngâm, nhưng bước trung gian không cần quan tâm đến tỷ lệ (như trứng ta đã bàn), chỉ quan tâm tỷ lệ hạt sẵn dùng / gốc." (trả lời đề xuất tách tỷ lệ ngâm, nấu) | Production: `soak_ratio` = 1 mọi loại; `cook_ratio` = tỷ lệ sẵn dùng/gốc: đậu đỏ 2,2, đậu đen 2,2, điều 1,3, hạnh nhân 1,3, óc chó 1,3, gạo lứt 0,92, mè đen 0,95, bí đỏ 0,72, bắp 1, đậu phộng 1; gạo lứt giữ cần ngâm |
 | 14/12/2026 10:08 | Tùng | "phần kế hoạch giao được update tương ứng chưa" | Chưa: kế hoạch giao dùng `cook_ratio`/`soak_ratio` (đang = 1); `piece_g` chỉ dùng ở màn ghi mua theo quả. Làm ở dòng 10:19 |
 | 14/12/2026 10:06 | Tùng | "ghi nhận lại để sau này sửa lại báo cáo tháng, ghi vào file nhé" (về đối chiếu chênh lệch giá bắp cuối tháng, dòng 10:05 bên dưới) | Đã ghi. Việc cần làm khi làm báo cáo tháng: chênh lệch bắp = tổng tiền mua bắp − gam hạt đã dùng × 30 đ; mỗi lần mua cần ghi cả tiền và số trái để tách lệch giá và lệch số hạt/trái |
