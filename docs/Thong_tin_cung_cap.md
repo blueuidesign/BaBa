@@ -10,6 +10,18 @@ Sổ ghi thông tin gốc, theo quy tắc trong `CLAUDE.md` (Tùng 07/12/2026): 
 
 | Ngày | Ai | Nội dung |
 | --- | --- | --- |
+| 14/12/2026 10:06 | Tùng | "ghi nhận lại để sau này sửa lại báo cáo tháng, ghi vào file nhé" (về đối chiếu chênh lệch giá bắp cuối tháng, dòng 10:05 bên dưới) | Đã ghi. Việc cần làm khi làm báo cáo tháng: chênh lệch bắp = tổng tiền mua bắp − gam hạt đã dùng × 30 đ; mỗi lần mua cần ghi cả tiền và số trái để tách lệch giá và lệch số hạt/trái |
+| 14/12/2026 10:05 | Tùng | "cần sửa phần này nhé" (app ghi bắp 1 trái ≈ 110 g) | Xong: production `ingredients.piece_g` của bắp (code `bap`) 110 → 150 |
+| 14/12/2026 10:05 | Tùng | "còn thực tế chi phí thì sẽ khác do chênh lệch giá bắp mỗi lần mua, nên sẽ tính sự chênh lệch cuối tháng để đối chiếu nhé" | Giữ giá chuẩn bắp 30 đ/g; đối chiếu ở báo cáo tháng (chưa làm) |
+| 14/12/2026 10:04 | Tùng | "tôi vừa chốt với Hà, 1 trái bắp trung bình có giá 4.500 đ. 1 trái bắp ra được 150 g hạt sẵn dùng" … "và cũng có tỷ lệ quy đổi xem cần bao nhiêu trái bắp cho một khối lượng hạt sẵn dùng (tính toán kế hoạch giao hàng)" | Giá hạt sẵn dùng = 4.500 ÷ 150 = 30 đ/g; số trái = gam ÷ 150. Đã cập nhật artifact giá vốn; thay số 09:49 |
+| 14/12/2026 09:49 | Tùng | "bắp phải tính theo trái, 1 trái cho 100 g bắp" | Đã thay bằng số 10:04 (150 g) |
+| 14/12/2026 09:46 | Tùng | "Đổi tỷ lệ của những loại hạt sau như này nhé: Đậu đỏ 2,2; Đậu đen 2,2; Hạt điều 1,3; Hạnh nhân 1,3; Óc chó 1,3" | Xong trong artifact giá vốn. Chưa ghi vào `ingredients.cook_ratio`/`soak_ratio` (vẫn = 1) |
+| 14/12/2026 09:42 | Tùng | "không còn món khoai lang mật nữa rồi nhé, đậu phộng đã mua là đã rang sẵn nên tỷ lệ 1:1 luôn nhé" | Artifact: đậu phộng 1:1, Mầm Lành Nhẹ Bụng vào nhóm món cũ. Trong app món này vẫn bật bán ở Phan Văn Hớn (chưa tắt, chờ Tùng) |
+| 14/12/2026 09:22 | Tùng | "cập nhật đầy đủ artifact nhé, rà soát lại 1 lần nữa, thêm bảng tỷ lệ quy đổi như bên trên, tính lại giá vốn và lãi gộp từng món theo tỷ lệ quy đổi mới. Nhớ thêm matcha và cacao (tỷ lệ 1:1)" | Xong: giá vốn = gam sẵn dùng trong công thức × (giá mua ÷ tỷ lệ) |
+| 14/12/2026 09:17 | Tùng | "đưa bảng này vào trong artifact nhé" (duyệt bảng tỷ lệ: gạo lứt rang 0,92, mè rang 0,95, bí đỏ 0,72 thịt hấp/trái, thanh long 0,65 ruột/trái; số tham khảo từ Gemini) | Xong |
+| 14/12/2026 09:16 | Tùng | "bỏ cột sau ngâm đi, gộp lại thành 1 cho tỷ lệ sẵn dùng/gốc thôi. matcha và cacao thì không cần đo khi mua về đã là bột rồi. Chỉ có đậu phộng cần rang và khoai lang mật thôi. Nhớ thêm 2 cột về giá thành khi mua và giá thành sau khi chế biến (thành sẵn dùng)" | Xong |
+| 14/12/2026 09:07 | Tùng | "bắp hạt luộc xong còn tách hạt nữa mà" (bếp luộc cả trái rồi tách hạt) | Đã thay bằng số 10:04 |
+| 14/12/2026 08:58 | Tùng | "bếp cân thật chưa đúng đâu" (số cook_ratio cân 11/12: điều 1,17, đậu đỏ 1,11…) | Không dùng số cân 11/12 |
 | 13/12/2026 (sau 20:36) | Tùng | "Làm đi nhé, đảm bảo ko gây ra lỗi gì khác nhé" (duyệt ST01–ST09, làm sửa lịch sử tiền mặt) | Xong: 0173, PR sửa lịch sử tiền mặt |
 | 13/12/2026 (sau 20:36) | Tùng | "Gửi thiết kế dạng ảnh" (ST01–ST09) | Đã gửi ảnh ST01–ST09 |
 | 13/12/2026 20:36 | Tùng | "Admin cũng sửa đc" (sửa lịch sử tiền mặt: chủ cơ sở và admin). | Xong: 0173 |
