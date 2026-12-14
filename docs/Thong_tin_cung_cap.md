@@ -10,6 +10,8 @@ Sổ ghi thông tin gốc, theo quy tắc trong `CLAUDE.md` (Tùng 07/12/2026): 
 
 | Ngày | Ai | Nội dung |
 | --- | --- | --- |
+| 22/12/2026 21:00 | Tùng | "tốt, làm đi" (sau khi em giải thích lại H1–H5) | Duyệt H1–H5. Đã làm: migration 0192. |
+| 14/12/2026 11:22 | Tùng | "bap cu van giu. Lanh nhe bung thi tat. Nen tinh lai cac phieu huy hang cu. Va xem lai xem con gi can tinh lai khong? ra soat 1 luot day du. 3. Ke hoach giao se dieu chinh sau" | Bắp cũ giữ bán; Mầm Lành Nhẹ Bụng tắt; tính lại tiền phiếu hủy cũ theo tỷ lệ (H1–H5); rà soát: chỉ dòng đơn (đã làm ở 0174, 0180) và phiếu hủy lưu sẵn tiền, báo cáo khác tính lại mỗi lần mở; số trái bắp ở Kế hoạch giao để sau. Đã làm: migration 0192. |
 | 22/12/2026 14:23 | Tùng | Chọn "Đưa lên ngay" trên thẻ hỏi đưa chức năng chuyển khoản chi lên app chính thức | Đã chạy `0191` trên production (chi từ két 80 ngày, két 48 ngày trước và sau giống hệt), merge PR 274 |
 | 22/12/2026 14:04 | Tùng | "sau đó code đi, các quyết định khác tôi duyệt hết" (C1–C6 chuyển khoản chi sang cơ sở khác) | Đã code: `0191`, PR 274 |
 | 22/12/2026 14:04 | Tùng | "nhớ là không đủ số gram vẫn cho chuyển và thành âm nhé" (chuyển khoản chi có cộng kho sang cơ sở khác) | Đã làm trong `0191`: thiếu hàng vẫn chuyển, màn xác nhận báo trước tồn sẽ âm bao nhiêu |
