@@ -10,6 +10,8 @@ const isDay = (x: string | null) => !!x && /^\d{4}-\d{2}-\d{2}$/.test(x);
 const span = (a: string, b: string) => (a === b ? ddmm(a) : `${ddmm(a)} – ${ddmm(b)}`);
 /** Đơn giá: số lẻ (syrup 22,2 đ/ml) giữ 1 chữ số thập phân */
 const price = (p: number | null, u: string) => (p == null ? 'chưa có giá' : `${num(Number(p), Number(p) < 100 ? 1 : 0)} đ/${unitLabel(u)}`);
+/** 0174, 0175 (Tùng 14/12): công thức ghi gam sẵn dùng, đơn giá = giá gốc ÷ tỷ lệ; hiện cả phép chia khi tỷ lệ khác 1 */
+const ratioNote = (raw: number | null | undefined, r: number | undefined, u: string) => (raw != null && r != null && Math.abs(Number(r) - 1) > 1e-9 ? ` (giá mua ${price(raw, u)} ÷ ${num(Number(r), 2)})` : '');
 const KIND: Record<string, { title: string; color: string }> = {
   nl: { title: 'Nguyên liệu', color: '#296241' },
   syrup: { title: 'Syrup', color: '#7a5b2e' },
@@ -158,7 +160,7 @@ function UnitBox({ detail, custom, den }: { detail: UnitDetail | null | undefine
     <div className="cd-box">
       <span className="xs strong muted">Một phần, theo giá chuẩn ngày {ddmm(den)}</span>
       {(detail.items || []).map((i) => (
-        <div key={i.ingredient_id} className="pl-line sub" style={{ paddingLeft: 0 }}><span>{i.name} {num(i.qty, 1)} {unitLabel(i.unit)} × {price(i.cost_per_unit, i.unit)}</span><span>{vnd(i.cost)}</span></div>
+        <div key={i.ingredient_id} className="pl-line sub" style={{ paddingLeft: 0 }}><span>{i.name} {num(i.qty, 1)} {unitLabel(i.unit)} sẵn dùng × {price(i.cost_per_unit == null ? null : i.cost_per_unit / (i.ratio || 1), i.unit)}{ratioNote(i.cost_per_unit, i.ratio, i.unit)}</span><span>{vnd(i.cost)}</span></div>
       ))}
       <div className="pl-line sub" style={{ paddingLeft: 0 }}><span>Syrup {num(detail.syrup_ml)} ml (đường thường)</span><span>{vnd(detail.syrup)}</span></div>
       <div className="pl-line sub" style={{ paddingLeft: 0 }}><span>Bao bì ({(detail.packaging_breakdown || []).map((b) => b.name).join(', ')})</span><span>{vnd(detail.packaging)}</span></div>
@@ -191,13 +193,13 @@ function IngredientView({ d }: { d: CogsDetail }) {
                 <span className="grow" style={{ display: 'flex', flexDirection: 'column' }}>
                   <span className="strong">{x.name}{x.tiers.length > 1 && <span className="cd-tier" style={{ marginLeft: 6 }}>{x.tiers.length} mức giá</span>}</span>
                   <span className="xs muted">
-                    {num(x.qty, 1)} {unitLabel(x.unit)} {x.tiers.length > 1 ? `· bình quân ${price(x.qty ? x.amount / x.qty : null, x.unit)}` : `× ${price(x.tiers[0].price, x.unit)}`}
+                    {num(x.qty, 1)} {unitLabel(x.unit)} {x.tiers.length > 1 ? `· bình quân ${price(x.qty ? x.amount / x.qty : null, x.unit)}` : `× ${price(x.tiers[0].price, x.unit)}${ratioNote(x.tiers[0].raw_price, x.tiers[0].ratio, x.unit)}`}
                   </span>
                 </span>
                 <span className="num strong">{vnd(x.amount)}</span>
               </div>
               {x.tiers.length > 1 && x.tiers.map((t, i) => (
-                <div key={i} className="cd-sub" style={{ paddingLeft: 12 }}><span>{span(t.first, t.last)}: {num(t.qty, 1)} {unitLabel(x.unit)} × {price(t.price, x.unit)}</span><span className="num">{vnd(t.amount)}</span></div>
+                <div key={i} className="cd-sub" style={{ paddingLeft: 12 }}><span>{span(t.first, t.last)}: {num(t.qty, 1)} {unitLabel(x.unit)} × {price(t.price, x.unit)}{ratioNote(t.raw_price, t.ratio, x.unit)}</span><span className="num">{vnd(t.amount)}</span></div>
               ))}
             </div>
           ))}

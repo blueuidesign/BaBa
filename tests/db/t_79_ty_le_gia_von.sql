@@ -1,4 +1,4 @@
--- 0174: tỷ lệ sẵn dùng/gốc vào giá vốn món, giá đồ đã nấu trong kho, trừ kho hàng tươi theo gam mua về; đơn cũ giữ số cũ ở cột riêng
+-- 0174, 0175: tỷ lệ sẵn dùng/gốc vào giá vốn món, giá đồ đã nấu trong kho, trừ kho hàng tươi theo gam mua về; đơn cũ giữ số cũ ở cột riêng
 begin;
 do $$
 declare
@@ -41,6 +41,13 @@ begin
     oid := (fn_post_order(jsonb_build_object('outlet_id', a, 'client_id', gen_random_uuid(), 'lines', jsonb_build_array(jsonb_build_object('product_id', prod, 'qty', 2))))->>'id')::uuid;
     select sum(qty_delta) into bal from stock_movements where ref_id = oid and ingredient_id = tl;
     perform t.eq(round(bal, 2), round(-2 * q / 0.65, 2), 'bán 2 chai trừ thanh long = 2 × gam công thức ÷ 0,65');
+    perform t.logout();
+    -- 0175: Chi tiết giá vốn theo nguyên liệu dùng giá sẵn dùng, cộng lại khớp giá vốn theo món
+    perform t.login((f->>'owner')::uuid);
+    d := fn_cogs_detail(a, vn_today(), vn_today());
+    perform t.ok(abs((d->>'mon')::numeric - (d->>'recomputed')::numeric) <= 4, 'tổng theo nguyên liệu khớp tổng theo món');
+    perform t.eq((select round((x->>'price')::numeric, 2) from jsonb_array_elements(d->'by_item') x where (x->>'ingredient_id')::uuid = tl),
+                 (select round((x->>'raw_price')::numeric / 0.65, 2) from jsonb_array_elements(d->'by_item') x where (x->>'ingredient_id')::uuid = tl), 'đơn giá thanh long = giá mua ÷ 0,65');
     perform t.logout();
   end if;
 

@@ -9,7 +9,7 @@ export type CostDetail = {
   syrup_ml?: number;
   packaging?: number;
   packaging_breakdown?: { name: string; cost: number }[];
-  items?: { ingredient_id: string; name: string; qty: number; unit: string; cost_per_unit: number | null; cost: number | null }[];
+  items?: { ingredient_id: string; name: string; qty: number; unit: string; cost_per_unit: number | null; cost: number | null; /** 0174: gam sẵn dùng ra từ 1 g gốc */ ratio?: number }[];
 };
 export type ProfitReport = {
   from: string; to: string;
@@ -76,7 +76,7 @@ export type CogsDetail = {
   /** tiền túi theo đơn */ bag: number;
   /** nguyên liệu + syrup + bao bì tính lại từ công thức, đơn giá chuẩn ngày bán */ recomputed: number;
   by_product: { product_id: string; container: string; custom: boolean; qty: number; amount: number; segments: CogsSegment[] }[];
-  by_item: { kind: 'nl' | 'syrup' | 'pack'; ingredient_id: string | null; name: string; unit: string; price: number | null; qty: number; amount: number; first: string; last: string }[];
+  by_item: { kind: 'nl' | 'syrup' | 'pack'; ingredient_id: string | null; name: string; unit: string; price: number | null; /** 0175: giá gốc lúc mua và tỷ lệ; price = raw_price ÷ ratio */ raw_price?: number | null; ratio?: number; qty: number; amount: number; first: string; last: string }[];
   bags: { code: string; name: string; price: number | null; qty: number; amount: number; first: string; last: string }[];
   no_cost: { product_id: string; qty: number; first: string; last: string }[];
   gift_note: { orders: number };
