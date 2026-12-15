@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useApp } from '../lib/app';
 import { useLoad } from '../lib/data';
 import { errorText } from '../lib/supabase';
@@ -7,12 +7,14 @@ import { ddmm, uuid, vnToday, weekdayLabel } from '../lib/format';
 import { fetchAttSettings, signedPhotoUrls } from '../lib/attendance';
 import { fetchOutletPhotos, PHOTO_KINDS, uploadOutletPhoto, type PhotoKind } from '../lib/shopPhotos';
 import { Empty, Header, Icon, Loading, useToast } from '../components/ui';
+import { dayNav } from '../lib/recall';
+import { DayNavBar, RecallLink } from './RecallDays';
 
 const localHM = (iso: string) => new Date(new Date(iso).getTime() + 7 * 3600000).toISOString().slice(11, 16);
 
 /** Chụp ảnh cơ sở (Tùng 09/12/2026 15:25): bước riêng sau Ghi đầu ngày, 3 ảnh (từ 0140 chỉ quầy, bảng hiệu bắt buộc), chụp từ 07:00 tới 07:15. Chủ mở bằng ?d= để xem ngày cũ. */
 export default function ShopPhotos() {
-  const { outlet, bump } = useApp();
+  const { outlet, bump, canManage } = useApp();
   const nav = useNavigate();
   const toast = useToast();
   const [params] = useSearchParams();
@@ -65,9 +67,11 @@ export default function ShopPhotos() {
 
   return (
     <div className="screen">
-      <Header title="Chụp ảnh cơ sở" sub={`${outlet.name} · ${weekdayLabel(date)}`} back="/" />
+      <Header title={isToday ? 'Chụp ảnh cơ sở' : 'Ảnh cơ sở'} sub={isToday ? `${outlet.name} · Hôm nay, ${weekdayLabel(date)}` : `${outlet.name} · chỉ xem`} back={isToday ? '/' : '/chup-anh/ngay'} />
       {toast.node}
       <main className="main no-nav">
+        {/* Ngày cũ chỉ xem, chuyển ngày bằng ‹ › (Tùng 15/12 11:36; AC03) */}
+        {!isToday && (() => { const n = dayNav(date); return <DayNavBar base="/chup-anh" date={date} prev={n.prev} next={n.next} />; })()}
         {loading && !data ? <Loading /> : !st || !ph ? null : (
           <>
             <section className="card" style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
@@ -98,6 +102,9 @@ export default function ShopPhotos() {
             <input ref={input} type="file" accept="image/*" capture="environment" hidden onChange={(e) => pick(e.target.files?.[0])} />
             {/* Chọn ảnh có sẵn trong máy (Tùng 09/12 18:01): không có capture nên điện thoại mở thư viện ảnh */}
             <input ref={gallery} type="file" accept="image/*" hidden onChange={(e) => pick(e.target.files?.[0])} />
+            {isToday && <section className="card tight"><RecallLink to="/chup-anh/ngay" /></section>}
+            {!isToday && <p className="xs muted" style={{ margin: '0 4px' }}>Ngày cũ chỉ để xem, không chụp thêm được.</p>}
+            {!isToday && canManage && <section className="card tight"><Link to="/lich-su?loc=photo" className="list-row" style={{ textDecoration: 'none', color: 'var(--ink-brand)', fontWeight: 600, borderBottom: 0 }}><span className="grow">Ảnh đã thay, gỡ: xem ở Lịch sử bản ghi</span><Icon name="chev" size={18} /></Link></section>}
             {isToday && ph.done_at && <button className="btn lg block" onClick={() => nav('/')}>Xong, về Trang chủ</button>}
           </>
         )}

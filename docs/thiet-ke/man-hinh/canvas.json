@@ -2950,6 +2950,62 @@
    "h": 760,
    "title": "NT08 · Báo cáo cuối ngày: Chi từ két, Chi không lấy từ két, khoản từ két ghi sau khi đếm (chờ duyệt)",
    "is_interactive": true
+  },
+  "HN03.dc.html": {
+   "x": 0,
+   "y": 83920,
+   "w": 390,
+   "h": 820,
+   "title": "HN03 · Thẻ Hôm nay: bước Dán tem, Chụp ảnh đã xong bấm được để xem (đã duyệt 15/12 12:08, làm ở 0178)",
+   "is_interactive": true
+  },
+  "DT01.dc.html": {
+   "x": 470,
+   "y": 83920,
+   "w": 390,
+   "h": 844,
+   "title": "DT01 · Dán tem hôm nay: thêm lối Xem các ngày trước (đã duyệt 15/12 12:08, làm ở 0178)",
+   "is_interactive": true
+  },
+  "DT02.dc.html": {
+   "x": 940,
+   "y": 83920,
+   "w": 390,
+   "h": 844,
+   "title": "DT02 · Dán tem: danh sách theo ngày của cơ sở đang chọn (đã duyệt 15/12 12:08, làm ở 0178)",
+   "is_interactive": true
+  },
+  "DT03.dc.html": {
+   "x": 1410,
+   "y": 83920,
+   "w": 390,
+   "h": 844,
+   "title": "DT03 · Dán tem một ngày cũ, chỉ xem, chuyển ngày bằng ‹ › (đã duyệt 15/12 12:08, làm ở 0178)",
+   "is_interactive": true
+  },
+  "AC01.dc.html": {
+   "x": 1880,
+   "y": 83920,
+   "w": 390,
+   "h": 844,
+   "title": "AC01 · Chụp ảnh hôm nay đã đủ: thêm lối Xem các ngày trước (đã duyệt 15/12 12:08, làm ở 0178)",
+   "is_interactive": true
+  },
+  "AC02.dc.html": {
+   "x": 2350,
+   "y": 83920,
+   "w": 390,
+   "h": 844,
+   "title": "AC02 · Ảnh cơ sở: danh sách theo ngày của cơ sở đang chọn (đã duyệt 15/12 12:08, làm ở 0178)",
+   "is_interactive": true
+  },
+  "AC03.dc.html": {
+   "x": 2820,
+   "y": 83920,
+   "w": 390,
+   "h": 900,
+   "title": "AC03 · Ảnh cơ sở một ngày cũ, chỉ xem, chuyển ngày bằng ‹ › (đã duyệt 15/12 12:08, làm ở 0178)",
+   "is_interactive": true
   }
  },
  "order": [
@@ -3353,7 +3409,14 @@
   "NT05.dc.html",
   "NT06.dc.html",
   "NT07.dc.html",
-  "NT08.dc.html"
+  "NT08.dc.html",
+  "HN03.dc.html",
+  "DT01.dc.html",
+  "DT02.dc.html",
+  "DT03.dc.html",
+  "AC01.dc.html",
+  "AC02.dc.html",
+  "AC03.dc.html"
  ],
  "notes": {
   "row0": {
@@ -3936,6 +3999,13 @@
    "text": "NT01–NT08 · ĐÃ LÀM 14/12 (0177): chọn Nguồn tiền (Tiền két / Không lấy từ két) khi ghi chi phí và nhập hàng; chủ mặc định Không lấy từ két, nhân viên mặc định Tiền két (Tùng 10:48, duyệt 11:09)",
    "kind": "title1",
    "maxW": 3680
+  },
+  "row_xem_tem_anh": {
+   "x": 0,
+   "y": 83680,
+   "text": "HN03, DT01–DT03, AC01–AC03 · ĐÃ DUYỆT 15/12 (0178): xem lại Dán tem, Chụp ảnh cơ sở, xem ngày cũ",
+   "kind": "title1",
+   "maxW": 3210
   }
  },
  "designSystems": [
