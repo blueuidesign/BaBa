@@ -17,7 +17,9 @@ export default function History() {
   const { outlet, queue, dataVersion, canManage } = useApp();
   // Lịch sử bản ghi chỉ dành cho chủ cơ sở và admin (Tùng 17/11, 11/12 11:19)
   const [sp] = useSearchParams();
-  const [filter, setFilter] = useState(sp.get('loc') === 'sua-huy' ? 'changes' : 'all');
+  // ?loc=label | photo mở sẵn bộ lọc Tem, Ảnh (từ màn xem ngày cũ, Tùng 15/12, Y4)
+  const loc = sp.get('loc');
+  const [filter, setFilter] = useState(loc === 'sua-huy' ? 'changes' : loc && GROUPS.some((g) => g.key === loc) ? loc : 'all');
   // "Sửa, hủy đơn" lấy từ audit_log, giữ như cũ, đứng sau bộ lọc Đơn
   const filters: [string, string][] = [...GROUPS.slice(0, 2).map((g) => [g.key, g.label] as [string, string]), ['changes', 'Sửa, hủy đơn'], ...GROUPS.slice(2).map((g) => [g.key, g.label] as [string, string])];
   const [rows, setRows] = useState<HistoryRow[] | null>(null);

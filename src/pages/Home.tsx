@@ -238,6 +238,16 @@ export default function Home() {
                   {x.right && <span className="small strong num" style={{ color: 'var(--ink-brand)', whiteSpace: 'nowrap' }}>{x.right}</span>}
                   <Icon name="chev" size={18} style={{ color: 'var(--ink-muted)' }} />
                 </Link>
+              ) : x.state === 'done' && x.detail ? (
+                // Bước đã xong xem lại được: cả dòng bấm được (Tùng 15/12 11:36, HN03)
+                <Link key={x.key} to={x.detail} className="list-row" style={{ textDecoration: 'none', color: 'inherit' }}>
+                  <span className="ico-box" style={{ fontWeight: 700, fontSize: 14, background: 'var(--brand)', color: '#fff' }}>✓</span>
+                  <span className="grow" style={{ display: 'flex', flexDirection: 'column' }}>
+                    <span className="strong">{x.title}</span>
+                    <span className="small muted">{x.sub}</span>
+                  </span>
+                  <Icon name="chev" size={20} style={{ color: 'var(--ink-muted)' }} />
+                </Link>
               ) : (
                 <div key={x.key} className="list-row" style={{ opacity: x.state === 'todo' || x.state === 'none' ? 0.55 : 1 }}>
                   <span className="ico-box" style={{ fontWeight: 700, fontSize: 14, ...(x.state === 'done' ? { background: 'var(--brand)', color: '#fff' } : x.late ? { color: 'var(--danger)' } : {}) }}>{x.state === 'done' ? '✓' : i + 1}</span>
@@ -246,7 +256,6 @@ export default function Home() {
                     <span className="small muted" style={x.late ? { color: 'var(--danger)' } : undefined}>{x.sub}</span>
                   </span>
                   {x.state === 'now' && x.to && <Link to={x.to} className="btn" style={{ minHeight: 36, padding: '0 12px', fontSize: 14, textDecoration: 'none', whiteSpace: 'nowrap' }}>{x.action}</Link>}
-                  {x.state === 'done' && x.detail && <Link to={x.detail} aria-label="Xem chi tiết" style={{ color: 'var(--ink-muted)', display: 'flex' }}><Icon name="chev" size={20} /></Link>}
                 </div>
               ))}
             </section>

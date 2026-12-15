@@ -3,11 +3,13 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useApp } from '../lib/app';
 import { useLoad } from '../lib/data';
 import { errorText } from '../lib/supabase';
-import { ddmm, timeHM, uuid } from '../lib/format';
+import { ddmm, timeHM, uuid, vnToday, weekdayLabel } from '../lib/format';
+import { dayNav } from '../lib/recall';
+import { DayNavBar, RecallLink } from './RecallDays';
 import { editLabel, fetchLabelDetail, LabelDetail } from '../lib/history';
 import { ReasonPick } from './HistoryDetail';
 import { fetchLabelDay, intOf, labelGap, postLabel, reverseLabel } from '../lib/label';
-import { Empty, Header, Loading, useToast } from '../components/ui';
+import { Empty, Header, Icon, Loading, useToast } from '../components/ui';
 
 const localHM = (iso: string) => new Date(new Date(iso).getTime() + 7 * 3600000).toISOString().slice(11, 16);
 
@@ -19,6 +21,9 @@ export default function Labels() {
   const [sp] = useSearchParams();
   const editId = sp.get('sua');
   if (editId) return <LabelEdit id={editId} />;
+  // Ngày cũ chỉ xem (Tùng 15/12 11:36, X5; DT03)
+  const d = sp.get('d');
+  if (d && d < vnToday()) return <LabelDayView date={d} />;
   return <LabelsNew />;
 }
 
@@ -66,7 +71,7 @@ function LabelsNew() {
 
   return (
     <div className="screen">
-      <Header title="Dán tem" sub={outlet.name} back="/" />
+      <Header title="Dán tem" sub={`${outlet.name} · Hôm nay, ${weekdayLabel(vnToday())}`} back="/" />
       {toast.node}
       <main className="main no-nav with-bar">
         {loading && !data ? <Loading /> : (
@@ -111,6 +116,7 @@ function LabelsNew() {
                 </div>
               ))}
             </section>
+            <section className="card tight"><RecallLink to="/dan-tem/ngay" /></section>
           </>
         )}
       </main>
@@ -226,6 +232,51 @@ function LabelEdit({ id }: { id: string }) {
           </div>
         </div>
       )}
+    </div>
+  );
+}
+
+/** Dán tem một ngày cũ, chỉ xem (DT03). Chủ có lối sang Lịch sử bản ghi để sửa, hủy (Y4). */
+function LabelDayView({ date }: { date: string }) {
+  const { outlet, canManage } = useApp();
+  const { data, loading, error } = useLoad((oid) => fetchLabelDay(oid, date), [date]);
+  if (!outlet) return null;
+  const nav = dayNav(date);
+  const gc = data ? labelGap(data.cups, data.sold_cups) : null, gb = data ? labelGap(data.bottles, data.sold_bottles) : null;
+  const cell = { width: 44, textAlign: 'right' as const };
+  return (
+    <div className="screen">
+      <Header title="Dán tem" sub={`${outlet.name} · chỉ xem`} back="/dan-tem/ngay" />
+      <main className="main no-nav">
+        <DayNavBar base="/dan-tem" date={date} prev={nav.prev} next={nav.next} />
+        {error && <p role="alert" className="err" style={{ margin: 0 }}>Chưa tải được ngày {ddmm(date)}: {error}. Kiểm tra mạng rồi mở lại.</p>}
+        {loading && !data ? <Loading /> : data && (
+          <>
+            <section className="card" style={{ display: 'grid', gap: 4 }}>
+              <span className="strong">Ngày {ddmm(date)}</span>
+              <div className="row between small" style={{ fontWeight: 600 }}><span /><span style={{ display: 'flex', gap: 16 }}><span style={cell}>Ly</span><span style={cell}>Chai</span></span></div>
+              <div className="row between small"><span>Đã dán tem</span><span className="num" style={{ display: 'flex', gap: 16 }}><span style={cell}>{data.cups}</span><span style={cell}>{data.bottles}</span></span></div>
+              <div className="row between small"><span>Đã bán</span><span className="num" style={{ display: 'flex', gap: 16 }}><span style={cell}>{data.sold_cups}</span><span style={cell}>{data.sold_bottles}</span></span></div>
+              <div className="row between small" style={{ borderTop: '1px solid var(--border)', paddingTop: 4 }}><span>Chênh</span>
+                <span className="num strong" style={{ display: 'flex', gap: 16 }}>
+                  <span style={{ ...cell, color: gc!.diff < 0 ? 'var(--warn)' : undefined }}>{gc!.diff > 0 ? '+' : ''}{gc!.diff}</span>
+                  <span style={{ ...cell, color: gb!.diff < 0 ? 'var(--warn)' : undefined }}>{gb!.diff > 0 ? '+' : ''}{gb!.diff}</span></span></div>
+            </section>
+            <section className="card tight">
+              <div className="strong" style={{ padding: '12px 0 4px' }}>Các lần ghi</div>
+              {!data.entries.length && <span className="small muted" style={{ display: 'block', padding: '4px 0 12px' }}>Ngày này không ghi dán tem lần nào.</span>}
+              {data.entries.map((x) => (
+                <div key={x.id} style={{ padding: '8px 0', borderTop: '1px solid var(--border)', opacity: x.reversed ? 0.55 : 1 }}>
+                  <div className="row between small"><span>{localHM(x.at)} · {x.by}</span><strong className="num">{x.cups} ly · {x.bottles} chai</strong></div>
+                  {x.reversed && <span className="xs muted">Đã hoàn tác: "{x.reason}"</span>}
+                </div>
+              ))}
+            </section>
+            <p className="xs muted" style={{ margin: '0 4px' }}>Ngày cũ chỉ để xem, không ghi thêm được.</p>
+            {canManage && <section className="card tight"><Link to="/lich-su?loc=label" className="list-row" style={{ textDecoration: 'none', color: 'var(--ink-brand)', fontWeight: 600, borderBottom: 0 }}><span className="grow">Sửa, hủy ở Lịch sử bản ghi</span><Icon name="chev" size={18} /></Link></section>}
+          </>
+        )}
+      </main>
     </div>
   );
 }

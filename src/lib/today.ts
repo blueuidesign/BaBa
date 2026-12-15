@@ -50,16 +50,17 @@ export function todaySteps(a: { me: AttRow | null; st: AttSettings; pending: str
   // Ghi nhiều lần trong ngày; chỉ để báo cáo, so với số đã bán (Tùng 10/12 08:56, 0135).
   if (a.labels !== undefined) {
     const lb = a.labels, any = !!lb && lb.cups + lb.bottles > 0;
+    // Đã xong thì cả dòng bấm được, mở màn Dán tem để xem và ghi thêm (Tùng 15/12 11:36, HN03)
     steps.push({ key: 'label', title: 'Dán tem vào ly, chai', to: '/dan-tem', action: 'Ghi',
-      state: any ? 'done' : startDone ? 'now' : 'todo',
-      sub: any ? `06:25 · Đã dán ${lb!.cups} ly, ${lb!.bottles} chai · dán thêm thì ghi thêm` : '06:25 Ghi số ly/chai đã dán tem' });
+      state: any ? 'done' : startDone ? 'now' : 'todo', detail: any ? '/dan-tem' : undefined,
+      sub: any ? `Đã dán ${lb!.cups} ly, ${lb!.bottles} chai · bấm để xem, ghi thêm` : '06:25 Ghi số ly/chai đã dán tem' });
   }
 
   // Chụp ảnh cơ sở (0118): quầy, bảng hiệu, card xanh và card trắng; từ 07:00 tới 07:15
   const from = st.photo_from || '07:00', until = st.photo_until || '07:15';
   steps.push({
     key: 'photo', title: 'Chụp ảnh cơ sở', to: '/chup-anh', action: a.photosCount ? 'Chụp tiếp' : 'Chụp ảnh',
-    state: photosDone ? 'done' : startDone ? 'now' : 'todo',
+    state: photosDone ? 'done' : startDone ? 'now' : 'todo', detail: photosDone ? '/chup-anh' : undefined,
     late: startDone && !photosDone && nowHM > until,
     // Tùng 10/12 11:17 (0140): quầy, bảng hiệu bắt buộc; card không bắt buộc. photosCount đếm ảnh bắt buộc
     sub: photosDone ? 'Đã có ảnh quầy, bảng hiệu' : `${from}–${until}: quầy, bảng hiệu (card không bắt buộc)${a.photosCount ? ` · đã có ${a.photosCount}/2` : ''}`
