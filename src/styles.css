@@ -469,6 +469,12 @@ html, body { touch-action: pan-x pan-y; }
 /* Bảng chọn Buffet (BF02–BF04): nút −/+ nhỏ hơn để vừa tên nguyên liệu dài */
 .stepper.sm button { width: 40px; height: 40px; }
 .bf-list { display: flex; flex-direction: column; }
+/* Ô gõ số gam Buffet (BG08): gạch chân chấm cho biết chạm vào gõ được; cỡ 16px để iPhone không phóng to khi gõ */
+.bf-gram { position: relative; display: inline-flex; }
+.bf-gram input { width: 40px; padding: 2px 0; border: 0; border-bottom: 1.5px dashed var(--border-strong); border-radius: 0; background: transparent; color: inherit; font: inherit; font-size: 16px; font-weight: 700; text-align: right; font-variant-numeric: tabular-nums; outline: 0; }
+.bf-gram input:focus { border-bottom: 2px solid var(--brand); }
+.bf-gram input[aria-invalid="true"] { border-bottom-color: var(--danger); color: var(--danger); }
+.bf-gram .err { position: absolute; top: 100%; left: 50%; transform: translateX(-50%); white-space: nowrap; margin-top: 2px; }
 /* Buffet theo combo (BG01–BG05) */
 .bf-combos { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .bf-combos button { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; min-height: 60px; padding: 8px 10px; border-radius: 14px; border: 1px solid var(--border); background: var(--bg-100); font: inherit; color: var(--ink); text-align: left; cursor: pointer; }

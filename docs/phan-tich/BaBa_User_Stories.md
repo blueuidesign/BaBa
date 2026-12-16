@@ -169,7 +169,7 @@ Phiên bản 1.2 · 19/11/2026 · Thêm B-3 (giảm giá), B-4 (đổi ngày bá
   - Nhóm đủ số hạt của combo thì các nguyên liệu còn lại hiện "Đã đủ". Chọn thừa (khi đổi combo) thì báo đỏ, nói rõ bỏ bớt gì hoặc chọn combo nào.
   - **Số chai** (BF06, Tùng 07/12): ô − số + nằm cùng hàng Chai / Cốc giấy, mặc định 1. Khách mua nhiều chai giống hệt nhau thì chọn nguyên liệu một lần rồi tăng số; nút ghi "Thêm vào đơn · 3 chai · 90.000 đ".
   - Không còn nút "Thêm chai Buffet khác" (bỏ 07/12): chai khác nguyên liệu thì bấm Thêm vào đơn rồi chạm ô Buffet lần nữa.
-- Nguyên liệu chưa chọn chỉ có nút **Thêm** (nền xanh); bấm = 20 g, sau đó hiện − số +, mỗi lần ±5 g; về 0 thì trở lại nút Thêm. Không giới hạn tổng gam hay giá.
+- Nguyên liệu chưa chọn chỉ có nút **Thêm** (nền xanh); bấm = 20 g, sau đó hiện − số +, mỗi lần ±5 g; về 0 thì trở lại nút Thêm. Từ 16/12 (Tùng, BF09–BF10) chạm số gam để gõ thẳng: số nguyên, tối đa 200 g mỗi nguyên liệu (quá thì báo đỏ, chưa lưu được), để trống hoặc 0 rồi rời ô là bỏ nguyên liệu. Không giới hạn tổng gam hay giá.
 - Mỗi lần chọn Buffet là một dòng (có thể nhiều chai giống nhau, hiện "3 × Buffet", số gam ghi "mỗi chai"); một đơn có nhiều dòng Buffet khác nhau. Sửa dòng là sửa mọi chai trong dòng, đổi được số chai (BF08). Nút − trên lưới bớt 1 chai ở dòng Buffet thêm sau cùng; dòng còn 1 chai thì bỏ dòng. Rà soát, hóa đơn, chi tiết đơn ghi nhãn nhỏ "2 cao cấp · 1 phổ thông" (Khác thì "Khác · …"), nguyên liệu và số gam; chạm để sửa hoặc bỏ.
 - Kho trừ đúng số gam đã chọn cộng syrup và bao bì; giá vốn tính từ chính số gam đó.
 - Giảm giá, ít đường, tặng, sửa đơn, đổi ngày áp lên Buffet như món khác.

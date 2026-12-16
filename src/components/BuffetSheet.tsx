@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { supabase } from '../lib/supabase';
 import { useLoad } from '../lib/data';
 import { vnd } from '../lib/format';
-import { Bottle, BUFFET_COLOR, Cup, Icon } from './ui';
+import { Bottle, BUFFET_COLOR, Cup, Icon, hasMinus } from './ui';
 
 /**
  * Một chai (cốc) Buffet đang ghi: lượng nguyên liệu cho MỘT phần.
@@ -22,6 +22,53 @@ export const BUFFET_PRICE = 30000;
 export const BUFFET_PRICE_STEP = 5000;
 export const BUFFET_FIRST = 20;
 export const BUFFET_STEP = 5;
+/** Tối đa mỗi nguyên liệu khi gõ số gam (Tùng 16/12 G3; máy chủ chặn cùng số ở 0179) */
+export const BUFFET_MAX = 200;
+
+/**
+ * Ô số gam gõ được giữa hai nút ±5 g (Tùng 16/12/2026, G1–G6; thiết kế BG08).
+ * Chỉ số nguyên. Gõ 1–200 thì lưu ngay; quá 200 báo đỏ, giữ số cũ. Bấm ra ngoài khi ô trống hoặc 0 thì bỏ nguyên liệu.
+ */
+export function GramInput({ value, unit, label, onCommit, onInvalid }: { value: number; unit: string; label: string; onCommit: (v: number) => void; onInvalid?: (bad: boolean) => void }) {
+  const [text, setText] = useState(String(value));
+  const [err, setErr] = useState<string | null>(null);
+  const [focus, setFocus] = useState(false);
+  useEffect(() => { if (!focus) setText(String(value)); }, [value, focus]);
+  useEffect(() => { onInvalid?.(!!err); return () => onInvalid?.(false); }, [err]); // eslint-disable-line react-hooks/exhaustive-deps
+  return (
+    <span className="bf-gram">
+      <label className="val" style={{ display: 'inline-flex', alignItems: 'baseline', justifyContent: 'center', gap: 3, minWidth: 64, fontSize: 15 }}>
+        <input
+          inputMode="numeric"
+          enterKeyHint="done"
+          aria-label={label}
+          aria-invalid={!!err}
+          value={text}
+          onFocus={(e) => { setFocus(true); e.currentTarget.select(); }}
+          onChange={(e) => {
+            if (hasMinus(e.target.value)) { setErr('Chỉ nhập số dương'); return; }
+            const t = e.target.value.replace(/\D/g, '').replace(/^0+(?=\d)/, '').slice(0, 4);
+            setText(t);
+            const v = Number(t);
+            if (v > BUFFET_MAX) { setErr(`Tối đa ${BUFFET_MAX} ${unit}`); return; }
+            setErr(null);
+            if (v > 0) onCommit(v);
+          }}
+          onBlur={() => {
+            setFocus(false);
+            const v = Number(text);
+            if (!text || v === 0) onCommit(0);
+            else if (v > BUFFET_MAX) setText(String(value));
+            setErr(null);
+          }}
+          onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur(); }}
+        />
+        <span>{unit}</span>
+      </label>
+      {err && <span role="alert" className="err xs">{err}</span>}
+    </span>
+  );
+}
 
 /** "Đậu đỏ khô 30 g · Hạt điều 20 g" */
 export function buffetSummary(items: Record<string, number>, nameOf: (id: string) => { name: string; unit: string } | undefined) {
@@ -76,6 +123,8 @@ export default function BuffetSheet({ outletId, value, onSave, onClose, onDelete
   onDelete?: () => void;
 }) {
   const [b, setB] = useState<BuffetPick>(value);
+  /** Ô số gam đang báo đỏ (quá 200 g): chặn nút lưu tới khi sửa (BF10) */
+  const [badGram, setBadGram] = useState<Record<string, boolean>>({});
   const { data: opt, loading, error } = useBuffetOptions(outletId);
   const list = opt?.ingredients || [];
   const combos = opt?.combos || [];
@@ -120,6 +169,7 @@ export default function BuffetSheet({ outletId, value, onSave, onClose, onDelete
       problem = `Chọn thêm ${[needP > 0 ? `${needP} cao cấp` : '', needR > 0 ? `${needR} phổ thông` : ''].filter(Boolean).join(', ')}`;
   } else if (!chosen.length) problem = 'Chọn ít nhất một nguyên liệu';
   if (b.combo === undefined) problem = 'Đang tải combo…';
+  if (Object.values(badGram).some(Boolean)) problem = 'Sửa số gam đang báo đỏ';
 
   const n = Math.max(1, b.qty || 1);
   const unit = b.container === 'coc' ? 'cốc' : 'chai';
@@ -146,7 +196,8 @@ export default function BuffetSheet({ outletId, value, onSave, onClose, onDelete
                     <button type="button" aria-label={`Bớt ${BUFFET_STEP} ${i.unit} ${i.name}`} onClick={() => setQty(i.ingredient_id, q - BUFFET_STEP)}>
                       <Icon name="minus" size={18} sw={2.4} />
                     </button>
-                    <span className="val" aria-live="polite" style={{ minWidth: 60, whiteSpace: 'nowrap', fontSize: 15 }}>{q} {i.unit}</span>
+                    <GramInput value={q} unit={i.unit} label={`Số ${i.unit} ${i.name}`} onCommit={(v) => setQty(i.ingredient_id, v)}
+                      onInvalid={(bad) => setBadGram((m) => (m[i.ingredient_id] === bad ? m : { ...m, [i.ingredient_id]: bad }))} />
                     <button type="button" className="plus" aria-label={`Thêm ${BUFFET_STEP} ${i.unit} ${i.name}`} onClick={() => setQty(i.ingredient_id, q + BUFFET_STEP)}>
                       <Icon name="plus" size={18} sw={2.4} />
                     </button>
@@ -180,7 +231,7 @@ export default function BuffetSheet({ outletId, value, onSave, onClose, onDelete
             <span className="grow">
               <span className="strong" style={{ display: 'block' }}>{p} cao cấp · {r} phổ thông{x ? ` · ${x} khác` : ''} · {total} g</span>
               <span className="xs muted">
-                {chosen.length ? buffetSummary(b.items, (id) => byId[id]) : `Bấm Thêm ở nguyên liệu: lần đầu ${BUFFET_FIRST} g, sau đó mỗi lần ±${BUFFET_STEP} g`}
+                {chosen.length ? buffetSummary(b.items, (id) => byId[id]) : `Bấm Thêm ở nguyên liệu: lần đầu ${BUFFET_FIRST} g, sau đó ±${BUFFET_STEP} g hoặc chạm số gam để gõ`}
               </span>
             </span>
           </div>
