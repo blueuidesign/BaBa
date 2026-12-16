@@ -3006,6 +3006,20 @@
    "h": 900,
    "title": "AC03 · Ảnh cơ sở một ngày cũ, chỉ xem, chuyển ngày bằng ‹ › (đã duyệt 15/12 12:08, làm ở 0178)",
    "is_interactive": true
+  },
+  "BF09.dc.html": {
+   "x": 3760,
+   "y": 23256,
+   "w": 390,
+   "h": 844,
+   "title": "BF09 · Chạm số gam để gõ (đang gõ 35 g Óc chó) (chờ làm)"
+  },
+  "BF10.dc.html": {
+   "x": 4230,
+   "y": 23256,
+   "w": 390,
+   "h": 844,
+   "title": "BF10 · Gõ quá 200 g: báo đỏ, chặn lưu tới khi sửa; bấm Xong thì về số cũ (chờ làm)"
   }
  },
  "order": [
@@ -3129,6 +3143,8 @@
   "BF06.dc.html",
   "BF07.dc.html",
   "BF08.dc.html",
+  "BF09.dc.html",
+  "BF10.dc.html",
   "BG01.dc.html",
   "BG02.dc.html",
   "BG03.dc.html",
@@ -3548,9 +3564,9 @@
   "row19": {
    "x": 0,
    "y": 23016,
-   "text": "BF · Món Buffet (21/11, đã làm). Bảng chọn đã đổi theo hàng BG (combo) và BF06–BF08 (số chai, 07/12)",
+   "text": "BF · Món Buffet (21/11, đã làm). Bảng chọn đã đổi theo hàng BG (combo) và BF06–BF08 (số chai, 07/12). BF09–BF10: gõ trực tiếp số gam, số nguyên 1–200 g, trống/0 là bỏ (Tùng 16/12, G1–G6)",
    "kind": "title1",
-   "maxW": 3680
+   "maxW": 4620
   },
   "row18": {
    "x": 0,

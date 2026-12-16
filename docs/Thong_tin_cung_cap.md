@@ -10,6 +10,8 @@ Sổ ghi thông tin gốc, theo quy tắc trong `CLAUDE.md` (Tùng 07/12/2026): 
 
 | Ngày | Ai | Nội dung |
 | --- | --- | --- |
+| 16/12/2026 10:48 | Tùng | "đúng. làm đi" (trả lời G1–G6 gõ số gam Buffet) | Duyệt G1 số nguyên gam, G2 gõ 0 hoặc để trống là bỏ nguyên liệu, G3 tối đa 200 g mỗi nguyên liệu, G4 Thêm vẫn 20 g và ±5 g như cũ, G5 giá không đổi theo gam, G6 máy chủ kiểm lại, màn sửa đơn cũng gõ được. Đã code: migration 0179, thiết kế BF09–BF10, PR buffet-go-so-gam |
+| 16/12/2026 10:27 | Tùng | "phần chức năng buffet, tạm thời giữ nguyên như hiện tại nhưng tôi muốn cho phép user sửa chi tiết số gram bên cạnh việc tăng giảm 5g 1 lần" | Tạm dừng thiết kế Buffet mix hạt (14/12, chưa duyệt B1–B12). Đã gửi giả định G1–G6 |
 | 15/12/2026 12:08 | Tùng | "ok, làm đi" (sau khi xem ảnh HN03, DT01–DT03, AC01–AC03 và Y2, Y4, Y6) | Duyệt Y2 (có ca mà không ghi, không chụp thì báo màu; không ai chấm công là Không có ca), Y4 (sửa, hủy vẫn ở Lịch sử bản ghi), Y6 (bếp không có). Đã code: migration 0178, PR xem-lai-tem-anh |
 | 15/12/2026 11:50 | Tùng | "gửi ảnh tôi xem. Những quyết định thuần là UX/UI dạng style hay tính dễ dùng bạn tự quyết, tôi chỉ quyết những phần khác" | Đã gửi ảnh PNG 7 màn. Y1 (từ 10/12, 14 ngày một lần), Y3 (‹ › dừng ở 10/12, hôm nay), Y5 (mới nhất trên) Claude tự chốt |
 | 15/12/2026 11:36 | Tùng | "Cho phép bấm vào thông tin trên thẻ hôm nay để xem lại. Và vào đó có thể chọn xem các ngày cũ nữa. X1: a X2: a X3: b X4: OK X5: OK X6: OK X7: Ok" | X1 a nhân viên xem mọi bản ghi chi nhánh mình; X2 a chủ xem chi nhánh mình làm chủ, admin hết; X3 b theo cơ sở đang chọn; X4 bước xong có ›, trong màn có các ngày trước; X5 ngày cũ chỉ xem, Dán tem hôm nay vẫn ghi thêm; X6 nội dung một ngày; X7 không giới hạn ngày. Làm ở 0178 |
