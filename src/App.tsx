@@ -16,7 +16,7 @@ import Ingredients from './pages/Ingredients';
 import Batches from './pages/Batches';
 import Stock from './pages/Stock';
 import StockItem from './pages/StockItem';
-import { LabelDays, PhotoDays } from './pages/RecallDays';
+import { PhotoDays } from './pages/RecallDays';
 import StockCard from './pages/StockCard';
 import Purchase from './pages/Purchase';
 import PurchaseList from './pages/PurchaseList';
@@ -34,7 +34,6 @@ import CashReceiveOther from './pages/CashReceiveOther';
 import CashRecordPage from './pages/CashRecord';
 import StartDay from './pages/StartDay';
 import ShopPhotos from './pages/ShopPhotos';
-import Labels from './pages/Labels';
 import SoakBatches from './pages/SoakBatches';
 import Prep from './pages/Prep'
 import CashGivePage from './pages/CashGive';
@@ -150,8 +149,6 @@ export default function App() {
       <Route path="/dau-ngay" element={<OutletAsk fn="/dau-ngay"><StartDay /></OutletAsk>} />
       <Route path="/cham-ra" element={<OutletAsk fn="/cham-ra"><StartDay kind="out" /></OutletAsk>} />
       <Route path="/chup-anh" element={<OutletAsk fn="/chup-anh"><ShopPhotos /></OutletAsk>} />
-      <Route path="/dan-tem" element={<OutletAsk fn="/dan-tem"><Labels /></OutletAsk>} />
-      <Route path="/dan-tem/ngay" element={<LabelDays />} />
       <Route path="/chup-anh/ngay" element={<PhotoDays />} />
       <Route path="/bep/me-ngam" element={<SoakBatches />} />
       <Route path="/bep/che-bien" element={<Prep />} />

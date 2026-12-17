@@ -16,7 +16,7 @@ const hm = (ts: string) => new Date(Date.parse(ts) + 7 * 3600000).toISOString().
  * me: dòng chấm công hôm nay của người đang dùng; pending: ngày làm gần nhất chưa ghi cuối ngày; nowHM: giờ máy chủ dạng HH:MM.
  * Thứ tự (Tùng 08/12 16:16): ghi cuối ngày hôm trước xong mới chấm công hôm nay.
  */
-export function todaySteps(a: { me: AttRow | null; st: AttSettings; pending: string | null; cashOpen: number | null; ended: boolean; reportCopiedAt?: string | null; reportTo?: string; nowHM: string; photosDone?: boolean; photosCount?: number ; syrupMl?: number | null; handover?: { give: number; keep: number; waiting: boolean } | null; labels?: { cups: number; bottles: number } | null; receive?: ReceiveInfo;
+export function todaySteps(a: { me: AttRow | null; st: AttSettings; pending: string | null; cashOpen: number | null; ended: boolean; reportCopiedAt?: string | null; reportTo?: string; nowHM: string; photosDone?: boolean; photosCount?: number ; syrupMl?: number | null; handover?: { give: number; keep: number; waiting: boolean } | null; receive?: ReceiveInfo;
   /** Tùng 10/12 10:59: người đang xem không phải người chấm công hôm nay (mỗi cơ sở một người chấm, 0123); me là dòng của người đã chấm */ other?: boolean }): TodayStep[] {
   const { me, st, pending, cashOpen, ended, nowHM } = a;
   const photosDone = !!a.photosDone;
@@ -46,15 +46,7 @@ export function todaySteps(a: { me: AttRow | null; st: AttSettings; pending: str
       : { key: 'receive', title: 'Đối chiếu nguyên liệu', state: 'none', sub: 'Không có đơn giao nào chờ' });
   }
 
-  // Dán tem vào ly, chai: bước 3, ngay sau Đối chiếu nguyên liệu, làm 06:25–06:30, nút chỉ ghi "Ghi" (Tùng 11/12 16:37).
-  // Ghi nhiều lần trong ngày; chỉ để báo cáo, so với số đã bán (Tùng 10/12 08:56, 0135).
-  if (a.labels !== undefined) {
-    const lb = a.labels, any = !!lb && lb.cups + lb.bottles > 0;
-    // Đã xong thì cả dòng bấm được, mở màn Dán tem để xem và ghi thêm (Tùng 15/12 11:36, HN03)
-    steps.push({ key: 'label', title: 'Dán tem vào ly, chai', to: '/dan-tem', action: 'Ghi',
-      state: any ? 'done' : startDone ? 'now' : 'todo', detail: any ? '/dan-tem' : undefined,
-      sub: any ? `Đã dán ${lb!.cups} ly, ${lb!.bottles} chai · bấm để xem, ghi thêm` : '06:25 Ghi số ly/chai đã dán tem' });
-  }
+  // Bước Dán tem vào ly, chai đã bỏ (Tùng 17/12/2026 09:41, 09:43). Bảng label_logs và bản ghi cũ giữ nguyên.
 
   // Chụp ảnh cơ sở (0118): quầy, bảng hiệu, card xanh và card trắng; từ 07:00 tới 07:15
   const from = st.photo_from || '07:00', until = st.photo_until || '07:15';

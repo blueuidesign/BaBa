@@ -29,7 +29,6 @@ export const GROUPS: { key: string; label: string; kinds: HistoryKind[] | null }
   { key: 'count', label: 'Kiểm kho', kinds: ['count'] },
   { key: 'start', label: 'Đầu ngày', kinds: ['cash_open', 'attendance'] },
   { key: 'photo', label: 'Ảnh', kinds: ['photo'] },
-  { key: 'label', label: 'Tem', kinds: ['label'] },
   { key: 'batch', label: 'Nước đường', kinds: ['batch', 'cook'] },
   { key: 'close', label: 'Cuối ngày', kinds: ['close'] },
   { key: 'cash', label: 'Giao tiền', kinds: ['handover', 'cash_give'] },
@@ -92,11 +91,6 @@ export async function fetchLabelDetail(id: string): Promise<LabelDetail> {
   const { data, error } = await supabase.rpc('fn_label_detail', { p_id: id });
   if (error) throw error;
   return data as LabelDetail;
-}
-export async function editLabel(id: string, cups: number, bottles: number, reason: string, clientId: string): Promise<string> {
-  const { data, error } = await supabase.rpc('fn_edit_label', { p: { id, cups, bottles, reason, client_id: clientId } });
-  if (error) throw error;
-  return (data as any).id as string;
 }
 
 /* ===== Ảnh cơ sở ===== */
