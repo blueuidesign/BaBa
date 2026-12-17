@@ -12,15 +12,15 @@ begin
   perform t.login((f->>'staff')::uuid);
   perform fn_post_order(jsonb_build_object('outlet_id', a, 'client_id', gen_random_uuid(), 'lines', jsonb_build_array(jsonb_build_object('product_id', md, 'qty', 1))));
   c := fn_day_end_weigh_check(jsonb_build_object('outlet_id', a, 'business_date', vn_today(), 'lines', lines,
-        'weighs', jsonb_build_array(jsonb_build_object('ingredient_id', sy, 'gross', 0, 'tare', 0))));
+        'weighs', t.weigh_rest(a, jsonb_build_array(jsonb_build_object('ingredient_id', sy, 'gross', 0, 'tare', 0)))));
   e1 := (select (x->>'expected_qty')::numeric from jsonb_array_elements(c) x where (x->>'ingredient_id')::uuid = sy);
   perform fn_post_day_end(jsonb_build_object('outlet_id', a, 'client_id', gen_random_uuid(), 'cash_counted_vnd', 0, 'lines', lines,
-        'weighs', jsonb_build_array(jsonb_build_object('ingredient_id', sy, 'gross', e1, 'tare', 0))));
+        'weighs', t.weigh_rest(a, jsonb_build_array(jsonb_build_object('ingredient_id', sy, 'gross', e1, 'tare', 0)))));
   perform t.logout();
   -- Ghi lại (chủ cơ sở sửa) với cùng chai hủy: lẽ ra còn phải như lần đầu, không trừ chai hủy thêm lần nữa
   perform t.login((f->>'owner')::uuid);
   c := fn_day_end_weigh_check(jsonb_build_object('outlet_id', a, 'business_date', vn_today(), 'lines', lines,
-        'weighs', jsonb_build_array(jsonb_build_object('ingredient_id', sy, 'gross', 0, 'tare', 0))));
+        'weighs', t.weigh_rest(a, jsonb_build_array(jsonb_build_object('ingredient_id', sy, 'gross', 0, 'tare', 0)))));
   e2 := (select (x->>'expected_qty')::numeric from jsonb_array_elements(c) x where (x->>'ingredient_id')::uuid = sy);
   perform t.logout();
   perform t.eq(e2, e1, 'ghi lại: lẽ ra còn giống lần ghi đầu');

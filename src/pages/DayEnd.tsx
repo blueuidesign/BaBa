@@ -15,8 +15,8 @@ import { ddmm, num, timeHM, unitLabel, uuid, vnd, vnToday } from '../lib/format'
 import { Bottle, Header, Icon, Loading, MoneyInput, Nav, confirmDialog, useToast } from '../components/ui';
 import DamageStep, { damageCount, damageKey, damageReasonLabel, parseDamageKey, type Damage } from '../components/DamageStep';
 import WhoFields from '../components/WhoFields';
-import WeighStep from '../components/WeighStep';
-import { buildWeighs, fetchWeighItems, returnSummary, type WeighInput } from '../lib/weigh';
+import WeighStep, { checkTotals } from '../components/WeighStep';
+import { PART_LABEL, cupTotal, fetchWeighItems, returnSummary, type CupCount, type WeighCheck, type WeighInput } from '../lib/weigh';
 import { damageLines, damageTotal, defaultWho, usePeople, useWasteCosts } from '../lib/waste';
 import { fetchLeftoverPrev, leftoverLines, LeftoverPrevCard, LeftoverTodayCard, unhandled, type LeftoverUse } from '../components/MilkLeftover';
 
@@ -87,6 +87,10 @@ export default function DayEnd() {
   const [saved, setSaved] = useState<Saved | null>(null);
   const [ver, setVer] = useState(0);
   const [weighIn, setWeighIn] = useState<Record<string, WeighInput>>({});
+  const [cups, setCups] = useState<Record<string, CupCount>>({}); // phần đong sẵn theo ly (0181)
+  const [weighCheck, setWeighCheck] = useState<WeighCheck[] | null>(null);
+  const [weighSend, setWeighSend] = useState<unknown[] | null>(null);
+  const [diffOpen, setDiffOpen] = useState(false); // thẻ chênh lệch ở màn Xác nhận mặc định thu gọn (Tùng 17/12 10:15)
   const [milk, setMilk] = useState<Record<string, number>>({}); // sữa lẻ hôm nay, ml theo món (0125)
   const [uses, setUses] = useState<Record<string, LeftoverUse>>({}); // sữa lẻ hôm trước: đổ thêm hay hủy
   // Mặt hàng đã nấu phải cân hôm nay; rỗng thì không có bước cân. Lỗi tải thì để rỗng, máy chủ vẫn chặn khi lưu thiếu số cân.
@@ -187,7 +191,7 @@ export default function DayEnd() {
   }
 
   function reset() {
-    setWeighIn({}); setStep(1); setWaste({}); setLeft({}); setDamage({}); setWho(null); setCash(''); setCashMode(null); setCashReason(''); setCountDone(false); setNote(''); setEditId(null); setErr(null); setRm(false); setTyping(false); setFillPast(false); setMilk({}); setUses({});
+    setWeighIn({}); setCups({}); setWeighCheck(null); setWeighSend(null); setDiffOpen(false); setStep(1); setWaste({}); setLeft({}); setDamage({}); setWho(null); setCash(''); setCashMode(null); setCashReason(''); setCountDone(false); setNote(''); setEditId(null); setErr(null); setRm(false); setTyping(false); setFillPast(false); setMilk({}); setUses({});
   }
   function go(d: string) {
     reset();
@@ -235,6 +239,7 @@ export default function DayEnd() {
     setBusy(true);
     setErr(null);
     const ids = new Set([...Object.keys(waste), ...Object.keys(left)]);
+    if (needWeigh && !weighSend) { setBusy(false); return setErr('Số cân đã đổi sau lần đối chiếu. Quay lại bước Cân nguyên liệu, bấm Đối chiếu rồi lưu.'); }
     const { data: r, error } = await supabase.rpc(editId ? 'fn_edit_day_end' : 'fn_post_day_end', {
       ...(editId ? { p_id: editId } : {}),
       p: {
@@ -243,7 +248,7 @@ export default function DayEnd() {
         ...(cash !== '' ? { cash_counted_vnd: cashBox } : {}), cash_diff_reason: bigDiff ? cashReason : '',
         money_note: note,
         damage: damageLines(damage), damage_by: whoNow.by, damage_resp: whoNow.resp,
-        weighs: needWeigh ? buildWeighs(weighItems, weighIn).weighs : [],
+        weighs: needWeigh ? weighSend || [] : [],
         leftovers: leftoverLines(milk),
         leftover_uses: Object.entries(uses).map(([product_id, action]) => ({ product_id, action }))
       }
@@ -494,9 +499,10 @@ export default function DayEnd() {
 
   if (step === 6 && needWeigh)
     return (
-      <WeighStep items={weighItems} input={weighIn} setInput={setWeighIn} outletId={outlet!.id} date={date}
+      <WeighStep items={weighItems} input={weighIn} setInput={(v) => { setWeighIn(v); setWeighSend(null); }} cups={cups} setCups={(v) => { setCups(v); setWeighSend(null); }} products={products}
+        outletId={outlet!.id} date={date}
         lines={[...new Set([...Object.keys(waste), ...Object.keys(left)])].map((pid) => ({ product_id: pid, waste_qty: waste[pid] || 0, left_qty: left[pid] || 0 }))}
-        sub={`Ghi cuối ngày · sau bước 3 · ${ddmm(date)}`} right={xBtn} onBack={() => setStep(3)} onNext={() => { setErr(null); setStep(4); }} />
+        sub={`Ghi cuối ngày · sau bước 3 · ${ddmm(date)}`} right={xBtn} onBack={() => setStep(3)} onNext={(c, ws) => { setWeighCheck(c); setWeighSend(ws); setErr(null); setStep(4); }} />
     );
 
   if (step === 4)
@@ -666,12 +672,44 @@ export default function DayEnd() {
         </section>
         {needWeigh && (() => {
           const rs = returnSummary(weighItems, weighIn);
+          const cs = weighCheck || [];
+          const t = checkTotals(cs);
+          // dòng cân 0, lẽ ra 0 (bấm Hết loại không có) không hiện cho gọn
+          const rows = [...cs.filter((c) => c.over), ...cs.filter((c) => !c.over && (c.net_qty || c.expected_qty))];
+          const f1 = (n: number) => (Math.round(n * 10) / 10).toLocaleString('vi-VN');
+          const sv = (n: number) => `${n < 0 ? '−' : n > 0 ? '+' : ''}${Math.abs(n).toLocaleString('vi-VN')} đ`;
+          const nc = cupTotal(cups);
+          // Thẻ đúng thứ tự các bước, mặc định thu gọn chỉ còn "N loại vượt mức" chữ nhỏ (Tùng 17/12 10:15)
           return (
-            <section className="card">
-              <div className="row"><span className="h2 grow">Nguyên liệu</span>{editBtn(6)}</div>
-              <div className="row between small"><span>Đã cân</span><span>{weighItems.length} loại đã nấu</span></div>
-              <div className="row between small"><span>Trả về bếp</span><strong className="num">{rs.rows.length ? `${rs.rows.length} loại · ${Math.round(rs.total).toLocaleString('vi-VN')} g` : 'Không có'}</strong></div>
-              {rs.rows.length > 0 && <span className="xs muted">{rs.rows.map((r) => `${r.name} ${Math.round(r.qty).toLocaleString('vi-VN')} g`).join(' · ')}. Đã hết hạn bán hôm nay: lưu xong app lập phiếu trả về {rs.kitchen}, kho chi nhánh trừ ngay, {rs.kitchen} nhận rồi cấp đông.</span>}
+            <section className="card" style={{ gap: 8, border: t.over ? '1.5px solid var(--danger)' : undefined }}>
+              <div className="row" style={{ cursor: 'pointer' }} onClick={() => setDiffOpen(!diffOpen)}>
+                <span className="grow" style={{ display: 'flex', flexDirection: 'column' }}>
+                  <span className="h2">Chênh lệch nguyên liệu</span>
+                  <span className="xs" style={{ color: t.over ? 'var(--danger)' : 'var(--ink-muted)', fontWeight: t.over ? 700 : 400 }}>{!weighCheck ? 'Chưa đối chiếu' : t.over ? `${t.over} loại vượt mức` : 'Không có loại nào vượt mức'}{weighCheck ? ` · ${cs.length - t.over} loại trong mức` : ''}</span>
+                </span>
+                <Icon name="chev" size={16} style={{ color: 'var(--ink-muted)', transform: diffOpen ? 'rotate(-90deg)' : 'rotate(90deg)' }} />
+                {editBtn(6)}
+              </div>
+              {diffOpen && weighCheck && (
+                <>
+                  <div className="row" style={{ gap: 8 }}>
+                    <div style={{ flex: 1, background: 'var(--bg-200)', borderRadius: 10, padding: '8px 10px' }}><div className="xs muted">Thiếu (g gốc)</div><strong className="num" style={{ color: t.lack ? 'var(--danger)' : undefined }}>−{f1(-t.lack)} g</strong></div>
+                    <div style={{ flex: 1, background: 'var(--bg-200)', borderRadius: 10, padding: '8px 10px' }}><div className="xs muted">Thừa (g gốc)</div><strong className="num">+{f1(t.extra)} g</strong></div>
+                    <div style={{ flex: 1.2, background: 'var(--bg-200)', borderRadius: 10, padding: '8px 10px' }}><div className="xs muted">Ước tính tiền</div><strong className="num" style={{ color: t.money < 0 ? 'var(--danger)' : undefined }}>{sv(t.money)}</strong></div>
+                  </div>
+                  <div className="row xs muted" style={{ borderBottom: '1px solid var(--border)', paddingBottom: 4 }}><span className="grow">Nguyên liệu (quy gốc)</span><span style={{ width: 58, textAlign: 'right' }}>Cân</span><span style={{ width: 58, textAlign: 'right' }}>Lẽ ra</span><span style={{ width: 62, textAlign: 'right' }}>Lệch</span></div>
+                  {rows.map((c) => (
+                    <div key={c.ingredient_id} style={{ borderBottom: '1px solid var(--border)', paddingBottom: 4 }}>
+                      <div className="row small"><span className="grow">{c.name}</span><span className="num" style={{ width: 58, textAlign: 'right' }}>{f1(c.net_qty)}</span><span className="num muted" style={{ width: 58, textAlign: 'right' }}>{f1(c.expected_qty)}</span>
+                        <strong className="num" style={{ width: 62, textAlign: 'right', color: c.over ? 'var(--danger)' : 'var(--ok)' }}>{c.diff_qty > 0 ? '+' : c.diff_qty < 0 ? '−' : ''}{f1(Math.abs(c.diff_qty))}</strong></div>
+                      {c.over && <div className="xs" style={{ color: 'var(--danger)' }}>Vượt mức {f1(c.limit_qty)} {c.unit}{c.money ? ` · ≈ ${sv(c.money)}` : ''} · {weighIn[c.ingredient_id]?.reason || c.default_reason || 'chưa có lý do'}</div>}
+                      {c.parts.length > 1 && <div className="xs muted">{c.parts.filter((p) => p.state !== 'het').map((p) => `${PART_LABEL[p.state] || p.state} ${f1(p.net)}`).join(' · ')}</div>}
+                    </div>
+                  ))}
+                  <span className="xs muted">Đơn vị g gốc, syrup ml.{nc ? ` Gồm cả ${nc} ly đong sẵn.` : ''} Tiền tính theo giá chuẩn.</span>
+                </>
+              )}
+              {rs.rows.length > 0 && <span className="xs muted">Trả về {rs.kitchen}: {rs.rows.map((r) => `${r.name} ${Math.round(r.qty).toLocaleString('vi-VN')} g`).join(' · ')}. Đã hết hạn bán hôm nay: lưu xong app lập phiếu trả về, kho chi nhánh trừ ngay.</span>}
             </section>
           );
         })()}
