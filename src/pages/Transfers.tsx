@@ -100,13 +100,16 @@ export function TransferList() {
  * Tab của phiếu lập tay (thiết kế BC08). Tùng 09/12 18:07, 18:1x: "Nguyên liệu tươi" là các hạt đã nấu (cả bí đỏ, bắp);
  * thêm tab Cấp đông, lấy từ kho cấp đông của bếp (0128). Chi nhánh nhận thì coi như đồ đã nấu, hạn bán = ngày nhận (0129, Tùng 18:34).
  */
-type Tab = 'cooked' | 'frozen' | 'raw' | 'additive' | 'packaging';
-const TABS: [Tab, string][] = [['cooked', 'Nguyên liệu tươi'], ['frozen', 'Cấp đông'], ['raw', 'Hạt khô'], ['additive', 'Bột, syrup'], ['packaging', 'Vật tư']];
+type Tab = 'cooked' | 'soaked' | 'frozen' | 'cups' | 'raw' | 'additive' | 'packaging';
+// 0181 (PG01, PG02, Tùng 17/12 09:41): thêm Đã ngâm (chi nhánh tự nấu tiếp) và Theo ly (phần bếp đã đong đủ cho từng ly)
+const TABS: [Tab, string][] = [['raw', 'Gốc'], ['soaked', 'Đã ngâm'], ['cooked', 'Đã nấu'], ['frozen', 'Cấp đông'], ['cups', 'Theo ly'], ['additive', 'Bột, syrup'], ['packaging', 'Vật tư']];
+const CUP_LINES: [string, string][] = [['xanh', 'Mầm Xanh'], ['sang', 'Mầm Sáng'], ['lanh', 'Mầm Lành'], ['tre', 'Mầm Trẻ']];
 
 /** Lập phiếu giao tay (thiết kế BC08): một phiếu chứa được mọi loại hàng. Gửi là kho nơi gửi trừ ngay. */
 export function TransferNew() {
-  const { outlet } = useApp();
+  const { outlet, catalog } = useApp();
   const nav = useNavigate();
+  const [cups, setCups] = useState<Record<string, { fresh: number; frozen: number }>>({});
   const pre = (useLocation().state || null) as { to?: string; qty?: Record<string, string>; cookedOn?: string } | null;
   const [to, setTo] = useState(pre?.to || '');
   const [qty, setQty] = useState<Record<string, string>>(pre?.qty || {});
@@ -117,10 +120,10 @@ export function TransferNew() {
   const [busy, setBusy] = useState(false);
   const [clientId] = useState(() => uuid());
   const { data, loading } = useLoad(async (oid) => {
-    const [targets, stock, links] = await Promise.all([fetchTransferTargets(oid), fetchStock(oid), supabase.from('ingredients').select('id,cooked_of,frozen_of')]);
-    const kind: Record<string, 'cooked' | 'frozen'> = {};
-    for (const r of (links.data || []) as { id: string; cooked_of: string | null; frozen_of: string | null }[]) {
-      if (r.frozen_of) kind[r.id] = 'frozen'; else if (r.cooked_of) kind[r.id] = 'cooked';
+    const [targets, stock, links] = await Promise.all([fetchTransferTargets(oid), fetchStock(oid), supabase.from('ingredients').select('id,cooked_of,frozen_of,soaked_of')]);
+    const kind: Record<string, 'cooked' | 'frozen' | 'soaked'> = {};
+    for (const r of (links.data || []) as { id: string; cooked_of: string | null; frozen_of: string | null; soaked_of: string | null }[]) {
+      if (r.frozen_of) kind[r.id] = 'frozen'; else if (r.cooked_of) kind[r.id] = 'cooked'; else if (r.soaked_of) kind[r.id] = 'soaked';
     }
     return { targets, kind, stock: stock.filter((s) => s.enabled && (kind[s.ingredient_id] !== 'frozen' || s.qty_on_hand > 0)) };
   }, []);
@@ -128,22 +131,40 @@ export function TransferNew() {
   const targets = data?.targets || [];
   const dest = to || (targets.length === 1 ? targets[0].id : '');
   const tabOf = (s: { ingredient_id: string; grp: string }): Tab =>
-    data?.kind[s.ingredient_id] === 'cooked' ? 'cooked' : data?.kind[s.ingredient_id] === 'frozen' ? 'frozen' : s.grp === 'packaging' ? 'packaging' : s.grp === 'main' ? 'raw' : 'additive';
+    data?.kind[s.ingredient_id] === 'cooked' ? 'cooked' : data?.kind[s.ingredient_id] === 'frozen' ? 'frozen' : data?.kind[s.ingredient_id] === 'soaked' ? 'soaked' : s.grp === 'packaging' ? 'packaging' : s.grp === 'main' ? 'raw' : 'additive';
   const stock = data?.stock || [];
   const cur: Tab = tab || (stock.some((s) => tabOf(s) === 'cooked') ? 'cooked' : 'raw');
   const rows = stock.filter((s) => tabOf(s) === cur);
   const picked = stock.filter((s) => (qty[s.ingredient_id] || '').trim() !== '');
   const destName = targets.find((t) => t.id === dest)?.name;
+  const cupProducts = (catalog?.allProducts || []).filter((p) => p.status !== 'retired' && !p.is_custom && p.recipe.length > 0);
+  const nCups = Object.values(cups).reduce((a, c) => a + c.fresh + c.frozen, 0);
+  const ingName = (id: string) => (catalog?.ingredientById?.[id]?.name || '').toLowerCase();
 
   async function send() {
     if (!dest) return setErr('Chưa gửi: chưa chọn nơi nhận. Chọn ở ô "Giao cho".');
     const miss = picked.find((s) => tabOf(s) === 'cooked' && !cooked[s.ingredient_id]);
     if (miss) return setErr(`Chưa gửi: ${miss.name} là đồ đã nấu nên cần ngày nấu, để chi nhánh biết bán tới ngày nào.`);
-    const built = buildLines(picked.map((s) => ({ ingredient_id: s.ingredient_id, qty: qty[s.ingredient_id], cooked_on: tabOf(s) === 'cooked' ? cooked[s.ingredient_id] : undefined })));
+    const hasRows = picked.length > 0;
+    const built = !hasRows && nCups ? { lines: [] as { ingredient_id: string; qty: number; cooked_on: string | null }[], error: null } : buildLines(picked.map((s) => ({ ingredient_id: s.ingredient_id, qty: qty[s.ingredient_id], cooked_on: tabOf(s) === 'cooked' ? cooked[s.ingredient_id] : undefined })));
     if (built.error) return setErr(`Chưa gửi: ${built.error}`);
     setBusy(true); setErr(null);
     try {
-      const r = await rpcTransfer('fn_send_transfer', { from_outlet: outlet!.id, to_outlet: dest, client_id: clientId, note, lines: built.lines });
+      // Phần theo ly: máy chủ tách ra từng nguyên liệu theo công thức; ly tươi là đồ đã nấu hôm nay, ly cấp đông vào đồ cấp đông
+      let lines = built.lines;
+      let n2 = note;
+      if (nCups) {
+        const cl = await supabase.rpc('fn_transfer_cup_lines', { p: { from_outlet: outlet!.id, cups: Object.entries(cups).filter(([, c]) => c.fresh + c.frozen > 0).map(([product_id, c]) => ({ product_id, ...c })) } });
+        if (cl.error) throw cl.error;
+        const extra = ((cl.data || []) as { ingredient_id: string; qty: number; frozen: boolean }[]).map((l) => ({ ingredient_id: l.ingredient_id, qty: Number(l.qty), cooked_on: l.frozen ? null : vnToday() }));
+        for (const e of extra) {
+          const same = lines.find((l) => l.ingredient_id === e.ingredient_id && l.cooked_on === e.cooked_on);
+          if (same) same.qty += e.qty; else lines = [...lines, e];
+        }
+        const label = Object.entries(cups).filter(([, c]) => c.fresh + c.frozen > 0).map(([pid, c]) => `${cupProducts.find((p) => p.id === pid)?.short_name || ''} ${[c.fresh ? `${c.fresh} tươi` : '', c.frozen ? `${c.frozen} cấp đông` : ''].filter(Boolean).join(' + ')}`).join(', ');
+        n2 = [note.trim(), `Theo ly: ${label}`].filter(Boolean).join(' · ').slice(0, 200);
+      }
+      const r = await rpcTransfer('fn_send_transfer', { from_outlet: outlet!.id, to_outlet: dest, client_id: clientId, note: n2, lines });
       nav(`/giao-hang/${r.id}`, { replace: true });
     } catch (e) {
       setErr(`Chưa gửi được phiếu: ${errMsg(e)}. Kiểm tra lại rồi bấm Gửi lần nữa.`);
@@ -169,12 +190,34 @@ export function TransferNew() {
               <input className="input sm" placeholder="Ghi chú cho phiếu (không bắt buộc)" value={note} maxLength={200} onChange={(e) => setNote(e.target.value)} />
             </section>
             {pre?.qty && <div className="alert warn small" role="note"><span>Số lượng điền sẵn. Cân từng túi rồi sửa thành số cân thật trước khi gửi.</span></div>}
-            <div className="seg">
-              {TABS.filter(([k]) => k !== 'frozen' || outlet.model === 'KITCHEN' || stock.some((s) => tabOf(s) === 'frozen')).map(([k, label]) => {
-                const n = stock.filter((s) => tabOf(s) === k && (qty[s.ingredient_id] || '').trim() !== '').length;
-                return <button key={k} type="button" className={cur === k ? 'on' : ''} onClick={() => setTab(k)}>{label}{n ? ` · ${n}` : ''}</button>;
+            <div className="chips">
+              {TABS.filter(([k]) => (k !== 'frozen' || outlet.model === 'KITCHEN' || stock.some((s) => tabOf(s) === 'frozen')) && (k !== 'soaked' || stock.some((s) => tabOf(s) === 'soaked')) && (k !== 'cups' || outlet.model === 'KITCHEN')).map(([k, label]) => {
+                const n = k === 'cups' ? nCups : stock.filter((s) => tabOf(s) === k && (qty[s.ingredient_id] || '').trim() !== '').length;
+                return <button key={k} type="button" className={`chip ${cur === k ? 'on' : ''}`} onClick={() => setTab(k)}>{label}{n ? ` · ${n}${k === 'cups' ? ' ly' : ''}` : ''}</button>;
               })}
             </div>
+            {cur === 'cups' ? (
+              <>
+                <span className="xs muted">Phần bếp đã đong đủ cho từng ly. Chỉ ghi món, số ly, tươi hay cấp đông. Gửi xong kho bếp trừ từng nguyên liệu theo công thức; chi nhánh nhận thì kho cộng đúng các số đó. Ly tươi tính là nấu hôm nay.</span>
+                {CUP_LINES.map(([id, name]) => { const ps = cupProducts.filter((p) => p.line === id); if (!ps.length) return null; return (
+                  <section key={id} className="card tight">
+                    <div className="h2" style={{ padding: '12px 0 2px' }}>{name}</div>
+                    {ps.map((p) => { const c = cups[p.id] || { fresh: 0, frozen: 0 }; return (
+                      <div key={p.id} className="row" style={{ gap: 8, padding: '8px 0', borderBottom: '1px solid var(--border)' }}>
+                        <span className="grow" style={{ display: 'flex', flexDirection: 'column', minWidth: 0 }}>
+                          <span className="strong small">{p.short_name}</span>
+                          <span className="xs muted">1 ly = {p.recipe.map((r) => `${r.qty} g ${ingName(r.ingredient_id)}`).join(' · ')}</span>
+                        </span>
+                        <label className="xs muted" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center' }}>Tươi
+                          <input className="input sm num" inputMode="numeric" style={{ width: 56, textAlign: 'center' }} value={c.fresh || ''} placeholder="0" onChange={(e) => { setCups({ ...cups, [p.id]: { ...c, fresh: Number(e.target.value.replace(/\D/g, '')) || 0 } }); setErr(null); }} /></label>
+                        <label className="xs muted" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center' }}>Cấp đông
+                          <input className="input sm num" inputMode="numeric" style={{ width: 56, textAlign: 'center' }} value={c.frozen || ''} placeholder="0" onChange={(e) => { setCups({ ...cups, [p.id]: { ...c, frozen: Number(e.target.value.replace(/\D/g, '')) || 0 } }); setErr(null); }} /></label>
+                      </div>
+                    ); })}
+                  </section>
+                ); })}
+              </>
+            ) : (<>
             <section className="card tight">
               {rows.map((s) => {
                 const on = (qty[s.ingredient_id] || '').trim() !== '';
@@ -199,7 +242,8 @@ export function TransferNew() {
               })}
               {!rows.length && <span className="small muted" style={{ display: 'block', padding: '12px 0' }}>{cur === 'cooked' ? 'Kho chưa có đồ đã nấu nào. Đồ đã nấu có sau khi ghi Mẻ nấu.' : cur === 'frozen' ? 'Kho cấp đông đang trống. Đồ cấp đông có khi bếp nhận hàng chi nhánh trả về vì hết hạn.' : 'Không có mặt hàng nào ở nhóm này.'}</span>}
             </section>
-            <span className="small muted">{cur === 'frozen' ? 'Lấy từ kho cấp đông của bếp. Chi nhánh nhận thì vào đồ đã nấu như thường, hạn bán là ngày nhận; hết hạn thì tự trả về bếp lúc ghi cuối ngày.' : cur === 'packaging' ? 'Vật tư giao số lượng lớn. Chi nhánh xác nhận khi nhận, rồi kiểm kho vào cuối tháng.' : cur === 'cooked' ? 'Tab Đã nấu dùng khi giao bù ngoài kế hoạch. Giao theo kế hoạch thì lập ở màn Chia hàng.' : 'Gửi xong thì kho nơi gửi trừ ngay. Hàng vào kho nơi nhận khi bên đó bấm xác nhận.'}</span>
+            <span className="small muted">{cur === 'frozen' ? 'Lấy từ kho cấp đông của bếp. Chi nhánh nhận thì vào đồ đã nấu như thường, hạn bán là ngày nhận; hết hạn thì tự trả về bếp lúc ghi cuối ngày.' : cur === 'packaging' ? 'Vật tư giao số lượng lớn. Chi nhánh xác nhận khi nhận, rồi kiểm kho vào cuối tháng.' : cur === 'cooked' ? 'Tab Đã nấu dùng khi giao bù ngoài kế hoạch. Giao theo kế hoạch thì lập ở màn Chia hàng.' : cur === 'soaked' ? 'Hạt đã ngâm, chưa nấu, chưa rang: chi nhánh tự nấu tiếp. Ghi số gam cân được lúc giao.' : 'Gửi xong thì kho nơi gửi trừ ngay. Hàng vào kho nơi nhận khi bên đó bấm xác nhận.'}</span>
+            </>)}
           </>
         )}
       </main>
@@ -207,8 +251,8 @@ export function TransferNew() {
         <div className="bar no-nav">
           {err && <span className="err">{err}</span>}
           <div className="bar-row">
-            <div className="bar-total"><span className="strong small">{picked.length} dòng</span>{destName && <span className="label">Giao cho {destName}</span>}</div>
-            <button className="btn lg" disabled={busy || !picked.length} onClick={send}>{outlet.model === 'KITCHEN' ? 'Gửi cho chi nhánh' : 'Gửi phiếu'}</button>
+            <div className="bar-total"><span className="strong small">{picked.length} dòng{nCups ? ` + ${nCups} ly` : ''}</span>{destName && <span className="label">Giao cho {destName}</span>}</div>
+            <button className="btn lg" disabled={busy || (!picked.length && !nCups)} onClick={send}>{outlet.model === 'KITCHEN' ? 'Gửi cho chi nhánh' : 'Gửi phiếu'}</button>
           </div>
         </div>
       )}

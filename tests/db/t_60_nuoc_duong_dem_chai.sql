@@ -10,7 +10,7 @@ begin
   perform t.ok(exists (select 1 from jsonb_array_elements(fn_day_end_weigh_items(a, vn_today())) x where (x->>'ingredient_id')::uuid = sy), 'chi nhánh dùng bếp phải đếm nước đường');
   c := fn_day_end_weigh_check(jsonb_build_object('outlet_id', a, 'business_date', vn_today(),
         'lines', jsonb_build_array(jsonb_build_object('product_id', md, 'left_qty', 1, 'waste_qty', 0)),
-        'weighs', jsonb_build_array(jsonb_build_object('ingredient_id', sy, 'gross', 400, 'tare', 0))));
+        'weighs', t.weigh_rest(a, jsonb_build_array(jsonb_build_object('ingredient_id', sy, 'gross', 400, 'tare', 0)))));
   perform t.eq((select (x->>'expected_qty')::numeric from jsonb_array_elements(c) x where (x->>'ingredient_id')::uuid = sy), t.stock(a, 'syrup') - 30, 'lẽ ra còn = sổ − syrup trong chai tồn');
   perform t.eq((select (x->>'net_qty')::numeric from jsonb_array_elements(c) x where (x->>'ingredient_id')::uuid = sy), 400::numeric, 'số đếm (ml) app gửi lên');
   update outlets set sells_cooked = false where id = a;

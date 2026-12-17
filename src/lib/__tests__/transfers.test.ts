@@ -46,9 +46,9 @@ describe('phiếu theo thiết kế BC06, BC07', () => {
   it('tổng gam không cộng dòng tính bằng cái, dòng đã chốt lấy số chốt', () => {
     expect(totalGrams([line({}), line({ unit: 'cai', qty: 200 }), line({ chosen: 'receiver', final_qty: 95 })])).toBe(195);
   });
-  it('cuối ngày: chỉ mặt hàng hết hạn bán và còn số cân mới trả về bếp', () => {
+  it('cuối ngày: chỉ mặt hàng hết hạn bán, phần sẵn dùng vừa cân mới trả về bếp (cấp đông giữ lại, 0181)', () => {
     const items = [{ ingredient_id: 'a', name: 'Hạt điều', unit: 'g', returns: true, kitchen: 'Bếp chính 01' }, { ingredient_id: 'b', name: 'Đậu đỏ', unit: 'g', returns: false }, { ingredient_id: 'c', name: 'Mè đen', unit: 'g', returns: true }];
-    const r = returnSummary(items, { a: { gross: '520', tare: '0' }, b: { gross: '300', tare: '' }, c: { gross: '', tare: '', empty: true } });
+    const r = returnSummary(items, { a: { lines: [{ state: 'san', gross: '520', tare: '0', n: 1, box: 'bag' }, { state: 'dong', gross: '100', tare: '', n: 1, box: '' }] }, b: { lines: [{ state: 'san', gross: '300', tare: '', n: 1, box: '' }] }, c: { empty: true } });
     expect(r).toEqual({ rows: [{ name: 'Hạt điều', qty: 520, kitchen: 'Bếp chính 01' }], total: 520, kitchen: 'Bếp chính 01' });
   });
 });
