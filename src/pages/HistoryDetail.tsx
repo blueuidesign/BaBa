@@ -9,7 +9,6 @@ import {
   editLink, fetchLabelDetail, fetchPhotoDetail, HistoryRow, isRequiredPhoto, LabelDetail, PhotoDetail, REASONS,
   removePhoto, replacePhoto, STATUS_TEXT
 } from '../lib/history';
-import { reverseLabel } from '../lib/label';
 import { Empty, Header, Loading, useToast } from '../components/ui';
 
 const PHOTO_NAME: Record<string, string> = { quay: 'Ảnh quầy', bang_hieu: 'Ảnh bảng hiệu', card: 'Ảnh card xanh, card trắng' };
@@ -49,7 +48,7 @@ export default function HistoryDetail() {
         <main className="main no-nav"><Empty icon="history" title="Chỉ chủ cơ sở xem được" text="Lịch sử bản ghi và việc sửa, hủy chỉ chủ cơ sở làm." /></main>
       </div>
     );
-  if (kind === 'label') return <LabelView id={id} onChanged={bump} />;
+  if (kind === 'label') return <LabelView id={id} />;
   if (kind === 'photo') return <PhotoView id={id} onChanged={bump} />;
   const link = row ? editLink(row) : null;
   return (
@@ -83,30 +82,17 @@ export default function HistoryDetail() {
   );
 }
 
-function LabelView({ id, onChanged }: { id: string; onChanged?: () => void }) {
+/** Bản ghi dán tem cũ: chỉ xem. Chức năng Dán tem đã bỏ (Tùng 17/12/2026) nên không còn Sửa, Hủy ở đây. */
+function LabelView({ id }: { id: string }) {
   const { outlet } = useApp();
-  const nav = useNavigate();
-  const toast = useToast();
   const [d, setD] = useState<LabelDetail | null>(null);
   const [err, setErr] = useState<string | null>(null);
-  const [cancel, setCancel] = useState(false);
-  const [reason, setReason] = useState('');
-  const [busy, setBusy] = useState(false);
-  const [ver, setVer] = useState(0);
-  useEffect(() => { fetchLabelDetail(id).then(setD).catch((e) => setErr(`Chưa tải được: ${errorText(e)}.`)); }, [id, ver]);
+  useEffect(() => { fetchLabelDetail(id).then(setD).catch((e) => setErr(`Chưa tải được: ${errorText(e)}.`)); }, [id]);
   const active = d && !d.reversal;
-  async function doCancel() {
-    if (!reason.trim()) return setErr('Chưa hủy: cần lý do.');
-    setBusy(true); setErr(null);
-    try { await reverseLabel(id, reason.trim()); toast.show('Đã hủy lần ghi dán tem.'); setCancel(false); setVer((v) => v + 1); onChanged?.(); }
-    catch (e) { setErr(`Chưa hủy được: ${errorText(e as any)}.`); }
-    finally { setBusy(false); }
-  }
   return (
     <div className="screen">
       <Header title="Dán tem" sub={d ? `${outlet?.name} · ${ddmm(d.date)} · ${d.by}` : outlet?.name} back="/lich-su" />
-      {toast.node}
-      <main className="main no-nav with-bar">
+      <main className="main no-nav">
         {!d ? (err ? <p className="err">{err}</p> : <Loading />) : (
           <>
             <section className="card" style={{ display: 'grid', gap: 6 }}>
@@ -125,32 +111,10 @@ function LabelView({ id, onChanged }: { id: string; onChanged?: () => void }) {
               {d.reversal && <span className="small">{timeHM(d.reversal.at)} · {d.reversal.by} {d.edited_to ? 'sửa' : 'hủy'} · "{d.reversal.reason}"</span>}
               {d.prev && <Link to={`/lich-su/label/${d.prev.id}`} className="small strong" style={{ color: 'var(--ink-brand)' }}>Xem bản cũ ›</Link>}
             </section>
-            {active && cancel && (
-              <section className="card" style={{ display: 'grid', gap: 10 }}>
-                <span className="strong">Hủy lần ghi này</span>
-                <span className="small muted">Tổng tem của ngày {ddmm(d.date)} trừ đi {d.cups} ly, {d.bottles} chai. Bản ghi vẫn còn trong lịch sử.</span>
-                <ReasonPick value={reason} onChange={setReason} options={['Ghi trùng', 'Ghi nhầm cơ sở']} />
-              </section>
-            )}
+            <p className="xs muted" style={{ textAlign: 'center' }}>Chức năng Dán tem đã bỏ từ 17/12. Bản ghi cũ chỉ để xem.</p>
           </>
         )}
       </main>
-      {d && active && (
-        <div className="bar no-nav">
-          {err && <span className="err">{err}</span>}
-          {cancel ? (
-            <div className="row" style={{ gap: 8 }}>
-              <button className="btn secondary" style={{ flex: 1 }} onClick={() => { setCancel(false); setErr(null); }}>Thôi</button>
-              <button className="btn danger" style={{ flex: 1 }} disabled={busy || !reason.trim()} onClick={doCancel}>Hủy bản ghi</button>
-            </div>
-          ) : (
-            <div className="row" style={{ gap: 8 }}>
-              <button className="btn secondary" style={{ flex: 1, color: 'var(--danger)' }} onClick={() => setCancel(true)}>Hủy bản ghi</button>
-              <button className="btn" style={{ flex: 1 }} onClick={() => nav(`/dan-tem?sua=${d.id}`)}>Sửa</button>
-            </div>
-          )}
-        </div>
-      )}
     </div>
   );
 }

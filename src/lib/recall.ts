@@ -2,20 +2,15 @@ import { supabase } from './supabase';
 import { vnToday } from './format';
 
 /**
- * Xem lại Dán tem, Chụp ảnh cơ sở theo ngày (0178; Tùng 15/12/2026 11:36, 12:08; thiết kế DT02, DT03, AC02, AC03).
+ * Xem lại Chụp ảnh cơ sở theo ngày (phần Dán tem đã bỏ, Tùng 17/12/2026)
+ * Gốc: Xem lại Dán tem, Chụp ảnh cơ sở theo ngày (0178; Tùng 15/12/2026 11:36, 12:08; thiết kế DT02, DT03, AC02, AC03).
  * Chỉ cơ sở đang chọn (X3 b). Hai bước có từ 10/12 (Y1). Ngày cũ chỉ xem (X5).
  */
 export const RECALL_FIRST = '2026-12-10';
 export const RECALL_STEP = 14; // mỗi lần tải 14 ngày
 
-export type LabelDaySum = { date: string; cups: number; bottles: number; entries: number; undone: number; sold_cups: number; sold_bottles: number; shift: boolean };
 export type PhotoDaySum = { date: string; done_at: string | null; by: string | null; count: number; quay: string | null; bang_hieu: string | null; shift: boolean };
 
-export async function fetchLabelDays(outletId: string, from: string, to: string): Promise<LabelDaySum[]> {
-  const { data, error } = await supabase.rpc('fn_label_days', { p_outlet: outletId, p_from: from, p_to: to });
-  if (error) throw error;
-  return ((data as any)?.days || []).map((d: any) => ({ ...d, cups: Number(d.cups), bottles: Number(d.bottles), entries: Number(d.entries), undone: Number(d.undone), sold_cups: Number(d.sold_cups), sold_bottles: Number(d.sold_bottles) }));
-}
 export async function fetchPhotoDays(outletId: string, from: string, to: string): Promise<{ until: string; days: PhotoDaySum[] }> {
   const { data, error } = await supabase.rpc('fn_photo_days', { p_outlet: outletId, p_from: from, p_to: to });
   if (error) throw error;
@@ -37,21 +32,6 @@ export function recallFrom(pages: number, today = vnToday()) {
 export function dayNav(d: string, today = vnToday()) {
   const prev = shiftDate(d, -1), next = shiftDate(d, 1);
   return { prev: prev >= RECALL_FIRST ? prev : null, next: next <= today ? next : null };
-}
-
-const sign = (n: number) => (n > 0 ? `+${n}` : `${n}`);
-/** Hai dòng tóm tắt một ngày dán tem (DT02). tone: ok, warn (có ca mà chưa ghi hoặc bán hơn dán), off (không có ca). */
-export function labelDayLines(d: LabelDaySum, isToday: boolean): { l1: string; l2: string; tone: 'ok' | 'warn' | 'off' } {
-  const sold = `bán ${d.sold_cups} ly · ${d.sold_bottles} chai`;
-  if (d.entries === 0) {
-    if (!d.shift) return { l1: 'Không có ca: không ai chấm công', l2: d.sold_cups + d.sold_bottles > 0 ? `Vẫn có ${sold}` : '', tone: 'off' };
-    return { l1: `Chưa ghi dán tem · ${sold}`, l2: isToday ? 'Chưa ghi lần nào hôm nay' : 'Có ca nhưng không ghi', tone: 'warn' };
-  }
-  const gc = d.cups - d.sold_cups, gb = d.bottles - d.sold_bottles;
-  const parts = [gc !== 0 ? `${sign(gc)} ly` : '', gb !== 0 ? `${sign(gb)} chai` : ''].filter(Boolean);
-  const gap = parts.length ? `Chênh ${parts.join(' · ')}` : 'Khớp';
-  const extra = [d.undone ? `${d.undone} lần ghi đã hoàn tác` : '', isToday ? 'đang bán' : ''].filter(Boolean);
-  return { l1: `Dán ${d.cups} ly · ${d.bottles} chai · ${sold}`, l2: [gap, ...extra].join(' · '), tone: gc < 0 || gb < 0 ? 'warn' : 'ok' };
 }
 
 const hmVN = (iso: string) => new Date(new Date(iso).getTime() + 7 * 3600000).toISOString().slice(11, 16);
