@@ -56,7 +56,7 @@ export default function Home() {
         .order('placed_at', { ascending: false })
         .limit(5),
       // Bản ghi cuối ngày gần nhất (hôm nay hoặc ngày trước) để hiện báo cáo trên Trang chủ
-      supabase.from('day_ends').select('id,business_date,left_total,waste_total,cash_counted_vnd,transfer_counted_vnd,cash_open_vnd,expected_cash_vnd,expected_transfer_vnd,shift_expense_vnd,cash_given_vnd,cash_taken_vnd')
+      supabase.from('day_ends').select('id,business_date,created_at,left_total,waste_total,cash_counted_vnd,transfer_counted_vnd,cash_open_vnd,expected_cash_vnd,expected_transfer_vnd,shift_expense_vnd,cash_given_vnd,cash_taken_vnd')
         .eq('outlet_id', oid).eq('status', 'active').lte('business_date', today).order('business_date', { ascending: false }).limit(1),
       supabase.from('cash_opens').select('amount_vnd').eq('outlet_id', oid).eq('business_date', today).order('created_at', { ascending: false }).limit(1),
       // Bàn giao tiền mặt (0088): chủ thấy mọi cơ sở mình quản lý, nhân viên thấy cơ sở của mình. Lỗi thì coi như chưa có.
@@ -96,7 +96,7 @@ export default function Home() {
       // 0154: giao nhiều lần trong ngày được
       cashToday: handovers.filter((h) => h.outlet_id === oid && h.business_date === today && h.state !== 'cancelled' && h.declared_vnd > 0),
       sales, stock, recent: recent.data || [], labels, soak, states,
-      ended: (closes.data || [])[0]?.business_date === today, lastEnd: lastEnd,
+      ended: (closes.data || [])[0]?.business_date === today, endedAt: (closes.data || [])[0]?.business_date === today ? ((closes.data || [])[0] as any).created_at as string : null, lastEnd: lastEnd,
       cashOpen: (cashOpen.data || [])[0]?.amount_vnd as number | undefined,
       reportCopiedAt: (((await copiedP).data || [])[0] as { at: string } | undefined)?.at || null
     };
@@ -216,7 +216,7 @@ export default function Home() {
         {data.att && outlet.model !== 'KITCHEN' && (() => {
           // Thẻ Hôm nay (thiết kế CN01): các việc trong ngày theo thứ tự, việc tới lượt có nút bấm
           const nowHM = data.att.st.server_now || new Date(Date.now() + 7 * 3600000).toISOString().slice(11, 16); // giờ máy chủ, dạng HH:MM
-          const steps = todaySteps({ me: data.att.me, st: data.att.st, pending: data.att.pending, cashOpen: data.cashOpen ?? null, ended: data.ended, reportCopiedAt: data.reportCopiedAt, reportTo: `/bao-cao-ngay?o=${outlet.id}&d=${today}`, nowHM, photosDone: data.att.photosDone, photosCount: data.att.photosCount, labels: data.labels ? { cups: data.labels.cups, bottles: data.labels.bottles } : null, other: data.att.other,
+          const steps = todaySteps({ me: data.att.me, st: data.att.st, pending: data.att.pending, cashOpen: data.cashOpen ?? null, ended: data.ended, endedAt: data.endedAt, reportCopiedAt: data.reportCopiedAt, reportTo: `/bao-cao-ngay?o=${outlet.id}&d=${today}`, nowHM, photosDone: data.att.photosDone, photosCount: data.att.photosCount, labels: data.labels ? { cups: data.labels.cups, bottles: data.labels.bottles } : null, other: data.att.other,
             receive: { waiting: data.toReceive.map((t) => ({ id: t.id, code: t.code, from: t.from_name })), received: data.receivedToday.map((t) => ({ code: t.code, at: t.received_at! })) },
             handover: (() => { const hb = data.cashToday; return hb.length ? { give: hb.reduce((a, h) => a + (h.handback ? h.box_vnd : h.declared_vnd), 0), keep: hb.reduce((a, h) => a + h.keep_vnd, 0), waiting: hb.some(isWaiting) } : null; })(),
             syrupMl: (() => { const sid = catalog?.ingredients.find((i) => i.code === 'syrup')?.id; return sid ? Number(data.stock.find((r) => r.ingredient_id === sid)?.qty_on_hand ?? 0) : null; })() });

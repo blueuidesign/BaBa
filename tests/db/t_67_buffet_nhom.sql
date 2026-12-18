@@ -15,6 +15,8 @@ begin
   perform t.ok(exists (select 1 from jsonb_array_elements(opt->'ingredients') x where x->>'name' = 'Bí đỏ' and not (x->>'seed')::boolean), 'Bí đỏ không phải hạt (0152)');
   perform t.eq((select count(*)::int from ingredients where is_seed), 8, '8 loại hạt ở database kiểm thử (đậu đen chỉ có ở production)');
 
+  -- Hạt sen ngừng dùng từ 0183; bật lại trong giao dịch kiểm thử để thử gắn, bỏ nhóm (rollback ở cuối)
+  update ingredients set status = 'active' where code = 'hat_sen';
   select id into hs from ingredients where code = 'hat_sen';
   perform t.login((f->>'owner')::uuid);
   perform t.throws(format($q$select fn_set_org_setting('{"outlet_id":"%s","key":"buffet_tier:%s","value":"regular"}')$q$, a, hs), 'chủ cơ sở không sửa nhóm Buffet', 'Chỉ admin');
