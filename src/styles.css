@@ -127,10 +127,10 @@ p { margin: 0; }
 .bar-total { flex: 1; display: flex; flex-direction: column; min-width: 0; }
 .bar-total .label { font-size: 12px; font-weight: 600; color: var(--ink-muted); }
 .bar-total .value { font-size: 22px; line-height: 28px; font-weight: 700; font-variant-numeric: tabular-nums; }
-/* Màn Ghi đơn: tổng tiền · nút cốc giấy, ít đường · Tiếp theo trên một hàng (Tùng 18/12) */
+/* Màn Ghi đơn: tổng tiền · nút cốc giấy · Tiếp theo trên một hàng (Tùng 18/12) */
 .order-bar { gap: 8px; }
 .order-bar .bar-total .label { line-height: 16px; }
-.order-bar .bar-total .value { white-space: nowrap; font-size: clamp(17px, 5.1vw, 22px); }
+.order-bar .bar-total .value { white-space: nowrap; }
 .order-modes { display: inline-flex; gap: 6px; flex-shrink: 0; }
 .order-next { flex-shrink: 0; padding: 0 14px; gap: 4px; }
 
@@ -552,8 +552,3 @@ html, body { touch-action: pan-x pan-y; }
 .flt-on { margin-top: -4px; }
 .flt-sec { display: flex; flex-direction: column; gap: 6px; }
 .scope-pick { padding: 10px 16px 0; }
-/* Máy hẹp (≤ 380px): bỏ mũi tên ở Tiếp theo, nút cốc, ít đường nhỏ lại để tổng tiền không bị che */
-@media (max-width: 380px) {
-  .order-next svg { display: none; }
-  .order-modes .cup-btn { width: 40px; height: 40px; }
-}

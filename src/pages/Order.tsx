@@ -463,7 +463,11 @@ export default function Order() {
 
   return (
     <div className="screen">
-      <Header title="Ghi đơn" sub={outlet.name} />
+      <Header title="Ghi đơn" sub={outlet.name} right={
+          <button type="button" role="switch" aria-checked={sugarMode} aria-label="Ghi ít đường" className={`cup-btn sugar-btn ${sugarMode ? 'on' : ''}`} onClick={() => setSugarMode((v) => !v)}>
+            <SugarLess on={sugarMode} size={28} />
+          </button>
+        } />
       <main className="main with-bar">
         {pendingMode && stk && (
           <Link to={`/giao-hang/${stk.pending[0].id}`} className="alert warn small" role="note" style={{ textDecoration: 'none', color: 'inherit' }}>
@@ -597,13 +601,10 @@ export default function Order() {
             <span className="label">{bottles ? `${partsLabel} · ${disc > 0 ? 'thu' : 'trong đơn'}` : 'Chưa chọn món'}</span>
             <span className="value">{vnd(total)}</span>
           </div>
-          {/* Nút ghi cốc giấy, ít đường nằm giữa tổng tiền và Tiếp theo cho dễ bấm bằng ngón cái (Tùng 18/12) */}
+          {/* Nút ghi cốc giấy nằm giữa tổng tiền và Tiếp theo; nút ít đường vẫn ở góc trên (Tùng 18/12) */}
           <span className="order-modes">
             <button type="button" role="switch" aria-checked={cupMode} aria-label="Ghi bằng cốc giấy" className={`cup-btn ${cupMode ? 'on' : ''}`} onClick={() => setCupMode((v) => !v)}>
               <Cup color={cupMode ? '#fff' : '#C9A27A'} size={28} />
-            </button>
-            <button type="button" role="switch" aria-checked={sugarMode} aria-label="Ghi ít đường" className={`cup-btn sugar-btn ${sugarMode ? 'on' : ''}`} onClick={() => setSugarMode((v) => !v)}>
-              <SugarLess on={sugarMode} size={28} />
             </button>
           </span>
           <button className="btn lg order-next" disabled={!bottles} onClick={() => { setErr(null); setRmMode(false); setBulkMode(false); setStep('review'); }}>
