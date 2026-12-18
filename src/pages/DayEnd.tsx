@@ -16,6 +16,7 @@ import { Bottle, Header, Icon, Loading, MoneyInput, Nav, confirmDialog, useToast
 import DamageStep, { damageCount, damageKey, damageReasonLabel, parseDamageKey, type Damage } from '../components/DamageStep';
 import WhoFields from '../components/WhoFields';
 import WeighStep, { checkTotals } from '../components/WeighStep';
+import DayEndView, { weighRows, weighTotals } from '../components/DayEndView';
 import { PART_LABEL, cupTotal, fetchWeighItems, returnSummary, type CupCount, type WeighCheck, type WeighInput } from '../lib/weigh';
 import { damageLines, damageTotal, defaultWho, usePeople, useWasteCosts } from '../lib/waste';
 import { fetchLeftoverPrev, leftoverLines, LeftoverPrevCard, LeftoverTodayCard, unhandled, type LeftoverUse } from '../components/MilkLeftover';
@@ -90,6 +91,7 @@ export default function DayEnd() {
   const [cups, setCups] = useState<Record<string, CupCount>>({}); // phần đong sẵn theo ly (0181)
   const [weighCheck, setWeighCheck] = useState<WeighCheck[] | null>(null);
   const [weighSend, setWeighSend] = useState<unknown[] | null>(null);
+  const [view, setView] = useState<number | null>(null); // xem lại từng bước bản đã lưu, chỉ xem (Tùng 18/12 09:01)
   const [diffOpen, setDiffOpen] = useState(false); // thẻ chênh lệch ở màn Xác nhận mặc định thu gọn (Tùng 17/12 10:15)
   const [milk, setMilk] = useState<Record<string, number>>({}); // sữa lẻ hôm nay, ml theo món (0125)
   const [uses, setUses] = useState<Record<string, LeftoverUse>>({}); // sữa lẻ hôm trước: đổ thêm hay hủy
@@ -102,7 +104,10 @@ export default function DayEnd() {
 
   const { data, loading } = useLoad(async (oid) => {
     const [ex, sold, pays, open, dmg, shift, gives, hands, live, after, att, exps] = await Promise.all([
-      supabase.from('day_ends').select('id,created_at,left_total,waste_total,cash_counted_vnd,transfer_counted_vnd,cash_open_vnd,expected_cash_vnd,expected_transfer_vnd,shift_expense_vnd,cash_given_vnd,cash_taken_vnd,cash_given_open_vnd,money_note,cash_diff_reason,day_end_lines(product_id,left_qty,waste_qty),day_end_leftovers(product_id,ml),day_end_leftover_uses!day_end_leftover_uses_day_end_id_fkey(product_id,action)')
+      supabase.from('day_ends').select('id,created_at,created_by,left_total,waste_total,cash_counted_vnd,transfer_counted_vnd,cash_open_vnd,expected_cash_vnd,expected_transfer_vnd,shift_expense_vnd,cash_given_vnd,cash_taken_vnd,cash_given_open_vnd,money_note,cash_diff_reason,day_end_lines(product_id,left_qty,waste_qty),day_end_leftovers(product_id,ml),day_end_leftover_uses!day_end_leftover_uses_day_end_id_fkey(product_id,action),' +
+        // Xem lại từng bước (Tùng 18/12, XL05–XL06): số cân, đối chiếu đúng như lúc lưu
+        'day_end_weighs(ingredient_id,gross_qty,tare_qty,net_qty,expected_qty,diff_qty,used_qty,limit_qty,over,reason,note,ingredients(name,unit,grp,sort_order)),' +
+        'day_end_weigh_parts(ingredient_id,state,box_label,tare_each,box_count,gross_qty,net_qty,raw_qty,product_id,cups)')
         .eq('outlet_id', oid).eq('business_date', date).eq('status', 'active').maybeSingle(),
       supabase.from('v_sales_by_product').select('product_id,qty').eq('outlet_id', oid).eq('business_date', date),
       supabase.from('orders').select('total_vnd,payment_method').eq('outlet_id', oid).eq('business_date', date).eq('status', 'active').eq('is_gift', false),
@@ -196,6 +201,7 @@ export default function DayEnd() {
   function go(d: string) {
     reset();
     setSaved(null);
+    setView(null);
     setSp(d === today ? {} : { ngay: d }, { replace: true });
   }
   const shift = (n: number) => {
@@ -289,28 +295,100 @@ export default function DayEnd() {
 
   // Ngày này đã ghi: xem lại và hoàn tác
   const ex = data?.existing;
+  if (ex && !saved && !editId && view != null)
+    return (
+      <>
+        <DayEndView step={view} setStep={setView} onClose={() => { setView(null); window.scrollTo(0, 0); }} date={date} at={ex.created_at} by={pName(ex.created_by)}
+          ex={ex} products={products} nameOf={nameOf} colorOf={colorOf} sold={data?.sold || new Map()} prevMilk={prevMilk}
+          damage={data?.damage || []} damageVnd={data?.damageVnd || 0}
+          damageWho={data?.damageWho ? `Hủy: ${pName(data.damageWho.destroyed_by) || '—'} · Phụ trách: ${pName(data.damageWho.responsible_id) || '—'}` : null}
+          damageName={damageName} qtyText={qtyText} reasonLabel={damageReasonLabel} ignoreVnd={ignoreVnd} after={data?.after || null} outAt={data?.outAt || null} />
+        {toast.node}
+      </>
+    );
   if (ex && !saved && !editId) {
     const exDiff = ex.cash_counted_vnd == null ? null
       : ex.cash_counted_vnd - ((ex.cash_open_vnd || 0) + (ex.cash_given_vnd || 0) - (ex.cash_taken_vnd || 0) - (ex.shift_expense_vnd || 0) + (ex.expected_cash_vnd || 0));
     const ls = (ex.day_end_lines || []) as any[];
+    // Mỗi thẻ có chữ "Bước N ›" mở đúng bước để xem như lúc ghi (XL01)
+    const stepLink = (k: number, label: string) => (
+      <button type="button" className="small strong" style={{ border: 0, background: 'transparent', padding: '4px 0 4px 8px', color: 'var(--ink-brand)', cursor: 'pointer', display: 'flex', alignItems: 'center', whiteSpace: 'nowrap' }}
+        onClick={() => { setView(k); window.scrollTo(0, 0); }}>{label}<Icon name="chev" size={16} /></button>
+    );
+    const wr = weighRows(ex.day_end_weighs || [], ex.day_end_weigh_parts || []);
+    const wt = weighTotals(wr);
+    const nCupsSaved = ((ex.day_end_weigh_parts || []) as any[]).filter((x) => String(x.state).startsWith('ly_'))
+      .reduce((m: Map<string, number>, x: any) => m.set(`${x.product_id}|${x.state}`, Math.max(m.get(`${x.product_id}|${x.state}`) || 0, Number(x.cups) || 0)), new Map<string, number>());
+    const cupsSaved = [...nCupsSaved.values()].reduce((a, b) => a + b, 0);
+    const milkSaved = ((ex.day_end_leftovers || []) as any[]).filter((x) => Number(x.ml) > 0);
+    const usesSaved = (ex.day_end_leftover_uses || []) as any[];
+    const byName = pName(ex.created_by);
     return (
       <div className="screen">
         <Header title="Báo cáo cuối ngày" back="/" sub={`${outlet.name} · ${ddmm(date)}`} />
         <main className="main">
           {dateNav}
-          <span className="xs muted">Ghi lúc {timeHM(ex.created_at)}{ex.created_at.slice(0, 10) !== date ? ` ngày ${ddmm(ex.created_at.slice(0, 10))}` : ''}.{canEditEx ? ' Bấm Sửa để đổi số; bản cũ được giữ trong lịch sử.' : ''}</span>
+          <span className="xs muted">{byName ? `${byName} ghi` : 'Ghi'} lúc {timeHM(ex.created_at)}{ex.created_at.slice(0, 10) !== date ? ` ngày ${ddmm(ex.created_at.slice(0, 10))}` : ''}.{canEditEx ? ' Bấm Sửa để đổi số; bản cũ được giữ trong lịch sử.' : ''}</span>
+          <button type="button" className="btn secondary block" style={{ gap: 8 }} onClick={() => { setView(0); window.scrollTo(0, 0); }}><Icon name="history" size={18} sw={2} /> Xem từng bước như lúc ghi</button>
           <section className="card">
-            <div className="row between"><span className="h2">Chai hủy (có sữa)</span><strong style={{ color: ex.waste_total ? 'var(--danger)' : undefined }}>{ex.waste_total} chai</strong></div>
+            <div className="row" style={{ gap: 8 }}><span className="h2 grow">Chai hủy (có sữa)</span><strong style={{ color: ex.waste_total ? 'var(--danger)' : undefined }}>{ex.waste_total} chai</strong>{stepLink(0, 'Bước 1')}</div>
             {ls.filter((l) => l.waste_qty > 0).map((l) => <div key={l.product_id} className="row between small"><span>{nameOf(l.product_id)}</span><span className="num">{l.waste_qty} chai</span></div>)}
             {ex.waste_total > 0 && <span className="xs muted">Đã trừ kho nguyên liệu và bao bì của {ex.waste_total} chai hủy.</span>}
           </section>
           <section className="card">
-            <div className="row between"><span className="h2">Tồn sang ngày mai</span><strong>{ex.left_total} chai</strong></div>
+            <div className="row" style={{ gap: 8 }}><span className="h2 grow">Tồn sang ngày mai</span><strong>{ex.left_total} chai</strong>{stepLink(1, 'Bước 2')}</div>
             {ls.filter((l) => l.left_qty > 0).map((l) => <div key={l.product_id} className="row between small"><span>{nameOf(l.product_id)}</span><span className="num">{l.left_qty} chai</span></div>)}
+            {/* Sữa lẻ (0125, 0156): hôm nay ghi bao nhiêu ml, sữa lẻ hôm trước xử lý thế nào */}
+            {milkSaved.map((x) => <div key={x.product_id} className="row between small"><span>Sữa lẻ · {nameOf(x.product_id)}</span><span className="num">{Number(x.ml).toLocaleString('vi-VN')} ml</span></div>)}
+            {usesSaved.map((x) => <div key={x.product_id} className="row between small"><span>Sữa lẻ hôm trước · {nameOf(x.product_id)}</span><span style={x.action === 'discard' ? { color: 'var(--danger)' } : undefined}>{x.action === 'discard' ? 'Hủy' : x.action === 'carry' ? 'Tồn sang ngày mai' : 'Đổ thêm để bán'}</span></div>)}
+            {!ex.left_total && !milkSaved.length && !usesSaved.length && <span className="small muted">Không còn chai nào. Không có sữa lẻ.</span>}
           </section>
+          <section className="card">
+            <div className="row" style={{ gap: 8 }}><span className="h2 grow">Hủy hàng hỏng</span>{(data?.damage || []).length > 0 && <strong style={{ color: 'var(--danger)' }}>{vnd(data?.damageVnd || 0)}</strong>}{stepLink(2, 'Bước 3')}</div>
+            {(data?.damage || []).length === 0 ? <span className="small muted">Không có.</span> : (data?.damage || []).map((x, k) => (
+              <div key={k} className="row between small">
+                <span>{damageName(x.ingredient_id, x.cooked)} <span className="xs muted">· {damageReasonLabel(x.reason)}{x.note ? ` · ${x.note}` : ''}</span></span>
+                <span className="num">{qtyText(x.ingredient_id, x.qty)}</span>
+              </div>
+            ))}
+            {(data?.damage || []).length > 0 && data?.damageWho && (
+              <span className="xs muted">Hủy: {pName(data.damageWho.destroyed_by) || '—'} · Phụ trách: {pName(data.damageWho.responsible_id) || '—'}</span>
+            )}
+          </section>
+          {/* Nguyên liệu đã cân (0181): tóm tắt số cân và lệch như lúc lưu, bấm Cân hoặc Đối chiếu xem đủ (XL01) */}
+          {wr.length > 0 && (
+            <section className="card" style={wt.over ? { border: '1.5px solid var(--danger)' } : undefined}>
+              <div className="row" style={{ gap: 8 }}><span className="h2 grow">Nguyên liệu đã cân</span>{stepLink(3, 'Cân')}</div>
+              <span className="small">{wt.withQty} loại có số, {wr.length - wt.withQty} loại đã hết{cupsSaved ? ` · ${cupsSaved} ly đong sẵn` : ''}</span>
+              <div className="row" style={{ gap: 8 }}>
+                <div className="kpi" style={{ flex: 1 }}><span className="xs muted">Vượt mức</span><strong className="num" style={{ color: wt.over ? 'var(--danger)' : undefined }}>{wt.over} loại</strong></div>
+                <div className="kpi" style={{ flex: 1 }}><span className="xs muted">Thiếu</span><strong className="num" style={{ color: wt.lack ? 'var(--danger)' : undefined }}>−{(Math.round(-wt.lack * 10) / 10).toLocaleString('vi-VN')} g</strong></div>
+                <div className="kpi" style={{ flex: 1.35 }}><span className="xs muted">Thừa</span><strong className="num">+{(Math.round(wt.extra * 10) / 10).toLocaleString('vi-VN')} g</strong></div>
+              </div>
+              {(() => {
+                const top = wr.filter((r) => r.over && r.unit === 'g').sort((a, b) => Math.abs(Number(b.diff_qty)) - Math.abs(Number(a.diff_qty))).slice(0, 4);
+                const f = (n: number) => (Math.round(n * 10) / 10).toLocaleString('vi-VN');
+                return top.length > 0 && (
+                  <>
+                    <div className="row xs muted" style={{ borderBottom: '1px solid var(--border)', paddingBottom: 4 }}><span className="grow">Lệch nhiều nhất</span><span style={{ width: 58, textAlign: 'right' }}>Cân</span><span style={{ width: 62, textAlign: 'right' }}>Lẽ ra</span><span style={{ width: 66, textAlign: 'right' }}>Lệch</span></div>
+                    {top.map((r) => (
+                      <div key={r.ingredient_id} className="row small" style={{ borderBottom: '1px solid var(--border)', paddingBottom: 4 }}>
+                        <span className="grow">{r.name}</span>
+                        <span className="num" style={{ width: 58, textAlign: 'right' }}>{f(Number(r.net_qty))}</span>
+                        <span className="num muted" style={{ width: 62, textAlign: 'right' }}>{f(Number(r.expected_qty))}</span>
+                        <strong className="num" style={{ width: 66, textAlign: 'right', color: 'var(--danger)' }}>{Number(r.diff_qty) > 0 ? '+' : '−'}{f(Math.abs(Number(r.diff_qty)))}</strong>
+                      </div>
+                    ))}
+                  </>
+                );
+              })()}
+              <button type="button" className="small strong" style={{ border: 0, background: 'transparent', padding: 0, textAlign: 'left', color: 'var(--ink-brand)', cursor: 'pointer' }} onClick={() => { setView(4); window.scrollTo(0, 0); }}>Xem đối chiếu đủ {wr.length} loại ›</button>
+              <span className="xs muted">Thiếu, thừa tính bằng g gốc; nguyên liệu tính ml (syrup) xem ở Đối chiếu.</span>
+            </section>
+          )}
           {/* 0171 (Tùng 12/12 19:37–20:38, BL05–BL09): kết quả là phép so lúc đếm; thay đổi sau khi đếm tách riêng, không tính thiếu thừa */}
           <section className="card">
-            <div className="h2">Kiểm tiền{exDiff != null ? ` · lúc đếm ${timeHM(ex.created_at)}` : ''}</div>
+            <div className="row" style={{ gap: 8 }}><span className="h2 grow">Kiểm tiền{exDiff != null ? ` · lúc đếm ${timeHM(ex.created_at)}` : ''}</span>{stepLink(5, 'Bước 4')}</div>
             {exDiff == null ? <span className="small muted">Không kiểm tiền.</span> : (
               <>
                 <div className="row between small"><span>Lẽ ra trong hộp</span><span className="num">{vnd((ex.cash_open_vnd || 0) + (ex.cash_given_vnd || 0) - (ex.cash_taken_vnd || 0) - (ex.shift_expense_vnd || 0) + (ex.expected_cash_vnd || 0))}</span></div>
@@ -325,18 +403,6 @@ export default function DayEnd() {
                 <div className="row between small" style={{ borderTop: '1px solid var(--border)', marginTop: 8, paddingTop: 6 }}><span>Chuyển khoản theo đơn (chỉ ghi ra)</span><span className="num">{vnd(ex.expected_transfer_vnd || 0)}</span></div>
                 {ex.money_note && <span className="xs muted">Ghi chú: {ex.money_note}</span>}
               </>
-            )}
-          </section>
-          <section className="card">
-            <div className="row between"><span className="h2">Hủy hàng hỏng</span>{(data?.damage || []).length > 0 && <strong style={{ color: 'var(--danger)' }}>{vnd(data?.damageVnd || 0)}</strong>}</div>
-            {(data?.damage || []).length === 0 ? <span className="small muted">Không có.</span> : (data?.damage || []).map((x, k) => (
-              <div key={k} className="row between small">
-                <span>{damageName(x.ingredient_id, x.cooked)} <span className="xs muted">· {damageReasonLabel(x.reason)}{x.note ? ` · ${x.note}` : ''}</span></span>
-                <span className="num">{qtyText(x.ingredient_id, x.qty)}</span>
-              </div>
-            ))}
-            {(data?.damage || []).length > 0 && data?.damageWho && (
-              <span className="xs muted">Hủy: {pName(data.damageWho.destroyed_by) || '—'} · Phụ trách: {pName(data.damageWho.responsible_id) || '—'}</span>
             )}
           </section>
           {err && <span className="err">{err}</span>}
