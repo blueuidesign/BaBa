@@ -10,6 +10,7 @@ Sổ ghi thông tin gốc, theo quy tắc trong `CLAUDE.md` (Tùng 07/12/2026): 
 
 | Ngày | Ai | Nội dung |
 | --- | --- | --- |
+| 18/12/2026 08:55 | Tùng | "cả những nguyên liệu sau" (ảnh: Cà rốt, Khoai lang mật, Cơm dừa tươi, Hạt sen). → 0183: ngừng Cà rốt, Cơm dừa tươi, Hạt sen (bỏ cả plan_fresh). Khoai lang mật còn trong Mầm Lành Nhẹ Bụng đang bán ở PVH: đã hỏi tắt món. |
 | 18/12/2026 08:54, 08:55 | Tùng | "Những nguyên liệu này không dùng nữa bỏ đi nhé" (ảnh màn Cân: Bột lá dứa, Cà phê rang xay, Đường phèn, Sốt Manine, Cốt cold brew); duyệt cách làm: ngừng dùng ở mọi màn, giữ số test Bếp test. → 0182 chạy production 18/12 08:5x; màn Cân PVH, Gò Dầu còn 21 loại. |
 | 17/12/2026 12:11 | Tùng | "enable chức năng kiểm nguyên liệu lên nhé" (trả lời câu hỏi bật lại bước cân ở Phan Văn Hớn, Gò Dầu). → Đã bật `outlets.weigh_enabled = true` ở Phan Văn Hớn, Gò Dầu trên production 17/12 12:1x (PVH 17 loại, Gò Dầu 16 loại phải cân). |
 | 17/12/2026 10:03, 10:15 | Tùng | Tỷ lệ sẵn dùng/gốc: "Hạt điều 200 ngâm ra 260. óc chó 100g ra 120g. Hạnh nhân 50g ra 75g. Đậu đỏ khô sau khi hấp ra 80g"; 10:15 "T1: 50 ra 80" (đậu đỏ 50 g khô ra 80 g). "Cập nhật lại trong setting của hạt nhé. TÍnh lại cả phần liên quan giá vốn. Cập nhật artifact"; "T2: ok, tính lại từ 1/11". Tỷ lệ ngâm: "chưa có thì coi như 1:1". → 0180: đậu đỏ 1,6; óc chó 1,2; hạnh nhân 1,5; điều 1,3 giữ nguyên; đơn từ 01/11 tính lại, số cũ ở `order_lines.unit_cost_before_0180`. |
