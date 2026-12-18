@@ -69,6 +69,7 @@ File này gom các quyết định **đang còn hiệu lực**, xếp theo chủ
 | Ghi từng đơn bằng lưới ô món, 2 bước: chọn món → rà soát (Nhận tiền, Khách hàng) → Lưu đơn, popup thành công tự đóng 5 giây | 15/11 | Lưu 1 bước, Hoàn tác |
 | Chai hay cốc giấy: nút cốc chung bên ngoài ô, ô bán cả hai thì chia đôi hình | 14/11 | — |
 | Ít đường = 20 ml syrup mỗi phần (mặc định 30 ml). Nút muỗng có dấu trừ, xám khi tắt | 17/11 | — |
+| Nút cốc giấy (chai/ly) nằm ở thanh dưới màn Ghi đơn, giữa tổng tiền và nút Tiếp theo; nút ít đường vẫn ở góc trên phải (Tùng 18/12 09:07) | 18/12 | Nút cốc ở góc trên phải (14/11) |
 | Giảm giá: 10% · 5% · Theo tiền (mỗi phần hoặc tổng đơn); mặc định 10% tất cả phần. Lựa chọn phụ kiểu viền xanh | 20/11 | 5% mặc định; 5.000 đ mặc định (19/11) |
 | Chủ cơ sở đổi ngày bán: nhiều đơn một lúc, tối đa 7 ngày gần nhất, không cần lý do | 19/11 | — |
 | Hóa đơn: chip Hôm nay · Hôm qua · Tháng này · Tất cả; Tất cả có lọc Từ ngày – Đến ngày; đánh dấu nhận tiền, tặng chỉ cho đơn chưa đánh dấu, muốn đổi thì vào Sửa đơn | 15/11, 02/12 | — |
