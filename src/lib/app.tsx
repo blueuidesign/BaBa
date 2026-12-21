@@ -16,6 +16,8 @@ export type Product = {
   status: string; price: number; recipe: { ingredient_id: string; qty: number }[];
   /** Món tự chọn (Buffet): giá và nguyên liệu theo từng dòng đơn */
   is_custom?: boolean;
+  /** 0185: báo cáo theo món cộng món này vào món được trỏ tới (vd Mầm Sáng Trí Tuệ → Mầm Lành Trí Tuệ); đơn cũ giữ mã gốc */
+  merged_into?: string | null;
 };
 export type Ingredient = {
   id: string; code: string; name: string; grp: string; unit: string; purchase_unit: string;
