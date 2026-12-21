@@ -1,6 +1,7 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import type { Ingredient } from '../lib/app';
 import { num, unitLabel, vnd } from '../lib/format';
+import { fetchWeighBoxes, type WeighBox } from '../lib/weigh';
 import { Icon } from './ui';
 
 /**
@@ -10,7 +11,10 @@ import { Icon } from './ui';
  */
 /** 0136 (KH11): ở bếp có thêm soaked (đã ngâm), cookeditem (mặt hàng đã nấu, trừ thẳng kho đã nấu), frozen (cấp đông) */
 export type DamageKind = 'cooked' | 'raw' | 'pack' | 'soaked' | 'cookeditem' | 'frozen';
-export type DamageLine = { qty: number; reason: string | null; note?: string };
+/** Một lần cân của dòng hủy (0188, HH11–HH15): hộp, khối lượng một hộp, số hộp, tổng cân cả hộp. box = id hộp, 'bag' (túi), 'custom' (tự gõ) hoặc '' (chưa chọn). */
+export type DamagePart = { box: string; boxLabel?: string; tare: string; n: number; gross: string };
+/** Dòng hủy. Có parts thì qty = cộng các lần cân hợp lệ (tổng cân − hộp × số hộp). */
+export type DamageLine = { qty: number; reason: string | null; note?: string; parts?: DamagePart[] };
 /** Khóa = `${loại}:${ingredient_id}`, để cùng một nguyên liệu ghi được cả đã nấu và gốc */
 export type Damage = Record<string, DamageLine>;
 export const damageKey = (kind: DamageKind, id: string) => `${kind}:${id}`;
@@ -40,11 +44,94 @@ const GRAM_STEP = 50;
 const GRAM_FIRST = 100;
 
 export const isPack = (i: Ingredient | undefined) => i?.grp === 'packaging';
+const numOf = (s: string | undefined) => { const n = Number((s || '').trim().replace(',', '.')); return (s || '').trim() !== '' && Number.isFinite(n) ? n : NaN; };
+const r1 = (n: number) => Math.round(n * 10) / 10;
+/** Số gam bỏ đi của một lần cân; null nếu chưa gõ hoặc sai (nhẹ hơn hộp, chưa chọn hộp). */
+export function partNet(p: DamagePart): number | null {
+  const g = numOf(p.gross); const t = p.box === 'bag' ? 0 : numOf(p.tare);
+  if (!p.box || !Number.isFinite(g) || g < 0 || !Number.isFinite(t) || t < 0 || p.n < 1) return null;
+  const v = r1(g - t * p.n);
+  return v >= 0 ? v : null;
+}
+/** Lần cân đã gõ số nhưng nhẹ hơn hộp. */
+export const partLight = (p: DamagePart) => { const g = numOf(p.gross), t = numOf(p.tare); return p.box !== 'bag' && Number.isFinite(g) && Number.isFinite(t) && g - t * p.n < 0; };
+export const partsQty = (ps: DamagePart[]) => r1(ps.reduce((a, p) => a + (partNet(p) ?? 0), 0));
+/** Dòng có lần cân chưa xong hoặc sai thì chưa cho đi tiếp (H5). */
+export const lineUnweighed = (l: DamageLine) => !!l.parts && (l.parts.length === 0 || l.parts.some((p) => partNet(p) == null));
 export const damageCount = (d: Damage) => {
-  const keys = Object.keys(d).filter((k) => d[k].qty > 0);
+  const keys = Object.keys(d).filter((k) => d[k].qty > 0 || d[k].parts);
   const n = (kind: DamageKind) => keys.filter((k) => parseDamageKey(k).kind === kind).length;
-  return { cooked: n('cooked'), raw: n('raw'), pack: n('pack'), soaked: n('soaked'), cookeditem: n('cookeditem'), frozen: n('frozen'), total: keys.length, missing: keys.filter((k) => !d[k].reason).length };
+  return { cooked: n('cooked'), raw: n('raw'), pack: n('pack'), soaked: n('soaked'), cookeditem: n('cookeditem'), frozen: n('frozen'), total: keys.length,
+    missing: keys.filter((k) => !d[k].reason).length, unweighed: keys.filter((k) => lineUnweighed(d[k])) };
 };
+/** Mã ngắn của hộp: "P3 · Hộp inox" → "P3"; túi → "Túi"; tự gõ → "hộp 140 g". */
+const boxCode = (p: { box?: string; boxLabel?: string | null; tare: string | number }) =>
+  p.box === 'bag' || (!p.boxLabel && !Number(p.tare)) ? 'Túi' : p.boxLabel && p.box !== 'custom' && p.boxLabel !== 'Tùy chọn' ? p.boxLabel.split(' · ')[0] : `hộp ${num(Number(p.tare), 1)} g`;
+/** Chữ tóm tắt các lần cân: "P3 cân 265,8 g + 2 × P1 cân 112,6 g". Dùng cả cho số đã lưu (0188 waste_record_parts). */
+export function partsText(ps: { box?: string; boxLabel?: string | null; tare: string | number; n: number; gross: string | number }[], unit = 'g') {
+  return ps.map((p) => { const g = `${num(Number(String(p.gross).replace(',', '.')), 1)} ${unit}`; const c = boxCode(p);
+    return c === 'Túi' ? `túi nilon ${g}` : `${p.n > 1 ? `${p.n} × ` : ''}${c} cân ${g}`; }).join(' + ');
+}
+/** Đọc lần cân đã lưu (waste_record_parts) thành DamagePart để sửa lại bản ghi. */
+export const partFromDb = (x: { box_id: string | null; box_label: string | null; tare_each: number; box_count: number; gross_qty: number }): DamagePart => ({
+  box: x.box_id || (Number(x.tare_each) ? 'custom' : 'bag'), boxLabel: x.box_label || undefined, tare: String(Number(x.tare_each)), n: x.box_count, gross: String(Number(x.gross_qty))
+});
+
+/** App nhớ hộp và số hộp của từng loại trên máy này (HH11). */
+const BOX_KEY = 'baba.damage.box';
+type Remember = Record<string, { box: string; label?: string; tare: string; n: number }>;
+const loadBox = (): Remember => { try { return JSON.parse(localStorage.getItem(BOX_KEY) || '{}'); } catch { return {}; } };
+const saveBox = (k: string, v: Remember[string]) => { try { localStorage.setItem(BOX_KEY, JSON.stringify({ ...loadBox(), [k]: v })); } catch { /* máy không cho lưu thì lần sau chọn lại */ } };
+const f1 = (n: number) => r1(n).toLocaleString('vi-VN');
+
+function MiniStep({ v, set, label }: { v: number; set: (n: number) => void; label: string }) {
+  return (
+    <span className="row" style={{ gap: 0, height: 38, background: '#fff', border: '1px solid var(--brand)', borderRadius: 10 }}>
+      <button type="button" aria-label={`Bớt một hộp ${label}`} onClick={() => set(Math.max(1, v - 1))} style={{ width: 30, height: 36, border: 0, background: 'none', fontSize: 18, color: 'var(--ink-muted)', cursor: 'pointer' }}>−</button>
+      <span className="num strong" style={{ width: 22, textAlign: 'center', fontSize: 15 }}>{v}</span>
+      <button type="button" aria-label={`Thêm một hộp ${label}`} onClick={() => set(v + 1)} style={{ width: 30, height: 36, border: 0, background: 'none', fontSize: 18, color: 'var(--ink-brand)', cursor: 'pointer' }}>+</button>
+    </span>
+  );
+}
+
+/** Một lần cân: Hộp · Số hộp · Tổng cân cả hộp → số gam bỏ đi (giống bước Cân nguyên liệu, KT01). */
+function PartRow({ p, boxes, unit, name, onSet, onRemove }: { p: DamagePart; boxes: WeighBox[]; unit: string; name: string; onSet: (p: DamagePart) => void; onRemove?: () => void }) {
+  const net = partNet(p);
+  const light = partLight(p);
+  const g = numOf(p.gross);
+  const fits = light ? boxes.filter((b) => b.tare_g * p.n <= g).sort((a, b) => b.tare_g - a.tare_g).slice(0, 3).map((b) => b.name.split(' · ')[0]) : [];
+  const t = numOf(p.tare);
+  return (
+    <div style={{ marginTop: 6, padding: 10, borderRadius: 12, background: 'var(--bg-200)', display: 'grid', gridTemplateColumns: 'minmax(0,1fr)', gap: 8, minWidth: 0 }}>
+      <div className="row" style={{ gap: 8, alignItems: 'flex-end' }}>
+        <label className="xs muted" style={{ flex: 1, minWidth: 0 }}>Hộp
+          <select className="input sm" style={{ width: '100%', background: '#fff' }} value={p.box} aria-label={`Hộp đựng ${name}`}
+            onChange={(e) => { const v = e.target.value; const b = boxes.find((x) => x.id === v);
+              onSet({ ...p, box: v, boxLabel: b ? b.name : v === 'bag' ? 'Túi nilon' : v === 'custom' ? 'Tùy chọn' : undefined, tare: v === 'bag' ? '0' : b ? String(b.tare_g) : v === 'custom' ? '' : p.tare }); }}>
+            {p.box === '' && <option value="">Chọn hộp</option>}
+            {boxes.map((b) => <option key={b.id} value={b.id}>{b.name} ({f1(b.tare_g)}g)</option>)}
+            <option value="bag">0g - Túi nilon</option>
+            <option value="custom">Tùy chọn (gõ số gam)</option>
+          </select></label>
+        {p.box === 'custom' && <label className="xs muted" style={{ width: 76 }}>Hộp nặng (g)
+          <input className="input sm num" inputMode="decimal" style={{ background: '#fff' }} value={p.tare} onChange={(e) => onSet({ ...p, tare: e.target.value })} /></label>}
+        {p.box !== 'bag' && <label className="xs muted" style={{ display: 'flex', flexDirection: 'column' }}>Số hộp<MiniStep v={p.n} label={name} set={(n) => onSet({ ...p, n })} /></label>}
+      </div>
+      <div className="row" style={{ gap: 8, alignItems: 'flex-end' }}>
+        <label className="xs muted" style={{ flex: 1, minWidth: 0 }}>{p.box === 'bag' ? `Số ${unit} bỏ đi` : `Tổng cân cả hộp (${unit})`}
+          <input className="input sm num" inputMode="decimal" placeholder={p.box === 'bag' ? 'Gõ số gam' : 'Đặt lên cân rồi gõ số'} aria-label={`Tổng cân ${name}`}
+            style={{ background: '#fff', borderColor: light ? 'var(--danger)' : undefined }} value={p.gross} onChange={(e) => onSet({ ...p, gross: e.target.value })} /></label>
+        <span style={{ flex: '0 0 84px', textAlign: 'right', paddingBottom: 4, display: 'flex', flexDirection: 'column' }}>
+          <strong className="num" style={{ color: net != null ? 'var(--danger)' : light ? 'var(--danger)' : 'var(--ink-muted)' }}>{net != null ? `= ${f1(net)} ${unit}` : light ? 'chưa đúng' : '—'}</strong>
+          {p.box !== 'bag' && Number.isFinite(t) && t > 0 && <span className="xs muted" style={{ whiteSpace: 'nowrap' }}>trừ hộp {f1(t * p.n)} g</span>}
+        </span>
+      </div>
+      {light && <span className="xs" style={{ color: 'var(--danger)' }}>Số cân ({f1(g)} g) nhẹ hơn {p.n > 1 ? `${p.n} hộp` : 'hộp'} ({f1(t * p.n)} g). Có thể chọn nhầm hộp{fits.length ? `: hộp nhỏ hơn là ${fits.join(', ')}` : ''}. Kiểm lại hộp hoặc số cân.</span>}
+      {!p.box && <span className="xs muted">Chọn hộp đang đựng hàng hỏng. Không có hộp thì chọn 0g - Túi nilon.</span>}
+      {onRemove && <button type="button" className="xs" style={{ border: 0, background: 'none', color: 'var(--danger)', cursor: 'pointer', padding: 0, justifySelf: 'end' }} onClick={onRemove}>Bỏ lần cân này</button>}
+    </div>
+  );
+}
 
 /**
  * Nút "✎ Chi tiết" và ô ghi chú của một dòng (Tùng 07/12: tùy chọn, không hiện sẵn, không làm cao thêm).
@@ -70,6 +157,66 @@ export function useNote(note: string | undefined, setNote: (v: string) => void, 
     <button type="button" className="dm-note-text" onClick={() => setOpen(true)}>“{note!.trim()}”</button>
   ) : null;
   return [btn, body] as const;
+}
+
+/** Dòng cân theo hộp (0188, HH11–HH14): bấm Thêm mở các lần cân, bấm tên để thu gọn hoặc mở lại. */
+function BoxRow({ i, kind, line, stock, cost, boxes, open, setOpen, onSet }: {
+  i: Ingredient; kind: DamageKind; line: DamageLine | undefined; stock: number | undefined; cost: number | undefined; boxes: WeighBox[];
+  open: boolean; setOpen: (o: boolean) => void; onSet: (l: DamageLine | null) => void;
+}) {
+  const u = unitLabel(i.unit);
+  const memKey = `${kind}:${i.id}`;
+  const newPart = (): DamagePart => { const m = loadBox()[memKey]; const ok = m && (m.box === 'bag' || m.box === 'custom' || boxes.some((b) => b.id === m.box));
+    return ok ? { box: m!.box, boxLabel: m!.label, tare: m!.tare, n: m!.n || 1, gross: '' } : { box: '', tare: '', n: 1, gross: '' }; };
+  const [noteBtn, noteBody] = useNote(line?.note, (v) => line && onSet({ ...line, note: v }), i.name);
+  const parts = line?.parts || [];
+  const setParts = (ps: DamagePart[]) => line && onSet({ ...line, parts: ps, qty: partsQty(ps) });
+  const setPart = (k: number, p: DamagePart) => {
+    const ps = parts.map((x, j) => (j === k ? p : x));
+    if (p.box !== parts[k].box || p.tare !== parts[k].tare || p.n !== parts[k].n) saveBox(memKey, { box: p.box, label: p.boxLabel, tare: p.tare, n: p.n });
+    setParts(ps);
+  };
+  const ok = !!line && line.qty > 0 && !lineUnweighed(line);
+  const sum = line ? partsText(parts.filter((p) => partNet(p) != null).map((p) => ({ ...p })), u) : '';
+  return (
+    <div className="dm-row" style={{ paddingBottom: line ? 10 : 8 }}>
+      <div className="row" style={{ gap: 8, minHeight: 48, cursor: line ? 'pointer' : undefined }} onClick={() => line && setOpen(!open)}>
+        <span className="grow" style={{ display: 'flex', flexDirection: 'column', minWidth: 0 }}>
+          <span className="strong">{i.name}</span>
+          {kind !== 'cooked' && stock != null && <span className="xs muted">tồn {num(stock)} {u}</span>}
+          {line && !open && line.qty > 0 && <span className="xs muted">{sum} · {line.reason ? reasonLabel(line.reason) : 'chưa chọn lý do'}</span>}
+        </span>
+        {line ? (
+          <span className="row" style={{ gap: 8, flexShrink: 0 }}>
+            <strong className="num" style={{ color: ok || parts.some(partLight) ? 'var(--danger)' : 'var(--ink-muted)', fontWeight: ok ? 700 : 400 }}>{ok ? `${f1(line.qty)} ${u}` : parts.some(partLight) ? 'chưa đúng' : 'chưa cân'}</strong>
+            <Icon name="chev" size={16} style={{ color: 'var(--ink-muted)', transform: open ? 'rotate(-90deg)' : 'rotate(90deg)' }} />
+          </span>
+        ) : (
+          <button type="button" className="btn secondary sm" onClick={() => { onSet({ qty: 0, reason: null, parts: [newPart()] }); setOpen(true); }}>
+            <Icon name="plus" size={16} sw={2.4} /> Thêm
+          </button>
+        )}
+      </div>
+      {line && open && (
+        <>
+          {parts.map((p, k) => <PartRow key={k} p={p} boxes={boxes} unit={u} name={i.name} onSet={(x) => setPart(k, x)} onRemove={parts.length > 1 ? () => setParts(parts.filter((_, j) => j !== k)) : undefined} />)}
+          <div className="row between" style={{ padding: '8px 0 4px' }}>
+            <button type="button" className="small strong" style={{ border: 0, background: 'none', color: 'var(--ink-brand)', cursor: 'pointer', padding: 0 }} onClick={() => setParts([...parts, newPart()])}>+ Cân thêm hộp</button>
+            <button type="button" className="small" style={{ border: 0, background: 'none', color: 'var(--ink-muted)', cursor: 'pointer', padding: 0 }} onClick={() => { onSet(null); setOpen(false); }}>Bỏ dòng này</button>
+          </div>
+          <span className="xs muted" style={{ display: 'block', margin: '2px 0 4px' }}>Lý do</span>
+          <div className="dm-chips" role="radiogroup" aria-label={`Lý do ${i.name} hỏng`}>
+            {ING_REASONS.map(([k, l]) => (
+              <button key={k} type="button" role="radio" aria-checked={line.reason === k} className={line.reason === k ? 'on' : ''} onClick={() => onSet({ ...line, reason: k })}>{l}</button>
+            ))}
+            {noteBtn}
+          </div>
+          {noteBody}
+        </>
+      )}
+      {line && line.qty > 0 && cost != null && <div className="dm-cost">≈ {vnd(Math.round(line.qty * cost))}</div>}
+    </div>
+  );
 }
 
 function Row({ i, kind, line, stock, cost, onSet }: {
@@ -124,7 +271,7 @@ function Row({ i, kind, line, stock, cost, onSet }: {
   );
 }
 
-export default function DamageStep({ ingredients, onHand, value, onChange, costs, banner = true, kitchen = false }: {
+export default function DamageStep({ ingredients, onHand, value, onChange, costs, banner = true, kitchen = false, outletId }: {
   ingredients: Ingredient[];
   onHand: Record<string, number>;
   value: Damage;
@@ -135,8 +282,13 @@ export default function DamageStep({ ingredients, onHand, value, onChange, costs
   banner?: boolean;
   /** Bếp (Tùng 10/12 09:54, KH11): tab Khô · Đã ngâm · Đã nấu · Cấp đông · Vật tư, hủy thẳng đúng mặt hàng trong kho bếp */
   kitchen?: boolean;
+  /** Có thì dòng gam cân theo hộp của chi nhánh (0188, H1, H4). Bếp chưa có danh sách hộp nên không truyền. */
+  outletId?: string;
 }) {
   const [tab, setTab] = useState<DamageKind>(kitchen ? 'raw' : 'cooked');
+  const [boxes, setBoxes] = useState<WeighBox[]>([]);
+  const [open, setOpen] = useState<string | null>(null);
+  useEffect(() => { if (outletId) fetchWeighBoxes(outletId).then(setBoxes).catch(() => setBoxes([])); }, [outletId]);
   const [morePack, setMorePack] = useState(false);
   const pack = useMemo(() => ingredients.filter((i) => i.grp === 'packaging'), [ingredients]);
   const ings = useMemo(() => ingredients.filter((i) => ['main', 'additive', 'made'].includes(i.grp) && (!kitchen || (!i.cooked_of && !i.soaked_of && !i.frozen_of))), [ingredients, kitchen]);
@@ -149,12 +301,15 @@ export default function DamageStep({ ingredients, onHand, value, onChange, costs
 
   const set = (key: string, line: DamageLine | null) => {
     const next = { ...value };
-    if (!line || line.qty <= 0) delete next[key];
+    if (!line || (line.qty <= 0 && !line.parts)) delete next[key];
     else next[key] = line;
     onChange(next);
   };
   const row = (kind: DamageKind) => (i: Ingredient) => {
     const k = damageKey(kind, i.id);
+    // Cân theo hộp: chi nhánh, loại tính gam, trừ vật tư (H1); dòng cũ gõ số (không có parts) vẫn hiện kiểu cũ để sửa
+    if (outletId && kind !== 'pack' && i.unit === 'g' && (!value[k] || value[k].parts))
+      return <BoxRow key={k} i={i} kind={kind} line={value[k]} stock={onHand[i.id]} cost={costs?.[i.id]} boxes={boxes} open={open === k} setOpen={(o) => setOpen(o ? k : null)} onSet={(l) => set(k, l)} />;
     return <Row key={k} i={i} kind={kind} line={value[k]} stock={onHand[i.id]} cost={costs?.[i.id]} onSet={(l) => set(k, l)} />;
   };
   const nRest = packRest.filter((i) => value[damageKey('pack', i.id)]).length;
@@ -180,8 +335,10 @@ export default function DamageStep({ ingredients, onHand, value, onChange, costs
           </button>
         ))}
       </div>
-      {tab === 'cooked' && <span className="xs muted">Nhập số gam đã nấu. Trừ kho theo gam gốc, tạm tính 1 g nấu = 1 g gốc.</span>}
-      {tab === 'raw' && <span className="xs muted">Nguyên liệu khô, chưa ngâm, chưa nấu: hạt, đậu, trái cây, bột, đường…</span>}
+      {tab === 'cooked' && (outletId
+        ? <span className="xs muted">Bấm Thêm, chọn hộp và số hộp rồi đặt lên cân, gõ tổng cân cả hộp. App trừ hộp ra số gam bỏ đi. Không có hộp thì chọn <b>0g - Túi nilon</b> và gõ thẳng số gam.</span>
+        : <span className="xs muted">Nhập số gam đã nấu. Trừ kho theo gam gốc, tạm tính 1 g nấu = 1 g gốc.</span>)}
+      {tab === 'raw' && <span className="xs muted">Nguyên liệu khô, chưa ngâm, chưa nấu: hạt, đậu, trái cây, bột, đường…{outletId ? ' Cân cả hộp như tab Đã nấu.' : ''}</span>}
       {(tab === 'soaked' || tab === 'cookeditem' || tab === 'frozen') && <span className="xs muted">Trừ thẳng kho {tab === 'soaked' ? 'đã ngâm' : tab === 'frozen' ? 'cấp đông' : 'đã nấu'} của bếp. Tiền tính theo giá hàng khô, tạm 1:1.</span>}
       {tab === 'pack' && <span className="xs muted">Vật tư hỏng khi chưa đựng sữa. Chai có sữa phải đổ ghi ở Chai hủy của Ghi cuối ngày.</span>}
       <section className="card tight">
@@ -198,6 +355,7 @@ export default function DamageStep({ ingredients, onHand, value, onChange, costs
           </>
         )}
       </section>
+      {outletId && tab !== 'pack' && <span className="xs muted">App nhớ hộp của từng loại trên máy này, lần sau tự chọn sẵn. Danh sách hộp dùng chung với bước Cân nguyên liệu, chủ sửa ở Thiết lập.</span>}
     </>
   );
 }
