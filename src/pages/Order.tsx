@@ -598,7 +598,7 @@ export default function Order() {
         {err && <span className="err">{err}</span>}
         <div className="bar-row order-bar">
           <div className="bar-total">
-            <span className="label">{bottles ? `${partsLabel} · ${disc > 0 ? 'thu' : 'trong đơn'}` : 'Chưa chọn món'}</span>
+            <span className="label">{bottles ? (disc > 0 ? `${partsLabel} · thu` : partsLabel) : 'Chưa chọn món'}</span>
             <span className="value">{vnd(total)}</span>
           </div>
           {/* Nút ghi cốc giấy nằm giữa tổng tiền và Tiếp theo; nút ít đường vẫn ở góc trên (Tùng 18/12) */}
