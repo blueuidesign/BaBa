@@ -18,7 +18,8 @@ export function DayOps({ outletId, date, part }: { outletId: string; date: strin
   const { data } = useLoad(async () => {
     const r = await fetchDayReport(outletId, date);
     const [weighs, ret] = await Promise.all([
-      r.end ? supabase.from('day_end_weighs').select('over,diff_qty,ingredient_id,ingredients(name,cooked_of)').eq('day_end_id', r.end.id) : Promise.resolve({ data: [] }),
+      // 0181: mỗi nguyên liệu một dòng tổng quy gốc, kèm lượng đã cân và lệch (C7: hiện ở Báo cáo cuối ngày)
+      r.end ? supabase.rpc('fn_day_end_weigh_detail', { p_day_end: r.end.id }) : Promise.resolve({ data: [] }),
       r.end ? supabase.from('stock_transfers').select('stock_transfer_lines(qty)').eq('day_end_id', r.end.id) : Promise.resolve({ data: [] })
     ]);
     return { r, weighs: (weighs.data || []) as any[], returned: ((ret.data || []) as any[]).flatMap((t) => t.stock_transfer_lines || []).reduce((a: number, l: { qty: number }) => a + Number(l.qty), 0) };
@@ -42,7 +43,6 @@ export function DayOps({ outletId, date, part }: { outletId: string; date: strin
   const cd = e ? cashDiff(e) : null;
   const over = data.weighs.filter((w) => w.over);
   const g = (n: number) => `${n > 0 ? '+' : n < 0 ? '−' : ''}${Math.abs(Math.round(n)).toLocaleString('vi-VN')} g`;
-  const wname = (w: any) => w.ingredients?.name || '';
   return (
     <>
       <section className="card">
@@ -74,10 +74,16 @@ export function DayOps({ outletId, date, part }: { outletId: string; date: strin
       {data.weighs.length > 0 && (
         <section className="card">
           <div className="row between"><span className="strong">Đối chiếu nguyên liệu</span><Link to={`/bao-cao/doi-chieu-kho?d=${date}`} className="small strong" style={{ color: 'var(--ink-brand)' }}>Xem hết ›</Link></div>
-          {row('Đã cân', `${data.weighs.length} loại đã nấu`)}
-          {row('Trong mức', String(data.weighs.length - over.length))}
-          {row('Vượt mức', String(over.length), over.length ? bad : undefined)}
-          {over.length > 0 && <span className="xs muted">{over.map((w) => `${wname(w)} ${g(Number(w.diff_qty))}`).join(' · ')}</span>}
+          {row('Đã cân', `${data.weighs.length} loại · ${over.length ? `${over.length} vượt mức` : 'trong mức'}`, over.length ? bad : undefined)}
+          {data.weighs.some((w) => Number(w.money)) && row('Ước tính tiền lệch', `${data.weighs.reduce((a, w) => a + Number(w.money || 0), 0) < 0 ? '−' : '+'}${Math.abs(data.weighs.reduce((a, w) => a + Number(w.money || 0), 0)).toLocaleString('vi-VN')} đ`)}
+          <div className="row xs muted" style={{ borderBottom: '1px solid var(--border)', padding: '4px 0' }}><span className="grow">Nguyên liệu{data.weighs.some((w) => w.basis === 'raw') ? ' (quy gốc)' : ''}</span><span style={{ width: 64, textAlign: 'right' }}>Đã cân</span><span style={{ width: 64, textAlign: 'right' }}>Lệch</span></div>
+          {data.weighs.map((w) => (
+            <div key={w.ingredient_id} className="row small" style={{ padding: '2px 0' }}>
+              <span className="grow">{w.name}</span>
+              <span className="num" style={{ width: 64, textAlign: 'right' }}>{Math.round(Number(w.net_qty)).toLocaleString('vi-VN')} {w.unit === 'ml' ? 'ml' : 'g'}</span>
+              <span className="num" style={{ width: 64, textAlign: 'right', ...(w.over ? bad : {}) }}>{Number(w.diff_qty) ? g(Number(w.diff_qty)).replace(' g', '') : '0'}</span>
+            </div>
+          ))}
           {data.returned > 0 && row('Trả về bếp', `${Math.round(data.returned).toLocaleString('vi-VN')} g`)}
         </section>
       )}

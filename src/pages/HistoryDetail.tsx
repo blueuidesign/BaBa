@@ -6,7 +6,7 @@ import { ddmm, timeHM, uuid, vnd } from '../lib/format';
 import { BUCKET, shrinkPhoto, signedPhotoUrls } from '../lib/attendance';
 import { supabase } from '../lib/supabase';
 import {
-  editLink, fetchLabelDetail, fetchPhotoDetail, HistoryRow, isRequiredPhoto, LabelDetail, PhotoDetail, REASONS,
+  editLink, fetchPhotoDetail, HistoryRow, isRequiredPhoto, PhotoDetail, REASONS,
   removePhoto, replacePhoto, STATUS_TEXT
 } from '../lib/history';
 import { Empty, Header, Loading, useToast } from '../components/ui';
@@ -48,7 +48,6 @@ export default function HistoryDetail() {
         <main className="main no-nav"><Empty icon="history" title="Chỉ chủ cơ sở xem được" text="Lịch sử bản ghi và việc sửa, hủy chỉ chủ cơ sở làm." /></main>
       </div>
     );
-  if (kind === 'label') return <LabelView id={id} />;
   if (kind === 'photo') return <PhotoView id={id} onChanged={bump} />;
   const link = row ? editLink(row) : null;
   return (
@@ -75,43 +74,6 @@ export default function HistoryDetail() {
             ) : (
               <p className="xs muted" style={{ textAlign: 'center' }}>Loại này hiện chỉ xem ở Lịch sử, chưa sửa, hủy ở đây.</p>
             )}
-          </>
-        )}
-      </main>
-    </div>
-  );
-}
-
-/** Bản ghi dán tem cũ: chỉ xem. Chức năng Dán tem đã bỏ (Tùng 17/12/2026) nên không còn Sửa, Hủy ở đây. */
-function LabelView({ id }: { id: string }) {
-  const { outlet } = useApp();
-  const [d, setD] = useState<LabelDetail | null>(null);
-  const [err, setErr] = useState<string | null>(null);
-  useEffect(() => { fetchLabelDetail(id).then(setD).catch((e) => setErr(`Chưa tải được: ${errorText(e)}.`)); }, [id]);
-  const active = d && !d.reversal;
-  return (
-    <div className="screen">
-      <Header title="Dán tem" sub={d ? `${outlet?.name} · ${ddmm(d.date)} · ${d.by}` : outlet?.name} back="/lich-su" />
-      <main className="main no-nav">
-        {!d ? (err ? <p className="err">{err}</p> : <Loading />) : (
-          <>
-            <section className="card" style={{ display: 'grid', gap: 6 }}>
-              <span className="row between"><span className="strong">Đang dùng</span>
-                {!active && <strong className="small" style={{ color: 'var(--warn)' }}>{d.edited_to ? 'Đã sửa' : 'Đã hủy'}</strong>}</span>
-              <span className="row between small"><span>Số ly</span><strong className="num">{d.cups}</strong></span>
-              <span className="row between small"><span>Số chai</span><strong className="num">{d.bottles}</strong></span>
-              <span className="xs muted">Ghi lúc {timeHM(d.at)} · {d.by}</span>
-              {d.edited_to && <Link to={`/lich-su/label/${d.edited_to}`} className="small strong" style={{ color: 'var(--ink-brand)' }}>Xem bản đã sửa ›</Link>}
-            </section>
-            <section className="card" style={{ display: 'grid', gap: 6 }}>
-              <span className="strong">Lịch sử thay đổi</span>
-              {d.prev && <span className="small">{timeHM(d.prev.at)} · {d.prev.by} ghi {d.prev.cups} ly, {d.prev.bottles} chai</span>}
-              {d.prev && <span className="small">{timeHM(d.at)} · {d.by} sửa thành {d.cups} ly, {d.bottles} chai · "{d.edit_reason}"</span>}
-              {!d.prev && <span className="small">{timeHM(d.at)} · {d.by} ghi {d.cups} ly, {d.bottles} chai</span>}
-              {d.reversal && <span className="small">{timeHM(d.reversal.at)} · {d.reversal.by} {d.edited_to ? 'sửa' : 'hủy'} · "{d.reversal.reason}"</span>}
-              {d.prev && <Link to={`/lich-su/label/${d.prev.id}`} className="small strong" style={{ color: 'var(--ink-brand)' }}>Xem bản cũ ›</Link>}
-            </section>
-            <p className="xs muted" style={{ textAlign: 'center' }}>Chức năng Dán tem đã bỏ từ 17/12. Bản ghi cũ chỉ để xem.</p>
           </>
         )}
       </main>

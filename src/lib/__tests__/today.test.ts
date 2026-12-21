@@ -35,6 +35,11 @@ describe('thẻ Hôm nay', () => {
     expect(todaySteps({ me: me({}), st: st2, pending: null, cashOpen: 200000, ended: false, nowHM: '10:35', photosDone: true }).find((x) => x.key === 'end')!.sub).toBe('Đến giờ ghi (10:30): cân nguyên liệu, đếm tiền cuối ca');
     const out = me({ out_id: 'o', out_time: '11:10', out_photos: ['c', 'd'] });
     expect(states(todaySteps({ me: me({}), st: st2, pending: null, cashOpen: 200000, ended: true, nowHM: '10:50', photosDone: true }))).toBe('start:done photo:done end:done out:now report:todo');
+    // Tùng 18/12 (HN04): đã ghi cuối ngày thì cả dòng bấm được để xem lại
+    const e1 = todaySteps({ me: me({}), st: st2, pending: null, cashOpen: 200000, ended: true, endedAt: '2026-12-17T13:38:46Z', nowHM: '20:40', photosDone: true }).find((x) => x.key === 'end')!;
+    expect(e1.detail).toBe('/cuoi-ngay');
+    expect(e1.sub).toBe('Đã ghi lúc 20:38 · bấm để xem lại');
+    expect(todaySteps({ me: me({}), st: st2, pending: null, cashOpen: 200000, ended: false, nowHM: '10:50', photosDone: true }).find((x) => x.key === 'end')!.detail).toBeUndefined();
     const r = todaySteps({ me: out, st: st2, pending: null, cashOpen: 200000, ended: true, nowHM: '11:12', photosDone: true });
     expect(states(r)).toBe('start:done photo:done end:done out:done report:now');
     expect(r.find((x) => x.key === 'report')!.title).toBe('Gửi báo cáo');

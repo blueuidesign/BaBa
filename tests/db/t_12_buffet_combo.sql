@@ -16,7 +16,7 @@ begin
   perform t.login((f->>'staff')::uuid);
   opt := fn_buffet_options(a);
   perform t.eq(jsonb_array_length(opt->'combos'), 3, 'app thấy 3 combo');
-  perform t.eq(jsonb_array_length(opt->'ingredients'), 14, 'app thấy 14 nguyên liệu (0151)');
+  perform t.eq(jsonb_array_length(opt->'ingredients'), 12, 'app thấy 12 nguyên liệu (0151 có 14; 0182 ngừng lá dứa, 0184 ngừng khoai lang mật)');
 
   -- Combo đúng: giá theo combo dù app gửi giá khác
   r := fn_post_order(jsonb_build_object('outlet_id', a, 'client_id', gen_random_uuid(), 'lines', jsonb_build_array(

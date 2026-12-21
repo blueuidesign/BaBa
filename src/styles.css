@@ -127,6 +127,12 @@ p { margin: 0; }
 .bar-total { flex: 1; display: flex; flex-direction: column; min-width: 0; }
 .bar-total .label { font-size: 12px; font-weight: 600; color: var(--ink-muted); }
 .bar-total .value { font-size: 22px; line-height: 28px; font-weight: 700; font-variant-numeric: tabular-nums; }
+/* Màn Ghi đơn: tổng tiền · nút cốc giấy · Tiếp theo trên một hàng (Tùng 18/12) */
+.order-bar { gap: 8px; }
+.order-bar .bar-total .label { line-height: 16px; }
+.order-bar .bar-total .value { white-space: nowrap; }
+.order-modes { display: inline-flex; gap: 6px; flex-shrink: 0; }
+.order-next { flex-shrink: 0; padding: 0 14px; gap: 4px; }
 
 /* Nút */
 .btn {

@@ -2,6 +2,8 @@
 
 Nguồn: Tùng gửi 11/12/2026 15:03, chép nguyên văn dưới đây. Đây là nguồn gốc; bản dữ liệu cho màn "Xem quy trình" (nếu làm) sẽ dựng từ file này sau khi Tùng duyệt cách chia bước.
 
+**Cập nhật 21/12/2026 (Tùng 09:52):** bỏ việc dán tem khỏi quy trình trên app (dòng 6:25–6:30 và mục "Dán tem ly/chai" lúc vắng khách). Phần chép nguyên văn bên dưới giữ như lúc Tùng gửi.
+
 ---
 
 Quy trình làm việc của 1 Ca 6-11h (Gò Dầu)

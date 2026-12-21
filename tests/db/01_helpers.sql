@@ -76,3 +76,12 @@ begin
   perform fn_grant_day_end_edit(jsonb_build_object('outlet_id', p_outlet, 'business_date', p_date));
   perform t.login(p_back);
 end $$;
+
+-- 0181: thêm dòng "Hết" cho mọi nguyên liệu bắt buộc cân mà bài kiểm thử không cân (bài chỉ kiểm một nguyên liệu)
+create or replace function t.weigh_rest(p_outlet uuid, p_weighs jsonb) returns jsonb language sql as $$
+  select p_weighs || coalesce((select jsonb_agg(jsonb_build_object('ingredient_id', i.ingredient_id, 'empty', true))
+    from public._weigh_items(p_outlet, public.vn_today()) i
+   where i.required and not exists (select 1 from jsonb_array_elements(p_weighs) e
+          join public._weigh_map((select org_id from outlets where id = p_outlet)) m on m.item_id = (e->>'ingredient_id')::uuid
+         where m.raw_id = i.ingredient_id)), '[]'::jsonb)
+$$;

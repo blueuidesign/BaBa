@@ -464,14 +464,9 @@ export default function Order() {
   return (
     <div className="screen">
       <Header title="Ghi đơn" sub={outlet.name} right={
-          <span className="row" style={{ gap: 8 }}>
-            <button type="button" role="switch" aria-checked={cupMode} aria-label="Ghi bằng cốc giấy" className={`cup-btn ${cupMode ? 'on' : ''}`} onClick={() => setCupMode((v) => !v)}>
-              <Cup color={cupMode ? '#fff' : '#C9A27A'} size={28} />
-            </button>
-            <button type="button" role="switch" aria-checked={sugarMode} aria-label="Ghi ít đường" className={`cup-btn sugar-btn ${sugarMode ? 'on' : ''}`} onClick={() => setSugarMode((v) => !v)}>
-              <SugarLess on={sugarMode} size={28} />
-            </button>
-          </span>
+          <button type="button" role="switch" aria-checked={sugarMode} aria-label="Ghi ít đường" className={`cup-btn sugar-btn ${sugarMode ? 'on' : ''}`} onClick={() => setSugarMode((v) => !v)}>
+            <SugarLess on={sugarMode} size={28} />
+          </button>
         } />
       <main className="main with-bar">
         {pendingMode && stk && (
@@ -601,12 +596,18 @@ export default function Order() {
         {bulkMode && !rmMode && <span className="xs strong" style={{ color: 'var(--brand)' }}>Đang bán nhiều: gõ số {cupMode ? 'cốc' : 'chai'} vào ô, hoặc bấm cộng trừ. Bấm lại nút Bán nhiều để thôi.</span>}
         {sugarMode && !rmMode && <span className="xs strong" style={{ color: 'var(--sugar)' }}>Đang ghi Ít đường: chạm món là thêm 1 phần ít đường. Bấm lại nút thìa đường để về đường bình thường.</span>}
         {err && <span className="err">{err}</span>}
-        <div className="bar-row">
+        <div className="bar-row order-bar">
           <div className="bar-total">
             <span className="label">{bottles ? `${partsLabel} · ${disc > 0 ? 'thu' : 'trong đơn'}` : 'Chưa chọn món'}</span>
             <span className="value">{vnd(total)}</span>
           </div>
-          <button className="btn lg" style={{ minWidth: 150 }} disabled={!bottles} onClick={() => { setErr(null); setRmMode(false); setBulkMode(false); setStep('review'); }}>
+          {/* Nút ghi cốc giấy nằm giữa tổng tiền và Tiếp theo; nút ít đường vẫn ở góc trên (Tùng 18/12) */}
+          <span className="order-modes">
+            <button type="button" role="switch" aria-checked={cupMode} aria-label="Ghi bằng cốc giấy" className={`cup-btn ${cupMode ? 'on' : ''}`} onClick={() => setCupMode((v) => !v)}>
+              <Cup color={cupMode ? '#fff' : '#C9A27A'} size={28} />
+            </button>
+          </span>
+          <button className="btn lg order-next" disabled={!bottles} onClick={() => { setErr(null); setRmMode(false); setBulkMode(false); setStep('review'); }}>
             Tiếp theo <Icon name="chev" size={20} sw={2.4} />
           </button>
         </div>

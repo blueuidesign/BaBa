@@ -25,9 +25,6 @@ export const QUY_TRINH_CA: { title: string; blocks: QtBlock[] } = {
       { text: 'Rửa sơ hạt điều, hạnh nhân' },
       { text: 'Đậu đỏ, đậu đen, bắp hơi nhớt: rửa lại, thử. Bình thường thì xay; chua, hư thì báo tổng kho để được cấp hạt kịp.', note: true },
     ] },
-    { at: '06:25', title: 'Dán tem ly, chai', items: [
-      { text: 'Dán tem ly, chai đầu ca (tối thiểu 20 mỗi loại)' },
-    ] },
     { at: '06:30', title: 'Xay 3 ly sữa sẵn cấp lạnh', items: [
       { text: 'Ưu tiên bí đỏ, mè đen - đậu đen, cộng 1 vị khách hay gọi' },
     ] },
@@ -51,7 +48,6 @@ export const QUY_TRINH_CA: { title: string; blocks: QtBlock[] } = {
       { text: 'Phân hạt theo hộp 1 ly' },
       { text: 'Nấu nước đường, gõ số ml nấu ra', app: true, to: '/nuoc-duong' },
       { text: 'Cột card cho chai, ly' },
-      { text: 'Dán tem ly, chai' },
     ] },
     { at: '10:00', title: 'Ngưng xay thêm sữa đóng chai', items: [
       { text: 'Điểm bán tới 11:00 thì 10:00 ngưng xay thêm' },
