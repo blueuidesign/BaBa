@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { supabase } from './supabase';
-import { parseDamageKey, type Damage } from '../components/DamageStep';
+import { parseDamageKey, partNet, partsQty, type Damage } from '../components/DamageStep';
 
 /** Người chọn được ở màn hủy hàng hỏng: nhân viên và chủ cơ sở (0082 fn_outlet_people) */
 export type Person = { user_id: string; name: string; role: string };
@@ -35,9 +35,13 @@ export const damageTotal = (d: Damage, costs: Record<string, number>) =>
   Math.round(Object.entries(d).reduce((a, [k, x]) => a + (x.qty > 0 ? x.qty * (costs[parseDamageKey(k).id] || 0) : 0), 0));
 
 /** Dòng gửi lên DB */
+/** Dòng gửi lên DB. Dòng cân theo hộp gửi kèm từng lần cân (0187); qty = cộng các lần cân. */
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 export const damageLines = (d: Damage) => Object.entries(d).filter(([, x]) => x.qty > 0).map(([k, x]) => {
   const { kind, id } = parseDamageKey(k);
-  return { ingredient_id: id, qty: x.qty, reason_code: x.reason, cooked: kind === 'cooked', note: x.note?.trim() || null };
+  const ps = (x.parts || []).filter((p) => partNet(p) != null);
+  return { ingredient_id: id, qty: ps.length ? partsQty(ps) : x.qty, reason_code: x.reason, cooked: kind === 'cooked', note: x.note?.trim() || null,
+    ...(ps.length ? { parts: ps.map((p) => ({ box_id: UUID.test(p.box) ? p.box : null, box_label: p.boxLabel || null, tare: p.box === 'bag' ? 0 : Number(p.tare.replace(',', '.')) || 0, n: p.box === 'bag' ? 1 : p.n, gross: Number(p.gross.replace(',', '.')) })) } : {}) };
 });
 
 /** Mặc định: người hủy = người đang dùng máy (nếu thuộc cơ sở), người phụ trách = chủ cơ sở đầu tiên */

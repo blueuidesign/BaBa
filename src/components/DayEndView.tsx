@@ -6,6 +6,7 @@ import type { AfterCount } from '../lib/afterCount';
 import { AfterCountPart, UnpaidAtCount } from './CashAtCount';
 import type { LeftoverPrev } from './MilkLeftover';
 import { Bottle, Header, Icon } from './ui';
+import { partsText, type DamagePart } from './DamageStep';
 
 /**
  * Xem lại Ghi cuối ngày từng bước, chỉ xem (Tùng 18/12 09:01, 09:07; thiết kế XL02–XL07).
@@ -15,7 +16,7 @@ import { Bottle, Header, Icon } from './ui';
 export type SavedWeigh = { ingredient_id: string; gross_qty: number | null; tare_qty: number | null; net_qty: number; expected_qty: number; diff_qty: number; used_qty: number; limit_qty: number; over: boolean; reason: string | null; note: string | null;
   ingredients: { name: string; unit: string; grp: string; sort_order: number | null } | null };
 export type SavedPart = { ingredient_id: string; state: string; box_label: string | null; tare_each: number; box_count: number; gross_qty: number; net_qty: number; raw_qty: number; product_id: string | null; cups: number | null };
-export type DamageRow = { ingredient_id: string; qty: number; reason: string | null; cooked: boolean; note: string };
+export type DamageRow = { ingredient_id: string; qty: number; reason: string | null; cooked: boolean; note: string; parts: DamagePart[] };
 
 export const VIEW_STEPS = ['Chai hủy', 'Chai tồn', 'Hàng hỏng', 'Cân', 'Đối chiếu', 'Kiểm tiền'] as const;
 
@@ -188,7 +189,8 @@ function DamageView(p: Props) {
       <div className="row between"><span className="h2">Hủy hàng hỏng</span><strong style={{ color: 'var(--danger)' }}>{vnd(p.damageVnd)}</strong></div>
       {p.damage.map((x, k) => (
         <div key={k} className="row between small" style={{ borderBottom: '1px solid var(--border)', paddingBottom: 4 }}>
-          <span>{p.damageName(x.ingredient_id, x.cooked)} <span className="xs muted">· {p.reasonLabel(x.reason)}{x.note ? ` · ${x.note}` : ''}</span></span>
+          <span>{p.damageName(x.ingredient_id, x.cooked)} <span className="xs muted">· {p.reasonLabel(x.reason)}{x.note ? ` · ${x.note}` : ''}</span>
+            {x.parts?.length > 0 && <span className="xs muted" style={{ display: 'block' }}>{partsText(x.parts)}</span>}</span>
           <strong className="num" style={{ color: 'var(--danger)' }}>{p.qtyText(x.ingredient_id, x.qty)}</strong>
         </div>
       ))}
