@@ -96,4 +96,10 @@ describe('thẻ Hôm nay', () => {
     expect(todaySteps({ ...base, receive: { waiting: [], received: [] } })[1]).toMatchObject({ state: 'none', sub: 'Không có đơn giao nào chờ' });
     expect(todaySteps({ ...base, receive: { waiting: [], received: [{ code: 'PG-1112-01', at: '2026-12-11T00:05:00Z' }] } })[1]).toMatchObject({ state: 'done', sub: 'Đã nhận PG-1112-01 lúc 07:05' });
   });
+  it('0187: Ảnh khi chấm công cuối ngày = 0 thì bấm Chấm ra là xong, không còn "Còn thiếu ảnh"', () => {
+    const s = todaySteps({ me: me({ out_id: 'o', out_time: '11:02', out_photos: [] }), st: { ...st, photos_per_check: 0 }, pending: null, cashOpen: 200000, ended: true, nowHM: '11:03', photosDone: true });
+    const out = s.find((x) => x.key === 'out')!;
+    expect(out.state).toBe('done'); expect(out.sub).toBe('Đã chấm ra 11:02');
+    expect(s.find((x) => x.key === 'report')!.state).toBe('now');
+  });
 });
