@@ -51,7 +51,7 @@ export default function IngredientWaste() {
 
   const c = damageCount(damage);
   const total = damageTotal(damage, costsAll);
-  const why = !c.total ? 'Chọn mục cần hủy' : c.missing ? `Chọn lý do cho ${c.missing} mục` : null;
+  const why = !c.total ? 'Chọn mục cần hủy' : c.unweighed.length ? `Còn ${c.unweighed.length} mục chưa cân đúng: kiểm lại hộp và số cân, hoặc bỏ dòng đó` : c.missing ? `Chọn lý do cho ${c.missing} mục` : null;
   const days = Array.from({ length: 7 }, (_, k) => addDays(today, -k));
   const otherMonth = date.slice(0, 7) !== today.slice(0, 7);
 
@@ -89,6 +89,7 @@ export default function IngredientWaste() {
               )} />
             {otherMonth && <span className="warn-line">Ngày {ddmm(date)} thuộc tháng {Number(date.slice(5, 7))}. Ghi hủy ngày này sẽ làm đổi báo cáo lãi tháng {Number(date.slice(5, 7))}.</span>}
             <DamageStep ingredients={catalog.ingredients} onHand={onHand} value={damage} costs={costsAll} banner={false} kitchen={outlet.model === 'KITCHEN'}
+              outletId={outlet.model === 'KITCHEN' ? undefined : outlet.id}
               onChange={(d) => { setErr(null); setDamage(d); }} />
             <p className="xs muted">Tiền tính theo giá chuẩn ngày hủy, nằm ở mục Hao hụt của báo cáo lãi ròng. Chỉ ghi được trong 7 ngày gần nhất.</p>
           </>

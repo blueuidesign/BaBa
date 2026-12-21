@@ -5,12 +5,13 @@ import { useLoad } from '../lib/data';
 import { ddmm, num, unitLabel, vnd, vnToday } from '../lib/format';
 import { addDays } from '../lib/period';
 import { Empty, Header, Loading, useToast } from '../components/ui';
-import { damageReasonLabel, reasonLabel } from '../components/DamageStep';
+import { damageReasonLabel, partFromDb, partsText, reasonLabel } from '../components/DamageStep';
 import { usePeople } from '../lib/waste';
 
 type Rec = { id: string; business_date: string; reason_code: string; note: string | null; total_vnd: number; status: string; reversal_reason: string | null;
   day_end_id: string | null; destroyed_by: string | null; responsible_id: string | null; created_by: string | null;
-  waste_record_lines: { ingredient_id: string; qty: number; reason_code: string | null; cooked: boolean; note: string | null }[] };
+  waste_record_lines: { ingredient_id: string; qty: number; reason_code: string | null; cooked: boolean; note: string | null }[];
+  waste_record_parts?: { ingredient_id: string; cooked: boolean; seq: number; box_id: string | null; box_label: string | null; tare_each: number; box_count: number; gross_qty: number }[] };
 
 const monthEnd = (m: string) => {
   const [y, mo] = m.split('-').map(Number);
@@ -35,7 +36,7 @@ export default function WasteRecords() {
   const people = usePeople(outlet?.id);
   const { data: recs, loading } = useLoad(async (oid) => {
     const { data } = await supabase.from('waste_records')
-      .select('id,business_date,reason_code,note,total_vnd,status,reversal_reason,day_end_id,destroyed_by,responsible_id,created_by,waste_record_lines(ingredient_id,qty,reason_code,cooked,note)')
+      .select('id,business_date,reason_code,note,total_vnd,status,reversal_reason,day_end_id,destroyed_by,responsible_id,created_by,waste_record_lines(ingredient_id,qty,reason_code,cooked,note),waste_record_parts(ingredient_id,cooked,seq,box_id,box_label,tare_each,box_count,gross_qty)')
       .eq('outlet_id', oid).gte('business_date', `${month}-01`).lte('business_date', monthEnd(month))
       .order('business_date', { ascending: false }).order('created_at', { ascending: false });
     return (data || []) as Rec[];
@@ -85,7 +86,7 @@ export default function WasteRecords() {
                   </div>
                   {(by || resp) && <span className="xs muted" style={{ display: 'block' }}>{by ? `Hủy: ${by}` : ''}{by && resp ? ' · ' : ''}{resp ? `Phụ trách: ${resp}` : ''}</span>}
                   <span className="xs muted" style={{ display: 'block' }}>
-                    {r.waste_record_lines.map((l) => `${all[l.ingredient_id]?.name || 'Nguyên liệu'}${l.cooked ? ' đã nấu' : ''} ${num(Number(l.qty), 1)} ${unitLabel(all[l.ingredient_id]?.unit || 'g')}${l.reason_code ? ` (${damageReasonLabel(l.reason_code).toLowerCase()}${l.note ? `: ${l.note}` : ''})` : ''}`).join(' · ')}
+                    {r.waste_record_lines.map((l) => `${all[l.ingredient_id]?.name || 'Nguyên liệu'}${l.cooked ? ' đã nấu' : ''} ${num(Number(l.qty), 1)} ${unitLabel(all[l.ingredient_id]?.unit || 'g')}${l.reason_code ? ` (${damageReasonLabel(l.reason_code).toLowerCase()}${l.note ? `: ${l.note}` : ''})` : ''}${(() => { const ps = (r.waste_record_parts || []).filter((x) => x.ingredient_id === l.ingredient_id && !!x.cooked === !!l.cooked).sort((a, b) => a.seq - b.seq); return ps.length ? ` [${partsText(ps.map(partFromDb))}]` : ''; })()}`).join(' · ')}
                     {r.day_end_id && r.status === 'active' ? ` · sửa, hoàn tác ở Ghi cuối ngày ${ddmm(r.business_date)}` : ''}{r.reversal_reason ? ` · lý do hoàn tác: ${r.reversal_reason}` : ''}
                   </span>
                   {canUndo && (undo?.id === r.id ? (

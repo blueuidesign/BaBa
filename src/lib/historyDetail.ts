@@ -1,3 +1,4 @@
+import { partsText, partFromDb } from '../components/DamageStep';
 import { supabase, errorText } from './supabase';
 import { fetchCashRecord, type CashRecord } from './cashRecord';
 import { fetchAttendance, fetchAttSettings, type AttRow, type AttSettings } from './attendance';
@@ -32,6 +33,8 @@ export type Detail = {
 export type Line = {
   name: string; unit: string; qty?: number; unit_cost?: number | null; amount?: number | null; expires_at?: string | null;
   reason_code?: string | null; cooked?: boolean; note?: string | null; book?: number; actual?: number; diff?: number; reason?: string | null;
+  /** 0188: các lần cân theo hộp của dòng hủy (chữ tóm tắt) */
+  parts?: string | null;
 };
 
 const N = (x: unknown) => (x == null ? null : Number(x));
@@ -39,6 +42,16 @@ export async function fetchDetail(kind: DetailKind, id: string): Promise<Detail>
   const { data, error } = await supabase.rpc('fn_history_detail', { p_kind: kind, p_id: id });
   if (error) throw new Error(errorText(error));
   const d = data as Detail;
+  if (kind === 'waste' && d.lines?.length) {
+    // 0188: lần cân theo hộp, đọc thẳng bảng (RLS theo cơ sở), ghép theo tên mặt hàng và đã nấu
+    const { data: ps } = await supabase.from('waste_record_parts')
+      .select('cooked,seq,box_id,box_label,tare_each,box_count,gross_qty,ingredients(name,unit)').eq('waste_id', id);
+    const rows = ((ps || []) as any[]);
+    d.lines = d.lines.map((l) => {
+      const mine = rows.filter((x) => x.ingredients?.name === l.name && !!x.cooked === !!l.cooked).sort((a, b) => a.seq - b.seq);
+      return mine.length ? { ...l, parts: partsText(mine.map(partFromDb), l.unit) } : l;
+    });
+  }
   return {
     ...d,
     total: N(d.total), qty: N(d.qty), batch_count: N(d.batch_count), output_qty: N(d.output_qty), raw_qty: N(d.raw_qty), out_qty: N(d.out_qty),

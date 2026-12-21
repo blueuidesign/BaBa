@@ -200,6 +200,7 @@ function WasteBody({ d }: { d: Detail }) {
           <div key={i} style={{ display: 'grid', gap: 2, paddingBottom: 6, borderBottom: i < lines.length - 1 ? '1px solid var(--line)' : undefined }}>
             <div className="row between small"><span className="strong">{l.name}{l.cooked ? ' (đã nấu)' : ''}</span><span className="num strong">{l.amount != null ? vnd(l.amount) : '—'}</span></div>
             <span className="xs muted">{fq(l.qty, l.unit)} · {reasonLabel(l.reason_code) || 'chưa chọn lý do'}{l.note ? ` · ${l.note}` : ''}</span>
+            {l.parts && <span className="xs muted">Cân: {l.parts}</span>}
           </div>
         ))}
         <KV k="Tổng tiền hàng hủy" v={vnd(d.total)} strong />
