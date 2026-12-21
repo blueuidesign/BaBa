@@ -86,3 +86,45 @@ export async function fetchCogsDetail(outletId: string, from: string, to: string
   if (error) throw error;
   return data as CogsDetail;
 }
+
+/** 0185: mã món dùng khi báo cáo theo món. Món đã gộp (products.merged_into) trả về món được gộp vào. */
+export function reportProductId(products: { id: string; merged_into?: string | null }[] | undefined, pid: string): string {
+  const seen = new Set<string>();
+  let cur = pid;
+  while (!seen.has(cur)) {
+    seen.add(cur);
+    const next = products?.find((p) => p.id === cur)?.merged_into;
+    if (!next) break;
+    cur = next;
+  }
+  return cur;
+}
+
+/** Gộp các dòng lãi gộp theo món (fn_profit_report.by_product) của món đã gộp vào món đích, cùng loại chai/cốc. */
+export function mergeProfitRows(rows: ProfitReport['by_product'], target: (pid: string) => string): ProfitReport['by_product'] {
+  const out = new Map<string, ProfitReport['by_product'][number]>();
+  rows.forEach((r) => {
+    const pid = target(r.product_id);
+    const k = `${pid}:${r.container}`;
+    const x = out.get(k);
+    if (!x) { out.set(k, { ...r, product_id: pid }); return; }
+    // Chi phí một chai lấy theo dòng của chính món đích (công thức hiện hành), nếu có
+    const detail = r.product_id === pid && r.detail ? r.detail : x.detail ?? r.detail;
+    out.set(k, { ...x, qty: x.qty + r.qty, revenue: x.revenue + r.revenue, cogs: x.cogs == null || r.cogs == null ? null : x.cogs + r.cogs, detail });
+  });
+  return [...out.values()].sort((a, b) => (b.revenue - (b.cogs || 0)) - (a.revenue - (a.cogs || 0)));
+}
+
+/** Gộp các dòng giá vốn theo món (fn_cogs_detail.by_product) của món đã gộp vào món đích. */
+export function mergeCogsRows(rows: CogsDetail['by_product'], target: (pid: string) => string): CogsDetail['by_product'] {
+  const out = new Map<string, CogsDetail['by_product'][number]>();
+  rows.forEach((r) => {
+    const pid = target(r.product_id);
+    const k = `${pid}-${r.container}`;
+    const x = out.get(k);
+    if (!x) { out.set(k, { ...r, product_id: pid, segments: [...r.segments] }); return; }
+    const segments = [...x.segments, ...r.segments].sort((a, b) => a.first.localeCompare(b.first));
+    out.set(k, { ...x, custom: x.custom || r.custom, qty: x.qty + r.qty, amount: x.amount + r.amount, segments });
+  });
+  return [...out.values()].sort((a, b) => b.amount - a.amount);
+}

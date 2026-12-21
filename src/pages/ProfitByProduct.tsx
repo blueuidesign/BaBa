@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useApp } from '../lib/app';
 import { useLoad } from '../lib/data';
-import { fetchProfit, pct } from '../lib/profit';
+import { fetchProfit, mergeProfitRows, pct, reportProductId } from '../lib/profit';
 import { num, vnd, vnToday, weekdayLabel } from '../lib/format';
 import { Header, Icon, Loading, Nav } from '../components/ui';
 
@@ -16,6 +16,8 @@ export default function ProfitByProduct() {
   if (!outlet) return null;
   const product = (pid: string) => catalog?.allProducts.find((p) => p.id === pid);
   const gross = data ? data.revenue - data.cogs : 0;
+  // 0185: món đã gộp (Mầm Sáng Trí Tuệ) cộng vào món đang bán cùng công thức
+  const rows = data ? mergeProfitRows(data.by_product, (pid) => reportProductId(catalog?.allProducts, pid)) : [];
 
   return (
     <div className="screen">
@@ -39,8 +41,8 @@ export default function ProfitByProduct() {
                 <span style={{ color: gross < 0 ? 'var(--danger)' : 'var(--ink-brand)' }}>{vnd(gross)}</span>
               </div>
             </section>
-            {data.by_product.length === 0 && <p className="small muted">Ngày này chưa có đơn.</p>}
-            {data.by_product.map((r) => {
+            {rows.length === 0 && <p className="small muted">Ngày này chưa có đơn.</p>}
+            {rows.map((r) => {
               const k = `${r.product_id}:${r.container}`;
               const p = product(r.product_id);
               const price = r.qty ? Math.round(r.revenue / r.qty) : 0;

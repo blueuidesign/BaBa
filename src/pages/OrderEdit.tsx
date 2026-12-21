@@ -10,7 +10,8 @@ import DiscountPicker from '../components/DiscountPicker';
 import MoveDateSheet from '../components/MoveDateSheet';
 import BuffetSheet, { BUFFET_PRICE, BuffetTag, buffetSummary, type BuffetPick } from '../components/BuffetSheet';
 
-type Line = { pid: string; container: 'chai' | 'coc'; qty: number; less: boolean; custom?: BuffetPick };
+/** was: giá lúc bán của dòng cũ, dùng cho món đã ngừng bán (0185 đóng bảng giá của món đó) */
+type Line = { pid: string; container: 'chai' | 'coc'; qty: number; less: boolean; custom?: BuffetPick; was?: number };
 
 /** Sửa đơn đã ghi (chỉ chủ cơ sở, admin). Lưu = đảo đơn cũ + ghi đơn mới qua fn_edit_order; có ghi vào lịch sử. */
 export default function OrderEdit() {
@@ -50,7 +51,7 @@ export default function OrderEdit() {
       const custom: BuffetPick | undefined = items.length
         ? { key: l.id, container, less: l.sugar === 'less', price: l.unit_price_vnd, combo: l.buffet_combo_id ?? null, items: Object.fromEntries(items.map((i: any) => [i.ingredient_id, Number(i.qty)])) }
         : undefined;
-      return { pid: l.product_id, container, qty: l.qty, less: l.sugar === 'less', custom };
+      return { pid: l.product_id, container, qty: l.qty, less: l.sugar === 'less', custom, was: l.unit_price_vnd };
     }));
     setDisc(discFromOrder(o, o.order_lines));
     setDiscWhy(o.discount_reason || '');
@@ -61,8 +62,8 @@ export default function OrderEdit() {
   if (!outlet) return null;
   const prod = (pid: string) => catalog?.allProducts.find((p) => p.id === pid);
   const back = `/bao-cao/don/${id}${from}`;
-  /** Giá một phần: Buffet theo giá đã chọn của dòng, món thường theo bảng giá. */
-  const lp = (l: Line) => (l.custom ? l.custom.price : prod(l.pid)?.price || 0);
+  /** Giá một phần: Buffet theo giá đã chọn của dòng, món thường theo bảng giá; món đã ngừng bán không còn giá hiện hành thì theo giá lúc bán. */
+  const lp = (l: Line) => (l.custom ? l.custom.price : prod(l.pid)?.price || l.was || 0);
   const kept = lines.filter((l) => l.qty > 0);
   const isGift = pay === 'gift';
   const gross = isGift ? 0 : kept.reduce((s, l) => s + l.qty * lp(l), 0);
