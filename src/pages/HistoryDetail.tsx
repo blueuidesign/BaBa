@@ -12,6 +12,13 @@ import {
 import { Empty, Header, Icon, Loading, useToast } from '../components/ui';
 import { PhotoViewer } from '../components/PhotoViewer';
 
+/** Quay lại đúng màn trước (giữ bộ lọc, chỗ cuộn của Lịch sử); mở thẳng bằng link thì về Lịch sử. */
+function useBack() {
+  const nav = useNavigate();
+  const loc = useLocation();
+  return () => (loc.key !== 'default' ? nav(-1) : nav('/lich-su'));
+}
+
 const PHOTO_NAME: Record<string, string> = { quay: 'Ảnh quầy', bang_hieu: 'Ảnh bảng hiệu', card: 'Ảnh card xanh, card trắng' };
 
 /** Chọn lý do (LS04): gợi ý sẵn hoặc Khác thì gõ. Trả lý do đã chọn qua onChange. */
@@ -41,6 +48,7 @@ export default function HistoryDetail() {
   const { outlet, canManage, bump } = useApp();
   const loc = useLocation();
   const row = (loc.state as any)?.row as HistoryRow | undefined;
+  const back = useBack();
   if (!outlet) return null;
   if (!canManage)
     return (
@@ -53,7 +61,7 @@ export default function HistoryDetail() {
   const link = row ? editLink(row) : null;
   return (
     <div className="screen">
-      <Header title="Chi tiết bản ghi" sub={outlet.name} back="/lich-su" />
+      <Header title="Chi tiết bản ghi" sub={outlet.name} back={back} />
       <main className="main no-nav">
         {!row ? (
           <Empty icon="history" title="Mở lại từ danh sách" text="Màn này mở từ một dòng trong Lịch sử bản ghi.">
@@ -86,6 +94,7 @@ function PhotoView({ id, onChanged }: { id: string; onChanged?: () => void }) {
   const { outlet } = useApp();
   const nav = useNavigate();
   const toast = useToast();
+  const back = useBack();
   const [d, setD] = useState<PhotoDetail | null>(null);
   const [url, setUrl] = useState<string | null>(null);
   const [err, setErr] = useState<string | null>(null);
@@ -132,7 +141,7 @@ function PhotoView({ id, onChanged }: { id: string; onChanged?: () => void }) {
   }
   return (
     <div className="screen">
-      <Header title="Ảnh cơ sở" sub={d ? `${outlet?.name} · ${ddmm(d.date)} · ${d.by}` : outlet?.name} back="/lich-su" />
+      <Header title="Ảnh cơ sở" sub={d ? `${outlet?.name} · ${ddmm(d.date)} · ${d.by}` : outlet?.name} back={back} />
       {toast.node}
       <main className="main no-nav with-bar">
         {!d ? (err ? <p className="err">{err}</p> : <Loading />) : (

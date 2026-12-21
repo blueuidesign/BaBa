@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { OrderChangesList } from './OrderChanges';
 import { useApp } from '../lib/app';
@@ -10,20 +10,28 @@ import { Empty, Header, Icon, Loading, Nav } from '../components/ui';
 
 const STEP = 7; // mỗi lần tải 7 ngày
 
+/** Danh sách lần tải gần nhất và vị trí cuộn, để quay lại từ chi tiết không phải tải, không mất chỗ */
+let cache: { key: string; rows: HistoryRow[]; scroll: number } | null = null;
+
 /** Chi tiết dòng giữ lại để màn chi tiết hiện ngay, không phải tải lại */
 export const rowState = (r: HistoryRow) => ({ row: r });
 
 export default function History() {
   const { outlet, queue, dataVersion, canManage } = useApp();
   // Lịch sử bản ghi chỉ dành cho chủ cơ sở và admin (Tùng 17/11, 11/12 11:19)
-  const [sp] = useSearchParams();
+  const [sp, setSp] = useSearchParams();
+  // Bộ lọc và số ngày đã tải nằm trên địa chỉ (?loc=, ?n=) để mở chi tiết rồi quay lại vẫn giữ (Tùng 21/12/2026 10:43).
   // ?loc=label | photo mở sẵn bộ lọc Tem, Ảnh (từ màn xem ngày cũ, Tùng 15/12, Y4)
   const loc = sp.get('loc');
-  const [filter, setFilter] = useState(loc === 'sua-huy' ? 'changes' : loc && GROUPS.some((g) => g.key === loc) ? loc : 'all');
+  const filter = loc === 'sua-huy' ? 'changes' : loc && GROUPS.some((g) => g.key === loc) ? loc : 'all';
+  const setFilter = (k: string) => setSp((p) => { const n = new URLSearchParams(p); if (k === 'all') n.delete('loc'); else n.set('loc', k === 'changes' ? 'sua-huy' : k); return n; }, { replace: true });
   // "Sửa, hủy đơn" lấy từ audit_log, giữ như cũ, đứng sau bộ lọc Đơn
   const filters: [string, string][] = [...GROUPS.slice(0, 2).map((g) => [g.key, g.label] as [string, string]), ['changes', 'Sửa, hủy đơn'], ...GROUPS.slice(2).map((g) => [g.key, g.label] as [string, string])];
-  const [rows, setRows] = useState<HistoryRow[] | null>(null);
-  const [days, setDays] = useState(STEP);
+  const days = Math.min(63, Math.max(STEP, Number(sp.get('n')) || STEP));
+  const setDays = (n: number) => setSp((p) => { const x = new URLSearchParams(p); if (n === STEP) x.delete('n'); else x.set('n', String(n)); return x; }, { replace: true });
+  const cacheKey = `${outlet?.id}|${days}`;
+  // Giữ danh sách vừa tải để quay lại từ chi tiết hiện ngay, đúng chỗ đang cuộn
+  const [rows, setRows] = useState<HistoryRow[] | null>(() => (cache?.key === cacheKey ? cache.rows : null));
   const [err, setErr] = useState<string | null>(null);
   const [showReversed, setShowReversed] = useState(false);
 
@@ -32,11 +40,23 @@ export default function History() {
     let live = true;
     setErr(null);
     fetchHistory(outlet.id, vnToday(-(days - 1)), vnToday())
-      .then((r) => live && setRows(r))
+      .then((r) => { if (!live) return; cache = { key: `${outlet.id}|${days}`, rows: r, scroll: cache?.scroll ?? 0 }; setRows(r); })
       .catch((e) => live && setErr(`Chưa tải được lịch sử: ${errorText(e)}. Kiểm tra mạng rồi mở lại.`));
     return () => { live = false; };
   }, [outlet?.id, days, dataVersion, canManage]);
-  useEffect(() => { setRows(null); setDays(STEP); }, [outlet?.id]);
+  // Đổi cơ sở: tải lại từ 7 ngày gần nhất (lần đầu mở màn thì giữ số ngày trên địa chỉ)
+  const firstOutlet = useRef(outlet?.id);
+  useEffect(() => {
+    if (firstOutlet.current === outlet?.id) return;
+    firstOutlet.current = outlet?.id;
+    setRows(null);
+    if (days !== STEP) setDays(STEP);
+  }, [outlet?.id]);
+  // Quay lại từ chi tiết: cuộn về chỗ cũ khi danh sách đã có
+  useLayoutEffect(() => {
+    if (rows && cache?.key === cacheKey && cache.scroll) { window.scrollTo(0, cache.scroll); cache.scroll = 0; }
+  }, [rows === null]);
+  const remember = () => { if (cache) cache.scroll = window.scrollY; };
 
   if (!outlet) return null;
   const rejected = queue.filter((q) => q.rejected && q.outletId === outlet.id);
@@ -110,7 +130,7 @@ export default function History() {
               {items.map((r) => {
                 const changed = isChanged(r);
                 return (
-                  <Link key={`${r.kind}-${r.id}`} to={`/lich-su/${r.kind}/${r.id}`} state={rowState(r)} className="list-row" style={{ alignItems: 'flex-start', textDecoration: 'none', color: 'inherit', opacity: changed && r.status !== 'reversal' ? 0.6 : 1 }}>
+                  <Link key={`${r.kind}-${r.id}`} to={`/lich-su/${r.kind}/${r.id}`} state={rowState(r)} onClick={remember} className="list-row" style={{ alignItems: 'flex-start', textDecoration: 'none', color: 'inherit', opacity: changed && r.status !== 'reversal' ? 0.6 : 1 }}>
                     <span className={`ico-box ${r.status === 'reversal' ? 'warn' : ''}`}>
                       <Icon name={r.status === 'reversal' ? 'undo' : ICON[r.kind] || 'history'} size={20} sw={2} />
                     </span>
@@ -133,7 +153,7 @@ export default function History() {
           ))
         )}
         {rows && days < 63 && (
-          <button className="btn secondary block" onClick={() => setDays((n) => Math.min(63, n + STEP))}>
+          <button className="btn secondary block" onClick={() => setDays(Math.min(63, days + STEP))}>
             Xem thêm 7 ngày trước
           </button>
         )}
