@@ -10,6 +10,7 @@ import { Empty, Header, Icon, Loading, useToast } from '../components/ui';
 import { dayNav } from '../lib/recall';
 import { DayNavBar, RecallLink } from './RecallDays';
 import { PhotoViewer } from '../components/PhotoViewer';
+import { fetchHistory, STATUS_TEXT, type HistoryRow } from '../lib/history';
 
 const localHM = (iso: string) => new Date(new Date(iso).getTime() + 7 * 3600000).toISOString().slice(11, 16);
 
@@ -71,7 +72,7 @@ export default function ShopPhotos() {
 
   return (
     <div className="screen">
-      <Header title={isToday ? 'Chụp ảnh cơ sở' : 'Ảnh cơ sở'} sub={isToday ? `${outlet.name} · Hôm nay, ${weekdayLabel(date)}` : `${outlet.name} · chỉ xem`} back={isToday ? '/' : '/chup-anh/ngay'} />
+      <Header title={isToday ? 'Chụp ảnh cơ sở' : 'Ảnh cơ sở'} sub={isToday ? `${outlet.name} · Hôm nay, ${weekdayLabel(date)}` : `${outlet.name} · chỉ xem`} back={params.get('from') === 'lich-su' ? true : isToday ? '/' : '/chup-anh/ngay'} />
       {toast.node}
       <main className="main no-nav">
         {/* Ngày cũ chỉ xem, chuyển ngày bằng ‹ › (Tùng 15/12 11:36; AC03) */}
@@ -112,11 +113,36 @@ export default function ShopPhotos() {
             <input ref={gallery} type="file" accept="image/*" hidden onChange={(e) => pick(e.target.files?.[0])} />
             {isToday && <section className="card tight"><RecallLink to="/chup-anh/ngay" /></section>}
             {!isToday && <p className="xs muted" style={{ margin: '0 4px' }}>Ngày cũ chỉ để xem, không chụp thêm được.</p>}
-            {!isToday && canManage && <section className="card tight"><Link to="/lich-su?loc=photo" className="list-row" style={{ textDecoration: 'none', color: 'var(--ink-brand)', fontWeight: 600, borderBottom: 0 }}><span className="grow">Ảnh đã thay, gỡ: xem ở Lịch sử bản ghi</span><Icon name="chev" size={18} /></Link></section>}
+            {canManage && (!isToday || params.get('from') === 'lich-su') && <PhotoRecords outletId={outlet.id} date={date} />}
             {isToday && ph.done_at && <button className="btn lg block" onClick={() => nav('/')}>Xong, về Trang chủ</button>}
           </>
         )}
       </main>
     </div>
+  );
+}
+
+/**
+ * Chủ, admin (Tùng 21/12 11:22): từng ảnh của ngày, kể cả ảnh đã thay, gỡ; bấm mở chi tiết để xem ảnh cũ, Thay ảnh, Gỡ ảnh.
+ * Đọc từ fn_history (chỉ chủ, admin) của đúng ngày đó.
+ */
+function PhotoRecords({ outletId, date }: { outletId: string; date: string }) {
+  const [rows, setRows] = useState<HistoryRow[] | null>(null);
+  useEffect(() => { fetchHistory(outletId, date, date).then((r) => setRows(r.filter((x) => x.kind === 'photo'))).catch(() => setRows([])); }, [outletId, date]);
+  if (!rows?.length) return null;
+  return (
+    <section className="card tight">
+      <div className="h2" style={{ padding: '12px 0 2px' }}>Sửa ảnh, ảnh đã thay, gỡ</div>
+      {rows.map((r) => (
+        <Link key={r.id} to={`/lich-su/photo/${r.id}`} className="list-row" style={{ textDecoration: 'none', color: 'inherit' }}>
+          <span className="grow">
+            <span className="strong">{r.title}</span>
+            <span className="xs muted" style={{ display: 'block' }}>{localHM(r.at || '')} · {r.by}{STATUS_TEXT[r.status] ? ` · ${STATUS_TEXT[r.status]}` : ' · đang dùng'}{r.detail ? ` · ${r.detail}` : ''}</span>
+          </span>
+          <Icon name="chev" size={18} />
+        </Link>
+      ))}
+      <span className="xs muted" style={{ display: 'block', padding: '6px 0 10px' }}>Bấm một ảnh để xem ảnh cũ, Thay ảnh (quầy, bảng hiệu) hoặc Gỡ ảnh (card).</span>
+    </section>
   );
 }

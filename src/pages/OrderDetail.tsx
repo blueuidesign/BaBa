@@ -6,6 +6,7 @@ import { useLoad } from '../lib/data';
 import { timeHM, vnd, vnToday } from '../lib/format';
 import { pctOf, savedLabel } from '../lib/discount';
 import { BuffetTag, buffetSummary } from '../components/BuffetSheet';
+import { usePeople } from '../lib/waste';
 import { Header, Icon, Loading, Nav, confirmDialog, reasonDialog, useToast } from '../components/ui';
 
 /** Chi tiết một đơn (mở từ Các đơn trong ngày): món, tiền, khách, cách nhận tiền; hủy đơn bằng bản ghi đảo. */
@@ -17,19 +18,26 @@ export default function OrderDetail() {
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const [ver, setVer] = useState(0);
+  const people = usePeople(outlet?.id);
   const { data: o, loading } = useLoad(
     async () => {
       const { data } = await supabase.from('orders')
-        .select('id,outlet_id,seq_in_day,business_date,placed_at,status,total_vnd,discount_vnd,discount_reason,discount_kind,discount_value,is_gift,payment_method,customer_name,note,source,channel,order_lines(qty,product_id,container,sugar,unit_price_vnd,discount_qty,discount_unit_vnd,line_total_vnd,buffet_combo_id,order_line_items(ingredient_id,qty))')
+        .select('id,outlet_id,seq_in_day,business_date,placed_at,created_at,created_by,reversal_of,reversal_reason,status,total_vnd,discount_vnd,discount_reason,discount_kind,discount_value,is_gift,payment_method,customer_name,note,source,channel,order_lines(qty,product_id,container,sugar,unit_price_vnd,discount_qty,discount_unit_vnd,line_total_vnd,unit_cost_vnd,buffet_combo_id,order_line_items(ingredient_id,qty))')
         .eq('id', id).maybeSingle();
-      return (data as any) || null;
+      if (!data) return null;
+      // Lịch sử bản ghi (Tùng 21/12 10:43, L4): ai ghi, đơn hủy lúc nào, lý do gì
+      const rev = await supabase.from('orders').select('id,placed_at,created_at,created_by,reversal_reason').eq('reversal_of', (data as any).id).limit(1);
+      return { ...(data as any), reversedBy: (rev.data || [])[0] || null };
     },
     [id, ver]
   );
   if (!outlet) return null;
   // Mở từ Trang chủ thì quay lại Trang chủ; mở từ Báo cáo thì về danh sách đơn của ngày đó
-  const fromHome = new URLSearchParams(useLocation().search).get('from') === 'home';
-  const back = fromHome ? '/' : o ? `/bao-cao/don?d=${o.business_date}` : '/bao-cao/don';
+  const fromParam = new URLSearchParams(useLocation().search).get('from');
+  const fromHome = fromParam === 'home';
+  // Mở từ Lịch sử bản ghi thì quay lại đúng chỗ (giữ tab lọc, chỗ cuộn)
+  const back: string | true = fromParam === 'lich-su' ? true : fromHome ? '/' : o ? `/bao-cao/don?d=${o.business_date}` : '/bao-cao/don';
+  const person = (uid?: string | null) => (uid ? people.find((p) => p.user_id === uid)?.name || 'Người khác' : '—');
   const name = (pid: string) => catalog?.allProducts.find((p) => p.id === pid)?.name || 'Món đã bỏ';
   const d = (s: string) => `${s.slice(8, 10)}/${s.slice(5, 7)}/${s.slice(0, 4)}`;
 
@@ -63,7 +71,7 @@ export default function OrderDetail() {
     if (error) return setErr(errorText(error));
     bump();
     toast.show(`Đã hủy đơn số ${o.seq_in_day}`);
-    nav(back, { replace: true });
+    if (back === true) nav(-1); else nav(back, { replace: true });
   }
 
   const subtotal = o ? o.order_lines.reduce((a: number, l: any) => a + l.qty * l.unit_price_vnd, 0) : 0;
@@ -96,8 +104,17 @@ export default function OrderDetail() {
                 {o.customer_name || 'Khách lẻ'}
                 {o.is_gift ? ' · đơn tặng' : ''}{o.channel === 'aggregate' ? ' · đơn bổ sung cuối ngày' : ''}{o.source === 'import' ? ' · nhập từ Knote' : ''}
               </span>
-              {!active && <span className="small strong" style={{ color: 'var(--danger)' }}>Đơn này đã hủy</span>}
+              {!active && <span className="small strong" style={{ color: 'var(--danger)' }}>{o.status === 'reversal' ? 'Bản hủy của một đơn' : 'Đơn này đã hủy'}</span>}
             </section>
+            {(o.reversedBy || o.status === 'reversal') && (
+              <section className="card" style={{ display: 'grid', gap: 4, borderLeft: '3px solid var(--warn)' }}>
+                <span className="strong" style={{ color: 'var(--warn)' }}>{o.status === 'reversal' ? 'Bản ghi hủy đơn' : 'Đã hủy'}</span>
+                {o.reversedBy && <span className="small">{timeHM(o.reversedBy.created_at || o.reversedBy.placed_at)} {d(String(o.reversedBy.created_at || o.reversedBy.placed_at).slice(0, 10))} · {person(o.reversedBy.created_by)}</span>}
+                {(o.reversedBy?.reversal_reason || o.reversal_reason) && <span className="small">Lý do: "{o.reversedBy?.reversal_reason || o.reversal_reason}"</span>}
+                {o.reversal_of && <Link to={`/bao-cao/don/${o.reversal_of}?from=lich-su`} className="small strong" style={{ color: 'var(--ink-brand)' }}>Xem đơn bị hủy ›</Link>}
+                <span className="xs muted">Đơn hủy không tính doanh thu; hàng đã trừ được cộng lại vào kho. "Sửa đơn" là hủy đơn cũ rồi ghi đơn mới.</span>
+              </section>
+            )}
 
             <section className="card tight">
               <div className="h2" style={{ padding: '12px 0 2px' }}>Món</div>
@@ -151,6 +168,29 @@ export default function OrderDetail() {
               </section>
             )}
             {!active && o.payment_method && <p className="small muted">Cách nhận tiền đã ghi: {o.payment_method === 'cash' ? 'tiền mặt' : 'chuyển khoản'}.</p>}
+
+            {canManage && o.status !== 'reversal' && (() => {
+              // L4 (Tùng 21/12 11:05): chủ xem giá vốn, lãi gộp của đơn. Giá vốn lưu ở từng dòng lúc bán.
+              const known = o.order_lines.every((l: any) => l.unit_cost_vnd != null);
+              const cogs = Math.round(o.order_lines.reduce((a: number, l: any) => a + l.qty * Number(l.unit_cost_vnd || 0), 0));
+              const rev = o.is_gift ? 0 : o.total_vnd;
+              return (
+                <section className="card" style={{ display: 'grid', gap: 4 }}>
+                  <div className="h2">Giá vốn, lãi gộp</div>
+                  <div className="row between small"><span>Doanh thu</span><span className="num">{vnd(rev)}</span></div>
+                  <div className="row between small"><span>Giá vốn{known ? '' : ' (thiếu công thức ở vài món)'}</span><span className="num">− {vnd(cogs)}</span></div>
+                  <div className="row between"><span className="strong">Lãi gộp</span><span className="num strong" style={{ color: rev - cogs < 0 ? 'var(--danger)' : 'var(--ink-brand)' }}>{vnd(rev - cogs)}</span></div>
+                  <span className="xs muted">Giá vốn theo công thức và giá nguyên liệu lúc bán{rev ? `, lãi ${Math.round(((rev - cogs) / rev) * 100)}% doanh thu` : ''}.</span>
+                </section>
+              );
+            })()}
+
+            <section className="card" style={{ display: 'grid', gap: 4 }}>
+              <div className="h2">Ghi chép</div>
+              <div className="row between small"><span className="muted">Người ghi</span><span>{person(o.created_by)}</span></div>
+              <div className="row between small"><span className="muted">Giờ bán</span><span className="num">{timeHM(o.placed_at)} · {d(o.business_date)}</span></div>
+              {o.created_at && timeHM(o.created_at) !== timeHM(o.placed_at) && <div className="row between small"><span className="muted">Lưu lên máy chủ</span><span className="num">{timeHM(o.created_at)}</span></div>}
+            </section>
 
             {o.note && (
               <section className="card">

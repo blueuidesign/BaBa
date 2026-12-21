@@ -103,8 +103,9 @@ export default function StartDay({ kind = 'in' }: { kind?: 'in' | 'out' }) {
     setVer((v) => v + 1); bump();
     return true;
   }
-  const saveCash = async (amount: number, expected: number | null, n: string) => {
-    if (await rpc('fn_confirm_cash_open', { outlet_id: outlet.id, amount_vnd: amount, expected_vnd: expected, note: n })) { toast.show('Đã ghi đầu ngày. Bắt đầu bán được rồi.'); nav('/'); }
+  // 0186 (Tùng 21/12 11:05, L2): lưu kèm các dòng tạo ra số ước lượng để Lịch sử bản ghi hiện lại đúng như lúc ghi
+  const saveCash = async (amount: number, expected: number | null, n: string, detail?: Record<string, unknown> | null) => {
+    if (await rpc('fn_confirm_cash_open', { outlet_id: outlet.id, amount_vnd: amount, expected_vnd: expected, note: n, expected_detail: detail || undefined })) { toast.show('Đã ghi đầu ngày. Bắt đầu bán được rồi.'); nav('/'); }
   };
 
   return (
@@ -234,7 +235,7 @@ export default function StartDay({ kind = 'in' }: { kind?: 'in' | 'out' }) {
                     <span className="small strong">Số tiền đếm được</span>
                     <MoneyInput value={cashIn} onChange={setCashIn} label="Số tiền đếm được" placeholder="Gõ số tiền" big />
                     <span className="xs muted">App lưu giờ và tên người ghi. Số này là tiền két đầu ca của hôm nay.</span>
-                    <button className="btn block" disabled={busy || cashIn === ''} onClick={() => saveCash(Number(cashIn), data?.hint ? data.hint.amount : null, '')}>Xong, bắt đầu bán</button>
+                    <button className="btn block" disabled={busy || cashIn === ''} onClick={() => saveCash(Number(cashIn), data?.hint ? data.hint.amount : null, '', data?.hint || (data?.given ? { given: data.given, amount: data.given } : null))}>Xong, bắt đầu bán</button>
                   </section>
                 )}
 

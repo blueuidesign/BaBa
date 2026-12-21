@@ -20,30 +20,102 @@ export async function fetchHistory(outletId: string, from: string, to: string): 
   return ((data || []) as HistoryRow[]).filter((r) => r.kind !== 'label');
 }
 
-/** Nhóm lọc ở đầu màn (LS01). Thứ tự theo thiết kế. */
-export const GROUPS: { key: string; label: string; kinds: HistoryKind[] | null }[] = [
-  { key: 'all', label: 'Tất cả', kinds: null },
-  { key: 'order', label: 'Đơn', kinds: ['order'] },
-  { key: 'expense', label: 'Chi phí', kinds: ['expense'] },
-  { key: 'purchase', label: 'Nhập hàng', kinds: ['purchase'] },
-  { key: 'waste', label: 'Hủy hàng', kinds: ['waste'] },
-  { key: 'count', label: 'Kiểm kho', kinds: ['count'] },
-  { key: 'start', label: 'Đầu ngày', kinds: ['cash_open', 'attendance'] },
-  { key: 'photo', label: 'Ảnh', kinds: ['photo'] },
-  { key: 'batch', label: 'Nước đường', kinds: ['batch', 'cook'] },
-  { key: 'close', label: 'Cuối ngày', kinds: ['close'] },
-  { key: 'cash', label: 'Giao tiền', kinds: ['handover', 'cash_give'] },
-  { key: 'transfer', label: 'Chuyển kho', kinds: ['transfer'] },
-  { key: 'kitchen', label: 'Bếp', kinds: ['soak', 'cook_batch', 'thaw'] },
-  { key: 'changed', label: 'Đã sửa, hủy', kinds: null }
+/**
+ * Dòng hiển thị ở danh sách (Tùng 21/12/2026 11:05, L1): gộp theo ngày giống thẻ Hôm nay.
+ * - Chấm công vào + Tiền đầu ngày → một dòng "Ghi đầu ngày" (kind 'start', id = ngày)
+ * - Chấm ra → "Chấm công cuối ngày" (kind 'out', id = ngày)
+ * - Các ảnh cơ sở trong ngày → "Chụp ảnh cơ sở" (kind 'photo_day', id = ngày)
+ */
+export type ViewKind = HistoryKind | 'start' | 'out' | 'photo_day';
+export type ViewRow = Omit<HistoryRow, 'kind'> & { kind: ViewKind; warn?: string | null; parts?: HistoryRow[] };
+
+const hm = (iso: string | null) => (iso ? new Date(new Date(iso).getTime() + 7 * 3600000).toISOString().slice(11, 16) : '');
+const money = (n: number) => `${n.toLocaleString('vi-VN')} đ`;
+const PHOTO_SHORT: Record<string, string> = { 'Ảnh quầy': 'quầy', 'Ảnh bảng hiệu': 'bảng hiệu', 'Ảnh card xanh, card trắng': 'card' };
+
+export function groupHistory(rows: HistoryRow[]): ViewRow[] {
+  const out: ViewRow[] = [];
+  const byDay = new Map<string, { att: HistoryRow[]; open: HistoryRow[]; photo: HistoryRow[] }>();
+  const day = (d: string) => { let x = byDay.get(d); if (!x) byDay.set(d, (x = { att: [], open: [], photo: [] })); return x; };
+  for (const r of rows) {
+    if (r.kind === 'attendance' && r.title !== 'Chấm ra') day(r.date).att.push(r);
+    else if (r.kind === 'cash_open') day(r.date).open.push(r);
+    else if (r.kind === 'photo') day(r.date).photo.push(r);
+    else if (r.kind === 'attendance') {
+      out.push({ ...r, kind: 'out', id: r.date, title: 'Chấm công cuối ngày', detail: `Chấm ra ${hm(r.at)}${r.detail ? ` · ${r.detail}` : ''}`, parts: [r] });
+    } else out.push(r);
+  }
+  for (const [d, x] of byDay) {
+    if (x.att.length || x.open.length) {
+      const inn = [...x.att].sort((p, q) => (p.at || '').localeCompare(q.at || ''))[0];
+      const open = x.open.find((o) => o.status !== 'superseded') || x.open[0];
+      const bits = [inn ? `Chấm công ${hm(inn.at)}` : 'Chưa chấm công', open ? `két đầu ca ${money(open.amount || 0)}` : 'chưa ghi két'];
+      const first = [inn, open].filter(Boolean).sort((p, q) => (p!.at || '').localeCompare(q!.at || ''))[0]!;
+      out.push({ kind: 'start', id: d, date: d, at: first.at, title: 'Ghi đầu ngày', detail: bits.join(' · '), amount: null,
+        status: 'active', by: inn?.by || open?.by || null, warn: inn?.detail ? 'có lý do chấm muộn' : null, parts: [...x.att, ...x.open] });
+    }
+    if (x.photo.length) {
+      const live = x.photo.filter((p) => p.status === 'active');
+      const names = [...new Set(live.map((p) => PHOTO_SHORT[p.title] || p.title))];
+      const miss = ['quầy', 'bảng hiệu'].filter((n) => !names.includes(n));
+      const first = [...live].sort((p, q) => (p.at || '').localeCompare(q.at || ''))[0] || x.photo[0];
+      out.push({ kind: 'photo_day', id: d, date: d, at: first.at, title: 'Chụp ảnh cơ sở',
+        detail: `${names.length ? names.join(' · ') : 'Không còn ảnh'} (${live.length} ảnh)${x.photo.length > live.length ? ` · ${x.photo.length - live.length} ảnh đã thay, gỡ` : ''}`,
+        amount: null, status: 'active', by: first.by, warn: miss.length ? `thiếu ${miss.join(', ')}` : null, parts: x.photo });
+    }
+  }
+  return out.sort((p, q) => (q.date.localeCompare(p.date)) || (q.at || '').localeCompare(p.at || ''));
+}
+
+/**
+ * Bộ lọc (Tùng 21/12 11:05): việc quan trọng lên trước (chấm công, cuối ngày, giao tiền, đơn), việc kho gom một tab có lọc phụ.
+ * Bếp không chấm công, không bán: tab theo việc của bếp.
+ */
+export type Tab = { key: string; label: string; kinds: ViewKind[] | null; sub?: { key: string; label: string; kinds: ViewKind[] }[] };
+const KHO_SUB = [
+  { key: 'nhap', label: 'Nhập hàng', kinds: ['purchase'] as ViewKind[] },
+  { key: 'huy', label: 'Hủy hàng', kinds: ['waste'] as ViewKind[] },
+  { key: 'kiem', label: 'Kiểm kho', kinds: ['count'] as ViewKind[] },
+  { key: 'chuyen', label: 'Chuyển kho', kinds: ['transfer'] as ViewKind[] },
+  { key: 'duong', label: 'Nước đường', kinds: ['batch', 'cook'] as ViewKind[] }
 ];
+export function tabsFor(kitchen: boolean): Tab[] {
+  const kho: Tab = { key: 'kho', label: 'Kho', kinds: KHO_SUB.flatMap((x) => x.kinds), sub: KHO_SUB };
+  return kitchen
+    ? [{ key: 'all', label: 'Tất cả', kinds: null }, { key: 'bep', label: 'Chế biến', kinds: ['soak', 'cook_batch', 'thaw'] }, kho,
+       { key: 'expense', label: 'Chi phí', kinds: ['expense'] }, { key: 'cash', label: 'Giao tiền', kinds: ['handover', 'cash_give'] }, { key: 'changed', label: 'Đã sửa, hủy', kinds: null }]
+    : [{ key: 'all', label: 'Tất cả', kinds: null }, { key: 'att', label: 'Chấm công', kinds: ['start', 'out'] }, { key: 'close', label: 'Cuối ngày', kinds: ['close'] },
+       { key: 'cash', label: 'Giao tiền', kinds: ['handover', 'cash_give'] }, { key: 'order', label: 'Đơn', kinds: ['order'] },
+       { key: 'expense', label: 'Chi phí', kinds: ['expense'] }, { key: 'photo', label: 'Ảnh cơ sở', kinds: ['photo_day'] }, kho,
+       { key: 'changed', label: 'Đã sửa, hủy', kinds: null }];
+}
+/** Địa chỉ cũ (?loc=start, purchase, sua-huy…) vẫn mở đúng tab */
+export const OLD_LOC: Record<string, [string, string?]> = {
+  start: ['att'], purchase: ['kho', 'nhap'], waste: ['kho', 'huy'], count: ['kho', 'kiem'], transfer: ['kho', 'chuyen'], batch: ['kho', 'duong'],
+  kitchen: ['bep'], label: ['all'], 'sua-huy': ['order', 'sua-huy']
+};
 
-export const isChanged = (r: HistoryRow) => ['reversed', 'reversal', 'edited', 'removed', 'superseded'].includes(r.status);
+export const isChanged = (r: Pick<HistoryRow, 'status'>) => ['reversed', 'reversal', 'edited', 'removed', 'superseded'].includes(r.status);
 
-export function inGroup(r: HistoryRow, key: string) {
-  if (key === 'all') return true;
-  if (key === 'changed') return isChanged(r);
-  return !!GROUPS.find((g) => g.key === key)?.kinds?.includes(r.kind);
+export function inTab(r: ViewRow, tab: Tab | undefined, sub?: string | null) {
+  if (!tab || tab.key === 'all') return true;
+  if (tab.key === 'changed') return isChanged(r) || !!r.parts?.some(isChanged);
+  const kinds = (sub && tab.sub?.find((x) => x.key === sub)?.kinds) || tab.kinds;
+  return !!kinds?.includes(r.kind);
+}
+
+/** Bấm một dòng mở đâu: loại đã có màn xem đầy đủ thì mở màn đó (giống bấm trên thẻ Hôm nay), loại khác mở chi tiết ở Lịch sử */
+export function viewLink(r: ViewRow): string {
+  switch (r.kind) {
+    case 'close': return r.status === 'reversal' ? `/cuoi-ngay?ngay=${r.date}&from=lich-su` : `/cuoi-ngay?ngay=${r.date}&id=${r.id}&from=lich-su`;
+    case 'photo_day': return `/chup-anh?d=${r.date}&from=lich-su`;
+    case 'order': return `/bao-cao/don/${r.id}?from=lich-su`;
+    case 'handover': return `/tien-mat/ban-ghi/handover/${r.id}`;
+    case 'cash_give': return `/tien-mat/ban-ghi/give/${r.id}`;
+    case 'cash_open': return `/tien-mat/ban-ghi/open/${r.id}`;
+    case 'transfer': return `/giao-hang/${r.id}?from=lich-su`;
+    default: return `/lich-su/${r.kind}/${r.id}`;
+  }
 }
 
 export const STATUS_TEXT: Record<string, string> = {
@@ -53,7 +125,7 @@ export const STATUS_TEXT: Record<string, string> = {
 export const ICON: Record<string, string> = {
   order: 'cart', expense: 'coin', purchase: 'truck', waste: 'trash', count: 'scale', close: 'check', cook: 'blender', batch: 'blender',
   label: 'tag', photo: 'spark', cash_open: 'coin', attendance: 'user', handover: 'coin', cash_give: 'coin', transfer: 'truck',
-  thaw: 'box', soak: 'sprout', cook_batch: 'blender'
+  thaw: 'box', soak: 'sprout', cook_batch: 'blender', start: 'user', out: 'user', photo_day: 'spark'
 };
 
 /** Loại sửa, hủy ngay ở màn chi tiết của Lịch sử (phần 1). */

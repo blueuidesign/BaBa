@@ -11,6 +11,8 @@ import {
 } from '../lib/history';
 import { Empty, Header, Icon, Loading, useToast } from '../components/ui';
 import { PhotoViewer } from '../components/PhotoViewer';
+import { OutView, RecordView, StartView } from '../components/HistoryViews';
+import { DETAIL_KINDS, fetchDetail, fetchOutDay, fetchStartDay, type DetailKind } from '../lib/historyDetail';
 
 /** Quay lại đúng màn trước (giữ bộ lọc, chỗ cuộn của Lịch sử); mở thẳng bằng link thì về Lịch sử. */
 function useBack() {
@@ -58,6 +60,8 @@ export default function HistoryDetail() {
       </div>
     );
   if (kind === 'photo') return <PhotoView id={id} onChanged={bump} />;
+  if (kind === 'start' || kind === 'out') return <DayView kind={kind} date={id} />;
+  if ((DETAIL_KINDS as string[]).includes(kind)) return <FullView kind={kind as DetailKind} id={id} />;
   const link = row ? editLink(row) : null;
   return (
     <div className="screen">
@@ -197,6 +201,52 @@ function PhotoView({ id, onChanged }: { id: string; onChanged?: () => void }) {
           )}
         </div>
       )}
+    </div>
+  );
+}
+
+/** Ghi đầu ngày, Chấm công cuối ngày của một ngày (id = ngày), như lúc nhân viên thao tác (Tùng 21/12 11:05, L1, L3) */
+function DayView({ kind, date }: { kind: 'start' | 'out'; date: string }) {
+  const { outlet } = useApp();
+  const back = useBack();
+  const [data, setData] = useState<any>(null);
+  const [err, setErr] = useState<string | null>(null);
+  useEffect(() => {
+    if (!outlet) return;
+    setData(null); setErr(null);
+    (kind === 'start' ? fetchStartDay(outlet.id, date) : fetchOutDay(outlet.id, date)).then(setData).catch((e) => setErr(`Chưa tải được: ${errorText(e)}. Kiểm tra mạng rồi mở lại.`));
+  }, [outlet?.id, kind, date]);
+  return (
+    <div className="screen">
+      <Header title={kind === 'start' ? 'Ghi đầu ngày' : 'Chấm công cuối ngày'} sub={`${outlet?.name} · ${ddmm(date)}`} back={back} />
+      <main className="main no-nav" style={{ display: 'grid', gap: 12, alignContent: 'start' }}>
+        {!data ? (err ? <p className="err">{err}</p> : <Loading />) : kind === 'start' ? <StartView data={data} date={date} /> : <OutView data={data} date={date} />}
+        <p className="xs muted" style={{ textAlign: 'center' }}>Chỉ xem. Số như lúc ghi.</p>
+      </main>
+    </div>
+  );
+}
+
+const FULL_TITLE: Record<DetailKind, string> = {
+  expense: 'Chi phí', purchase: 'Phiếu nhập hàng', waste: 'Phiếu hủy hàng', count: 'Phiếu kiểm kho', batch: 'Nấu nước đường',
+  cook: 'Nấu (cách cũ)', soak: 'Mẻ ngâm, luộc', cook_batch: 'Mẻ nấu', thaw: 'Rã đông'
+};
+/** Các loại còn lại: đủ thông tin, dòng hàng, sổ kho, người ghi, lịch sử sửa, hủy (Tùng 21/12 10:43, 11:08) */
+function FullView({ kind, id }: { kind: DetailKind; id: string }) {
+  const { outlet } = useApp();
+  const back = useBack();
+  const [d, setD] = useState<Awaited<ReturnType<typeof fetchDetail>> | null>(null);
+  const [err, setErr] = useState<string | null>(null);
+  useEffect(() => {
+    setD(null); setErr(null);
+    fetchDetail(kind, id).then(setD).catch((e) => setErr(`Chưa tải được: ${e.message || e}. Kiểm tra mạng rồi mở lại.`));
+  }, [kind, id]);
+  return (
+    <div className="screen">
+      <Header title={FULL_TITLE[kind]} sub={outlet?.name} back={back} />
+      <main className="main no-nav" style={{ display: 'grid', gap: 12, alignContent: 'start' }}>
+        {!d ? (err ? <p className="err">{err}</p> : <Loading />) : <RecordView d={d} />}
+      </main>
     </div>
   );
 }
