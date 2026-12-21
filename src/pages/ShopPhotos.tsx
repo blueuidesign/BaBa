@@ -9,6 +9,7 @@ import { fetchOutletPhotos, PHOTO_KINDS, uploadOutletPhoto, type PhotoKind } fro
 import { Empty, Header, Icon, Loading, useToast } from '../components/ui';
 import { dayNav } from '../lib/recall';
 import { DayNavBar, RecallLink } from './RecallDays';
+import { PhotoViewer } from '../components/PhotoViewer';
 
 const localHM = (iso: string) => new Date(new Date(iso).getTime() + 7 * 3600000).toISOString().slice(11, 16);
 
@@ -28,6 +29,7 @@ export default function ShopPhotos() {
   const input = useRef<HTMLInputElement>(null);
   const gallery = useRef<HTMLInputElement>(null);
   const [want, setWant] = useState<PhotoKind | null>(null);
+  const [open, setOpen] = useState<PhotoKind | null>(null);
   const { data, loading } = useLoad(async (oid) => {
     const [ph, st] = await Promise.all([fetchOutletPhotos(oid, date), fetchAttSettings(oid)]);
     return { ph, st };
@@ -64,6 +66,8 @@ export default function ShopPhotos() {
   const count = PHOTO_KINDS.filter((k) => !k.optional && ph?.photos[k.kind]).length;
   const need = PHOTO_KINDS.filter((k) => !k.optional).length;
   const late = ph?.done_at ? !!st?.photo_until && localHM(ph.done_at) > st.photo_until : false;
+  // Bấm một ảnh để xem toàn màn hình, vuốt sang các ảnh khác cùng ngày (Tùng 21/12/2026).
+  const shown = PHOTO_KINDS.flatMap((k) => { const p = ph?.photos[k.kind]; const u = p && urls[p.path]; return p && u ? [{ kind: k.kind, url: u, title: k.title, sub: `${ddmm(date)} · ${localHM(p.at)} · ${p.by}` }] : []; });
 
   return (
     <div className="screen">
@@ -86,7 +90,10 @@ export default function ShopPhotos() {
                 <section key={k.kind} className="card" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
                   <div className="row between"><span className="strong">{k.title}{k.optional ? <span className="xs muted"> · không bắt buộc</span> : null}</span>{p && <span className="xs muted">{localHM(p.at)} · {p.by}</span>}</div>
                   <span className="xs muted">{k.hint}</span>
-                  {p ? <div style={{ height: 180, borderRadius: 14, background: `#dfe5e1 center / cover no-repeat ${urls[p.path] ? `url("${urls[p.path]}")` : ''}` }} role="img" aria-label={`Ảnh ${k.title}`} />
+                  {p ? <button type="button" className="photo-tap" disabled={!urls[p.path]} onClick={() => setOpen(k.kind)} aria-label={`Xem ảnh ${k.title} toàn màn hình`}>
+                      <div style={{ height: 180, borderRadius: 14, background: `#dfe5e1 center / cover no-repeat ${urls[p.path] ? `url("${urls[p.path]}")` : ''}` }} />
+                      {urls[p.path] && <span className="photo-zoom"><Icon name="expand" size={16} sw={2} /></span>}
+                    </button>
                     : !isToday ? <span className="small muted">Ngày {ddmm(date)} không có ảnh này.</span> : null}
                   {isToday && (
                     <div className="row" style={{ gap: 8 }}>
@@ -99,6 +106,7 @@ export default function ShopPhotos() {
                 </section>
               );
             })}
+            {open && shown.length > 0 && <PhotoViewer photos={shown} start={Math.max(0, shown.findIndex((x) => x.kind === open))} onClose={() => setOpen(null)} />}
             <input ref={input} type="file" accept="image/*" capture="environment" hidden onChange={(e) => pick(e.target.files?.[0])} />
             {/* Chọn ảnh có sẵn trong máy (Tùng 09/12 18:01): không có capture nên điện thoại mở thư viện ảnh */}
             <input ref={gallery} type="file" accept="image/*" hidden onChange={(e) => pick(e.target.files?.[0])} />
