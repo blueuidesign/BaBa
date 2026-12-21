@@ -323,6 +323,8 @@ function ReweighSheet({ line, value, from, boxes, onSave, onKeep, onClose }: { l
  */
 export function TransferDetail() {
   const { id } = useParams();
+  // Mở từ Lịch sử bản ghi thì quay lại đúng chỗ (giữ tab lọc)
+  const fromHist = new URLSearchParams(useLocation().search).get('from') === 'lich-su';
   const { outlet } = useApp();
   const toast = useToast();
   const [weigh, setWeigh] = useState<Record<string, string>>({});
@@ -466,7 +468,7 @@ export function TransferDetail() {
     <div className="screen">
       <Header title={t ? (receiving ? (frozen ? 'Nhận hàng trả về' : 'Nhận hàng') : `${t.kind === 'deliver' ? 'Phiếu giao' : 'Phiếu trả'} ${t.code}`) : 'Phiếu giao'}
         sub={t ? (receiving ? `${t.code} · ${t.from_name} gửi ${timeHM(t.created_at)} ${ddmm(t.business_date)}` : `${t.from_name} → ${t.to_name}`) : outlet.name}
-        back="/giao-hang" right={t && !receiving ? <span className={`badge ${CHIP[st]}`}>{st === 'Chờ nhận' ? 'Đã gửi, chờ nhận' : st}</span> : undefined} />
+        back={fromHist ? true : '/giao-hang'} right={t && !receiving ? <span className={`badge ${CHIP[st]}`}>{st === 'Chờ nhận' ? 'Đã gửi, chờ nhận' : st}</span> : undefined} />
       {toast.node}
       <main className={`main no-nav ${t && (receiving || (t.state === 'sent' && t.direction === 'out')) ? 'with-bar' : ''}`}>
         {loading && !data ? <Loading /> : !t ? (

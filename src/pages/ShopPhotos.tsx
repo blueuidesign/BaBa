@@ -71,7 +71,7 @@ export default function ShopPhotos() {
 
   return (
     <div className="screen">
-      <Header title={isToday ? 'Chụp ảnh cơ sở' : 'Ảnh cơ sở'} sub={isToday ? `${outlet.name} · Hôm nay, ${weekdayLabel(date)}` : `${outlet.name} · chỉ xem`} back={isToday ? '/' : '/chup-anh/ngay'} />
+      <Header title={isToday ? 'Chụp ảnh cơ sở' : 'Ảnh cơ sở'} sub={isToday ? `${outlet.name} · Hôm nay, ${weekdayLabel(date)}` : `${outlet.name} · chỉ xem`} back={params.get('from') === 'lich-su' ? true : isToday ? '/' : '/chup-anh/ngay'} />
       {toast.node}
       <main className="main no-nav">
         {/* Ngày cũ chỉ xem, chuyển ngày bằng ‹ › (Tùng 15/12 11:36; AC03) */}
