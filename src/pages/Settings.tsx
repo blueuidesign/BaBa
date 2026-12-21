@@ -141,7 +141,10 @@ export default function Settings() {
               {row('attendance.checkout_last', 'Hạn chấm công cuối cùng', s.attendance.checkout_last, s.attendance.checkout_last, 'Sau giờ này không chấm ra được nữa; ngày đó chờ chủ duyệt', 'time')}
               {row('attendance.day_end_deadline', 'Ghi cuối ngày trước', s.attendance.day_end_deadline, s.attendance.day_end_deadline, undefined, 'time')}
               {row('attendance.owner_alert_time', 'Báo chủ nếu chưa ghi cuối ngày lúc', s.attendance.owner_alert_time, s.attendance.owner_alert_time, undefined, 'time')}
-              {row('attendance.photos_per_check', 'Ảnh mỗi lần chấm', String(s.attendance.photos_per_check), `${s.attendance.photos_per_check} ảnh`, `Giữ ${s.attendance.photo_keep_days} ngày`)}
+              {/* 0187 (Tùng 21/12 11:13, 11:18): số này là công tắc chụp ảnh khi chấm công cuối ngày; 0 = không chụp; chỉ admin sửa */}
+              {row('attendance.photos_per_check', 'Ảnh khi chấm công cuối ngày', String(s.attendance.photos_per_check),
+                s.attendance.photos_per_check ? `${s.attendance.photos_per_check} ảnh` : 'Không chụp',
+                `${s.attendance.photos_per_check ? `Chụp quầy đã dọn sau khi chấm ra. Ảnh giữ ${s.attendance.photo_keep_days} ngày.` : 'Bấm Chấm ra là xong.'} 0 là không chụp. Chỉ admin sửa.`, 'num', true)}
             </section>
 
             <section className="card tight">
