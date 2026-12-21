@@ -1,4 +1,4 @@
--- 0187: Hủy hàng hỏng cân theo hộp: lưu từng lần cân (hộp, số hộp, tổng cân), số trừ kho = tổng cân − hộp × số hộp,
+-- 0188: Hủy hàng hỏng cân theo hộp: lưu từng lần cân (hộp, số hộp, tổng cân), số trừ kho = tổng cân − hộp × số hộp,
 -- chặn số cân nhẹ hơn hộp, chặn tổng các lần cân không khớp số gam; dòng không có lần cân ghi như cũ
 begin;
 do $$

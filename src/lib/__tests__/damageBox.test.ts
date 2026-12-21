@@ -5,7 +5,7 @@ import { damageLines } from '../waste';
 const P3: DamagePart = { box: '11111111-1111-4111-8111-111111111111', boxLabel: 'P3 · Hộp inox', tare: '140.2', n: 1, gross: '265,8' };
 const P1x2: DamagePart = { box: 'custom', boxLabel: 'Tùy chọn', tare: '15.4', n: 2, gross: '112.6' };
 
-describe('Hủy hàng hỏng cân theo hộp (0187, HH11–HH15)', () => {
+describe('Hủy hàng hỏng cân theo hộp (0188, HH11–HH15)', () => {
   it('trừ hộp × số hộp, cộng các lần cân', () => {
     expect(partNet(P3)).toBe(125.6);
     expect(partNet(P1x2)).toBe(81.8);

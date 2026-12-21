@@ -113,7 +113,7 @@ export default function DayEnd() {
       supabase.from('orders').select('total_vnd,payment_method').eq('outlet_id', oid).eq('business_date', date).eq('status', 'active').eq('is_gift', false),
       supabase.from('cash_opens').select('amount_vnd,created_at').eq('outlet_id', oid).eq('business_date', date).order('created_at', { ascending: false }).limit(1),
       supabase.from('waste_records').select('day_end_id,total_vnd,destroyed_by,responsible_id,waste_record_lines(ingredient_id,qty,reason_code,cooked,note),' +
-        // 0187: từng lần cân theo hộp, để Xác nhận, xem lại và Sửa hiện đúng hộp
+        // 0188: từng lần cân theo hộp, để Xác nhận, xem lại và Sửa hiện đúng hộp
         'waste_record_parts(ingredient_id,cooked,seq,box_id,box_label,tare_each,box_count,gross_qty)')
         .eq('outlet_id', oid).eq('business_date', date).eq('status', 'active').not('day_end_id', 'is', null),
       // Chi từ két (0141; 0177: khoản chọn Tiền két, khoản cũ theo cách cũ), trừ khỏi tiền mặt

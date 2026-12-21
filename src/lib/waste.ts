@@ -35,7 +35,7 @@ export const damageTotal = (d: Damage, costs: Record<string, number>) =>
   Math.round(Object.entries(d).reduce((a, [k, x]) => a + (x.qty > 0 ? x.qty * (costs[parseDamageKey(k).id] || 0) : 0), 0));
 
 /** Dòng gửi lên DB */
-/** Dòng gửi lên DB. Dòng cân theo hộp gửi kèm từng lần cân (0187); qty = cộng các lần cân. */
+/** Dòng gửi lên DB. Dòng cân theo hộp gửi kèm từng lần cân (0188); qty = cộng các lần cân. */
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 export const damageLines = (d: Damage) => Object.entries(d).filter(([, x]) => x.qty > 0).map(([k, x]) => {
   const { kind, id } = parseDamageKey(k);

@@ -11,7 +11,7 @@ import { Icon } from './ui';
  */
 /** 0136 (KH11): ở bếp có thêm soaked (đã ngâm), cookeditem (mặt hàng đã nấu, trừ thẳng kho đã nấu), frozen (cấp đông) */
 export type DamageKind = 'cooked' | 'raw' | 'pack' | 'soaked' | 'cookeditem' | 'frozen';
-/** Một lần cân của dòng hủy (0187, HH11–HH15): hộp, khối lượng một hộp, số hộp, tổng cân cả hộp. box = id hộp, 'bag' (túi), 'custom' (tự gõ) hoặc '' (chưa chọn). */
+/** Một lần cân của dòng hủy (0188, HH11–HH15): hộp, khối lượng một hộp, số hộp, tổng cân cả hộp. box = id hộp, 'bag' (túi), 'custom' (tự gõ) hoặc '' (chưa chọn). */
 export type DamagePart = { box: string; boxLabel?: string; tare: string; n: number; gross: string };
 /** Dòng hủy. Có parts thì qty = cộng các lần cân hợp lệ (tổng cân − hộp × số hộp). */
 export type DamageLine = { qty: number; reason: string | null; note?: string; parts?: DamagePart[] };
@@ -67,7 +67,7 @@ export const damageCount = (d: Damage) => {
 /** Mã ngắn của hộp: "P3 · Hộp inox" → "P3"; túi → "Túi"; tự gõ → "hộp 140 g". */
 const boxCode = (p: { box?: string; boxLabel?: string | null; tare: string | number }) =>
   p.box === 'bag' || (!p.boxLabel && !Number(p.tare)) ? 'Túi' : p.boxLabel && p.box !== 'custom' && p.boxLabel !== 'Tùy chọn' ? p.boxLabel.split(' · ')[0] : `hộp ${num(Number(p.tare), 1)} g`;
-/** Chữ tóm tắt các lần cân: "P3 cân 265,8 g + 2 × P1 cân 112,6 g". Dùng cả cho số đã lưu (0187 waste_record_parts). */
+/** Chữ tóm tắt các lần cân: "P3 cân 265,8 g + 2 × P1 cân 112,6 g". Dùng cả cho số đã lưu (0188 waste_record_parts). */
 export function partsText(ps: { box?: string; boxLabel?: string | null; tare: string | number; n: number; gross: string | number }[], unit = 'g') {
   return ps.map((p) => { const g = `${num(Number(String(p.gross).replace(',', '.')), 1)} ${unit}`; const c = boxCode(p);
     return c === 'Túi' ? `túi nilon ${g}` : `${p.n > 1 ? `${p.n} × ` : ''}${c} cân ${g}`; }).join(' + ');
@@ -159,7 +159,7 @@ export function useNote(note: string | undefined, setNote: (v: string) => void, 
   return [btn, body] as const;
 }
 
-/** Dòng cân theo hộp (0187, HH11–HH14): bấm Thêm mở các lần cân, bấm tên để thu gọn hoặc mở lại. */
+/** Dòng cân theo hộp (0188, HH11–HH14): bấm Thêm mở các lần cân, bấm tên để thu gọn hoặc mở lại. */
 function BoxRow({ i, kind, line, stock, cost, boxes, open, setOpen, onSet }: {
   i: Ingredient; kind: DamageKind; line: DamageLine | undefined; stock: number | undefined; cost: number | undefined; boxes: WeighBox[];
   open: boolean; setOpen: (o: boolean) => void; onSet: (l: DamageLine | null) => void;
@@ -282,7 +282,7 @@ export default function DamageStep({ ingredients, onHand, value, onChange, costs
   banner?: boolean;
   /** Bếp (Tùng 10/12 09:54, KH11): tab Khô · Đã ngâm · Đã nấu · Cấp đông · Vật tư, hủy thẳng đúng mặt hàng trong kho bếp */
   kitchen?: boolean;
-  /** Có thì dòng gam cân theo hộp của chi nhánh (0187, H1, H4). Bếp chưa có danh sách hộp nên không truyền. */
+  /** Có thì dòng gam cân theo hộp của chi nhánh (0188, H1, H4). Bếp chưa có danh sách hộp nên không truyền. */
   outletId?: string;
 }) {
   const [tab, setTab] = useState<DamageKind>(kitchen ? 'raw' : 'cooked');

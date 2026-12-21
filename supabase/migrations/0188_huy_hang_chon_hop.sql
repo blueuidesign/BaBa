@@ -1,4 +1,4 @@
--- 0187 · Hủy hàng hỏng: chọn hộp khi cân, giống bước Cân nguyên liệu (Tùng 21/12 11:14, 11:20; thiết kế HH11–HH15, H1–H5).
+-- 0188 · Hủy hàng hỏng: chọn hộp khi cân, giống bước Cân nguyên liệu (Tùng 21/12 11:14, 11:20; thiết kế HH11–HH15, H1–H5).
 -- Thay đổi (chỉ thêm, không đổi nghĩa cột cũ):
 --   1) Bảng waste_record_parts: từng lần cân của một dòng hủy (hộp, khối lượng một hộp, số hộp, tổng cân, số gam bỏ đi).
 --   2) _insert_waste_lines nhận thêm lines[].parts = [{box_id, box_label, tare, n, gross}]. Có parts thì:
@@ -6,7 +6,7 @@
 --        - cộng các lần cân phải bằng qty của dòng (lệch ≤ 0,05), để số trừ kho đúng như màn hình;
 --        - lưu từng lần cân vào waste_record_parts. Dòng không có parts (vật tư, ml, bản app cũ) ghi như trước.
 --   Số trừ kho, tiền, quy đổi đã nấu → gốc không đổi (H2).
--- Kiểm thử: tests/db/t_87_huy_hang_chon_hop.sql
+-- Kiểm thử: tests/db/t_88_huy_hang_chon_hop.sql
 
 create table if not exists public.waste_record_parts (
   id uuid primary key default gen_random_uuid(),
@@ -22,7 +22,7 @@ create table if not exists public.waste_record_parts (
   net_qty numeric not null check (net_qty >= 0),
   created_at timestamptz not null default now()
 );
-comment on table public.waste_record_parts is '0187: từng lần cân của dòng hủy hàng hỏng (hộp, số hộp, tổng cân cả hộp, số gam bỏ đi = tổng cân − hộp × số hộp).';
+comment on table public.waste_record_parts is '0188: từng lần cân của dòng hủy hàng hỏng (hộp, số hộp, tổng cân cả hộp, số gam bỏ đi = tổng cân − hộp × số hộp).';
 create index if not exists waste_record_parts_waste on public.waste_record_parts (waste_id);
 alter table public.waste_record_parts enable row level security;
 drop policy if exists waste_record_parts_read on public.waste_record_parts;
