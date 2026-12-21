@@ -9,7 +9,8 @@ import {
   editLink, fetchPhotoDetail, HistoryRow, isRequiredPhoto, PhotoDetail, REASONS,
   removePhoto, replacePhoto, STATUS_TEXT
 } from '../lib/history';
-import { Empty, Header, Loading, useToast } from '../components/ui';
+import { Empty, Header, Icon, Loading, useToast } from '../components/ui';
+import { PhotoViewer } from '../components/PhotoViewer';
 
 const PHOTO_NAME: Record<string, string> = { quay: 'Ảnh quầy', bang_hieu: 'Ảnh bảng hiệu', card: 'Ảnh card xanh, card trắng' };
 
@@ -89,6 +90,7 @@ function PhotoView({ id, onChanged }: { id: string; onChanged?: () => void }) {
   const [url, setUrl] = useState<string | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const [mode, setMode] = useState<'view' | 'replace' | 'remove'>('view');
+  const [full, setFull] = useState(false);
   const [file, setFile] = useState<File | null>(null);
   const [preview, setPreview] = useState<string | null>(null);
   const [reason, setReason] = useState('');
@@ -138,7 +140,8 @@ function PhotoView({ id, onChanged }: { id: string; onChanged?: () => void }) {
             <section className="card" style={{ display: 'grid', gap: 8 }}>
               <span className="row between"><span className="strong">{PHOTO_NAME[d.kind]}</span>
                 {d.removed && <strong className="small" style={{ color: 'var(--warn)' }}>{d.removed.replaced_by ? 'Đã thay' : 'Đã gỡ'}</strong>}</span>
-              {url ? <img src={url} alt={PHOTO_NAME[d.kind]} style={{ width: '100%', borderRadius: 12, opacity: d.removed ? 0.5 : 1 }} /> : <Loading text="Đang tải ảnh…" />}
+              {url ? <button type="button" className="photo-tap" onClick={() => setFull(true)} aria-label={`Xem ảnh ${PHOTO_NAME[d.kind]} toàn màn hình`}><img src={url} alt={PHOTO_NAME[d.kind]} style={{ width: '100%', borderRadius: 12, opacity: d.removed ? 0.5 : 1, display: 'block' }} /><span className="photo-zoom"><Icon name="expand" size={16} sw={2} /></span></button> : <Loading text="Đang tải ảnh…" />}
+              {full && url && <PhotoViewer photos={[{ url, title: PHOTO_NAME[d.kind], sub: `${ddmm(d.date)} · ${timeHM(d.at)} · ${d.by}` }]} start={0} onClose={() => setFull(false)} />}
               <span className="xs muted">Chụp lúc {timeHM(d.at)} · {d.by}{required ? ' · ảnh bắt buộc' : ' · ảnh không bắt buộc'}</span>
               {d.removed && <span className="small">{timeHM(d.removed.at)} · {d.removed.by} {d.removed.replaced_by ? 'thay' : 'gỡ'} · "{d.removed.reason}"</span>}
               {d.removed?.replaced_by && <Link to={`/lich-su/photo/${d.removed.replaced_by}`} className="small strong" style={{ color: 'var(--ink-brand)' }}>Xem ảnh mới ›</Link>}

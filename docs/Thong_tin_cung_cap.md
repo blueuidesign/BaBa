@@ -10,6 +10,7 @@ Sổ ghi thông tin gốc, theo quy tắc trong `CLAUDE.md` (Tùng 07/12/2026): 
 
 | Ngày | Ai | Nội dung |
 | --- | --- | --- |
+| 21/12/2026 10:19 | Tùng | "Khi Hà xem lại ảnh chụp cơ sở của chi nhánh Phan văn hớn, Hà xem lại được màn hình chụp ảnh cơ sở, tuy nhiên ảnh đang hiển thị trong khung nhỏ chứ không cho phép bấm vào từng ảnh để xem toàn màn hình, hãy thêm tính năng này" | Đã làm (chỉ giao diện, không đổi dữ liệu, quyền): bấm ảnh ở Chụp ảnh cơ sở (hôm nay và ngày cũ) và ở Lịch sử bản ghi → ảnh mở toàn màn hình, vuốt sang ảnh khác cùng ngày, chụm hai ngón hoặc chạm hai lần để phóng to, nút X hoặc nút Quay lại để đóng (`src/components/PhotoViewer.tsx`, thiết kế AX01–AX04). |
 | 21/12/2026 09:51–09:52 | Tùng | "hãy merge đi nhé"; "bỏ trong quy trình ca, lịch sử bản ghi cũng không cần hiển thị nữa nhé"; "sau đó đưa lên production". Đã làm trong PR 261: bỏ 2 mục dán tem khỏi Quy trình ca, ẩn bản ghi dán tem khỏi Lịch sử bản ghi, merge lên main. |
 | 17/12/2026 09:41, 09:43 | Tùng | "Bỏ chức năng Dán tem vào ly, chai nhé."; trả lời giả định D1 (gỡ khỏi giao diện, giữ nguyên DB, không làm cờ bật/tắt): "D1 nhé". Đã làm trong PR 261. |
 | 18/12/2026 09:07 | Tùng | "chỉ đưa nút chai/ly thôi, còn nút đường vẫn để trên" | Đã làm: nút ít đường trả về góc trên phải, chỉ nút cốc giấy ở thanh dưới (PR 264) |
