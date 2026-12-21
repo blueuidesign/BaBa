@@ -79,6 +79,7 @@ File này gom các quyết định **đang còn hiệu lực**, xếp theo chủ
 
 | Quyết định | Ngày | Thay cho |
 | --- | --- | --- |
+| **Gộp món trùng khi báo cáo** (0185; Tùng 21/12 10:21–10:35, duyệt G1–G4, G6): Mầm Sáng Trí Tuệ (stt) gộp vào Mầm Lành Trí Tuệ (tp_stt) bằng `products.merged_into`; đơn, mẻ nấu, ghi cuối ngày cũ giữ mã gốc; Doanh thu, Lãi gộp từng món, Giá vốn theo món cộng hai món dưới tên món mới; lịch sử đơn giữ tên lúc bán. Hai cặp Hồng Hào không gộp vì món cũ từng có công thức khác. Giá và công thức của mọi món đã ngừng bán đóng `valid_to` ở ngày sau lần cuối món còn có đơn, mẻ nấu, ghi cuối ngày, đối chiếu | 21/12 | — |
 | Nguyên liệu, syrup, bao bì **trừ lúc bán** theo công thức từng dòng đơn. Nấu chỉ là tiện ích "Tính nguyên liệu để nấu" | 17/11 | Trừ lúc ghi nấu |
 | Ghi cuối ngày không bắt buộc, không khóa ngày: Chai hủy (trừ kho) → Tồn (thống kê) → Kiểm tiền → **Hàng hỏng** (ba tab Đã nấu · Gốc · Vật tư; đã nấu trừ kho tạm 1-1; lý do từng dòng; chi tiết tùy chọn; tùy chọn) → Xác nhận (chỉ xem lại) | 17/11, 07/12 | Đối chiếu đếm chai, khóa ngày; 4 bước |
 | Tồn kho được phép âm (do hệ thống tính). Số người dùng gõ phải dương | 11/11 | — |
