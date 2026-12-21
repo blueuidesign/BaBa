@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useApp } from '../lib/app';
 import { useLoad } from '../lib/data';
-import { fetchCogsDetail, fetchProfit, type CogsDetail, type CogsSegment, type CostDetail as UnitDetail } from '../lib/profit';
+import { fetchCogsDetail, fetchProfit, mergeCogsRows, mergeProfitRows, reportProductId, type CogsDetail, type CogsSegment, type CostDetail as UnitDetail } from '../lib/profit';
 import { ddmm, num, unitLabel, vnd, vnToday } from '../lib/format';
 import { Bottle, Cup, Empty, Header, Icon, Loading, Nav } from '../components/ui';
 
@@ -34,9 +34,7 @@ export default function CostDetail() {
 
   const { data, loading, error } = useLoad(async (oid) => {
     const [d, p] = await Promise.all([fetchCogsDetail(oid, tu, den), fetchProfit(oid, tu, den)]);
-    const unit: Record<string, UnitDetail | null> = {};
-    p.by_product.forEach((x) => (unit[`${x.product_id}-${x.container}`] = x.detail));
-    return { d, unit };
+    return { d, profit: p.by_product };
   }, [tu, den]);
 
   if (!outlet) return null;
@@ -52,7 +50,11 @@ export default function CostDetail() {
     </div>
   );
   const prod = (id: string) => catalog?.allProducts.find((p) => p.id === id);
-  const d = data?.d;
+  // 0185: món đã gộp (Mầm Sáng Trí Tuệ) cộng vào món đích ở cả danh sách món và chi phí một chai
+  const target = (pid: string) => reportProductId(catalog?.allProducts, pid);
+  const unit: Record<string, UnitDetail | null> = {};
+  if (data) mergeProfitRows(data.profit, target).forEach((x) => (unit[`${x.product_id}-${x.container}`] = x.detail));
+  const d = data ? { ...data.d, by_product: mergeCogsRows(data.d.by_product, target) } : undefined;
   const total = d ? d.mon + d.bag : 0;
   const diff = d ? d.mon - d.recomputed : 0;
   const pick = (t: 'mon' | 'ing') => {
@@ -115,7 +117,7 @@ export default function CostDetail() {
                       {multi && segs.map((s: CogsSegment, i) => (
                         <div key={i} className="cd-sub"><span>{span(s.first, s.last)}{s.less ? ' · ít đường' : ''}: {s.qty} phần × {vnd(s.unit)}</span><span className="num">{vnd(s.qty * s.unit)}</span></div>
                       ))}
-                      {isOpen && <UnitBox detail={r.custom ? null : data!.unit[key]} custom={r.custom} den={den} />}
+                      {isOpen && <UnitBox detail={r.custom ? null : unit[key]} custom={r.custom} den={den} />}
                     </div>
                   );
                 })}

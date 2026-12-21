@@ -4,7 +4,7 @@
  * Thiết kế QT01. mark: khóa bước của thẻ Hôm nay (src/lib/today.ts) để đánh dấu đã làm / chưa làm;
  * chỉ việc bắt buộc làm trên app mới có mark. app: việc làm trên app nhưng không bắt buộc (nhãn APP, không đánh dấu).
  */
-export type QtMark = 'checkin' | 'cash' | 'label' | 'receive' | 'photo' | 'end' | 'out' | 'report' | 'handover';
+export type QtMark = 'checkin' | 'cash' | 'receive' | 'photo' | 'end' | 'out' | 'report' | 'handover';
 export type QtItem = { text: string; mark?: QtMark; app?: boolean; to?: string; note?: boolean };
 /** at: giờ bắt đầu HH:MM; không có at là khung "Khi vắng khách", nằm trong giờ bán */
 export type QtBlock = { at?: string; title: string; items: QtItem[] };
@@ -24,9 +24,6 @@ export const QUY_TRINH_CA: { title: string; blocks: QtBlock[] } = {
     { at: '06:15', title: 'Rửa nguyên liệu đầu ngày', items: [
       { text: 'Rửa sơ hạt điều, hạnh nhân' },
       { text: 'Đậu đỏ, đậu đen, bắp hơi nhớt: rửa lại, thử. Bình thường thì xay; chua, hư thì báo tổng kho để được cấp hạt kịp.', note: true },
-    ] },
-    { at: '06:25', title: 'Báo số ly, chai đã dán tem', items: [
-      { text: 'Ghi số ly, chai đã dán tem đầu ca (tối thiểu 20 mỗi loại)', mark: 'label' },
     ] },
     { at: '06:30', title: 'Xay 3 ly sữa sẵn cấp lạnh', items: [
       { text: 'Ưu tiên bí đỏ, mè đen - đậu đen, cộng 1 vị khách hay gọi' },
@@ -51,7 +48,6 @@ export const QUY_TRINH_CA: { title: string; blocks: QtBlock[] } = {
       { text: 'Phân hạt theo hộp 1 ly' },
       { text: 'Nấu nước đường, gõ số ml nấu ra', app: true, to: '/nuoc-duong' },
       { text: 'Cột card cho chai, ly' },
-      { text: 'Dán tem ly, chai (ghi thêm số đã dán)', app: true, to: '/dan-tem' },
     ] },
     { at: '10:00', title: 'Ngưng xay thêm sữa đóng chai', items: [
       { text: 'Điểm bán tới 11:00 thì 10:00 ngưng xay thêm' },

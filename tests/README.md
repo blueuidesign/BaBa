@@ -38,6 +38,9 @@ Dựng một database trống từ **toàn bộ** file trong `supabase/migration
 | `t_44_the_kho.sql` | Thẻ kho: đầu ngày, phát sinh, cuối ngày đúng sổ; nhân viên không thấy giá; người lạ bị chặn |
 | `t_75_cham_muon_theo_phut.sql` | 0169: chấm vào 06:10:56 không trễ, không trừ; 06:11:00 trễ, trừ 30.000; chấm trong phút của hạn không đòi lý do |
 | `t_76_gio_may_chu.sql` | 0170: mốc giờ chấm công trả thêm `server_ms` để màn chấm công hiện đồng hồ theo máy chủ |
+| `t_87_cham_ra_khong_anh.sql` | 0187: "Ảnh khi chấm công cuối ngày" chỉ admin đổi được (0 là không chụp); chủ cơ sở, nhân viên bị chặn; chủ vẫn sửa mốc giờ khác |
+| `t_86_gop_mon_dong_gia.sql` | 0185: Mầm Sáng Trí Tuệ gộp vào Mầm Lành Trí Tuệ, món không gộp vào chính nó; giá, công thức đã đóng vẫn dùng được ở ngày bán cuối; Lãi gộp theo món vẫn có chi phí một chai cho món đã đóng (hook `after_0185.sql` mở lại cho kiểm thử cũ) |
+| `t_89_dau_ngay_chi_tiet_uoc_luong.sql` | 0186: Ghi đầu ngày lưu các dòng tạo ra số ước lượng két (`cash_opens.expected_detail`); không gửi hoặc sai dạng thì để trống |
 | `t_82_xem_lai_tem_anh.sql` | 0178: xem lại Dán tem, Chụp ảnh theo ngày: mới nhất trên, bỏ lần đã hoàn tác, ảnh đã gỡ không tính, có ca hay không, từ 10/12, nhân viên không xem cơ sở khác, bếp rỗng |
 | `t_79_ty_le_gia_von.sql` | 0174: giá vốn món = gam sẵn dùng × giá gốc ÷ tỷ lệ; đồ đã nấu trong kho giá khô ÷ tỷ lệ; bán thanh long trừ gam ÷ 0,65, đồ đã nấu trừ đúng gam công thức; admin sửa tỷ lệ hàng tươi |
 | `t_80_me_den_17k.sql` | 0176: Mè đen 17.000 đ, 30 g mè đen từ 14/12; ngày trước giữ 15.000 đ, 28 g |

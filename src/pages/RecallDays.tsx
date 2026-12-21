@@ -4,7 +4,7 @@ import { useApp } from '../lib/app';
 import { errorText } from '../lib/supabase';
 import { vnToday, weekdayLabel } from '../lib/format';
 import { signedPhotoUrls } from '../lib/attendance';
-import { fetchLabelDays, fetchPhotoDays, labelDayLines, LabelDaySum, photoDayLines, PhotoDaySum, recallFrom, RECALL_FIRST } from '../lib/recall';
+import { fetchPhotoDays, photoDayLines, PhotoDaySum, recallFrom, RECALL_FIRST } from '../lib/recall';
 import { Empty, Header, Icon, Loading } from '../components/ui';
 
 const TONE: Record<string, string> = { ok: 'var(--ink-muted)', warn: 'var(--warn)', late: 'var(--danger)', off: 'var(--ink-muted)' };
@@ -69,28 +69,6 @@ function Foot({ what, more }: { what: string; more: (() => void) | null }) {
         Bước {what} có từ 10/12 nên danh sách dừng ở 10/12.{canManage ? ' Chỉ hiện cơ sở đang chọn; muốn xem chi nhánh khác thì đổi cơ sở.' : ''}
       </p>
     </>
-  );
-}
-
-/** DT02 · Dán tem các ngày */
-export function LabelDays() {
-  const { data, err, more } = useDays(fetchLabelDays);
-  const today = vnToday();
-  return (
-    <Shell title="Dán tem · các ngày" back="/dan-tem">
-      {err && <p role="alert" className="err" style={{ margin: 0 }}>{err}</p>}
-      {!data && !err ? <Loading /> : data && (
-        <>
-          <section className="card tight">
-            {data.map((d: LabelDaySum) => {
-              const x = labelDayLines(d, d.date === today);
-              return <DayRow key={d.date} to={d.date === today ? '/dan-tem' : `/dan-tem?d=${d.date}`} date={d.date} {...x} />;
-            })}
-          </section>
-          <Foot what="Dán tem" more={more} />
-        </>
-      )}
-    </Shell>
   );
 }
 

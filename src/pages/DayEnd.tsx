@@ -13,7 +13,7 @@ import { supabase, errorText } from '../lib/supabase';
 import { useLoad, fetchStock } from '../lib/data';
 import { ddmm, num, timeHM, unitLabel, uuid, vnd, vnToday } from '../lib/format';
 import { Bottle, Header, Icon, Loading, MoneyInput, Nav, confirmDialog, useToast } from '../components/ui';
-import DamageStep, { damageCount, damageKey, damageReasonLabel, parseDamageKey, type Damage } from '../components/DamageStep';
+import DamageStep, { damageCount, damageKey, damageReasonLabel, parseDamageKey, partFromDb, partsText, type Damage } from '../components/DamageStep';
 import WhoFields from '../components/WhoFields';
 import WeighStep, { checkTotals } from '../components/WeighStep';
 import DayEndView, { weighRows, weighTotals } from '../components/DayEndView';
@@ -47,6 +47,9 @@ export default function DayEnd() {
   // Nhân viên chỉ ghi và sửa trong ngày; chủ cơ sở mở được mọi ngày (DB cũng chặn như vậy)
   const q = sp.get('ngay') || '';
   const date = /^\d{4}-\d{2}-\d{2}$/.test(q) && q <= today ? q : today;
+  // Mở từ Lịch sử bản ghi (Tùng 21/12 10:43, L5): xem đúng bản ghi đó, kể cả bản đã sửa, hoàn tác; quay lại giữ tab lọc
+  const histId = /^[0-9a-f-]{36}$/i.test(sp.get('id') || '') ? sp.get('id') : null;
+  const fromHist = sp.get('from') === 'lich-su';
   // Ngày làm gần nhất còn thiếu ghi cuối ngày: nhân viên được ghi bù đúng ngày đó (0090), vì thiếu thì chưa chấm công hôm nay được
   const [pendingDay, setPendingDay] = useState<string | null>(null);
   useEffect(() => {
@@ -65,7 +68,8 @@ export default function DayEnd() {
       .then(({ data }) => { if (live) setGrant(((data || [])[0] as { reason: string | null }) || null); });
     return () => { live = false; };
   }, [outlet?.id, date]);
-  const canEditEx = canManage || !!grant;
+  const canEditBase = canManage || !!grant;
+  const canEditEx = canEditBase;
   const canWrite = canFill || date === today; // nhân viên chỉ ghi, sửa trong ngày; ngày cũ chỉ xem
   const [fillPast, setFillPast] = useState(false); // chủ cơ sở bấm ghi bù cho ngày cũ
   const [editId, setEditId] = useState<string | null>(null);
@@ -104,16 +108,19 @@ export default function DayEnd() {
 
   const { data, loading } = useLoad(async (oid) => {
     const [ex, sold, pays, open, dmg, shift, gives, hands, live, after, att, exps] = await Promise.all([
-      supabase.from('day_ends').select('id,created_at,created_by,left_total,waste_total,cash_counted_vnd,transfer_counted_vnd,cash_open_vnd,expected_cash_vnd,expected_transfer_vnd,shift_expense_vnd,cash_given_vnd,cash_taken_vnd,cash_given_open_vnd,money_note,cash_diff_reason,day_end_lines(product_id,left_qty,waste_qty),day_end_leftovers(product_id,ml),day_end_leftover_uses!day_end_leftover_uses_day_end_id_fkey(product_id,action),' +
+      (async () => { const sel = 'id,status,reversed_at,reversed_by,created_at,created_by,left_total,waste_total,cash_counted_vnd,transfer_counted_vnd,cash_open_vnd,expected_cash_vnd,expected_transfer_vnd,shift_expense_vnd,cash_given_vnd,cash_taken_vnd,cash_given_open_vnd,money_note,cash_diff_reason,day_end_lines(product_id,left_qty,waste_qty),day_end_leftovers(product_id,ml),day_end_leftover_uses!day_end_leftover_uses_day_end_id_fkey(product_id,action),' +
         // Xem lại từng bước (Tùng 18/12, XL05–XL06): số cân, đối chiếu đúng như lúc lưu
         'day_end_weighs(ingredient_id,gross_qty,tare_qty,net_qty,expected_qty,diff_qty,used_qty,limit_qty,over,reason,note,ingredients(name,unit,grp,sort_order)),' +
-        'day_end_weigh_parts(ingredient_id,state,box_label,tare_each,box_count,gross_qty,net_qty,raw_qty,product_id,cups)')
-        .eq('outlet_id', oid).eq('business_date', date).eq('status', 'active').maybeSingle(),
+        'day_end_weigh_parts(ingredient_id,state,box_label,tare_each,box_count,gross_qty,net_qty,raw_qty,product_id,cups)';
+        const byId = histId ? await supabase.from('day_ends').select(sel).eq('outlet_id', oid).eq('id', histId).maybeSingle() : null;
+        return byId?.data ? byId : supabase.from('day_ends').select(sel).eq('outlet_id', oid).eq('business_date', date).eq('status', 'active').maybeSingle(); })(),
       supabase.from('v_sales_by_product').select('product_id,qty').eq('outlet_id', oid).eq('business_date', date),
       supabase.from('orders').select('total_vnd,payment_method').eq('outlet_id', oid).eq('business_date', date).eq('status', 'active').eq('is_gift', false),
       supabase.from('cash_opens').select('amount_vnd,created_at').eq('outlet_id', oid).eq('business_date', date).order('created_at', { ascending: false }).limit(1),
-      supabase.from('waste_records').select('day_end_id,total_vnd,destroyed_by,responsible_id,waste_record_lines(ingredient_id,qty,reason_code,cooked,note)')
-        .eq('outlet_id', oid).eq('business_date', date).eq('status', 'active').not('day_end_id', 'is', null),
+      supabase.from('waste_records').select('day_end_id,total_vnd,destroyed_by,responsible_id,waste_record_lines(ingredient_id,qty,reason_code,cooked,note),' +
+        // 0188: từng lần cân theo hộp, để Xác nhận, xem lại và Sửa hiện đúng hộp
+        'waste_record_parts(ingredient_id,cooked,seq,box_id,box_label,tare_each,box_count,gross_qty)')
+        .eq('outlet_id', oid).eq('business_date', date).not('day_end_id', 'is', null),
       // Chi từ két (0141; 0177: khoản chọn Tiền két, khoản cũ theo cách cũ), trừ khỏi tiền mặt
       supabase.rpc('fn_shift_expense', { p_outlet: oid, p_date: date }),
       fetchCashGives(oid, date, date).catch(() => [] as CashGive[]),
@@ -135,7 +142,8 @@ export default function DayEnd() {
       existing: ex.data ? (withLive(ex.data as any, live.get(`${oid}|${date}`)) as any) : null, sold: soldMap,
       damage: ((dmg.data || []) as any[]).filter((w) => w.day_end_id === (ex.data as any)?.id)
         .flatMap((w) => (w.waste_record_lines || []).map((l: any) => ({ ingredient_id: l.ingredient_id as string, qty: Number(l.qty), reason: l.reason_code as string | null,
-          cooked: !!l.cooked, note: (l.note as string | null) || '' }))),
+          cooked: !!l.cooked, note: (l.note as string | null) || '',
+          parts: ((w.waste_record_parts || []) as any[]).filter((x) => x.ingredient_id === l.ingredient_id && !!x.cooked === !!l.cooked).sort((a, b) => a.seq - b.seq).map(partFromDb) }))),
       damageVnd: ((dmg.data || []) as any[]).filter((w) => w.day_end_id === (ex.data as any)?.id).reduce((a, w) => a + (w.total_vnd || 0), 0),
       damageWho: ((dmg.data || []) as any[]).find((w) => w.day_end_id === (ex.data as any)?.id) as { destroyed_by: string | null; responsible_id: string | null } | undefined,
       eCash: sum('cash'), eTransfer: sum('transfer'), unpaid: sum(null), nUnpaid: ps.filter((o) => !o.payment_method && o.total_vnd > 0).length,
@@ -227,7 +235,7 @@ export default function DayEnd() {
     const d: Damage = {};
     (data?.damage || []).forEach((x) => {
       const k = damageKey(x.cooked ? 'cooked' : ingById[x.ingredient_id]?.grp === 'packaging' ? 'pack' : 'raw', x.ingredient_id);
-      d[k] = d[k] ? { ...d[k], qty: d[k].qty + x.qty } : { qty: x.qty, reason: x.reason, note: x.note };
+      d[k] = d[k] ? { ...d[k], qty: d[k].qty + x.qty } : { qty: x.qty, reason: x.reason, note: x.note, ...(x.parts.length ? { parts: x.parts } : {}) };
     });
     setDamage(d);
     if (data?.damageWho) setWho({ by: data.damageWho.destroyed_by, resp: data.damageWho.responsible_id });
@@ -323,11 +331,16 @@ export default function DayEnd() {
     const milkSaved = ((ex.day_end_leftovers || []) as any[]).filter((x) => Number(x.ml) > 0);
     const usesSaved = (ex.day_end_leftover_uses || []) as any[];
     const byName = pName(ex.created_by);
+    // L5 (Tùng 21/12 11:05): mở được bản đã sửa, hoàn tác từ Lịch sử bản ghi, chỉ xem
+    const gone = ex.status && ex.status !== 'active';
+    const canEditEx = canEditBase && !gone;
     return (
       <div className="screen">
-        <Header title="Báo cáo cuối ngày" back="/" sub={`${outlet.name} · ${ddmm(date)}`} />
+        <Header title="Báo cáo cuối ngày" back={fromHist ? true : '/'} sub={`${outlet.name} · ${ddmm(date)}`} />
         <main className="main">
-          {dateNav}
+          {gone ? (
+            <div className="alert warn small" role="status"><Icon name="warn" size={18} sw={2} /><span><b>Bản ghi này không còn hiệu lực.</b> Đã được sửa (thay bằng bản mới) hoặc hoàn tác{ex.reversed_at ? ` lúc ${timeHM(ex.reversed_at)} ${ddmm(String(ex.reversed_at).slice(0, 10))}` : ''}{ex.reversed_by ? ` bởi ${pName(ex.reversed_by) || '—'}` : ''}. Chỉ xem, số như lúc lưu.</span></div>
+          ) : !fromHist && dateNav}
           <span className="xs muted">{byName ? `${byName} ghi` : 'Ghi'} lúc {timeHM(ex.created_at)}{ex.created_at.slice(0, 10) !== date ? ` ngày ${ddmm(ex.created_at.slice(0, 10))}` : ''}.{canEditEx ? ' Bấm Sửa để đổi số; bản cũ được giữ trong lịch sử.' : ''}</span>
           <button type="button" className="btn secondary block" style={{ gap: 8 }} onClick={() => { setView(0); window.scrollTo(0, 0); }}><Icon name="history" size={18} sw={2} /> Xem từng bước như lúc ghi</button>
           <section className="card">
@@ -347,7 +360,8 @@ export default function DayEnd() {
             <div className="row" style={{ gap: 8 }}><span className="h2 grow">Hủy hàng hỏng</span>{(data?.damage || []).length > 0 && <strong style={{ color: 'var(--danger)' }}>{vnd(data?.damageVnd || 0)}</strong>}{stepLink(2, 'Bước 3')}</div>
             {(data?.damage || []).length === 0 ? <span className="small muted">Không có.</span> : (data?.damage || []).map((x, k) => (
               <div key={k} className="row between small">
-                <span>{damageName(x.ingredient_id, x.cooked)} <span className="xs muted">· {damageReasonLabel(x.reason)}{x.note ? ` · ${x.note}` : ''}</span></span>
+                <span>{damageName(x.ingredient_id, x.cooked)} <span className="xs muted">· {damageReasonLabel(x.reason)}{x.note ? ` · ${x.note}` : ''}</span>
+                  {x.parts.length > 0 && <span className="xs muted" style={{ display: 'block' }}>{partsText(x.parts)}</span>}</span>
                 <span className="num">{qtyText(x.ingredient_id, x.qty)}</span>
               </div>
             ))}
@@ -412,7 +426,7 @@ export default function DayEnd() {
               <button className="btn secondary" disabled={busy} style={{ flex: 1, color: 'var(--danger)', borderColor: 'var(--danger)' }} onClick={() => undo(ex.id)}>Hoàn tác</button>
               <button className="btn" disabled={busy} style={{ flex: 1 }} onClick={() => startEdit(ex)}>Sửa</button>
             </div>
-          ) : <span className="xs muted">Báo cáo cuối ngày đã gửi chủ nên không sửa được. Cần sửa thì nhờ chủ cơ sở bấm "Cho sửa báo cáo" ở màn Báo cáo cuối ngày.</span>}
+          ) : gone ? null : <span className="xs muted">Báo cáo cuối ngày đã gửi chủ nên không sửa được. Cần sửa thì nhờ chủ cơ sở bấm "Cho sửa báo cáo" ở màn Báo cáo cuối ngày.</span>}
         </main>
         <Nav />
         {toast.node}
@@ -671,7 +685,7 @@ export default function DayEnd() {
           {stepsBar(3)}
           {!catalog ? <Loading /> : (
             <>
-              <DamageStep ingredients={catalog.ingredients} onHand={onHand} value={damage} costs={costs} onChange={(d) => { setErr(null); setDamage(d); }} />
+              <DamageStep ingredients={catalog.ingredients} onHand={onHand} value={damage} costs={costs} outletId={outlet!.id} onChange={(d) => { setErr(null); setDamage(d); }} />
               {nDamage > 0 && <WhoFields people={people} by={whoNow.by} resp={whoNow.resp} onChange={setWho} />}
             </>
           )}
@@ -682,6 +696,7 @@ export default function DayEnd() {
           {nDamage === 0
             ? <button className="btn secondary lg block" onClick={() => setStep(needWeigh ? 6 : 4)}>Không có hàng hỏng · Tiếp</button>
             : <button className="btn lg block" onClick={() => {
+                if (dc.unweighed.length) return setErr(`Còn ${dc.unweighed.length} dòng chưa cân đúng: ${dc.unweighed.map((k) => damageName(parseDamageKey(k).id, parseDamageKey(k).kind === 'cooked')).join(', ')}. Mở dòng đó, kiểm lại hộp và số cân, hoặc bấm Bỏ dòng này.`);
                 if (dc.missing) return setErr(`Còn ${dc.missing} dòng chưa chọn lý do. Chạm một lý do dưới mỗi dòng.`);
                 setErr(null); setStep(needWeigh ? 6 : 4);
               }}>Tiếp · Kiểm tiền <Icon name="chev" size={20} sw={2.4} /></button>}
@@ -727,7 +742,8 @@ export default function DayEnd() {
             <>
               {Object.entries(damage).map(([k, x]) => { const { kind, id } = parseDamageKey(k); return (
                 <div key={k} className="row" style={{ gap: 10, minHeight: 28 }}>
-                  <span className="grow">{damageName(id, kind === 'cooked')} <span className="xs muted">· {damageReasonLabel(x.reason)}{x.note?.trim() ? ` · ${x.note.trim()}` : ''}</span></span>
+                  <span className="grow">{damageName(id, kind === 'cooked')} <span className="xs muted">· {damageReasonLabel(x.reason)}{x.note?.trim() ? ` · ${x.note.trim()}` : ''}</span>
+                    {!!x.parts?.length && <span className="xs muted" style={{ display: 'block' }}>{partsText(x.parts)}</span>}</span>
                   <strong className="num" style={{ color: 'var(--danger)' }}>{qtyText(id, x.qty)}</strong>
                 </div>
               ); })}

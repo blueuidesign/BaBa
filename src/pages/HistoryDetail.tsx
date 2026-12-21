@@ -6,11 +6,20 @@ import { ddmm, timeHM, uuid, vnd } from '../lib/format';
 import { BUCKET, shrinkPhoto, signedPhotoUrls } from '../lib/attendance';
 import { supabase } from '../lib/supabase';
 import {
-  editLink, fetchLabelDetail, fetchPhotoDetail, HistoryRow, isRequiredPhoto, LabelDetail, PhotoDetail, REASONS,
+  editLink, fetchPhotoDetail, HistoryRow, isRequiredPhoto, PhotoDetail, REASONS,
   removePhoto, replacePhoto, STATUS_TEXT
 } from '../lib/history';
-import { reverseLabel } from '../lib/label';
-import { Empty, Header, Loading, useToast } from '../components/ui';
+import { Empty, Header, Icon, Loading, useToast } from '../components/ui';
+import { PhotoViewer } from '../components/PhotoViewer';
+import { OutView, RecordView, StartView } from '../components/HistoryViews';
+import { DETAIL_KINDS, fetchDetail, fetchOutDay, fetchStartDay, type DetailKind } from '../lib/historyDetail';
+
+/** Quay lại đúng màn trước (giữ bộ lọc, chỗ cuộn của Lịch sử); mở thẳng bằng link thì về Lịch sử. */
+function useBack() {
+  const nav = useNavigate();
+  const loc = useLocation();
+  return () => (loc.key !== 'default' ? nav(-1) : nav('/lich-su'));
+}
 
 const PHOTO_NAME: Record<string, string> = { quay: 'Ảnh quầy', bang_hieu: 'Ảnh bảng hiệu', card: 'Ảnh card xanh, card trắng' };
 
@@ -41,6 +50,7 @@ export default function HistoryDetail() {
   const { outlet, canManage, bump } = useApp();
   const loc = useLocation();
   const row = (loc.state as any)?.row as HistoryRow | undefined;
+  const back = useBack();
   if (!outlet) return null;
   if (!canManage)
     return (
@@ -49,12 +59,13 @@ export default function HistoryDetail() {
         <main className="main no-nav"><Empty icon="history" title="Chỉ chủ cơ sở xem được" text="Lịch sử bản ghi và việc sửa, hủy chỉ chủ cơ sở làm." /></main>
       </div>
     );
-  if (kind === 'label') return <LabelView id={id} onChanged={bump} />;
   if (kind === 'photo') return <PhotoView id={id} onChanged={bump} />;
+  if (kind === 'start' || kind === 'out') return <DayView kind={kind} date={id} />;
+  if ((DETAIL_KINDS as string[]).includes(kind)) return <FullView kind={kind as DetailKind} id={id} />;
   const link = row ? editLink(row) : null;
   return (
     <div className="screen">
-      <Header title="Chi tiết bản ghi" sub={outlet.name} back="/lich-su" />
+      <Header title="Chi tiết bản ghi" sub={outlet.name} back={back} />
       <main className="main no-nav">
         {!row ? (
           <Empty icon="history" title="Mở lại từ danh sách" text="Màn này mở từ một dòng trong Lịch sử bản ghi.">
@@ -83,86 +94,16 @@ export default function HistoryDetail() {
   );
 }
 
-function LabelView({ id, onChanged }: { id: string; onChanged?: () => void }) {
-  const { outlet } = useApp();
-  const nav = useNavigate();
-  const toast = useToast();
-  const [d, setD] = useState<LabelDetail | null>(null);
-  const [err, setErr] = useState<string | null>(null);
-  const [cancel, setCancel] = useState(false);
-  const [reason, setReason] = useState('');
-  const [busy, setBusy] = useState(false);
-  const [ver, setVer] = useState(0);
-  useEffect(() => { fetchLabelDetail(id).then(setD).catch((e) => setErr(`Chưa tải được: ${errorText(e)}.`)); }, [id, ver]);
-  const active = d && !d.reversal;
-  async function doCancel() {
-    if (!reason.trim()) return setErr('Chưa hủy: cần lý do.');
-    setBusy(true); setErr(null);
-    try { await reverseLabel(id, reason.trim()); toast.show('Đã hủy lần ghi dán tem.'); setCancel(false); setVer((v) => v + 1); onChanged?.(); }
-    catch (e) { setErr(`Chưa hủy được: ${errorText(e as any)}.`); }
-    finally { setBusy(false); }
-  }
-  return (
-    <div className="screen">
-      <Header title="Dán tem" sub={d ? `${outlet?.name} · ${ddmm(d.date)} · ${d.by}` : outlet?.name} back="/lich-su" />
-      {toast.node}
-      <main className="main no-nav with-bar">
-        {!d ? (err ? <p className="err">{err}</p> : <Loading />) : (
-          <>
-            <section className="card" style={{ display: 'grid', gap: 6 }}>
-              <span className="row between"><span className="strong">Đang dùng</span>
-                {!active && <strong className="small" style={{ color: 'var(--warn)' }}>{d.edited_to ? 'Đã sửa' : 'Đã hủy'}</strong>}</span>
-              <span className="row between small"><span>Số ly</span><strong className="num">{d.cups}</strong></span>
-              <span className="row between small"><span>Số chai</span><strong className="num">{d.bottles}</strong></span>
-              <span className="xs muted">Ghi lúc {timeHM(d.at)} · {d.by}</span>
-              {d.edited_to && <Link to={`/lich-su/label/${d.edited_to}`} className="small strong" style={{ color: 'var(--ink-brand)' }}>Xem bản đã sửa ›</Link>}
-            </section>
-            <section className="card" style={{ display: 'grid', gap: 6 }}>
-              <span className="strong">Lịch sử thay đổi</span>
-              {d.prev && <span className="small">{timeHM(d.prev.at)} · {d.prev.by} ghi {d.prev.cups} ly, {d.prev.bottles} chai</span>}
-              {d.prev && <span className="small">{timeHM(d.at)} · {d.by} sửa thành {d.cups} ly, {d.bottles} chai · "{d.edit_reason}"</span>}
-              {!d.prev && <span className="small">{timeHM(d.at)} · {d.by} ghi {d.cups} ly, {d.bottles} chai</span>}
-              {d.reversal && <span className="small">{timeHM(d.reversal.at)} · {d.reversal.by} {d.edited_to ? 'sửa' : 'hủy'} · "{d.reversal.reason}"</span>}
-              {d.prev && <Link to={`/lich-su/label/${d.prev.id}`} className="small strong" style={{ color: 'var(--ink-brand)' }}>Xem bản cũ ›</Link>}
-            </section>
-            {active && cancel && (
-              <section className="card" style={{ display: 'grid', gap: 10 }}>
-                <span className="strong">Hủy lần ghi này</span>
-                <span className="small muted">Tổng tem của ngày {ddmm(d.date)} trừ đi {d.cups} ly, {d.bottles} chai. Bản ghi vẫn còn trong lịch sử.</span>
-                <ReasonPick value={reason} onChange={setReason} options={['Ghi trùng', 'Ghi nhầm cơ sở']} />
-              </section>
-            )}
-          </>
-        )}
-      </main>
-      {d && active && (
-        <div className="bar no-nav">
-          {err && <span className="err">{err}</span>}
-          {cancel ? (
-            <div className="row" style={{ gap: 8 }}>
-              <button className="btn secondary" style={{ flex: 1 }} onClick={() => { setCancel(false); setErr(null); }}>Thôi</button>
-              <button className="btn danger" style={{ flex: 1 }} disabled={busy || !reason.trim()} onClick={doCancel}>Hủy bản ghi</button>
-            </div>
-          ) : (
-            <div className="row" style={{ gap: 8 }}>
-              <button className="btn secondary" style={{ flex: 1, color: 'var(--danger)' }} onClick={() => setCancel(true)}>Hủy bản ghi</button>
-              <button className="btn" style={{ flex: 1 }} onClick={() => nav(`/dan-tem?sua=${d.id}`)}>Sửa</button>
-            </div>
-          )}
-        </div>
-      )}
-    </div>
-  );
-}
-
 function PhotoView({ id, onChanged }: { id: string; onChanged?: () => void }) {
   const { outlet } = useApp();
   const nav = useNavigate();
   const toast = useToast();
+  const back = useBack();
   const [d, setD] = useState<PhotoDetail | null>(null);
   const [url, setUrl] = useState<string | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const [mode, setMode] = useState<'view' | 'replace' | 'remove'>('view');
+  const [full, setFull] = useState(false);
   const [file, setFile] = useState<File | null>(null);
   const [preview, setPreview] = useState<string | null>(null);
   const [reason, setReason] = useState('');
@@ -204,7 +145,7 @@ function PhotoView({ id, onChanged }: { id: string; onChanged?: () => void }) {
   }
   return (
     <div className="screen">
-      <Header title="Ảnh cơ sở" sub={d ? `${outlet?.name} · ${ddmm(d.date)} · ${d.by}` : outlet?.name} back="/lich-su" />
+      <Header title="Ảnh cơ sở" sub={d ? `${outlet?.name} · ${ddmm(d.date)} · ${d.by}` : outlet?.name} back={back} />
       {toast.node}
       <main className="main no-nav with-bar">
         {!d ? (err ? <p className="err">{err}</p> : <Loading />) : (
@@ -212,7 +153,8 @@ function PhotoView({ id, onChanged }: { id: string; onChanged?: () => void }) {
             <section className="card" style={{ display: 'grid', gap: 8 }}>
               <span className="row between"><span className="strong">{PHOTO_NAME[d.kind]}</span>
                 {d.removed && <strong className="small" style={{ color: 'var(--warn)' }}>{d.removed.replaced_by ? 'Đã thay' : 'Đã gỡ'}</strong>}</span>
-              {url ? <img src={url} alt={PHOTO_NAME[d.kind]} style={{ width: '100%', borderRadius: 12, opacity: d.removed ? 0.5 : 1 }} /> : <Loading text="Đang tải ảnh…" />}
+              {url ? <button type="button" className="photo-tap" onClick={() => setFull(true)} aria-label={`Xem ảnh ${PHOTO_NAME[d.kind]} toàn màn hình`}><img src={url} alt={PHOTO_NAME[d.kind]} style={{ width: '100%', borderRadius: 12, opacity: d.removed ? 0.5 : 1, display: 'block' }} /><span className="photo-zoom"><Icon name="expand" size={16} sw={2} /></span></button> : <Loading text="Đang tải ảnh…" />}
+              {full && url && <PhotoViewer photos={[{ url, title: PHOTO_NAME[d.kind], sub: `${ddmm(d.date)} · ${timeHM(d.at)} · ${d.by}` }]} start={0} onClose={() => setFull(false)} />}
               <span className="xs muted">Chụp lúc {timeHM(d.at)} · {d.by}{required ? ' · ảnh bắt buộc' : ' · ảnh không bắt buộc'}</span>
               {d.removed && <span className="small">{timeHM(d.removed.at)} · {d.removed.by} {d.removed.replaced_by ? 'thay' : 'gỡ'} · "{d.removed.reason}"</span>}
               {d.removed?.replaced_by && <Link to={`/lich-su/photo/${d.removed.replaced_by}`} className="small strong" style={{ color: 'var(--ink-brand)' }}>Xem ảnh mới ›</Link>}
@@ -259,6 +201,52 @@ function PhotoView({ id, onChanged }: { id: string; onChanged?: () => void }) {
           )}
         </div>
       )}
+    </div>
+  );
+}
+
+/** Ghi đầu ngày, Chấm công cuối ngày của một ngày (id = ngày), như lúc nhân viên thao tác (Tùng 21/12 11:05, L1, L3) */
+function DayView({ kind, date }: { kind: 'start' | 'out'; date: string }) {
+  const { outlet } = useApp();
+  const back = useBack();
+  const [data, setData] = useState<any>(null);
+  const [err, setErr] = useState<string | null>(null);
+  useEffect(() => {
+    if (!outlet) return;
+    setData(null); setErr(null);
+    (kind === 'start' ? fetchStartDay(outlet.id, date) : fetchOutDay(outlet.id, date)).then(setData).catch((e) => setErr(`Chưa tải được: ${errorText(e)}. Kiểm tra mạng rồi mở lại.`));
+  }, [outlet?.id, kind, date]);
+  return (
+    <div className="screen">
+      <Header title={kind === 'start' ? 'Ghi đầu ngày' : 'Chấm công cuối ngày'} sub={`${outlet?.name} · ${ddmm(date)}`} back={back} />
+      <main className="main no-nav" style={{ display: 'grid', gap: 12, alignContent: 'start' }}>
+        {!data ? (err ? <p className="err">{err}</p> : <Loading />) : kind === 'start' ? <StartView data={data} date={date} /> : <OutView data={data} date={date} />}
+        <p className="xs muted" style={{ textAlign: 'center' }}>Chỉ xem. Số như lúc ghi.</p>
+      </main>
+    </div>
+  );
+}
+
+const FULL_TITLE: Record<DetailKind, string> = {
+  expense: 'Chi phí', purchase: 'Phiếu nhập hàng', waste: 'Phiếu hủy hàng', count: 'Phiếu kiểm kho', batch: 'Nấu nước đường',
+  cook: 'Nấu (cách cũ)', soak: 'Mẻ ngâm, luộc', cook_batch: 'Mẻ nấu', thaw: 'Rã đông'
+};
+/** Các loại còn lại: đủ thông tin, dòng hàng, sổ kho, người ghi, lịch sử sửa, hủy (Tùng 21/12 10:43, 11:08) */
+function FullView({ kind, id }: { kind: DetailKind; id: string }) {
+  const { outlet } = useApp();
+  const back = useBack();
+  const [d, setD] = useState<Awaited<ReturnType<typeof fetchDetail>> | null>(null);
+  const [err, setErr] = useState<string | null>(null);
+  useEffect(() => {
+    setD(null); setErr(null);
+    fetchDetail(kind, id).then(setD).catch((e) => setErr(`Chưa tải được: ${e.message || e}. Kiểm tra mạng rồi mở lại.`));
+  }, [kind, id]);
+  return (
+    <div className="screen">
+      <Header title={FULL_TITLE[kind]} sub={outlet?.name} back={back} />
+      <main className="main no-nav" style={{ display: 'grid', gap: 12, alignContent: 'start' }}>
+        {!d ? (err ? <p className="err">{err}</p> : <Loading />) : <RecordView d={d} />}
+      </main>
     </div>
   );
 }

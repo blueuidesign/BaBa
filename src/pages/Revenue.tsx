@@ -12,7 +12,7 @@ import { useLoad } from '../lib/data';
 import { ddmm, num, vnd, vndShort, vnToday } from '../lib/format';
 import { BellLink, DateRange, Header, Icon, Loading, Nav } from '../components/ui';
 import { ReportTabs } from '../components/ReportTabs';
-import { daysInMonth, fetchNet, fetchProfit, netOfMonth, pct, sumNet } from '../lib/profit';
+import { daysInMonth, fetchNet, fetchProfit, netOfMonth, pct, reportProductId, sumNet } from '../lib/profit';
 
 type Mode = 'revenue' | 'profit' | 'bottles';
 
@@ -190,14 +190,18 @@ function RevenueInner({ chips }: { chips?: ReactNode }) {
     const catchup = salesDays.reduce((s, d) => s + d.catchup_bottles, 0);
     const byProduct = new Map<string, { qty: number; rev: number }>();
     data.prods.filter((r) => inPick(r.business_date)).forEach((r) => {
-      const x = byProduct.get(r.product_id) || { qty: 0, rev: 0 };
+      const pid = reportProductId(catalog?.allProducts, r.product_id);
+      const x = byProduct.get(pid) || { qty: 0, rev: 0 };
       x.qty += r.qty;
       x.rev += r.revenue_vnd;
-      byProduct.set(r.product_id, x);
+      byProduct.set(pid, x);
     });
     const ranked = [...byProduct.entries()].sort((a, b) => b[1].rev - a[1].rev);
     const wasteBy = new Map<string, number>();
-    closes.forEach((c: any) => (c.day_close_wastes || []).forEach((w: any) => wasteBy.set(w.product_id, (wasteBy.get(w.product_id) || 0) + w.qty)));
+    closes.forEach((c: any) => (c.day_close_wastes || []).forEach((w: any) => {
+      const pid = reportProductId(catalog?.allProducts, w.product_id);
+      wasteBy.set(pid, (wasteBy.get(pid) || 0) + w.qty);
+    }));
     const wasteRank = [...wasteBy.entries()].sort((a, b) => b[1] - a[1]);
     const pay = { cash: 0, transfer: 0, unknown: 0, nCash: 0, nTransfer: 0, nUnknown: 0 };
     data.pays.filter((r) => inPick(r.business_date)).forEach((r) => {
@@ -206,7 +210,7 @@ function RevenueInner({ chips }: { chips?: ReactNode }) {
       else { pay.unknown += r.revenue_vnd; pay.nUnknown += r.orders_count; }
     });
     return { revenue, sold, gift, waste, total: sold + gift + waste, madeAvail: madeAvail + endAvail, catchup, ranked, nSalesDays: salesDays.length, pay, wasteRank };
-  }, [data, series, picked, byMonth]);
+  }, [data, series, picked, byMonth, catalog]);
 
   if (!outlet) return null;
   const staffLimited = !canManage;

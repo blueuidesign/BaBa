@@ -58,16 +58,12 @@ describe('thẻ Hôm nay', () => {
     const st2 = { ...st, day_end_open: '08:00' };
     expect(todaySteps({ me: me({}), st: st2, pending: null, cashOpen: 200000, ended: false, nowHM: '10:35', photosDone: false }).find((x) => x.key === 'end')!.state).toBe('now');
   });
-  it('dán tem: bước 3 sau Đối chiếu nguyên liệu, trước Chụp ảnh, 06:25, nút Ghi (Tùng 11/12 16:37)', () => {
+  it('không còn bước Dán tem trên thẻ Hôm nay: Đối chiếu nguyên liệu rồi tới Chụp ảnh (Tùng 17/12 09:43)', () => {
     const recv = { waiting: [], received: [] };
-    const s0 = todaySteps({ me: me({}), st, pending: null, cashOpen: 200000, ended: false, nowHM: '06:26', photosDone: false, labels: null, receive: recv });
-    const i = s0.findIndex((x) => x.key === 'label');
-    expect(i).toBe(2);
-    expect(s0[i - 1].key).toBe('receive'); expect(s0[i + 1].key).toBe('photo');
-    expect(s0[i]).toMatchObject({ state: 'now', to: '/dan-tem', action: 'Ghi', sub: '06:25 Ghi số ly/chai đã dán tem' });
-    const s1 = todaySteps({ me: me({}), st, pending: null, cashOpen: 200000, ended: false, nowHM: '07:30', photosDone: true, labels: { cups: 20, bottles: 30 }, receive: recv });
-    expect(s1[i].state).toBe('done');
-    expect(s1[i].sub).toContain('20 ly, 30 chai');
+    const s0 = todaySteps({ me: me({}), st, pending: null, cashOpen: 200000, ended: false, nowHM: '06:26', photosDone: false, receive: recv });
+    expect(s0.some((x) => x.key === 'label' || x.to === '/dan-tem')).toBe(false);
+    const i = s0.findIndex((x) => x.key === 'receive');
+    expect(s0[i + 1].key).toBe('photo');
   });
   it('chấm ra mở từ 10:00, ghi cuối ngày mở từ 10:40 (Tùng 10/12 10:36)', () => {
     const st2 = { ...st, checkout_open: '10:00', day_end_open: '10:40' };
@@ -99,5 +95,11 @@ describe('thẻ Hôm nay', () => {
     expect(two[1].to).toBe('/giao-hang');
     expect(todaySteps({ ...base, receive: { waiting: [], received: [] } })[1]).toMatchObject({ state: 'none', sub: 'Không có đơn giao nào chờ' });
     expect(todaySteps({ ...base, receive: { waiting: [], received: [{ code: 'PG-1112-01', at: '2026-12-11T00:05:00Z' }] } })[1]).toMatchObject({ state: 'done', sub: 'Đã nhận PG-1112-01 lúc 07:05' });
+  });
+  it('0187: Ảnh khi chấm công cuối ngày = 0 thì bấm Chấm ra là xong, không còn "Còn thiếu ảnh"', () => {
+    const s = todaySteps({ me: me({ out_id: 'o', out_time: '11:02', out_photos: [] }), st: { ...st, photos_per_check: 0 }, pending: null, cashOpen: 200000, ended: true, nowHM: '11:03', photosDone: true });
+    const out = s.find((x) => x.key === 'out')!;
+    expect(out.state).toBe('done'); expect(out.sub).toBe('Đã chấm ra 11:02');
+    expect(s.find((x) => x.key === 'report')!.state).toBe('now');
   });
 });
