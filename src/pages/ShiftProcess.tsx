@@ -5,7 +5,6 @@ import { supabase } from '../lib/supabase';
 import { vnd, vnToday, weekdayLabel } from '../lib/format';
 import { fetchAttendance, fetchAttSettings, fetchPendingDay } from '../lib/attendance';
 import { fetchOutletPhotos } from '../lib/shopPhotos';
-import { fetchLabelDay } from '../lib/label';
 import { fetchTransfers, waitingToReceive } from '../lib/transfers';
 import { fetchCashHandovers, isWaiting } from '../lib/cash';
 import { todaySteps, type TodayStep } from '../lib/today';
@@ -23,13 +22,12 @@ export default function ShiftProcess() {
   const { outlet, profile } = useApp();
   const today = vnToday();
   const { data, loading } = useLoad(async (oid) => {
-    const [att, st, pending, cashOpen, photos, labels, transfers, ends, copied, handovers] = await Promise.all([
+    const [att, st, pending, cashOpen, photos, transfers, ends, copied, handovers] = await Promise.all([
       fetchAttendance(oid, today, today).catch(() => null),
       fetchAttSettings(oid),
       fetchPendingDay(oid).catch(() => null),
       supabase.from('cash_opens').select('amount_vnd').eq('outlet_id', oid).eq('business_date', today).order('created_at', { ascending: false }).limit(1),
       fetchOutletPhotos(oid).catch(() => null),
-      fetchLabelDay(oid).catch(() => null),
       fetchTransfers(oid).catch(() => []),
       supabase.from('day_ends').select('id').eq('outlet_id', oid).eq('business_date', today).eq('status', 'active').limit(1),
       supabase.from('day_end_copies').select('at').eq('outlet_id', oid).eq('business_date', today).order('at').limit(1),
@@ -42,14 +40,14 @@ export default function ShiftProcess() {
     const steps = todaySteps({
       me, st, pending, cashOpen: cash, ended: (ends.data || []).length > 0, nowHM,
       reportCopiedAt: ((copied.data || [])[0] as { at: string } | undefined)?.at || null,
-      photosDone: !!photos?.done_at, labels: labels ? { cups: labels.cups, bottles: labels.bottles } : null,
+      photosDone: !!photos?.done_at,
       handover: hb.length ? { give: hb.reduce((a, h) => a + (h.handback ? h.box_vnd : h.declared_vnd), 0), keep: hb.reduce((a, h) => a + h.keep_vnd, 0), waiting: hb.some(isWaiting) } : null,
       receive: {
         waiting: waitingToReceive(transfers).map((t) => ({ id: t.id, code: t.code, from: t.from_name })),
         received: transfers.filter((t) => t.direction === 'in' && t.kind === 'deliver' && (t.state === 'received' || t.state === 'disputed') && !!t.received_at && vnDate(t.received_at) === today).map((t) => ({ code: t.code, at: t.received_at! })),
       },
     });
-    return { steps, me, cash, nowHM, labels, photos };
+    return { steps, me, cash, nowHM, photos };
   }, []);
 
   if (!outlet) return null;
@@ -66,8 +64,7 @@ export default function ShiftProcess() {
     const s = step(m === 'receive' ? 'receive' : m);
     if (!s) return { done: false };
     if (s.state === 'none') return { done: false, skip: 'Hôm nay không có phiếu giao' };
-    const info = m === 'label' && data.labels ? `${data.labels.cups} ly, ${data.labels.bottles} chai`
-      : m === 'receive' ? s.sub.replace(/^Đã nhận /, '').replace(' lúc ', ' · ')
+    const info = m === 'receive' ? s.sub.replace(/^Đã nhận /, '').replace(' lúc ', ' · ')
       : m === 'photo' && data.photos?.done_at ? vnHM(data.photos.done_at)
       : m === 'out' ? me?.out_time || undefined
       : m === 'report' ? s.sub.replace(/^Đã sao chép lúc /, '')

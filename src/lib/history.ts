@@ -16,7 +16,8 @@ export type HistoryRow = {
 export async function fetchHistory(outletId: string, from: string, to: string): Promise<HistoryRow[]> {
   const { data, error } = await supabase.rpc('fn_history', { p_outlet: outletId, p_from: from, p_to: to });
   if (error) throw error;
-  return (data || []) as HistoryRow[];
+  // Bản ghi dán tem không hiện ở Lịch sử nữa (Tùng 21/12/2026 09:52). Dữ liệu vẫn còn trong label_logs.
+  return ((data || []) as HistoryRow[]).filter((r) => r.kind !== 'label');
 }
 
 /** Nhóm lọc ở đầu màn (LS01). Thứ tự theo thiết kế. */
@@ -29,7 +30,6 @@ export const GROUPS: { key: string; label: string; kinds: HistoryKind[] | null }
   { key: 'count', label: 'Kiểm kho', kinds: ['count'] },
   { key: 'start', label: 'Đầu ngày', kinds: ['cash_open', 'attendance'] },
   { key: 'photo', label: 'Ảnh', kinds: ['photo'] },
-  { key: 'label', label: 'Tem', kinds: ['label'] },
   { key: 'batch', label: 'Nước đường', kinds: ['batch', 'cook'] },
   { key: 'close', label: 'Cuối ngày', kinds: ['close'] },
   { key: 'cash', label: 'Giao tiền', kinds: ['handover', 'cash_give'] },
@@ -57,7 +57,7 @@ export const ICON: Record<string, string> = {
 };
 
 /** Loại sửa, hủy ngay ở màn chi tiết của Lịch sử (phần 1). */
-export const EDIT_HERE: HistoryKind[] = ['label', 'photo'];
+export const EDIT_HERE: HistoryKind[] = ['photo'];
 
 /**
  * Loại đã có màn sửa, hủy riêng: chi tiết của Lịch sử dẫn sang đó, luật sửa giữ như cũ.
@@ -79,24 +79,6 @@ export function editLink(r: Pick<HistoryRow, 'kind' | 'id' | 'date' | 'status'>)
     case 'cash_open': return { to: `/tien-mat/ban-ghi/open/${r.id}`, text: 'Mở chi tiết để sửa' };
     default: return null;
   }
-}
-
-/* ===== Dán tem ===== */
-export type LabelDetail = {
-  id: string; outlet_id: string; date: string; cups: number; bottles: number; at: string; by: string;
-  edit_of: string | null; edit_reason: string | null; edited_to: string | null;
-  reversal: { at: string; by: string; reason: string } | null;
-  prev: { id: string; cups: number; bottles: number; at: string; by: string } | null;
-};
-export async function fetchLabelDetail(id: string): Promise<LabelDetail> {
-  const { data, error } = await supabase.rpc('fn_label_detail', { p_id: id });
-  if (error) throw error;
-  return data as LabelDetail;
-}
-export async function editLabel(id: string, cups: number, bottles: number, reason: string, clientId: string): Promise<string> {
-  const { data, error } = await supabase.rpc('fn_edit_label', { p: { id, cups, bottles, reason, client_id: clientId } });
-  if (error) throw error;
-  return (data as any).id as string;
 }
 
 /* ===== Ảnh cơ sở ===== */
