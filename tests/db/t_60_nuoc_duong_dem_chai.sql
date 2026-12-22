@@ -1,4 +1,4 @@
--- 0138 → 0192: nước đường không còn là dòng ở bước cân cuối ngày (Tùng 22/12 14:54); app cũ vẫn gửi dòng này thì máy chủ bỏ qua, không lỗi, không chỉnh sổ
+-- 0138 → 0193: nước đường không còn là dòng ở bước cân cuối ngày (Tùng 22/12 14:54); app cũ vẫn gửi dòng này thì máy chủ bỏ qua, không lỗi, không chỉnh sổ
 begin;
 do $$
 declare f jsonb := t.fixture(); a uuid := (f->>'a')::uuid; md uuid := t.product('md'); sy uuid; c jsonb;

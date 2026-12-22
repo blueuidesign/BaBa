@@ -2,7 +2,7 @@ import { supabase } from './supabase';
 import { lineNet, type SyrupCfg, type WeighInput } from './weigh';
 
 /**
- * Nấu nước đường (0120, làm lại ở 0192; Tùng 22/12 14:31, 14:54; thiết kế ND01–ND05): kế hoạch nấu → Đã nấu → kiểm phần còn dư
+ * Nấu nước đường (0120, làm lại ở 0193; Tùng 22/12 14:31, 14:54; thiết kế ND01–ND05): kế hoạch nấu → Đã nấu → kiểm phần còn dư
  * và nguyên liệu còn lại. Máy chủ trừ nguyên liệu theo công thức mẻ đang dùng, rồi chỉnh sổ về số vừa kiểm.
  */
 export type SyrupItem = { ingredient_id: string; name: string; unit: string; /** lượng cho một mẻ công thức */ qty: number; book: number; /** đã dùng từ lần kiểm trước */ used: number; /** chưa có mốc để so */ first: boolean };

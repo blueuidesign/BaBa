@@ -121,7 +121,7 @@ export default function Settings() {
               <div className="strong" style={{ padding: '12px 0 2px' }}>Đối chiếu</div>
               {row('kitchen.diff_pct', 'Ngưỡng lệch', String(s.kitchen.diff_pct), `${s.kitchen.diff_pct}%`, 'Cân cuối ngày: trên lượng dùng trong ngày. Nấu nước đường: trên lượng dùng từ lần nấu trước')}
               {row('kitchen.diff_min_g', 'Mức gam tối thiểu', String(s.kitchen.diff_min_g), `${s.kitchen.diff_min_g} g`, 'Lệch dưới mức này thì cho qua')}
-              {/* Đếm nước đường còn dư khi nấu (0138, 0141, 0192; Tùng 10/12 10:38, 13:48): chai đầy 360 ml = 400 g, vỏ 19,9 g */}
+              {/* Đếm nước đường còn dư khi nấu (0138, 0141, 0193; Tùng 10/12 10:38, 13:48): chai đầy 360 ml = 400 g, vỏ 19,9 g */}
               {row('kitchen.syrup_bottle_ml', 'Một chai nước đường', String(s.kitchen.syrup_bottle_ml ?? 360), `${(s.kitchen.syrup_bottle_ml ?? 360).toLocaleString('vi-VN')} ml`, 'Chai nguyên tính bằng số này')}
               {row('kitchen.syrup_bottle_tare_g', 'Vỏ chai nước đường', String(s.kitchen.syrup_bottle_tare_g ?? 19.9), `${(s.kitchen.syrup_bottle_tare_g ?? 19.9).toLocaleString('vi-VN')} g`, 'Chai dở cân lên trừ vỏ')}
               {row('kitchen.syrup_bottle_net_g', 'Nước đường trong chai đầy', String(s.kitchen.syrup_bottle_net_g ?? 400), `${(s.kitchen.syrup_bottle_net_g ?? 400).toLocaleString('vi-VN')} g`, 'Không tính vỏ; chai dở quy ra ml theo tỷ lệ này (Tùng 10/12 13:48)')}

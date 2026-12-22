@@ -1,4 +1,4 @@
--- 0192: nấu nước đường: kế hoạch → Đã nấu → kiểm còn dư, nguyên liệu còn lại; lần đầu lấy mốc; lệch trên mức không chặn, vào Cần xử lý và Hao hụt; hoàn tác; Ghi cuối ngày bỏ 4 loại
+-- 0193: nấu nước đường: kế hoạch → Đã nấu → kiểm còn dư, nguyên liệu còn lại; lần đầu lấy mốc; lệch trên mức không chặn, vào Cần xử lý và Hao hụt; hoàn tác; Ghi cuối ngày bỏ 4 loại
 begin;
 do $$
 declare f jsonb := t.fixture(); a uuid := (f->>'a')::uuid; st uuid := (f->>'staff')::uuid; ow uuid := (f->>'owner')::uuid; org uuid := (f->>'org')::uuid;

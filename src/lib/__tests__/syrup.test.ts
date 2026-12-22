@@ -4,7 +4,7 @@ import { boxesNet, diffOf, diffText, historyTotals, parseMl, syrupUse, type Cook
 const line = (gross: string, tare = '79,1', n = 1) => ({ state: 'goc' as const, box: 'b', tare, n, gross });
 const ck = (p: Partial<CookCheck>): CookCheck => ({ name: 'Syrup', unit: 'ml', syrup: true, prev: 2860, expected: 620, net: 300, diff: -320, used: 2240, recipe: null, baseline: false, no_stock: false, over: true, ...p });
 
-describe('nấu nước đường (0192)', () => {
+describe('nấu nước đường (0193)', () => {
   it('đọc số gõ tay kiểu Việt', () => {
     expect(parseMl('2.500')).toBe(2500);
     expect(parseMl('2500')).toBe(2500);

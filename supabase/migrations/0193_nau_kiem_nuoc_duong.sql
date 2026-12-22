@@ -1,4 +1,4 @@
--- 0192 · Nấu nước đường: kế hoạch → Đã nấu → kiểm phần còn dư và nguyên liệu còn lại (thiết kế HN08–HN09, ND01–ND05, VD01, KN01).
+-- 0193 · Nấu nước đường: kế hoạch → Đã nấu → kiểm phần còn dư và nguyên liệu còn lại (thiết kế HN08–HN09, ND01–ND05, VD01, KN01).
 -- Vì sao: Tùng 22/12/2026 14:31 "ở đó cũng kiểm nước đường còn dư luôn ... Hoa nhài và đường thốt nốt sẽ kiểm ở mỗi lần nấu đường luôn. Còn muối hồng thì bỏ luôn khỏi kiểm";
 --   14:54 "Ghi cuối ngày không còn kiểm nước đường nữa ... Màn 1 là kế hoạch nấu -> bấm nút đã nấu -> ghi lượng còn dư từ trước và ghi lượng nấu được.
 --   Áp dụng cho cả chi nhánh và bếp ... có báo lượng lệch, cần chú ý nhưng vẫn cho ghi và note vào vấn đề nếu lệch trên 10%"; 20:58 "Sau đó làm nhé" (duyệt cả X1–X4).
@@ -11,7 +11,7 @@
 --     không coi là lệch (no_stock). Hai trường hợp này vẫn chỉnh sổ nhưng không vào Hao hụt, không vào Cần xử lý. Lệch không bao giờ chặn lưu.
 --   * Ghi cuối ngày: ingredients.day_end_weigh = false cho syrup, đường thốt nốt, hoa nhài, muối hồng.
 -- Tương thích ngược: app cũ gọi fn_post_syrup vẫn ghi mẻ được; app cũ gửi số cân 4 loại này lúc ghi cuối ngày thì máy chủ bỏ qua, không lỗi.
--- Kiểm thử: tests/db/t_92_nau_kiem_nuoc_duong.sql
+-- Kiểm thử: tests/db/t_93_nau_kiem_nuoc_duong.sql
 
 -- 1. Bảng
 create table if not exists public.syrup_cooks (
@@ -32,7 +32,7 @@ create table if not exists public.syrup_cooks (
   finished_at timestamptz,
   check (status not in ('done', 'reversed') or (batch_id is not null and cooked_ml is not null and business_date is not null and finished_at is not null))
 );
-comment on table public.syrup_cooks is '0192: lần nấu nước đường. planned = đang nấu, chưa đụng kho; done = đã nấu và đã kiểm; end_seq = dòng sổ kho cuối cùng của lần nấu, mốc cho lần kiểm sau.';
+comment on table public.syrup_cooks is '0193: lần nấu nước đường. planned = đang nấu, chưa đụng kho; done = đã nấu và đã kiểm; end_seq = dòng sổ kho cuối cùng của lần nấu, mốc cho lần kiểm sau.';
 create unique index if not exists syrup_cooks_one_plan on public.syrup_cooks (outlet_id) where status = 'planned';
 create index if not exists syrup_cooks_outlet_date on public.syrup_cooks (outlet_id, business_date);
 alter table public.syrup_cooks enable row level security;
@@ -58,7 +58,7 @@ create table if not exists public.syrup_cook_checks (
   parts jsonb not null default '[]'::jsonb,
   primary key (cook_id, ingredient_id)
 );
-comment on table public.syrup_cook_checks is '0192: số kiểm mỗi lần nấu nước đường. baseline = lần kiểm đầu, chỉ lấy mốc; no_stock = sổ không đủ, chưa ghi hàng vào; hai loại này không tính là lệch.';
+comment on table public.syrup_cook_checks is '0193: số kiểm mỗi lần nấu nước đường. baseline = lần kiểm đầu, chỉ lấy mốc; no_stock = sổ không đủ, chưa ghi hàng vào; hai loại này không tính là lệch.';
 alter table public.syrup_cook_checks enable row level security;
 drop policy if exists syrup_cook_checks_read on public.syrup_cook_checks;
 create policy syrup_cook_checks_read on public.syrup_cook_checks for select to authenticated
@@ -68,7 +68,7 @@ grant select on public.syrup_cook_checks to authenticated;
 
 -- 2. Ghi cuối ngày không kiểm bốn loại này nữa
 alter table public.ingredients add column if not exists day_end_weigh boolean not null default true;
-comment on column public.ingredients.day_end_weigh is '0192: false = không cân ở Ghi cuối ngày (nước đường, đường thốt nốt, hoa nhài kiểm khi nấu nước đường; muối hồng không kiểm).';
+comment on column public.ingredients.day_end_weigh is '0193: false = không cân ở Ghi cuối ngày (nước đường, đường thốt nốt, hoa nhài kiểm khi nấu nước đường; muối hồng không kiểm).';
 update public.ingredients set day_end_weigh = false where code in ('syrup', 'thot_not', 'nhai', 'muoi_hong') and cooked_of is null and soaked_of is null and frozen_of is null;
 
 do $$
@@ -76,7 +76,7 @@ declare d text; n text;
 begin
   select pg_get_functiondef('public._weigh_items(uuid,date)'::regprocedure) into d;
   n := replace(d, 'r.status = ''active'' and r.cooked_of is null', 'r.status = ''active'' and r.day_end_weigh and r.cooked_of is null');
-  if n = d then raise exception 'không vá được _weigh_items (0192)'; end if;
+  if n = d then raise exception 'không vá được _weigh_items (0193)'; end if;
   execute n;
 end $$;
 
@@ -293,24 +293,24 @@ begin
   select pg_get_functiondef('public._diff_rows(date,date)'::regprocedure) into d;
   n := replace(d, '  union all
   select case when t.kind = ''deliver''', '  union all
-  -- 0192: lệch khi kiểm lúc nấu nước đường (không tính lần lấy mốc và lần sổ chưa ghi hàng vào)
+  -- 0193: lệch khi kiểm lúc nấu nước đường (không tính lần lấy mốc và lần sổ chưa ghi hàng vào)
   select ''syrup'', c.outlet_id, -k.diff_qty * coalesce(public._std_unit_cost(k.ingredient_id, c.business_date), 0)
     from syrup_cooks c join syrup_cook_checks k on k.cook_id = c.id
    where c.status = ''done'' and not k.baseline and not k.no_stock and k.diff_qty <> 0 and c.business_date between p_from and p_to
   union all
   select case when t.kind = ''deliver''');
-  if n = d then raise exception 'không vá được _diff_rows (0192)'; end if;
+  if n = d then raise exception 'không vá được _diff_rows (0193)'; end if;
   execute n;
 
   select pg_get_functiondef('public.fn_shrinkage(date,date,uuid,uuid)'::regprocedure) into d;
   n := replace(d, 'array[''day_end'', ''count'', ', 'array[''day_end'', ''syrup'', ''count'', ');
-  if n = d then raise exception 'không vá được fn_shrinkage (0192)'; end if;
+  if n = d then raise exception 'không vá được fn_shrinkage (0193)'; end if;
   execute n;
 
   select pg_get_functiondef('public.fn_attention(date)'::regprocedure) into d;
   -- Neo vào dòng "bán khi chưa nhận hàng", chèn một nhánh union all phía trước
   n := replace(d, '    select ''kho'', 2, m.id, m.name,
-           m.name || '': '' || case when s.kind = ''not_received''', '    -- 0192: lệch trên mức khi kiểm lúc nấu nước đường (Tùng 22/12 14:54)
+           m.name || '': '' || case when s.kind = ''not_received''', '    -- 0193: lệch trên mức khi kiểm lúc nấu nước đường (Tùng 22/12 14:54)
     select ''kho'', 3, m.id, m.name,
            m.name || '': '' || case when k.is_syrup then ''nước đường'' else lower(left(i.name, 1)) || substr(i.name, 2) end
              || case when k.diff_qty < 0 then '' thiếu '' else '' thừa '' end || public._vnd(round(abs(k.diff_qty))::int) || '' '' || i.unit || case when k.is_syrup then '' khi nấu'' else '' khi nấu nước đường'' end,
@@ -323,7 +323,7 @@ begin
     union all
     select ''kho'', 2, m.id, m.name,
            m.name || '': '' || case when s.kind = ''not_received''');
-  if n = d then raise exception 'không vá được fn_attention (0192)'; end if;
+  if n = d then raise exception 'không vá được fn_attention (0193)'; end if;
   execute n;
 end $$;
 notify pgrst, 'reload schema';

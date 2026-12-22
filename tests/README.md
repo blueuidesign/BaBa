@@ -40,6 +40,7 @@ Dựng một database trống từ **toàn bộ** file trong `supabase/migration
 | `t_76_gio_may_chu.sql` | 0170: mốc giờ chấm công trả thêm `server_ms` để màn chấm công hiện đồng hồ theo máy chủ |
 | `t_90_lich_nhac.sql` | 0190: lịch nhắc chỉ chủ (mọi chi nhánh được nhắc) và admin đặt, sửa, ngừng; nhắc đúng thứ, đúng giờ, đúng người đã chấm công, một lần mỗi ngày; hạn chụp ảnh 08:00 |
 | `t_91_chuyen_chi_phi.sql` | 0191: chuyển khoản chi sang bếp, sang chi nhánh khác; két đã trả giữ nguyên hoặc đổi theo lựa chọn; hàng đi cùng tiền, thiếu thì tồn âm; nhân viên và chủ một nơi bị chặn; gửi lại không trùng; sửa, hủy khoản đã chuyển đúng két |
+| `t_92_tat_lnb_phieu_huy.sql` | 0192: Mầm Lành Nhẹ Bụng ngừng bán, tắt mọi menu; phiếu hủy có cột giữ số cũ |
 | `t_87_cham_ra_khong_anh.sql` | 0187: "Ảnh khi chấm công cuối ngày" chỉ admin đổi được (0 là không chụp); chủ cơ sở, nhân viên bị chặn; chủ vẫn sửa mốc giờ khác |
 | `t_86_gop_mon_dong_gia.sql` | 0185: Mầm Sáng Trí Tuệ gộp vào Mầm Lành Trí Tuệ, món không gộp vào chính nó; giá, công thức đã đóng vẫn dùng được ở ngày bán cuối; Lãi gộp theo món vẫn có chi phí một chai cho món đã đóng (hook `after_0185.sql` mở lại cho kiểm thử cũ) |
 | `t_89_dau_ngay_chi_tiet_uoc_luong.sql` | 0186: Ghi đầu ngày lưu các dòng tạo ra số ước lượng két (`cash_opens.expected_detail`); không gửi hoặc sai dạng thì để trống |
@@ -65,8 +66,8 @@ Dựng một database trống từ **toàn bộ** file trong `supabase/migration
 | `t_57_dan_tem_hop_chi_nhanh.sql` | Dán tem: chặn số âm và số 0, gửi lại không trùng, không trừ kho, so với số ly, chai đã bán, hoàn tác có lý do và một lần; hộp theo chi nhánh: chủ bếp đặt hộp cho chi nhánh của bếp, nhân viên chi nhánh khác không thấy, nhân viên không sửa, sửa hộp giữ chi nhánh (0135) |
 | `t_58_ngam_kho_4_loai.sql` | Kho 4 loại: mặt hàng đã ngâm, đã nấu, cấp đông theo loại khô; mẻ ngâm hai lần, chỉ loại cần ngâm, chỉ ở bếp, hoàn tác có lý do; mẻ nấu loại cần ngâm lấy từ đã ngâm, loại khác từ khô, hoàn tác trả đúng kho; nhập thẳng đã ngâm hiện riêng ở kho theo loại; hủy đã ngâm trừ đúng kho, tiền theo giá khô; kế hoạch có gợi ý bán, vật tư, chốt có vật tư (0136) |
 | `t_59_gio_mo_cham_ra_cuoi_ngay.sql` | Chấm ra chưa tới giờ mở thì bị chặn; ghi cuối ngày hôm nay chưa tới giờ mở thì bị chặn; app nhận giờ mở (0137). `after_0137.sql` đặt giờ mở 00:00 cho kiểm thử khác không phụ thuộc giờ chạy |
-| `t_60_nuoc_duong_dem_chai.sql` | Bước cân cuối ngày không còn nước đường; app cũ vẫn gửi thì bỏ qua (0138, 0192) |
-| `t_92_nau_kiem_nuoc_duong.sql` | Nấu nước đường: kế hoạch không đụng kho, lần đầu lấy mốc, lệch trên 10% không chặn mà vào Cần xử lý và Hao hụt, sổ không đủ thì không tính lệch, hoàn tác từ lần mới nhất, bếp tính theo lượng đã giao, bước cân bỏ 4 loại (0192) |
+| `t_60_nuoc_duong_dem_chai.sql` | Bước cân cuối ngày không còn nước đường; app cũ vẫn gửi thì bỏ qua (0138, 0193) |
+| `t_93_nau_kiem_nuoc_duong.sql` | Nấu nước đường: kế hoạch không đụng kho, lần đầu lấy mốc, lệch trên 10% không chặn mà vào Cần xử lý và Hao hụt, sổ không đủ thì không tính lệch, hoàn tác từ lần mới nhất, bếp tính theo lượng đã giao, bước cân bỏ 4 loại (0193) |
 | `t_61_xem_nhu_nguoi_khac.sql` | Chỉ tài khoản trong `view_as_admins` xem như người khác được, admin khác và nhân viên bị chặn, mỗi lần xem ghi `view_as_logs` (0139) |
 | `t_62_chi_trong_ca.sql` | Chi trong ca chỉ tính khoản chi người chấm công ghi hôm đó, chụp vào `day_ends.shift_expense_vnd`, két khớp khi đã trừ (0141); 0168: khoản ghi sau lúc chấm ra không tính |
 | `t_63_phieu_dat_lai_ton.sql` | Phiếu đặt lại tồn (`stock_counts.kind = reset`) vẫn chỉnh sổ nhưng không vào lệch kho, hao hụt; kiểm kho thật vẫn vào (0142) |

@@ -1,6 +1,6 @@
 import { STATE_LABEL, lineNet, partOf, partsOf, type SyrupCfg, type WeighBox, type WeighInput, type WeighLine, type WeighPart, type WeighState } from '../lib/weigh';
 
-/** Các mảnh dùng chung để cân: bước Cân nguyên liệu (Ghi cuối ngày) và màn Nấu nước đường (0192). */
+/** Các mảnh dùng chung để cân: bước Cân nguyên liệu (Ghi cuối ngày) và màn Nấu nước đường (0193). */
 /** App nhớ hộp và số hộp của từng nguyên liệu, từng trạng thái trên máy này (KT01). */
 const BOX_KEY = 'baba.weigh.box2';
 type Remember = Record<string, { box: string; label?: string; tare: string; n: number }>;
