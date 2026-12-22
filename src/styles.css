@@ -122,6 +122,12 @@ p { margin: 0; }
   background: var(--bg-100); border-top: 1px solid var(--border);
   display: flex; flex-direction: column; gap: 8px;
 }
+/* Màn nhập dài (Ghi cuối ngày): chỉ phần giữa cuộn, thanh nút nằm trong dòng chảy chứ không position: fixed.
+   iPhone đóng bàn phím có lúc giữ thanh fixed kẹt ở giữa màn, che danh sách (Hà nhắn 22/12, việc 8). */
+.screen.fit { height: 100dvh; min-height: 0; overflow: hidden; }
+.screen.fit > .main, .screen.fit > .main.with-bar { min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; scrollbar-width: none; padding-bottom: 24px; grid-auto-rows: max-content; }
+.screen.fit > .main::-webkit-scrollbar { display: none; }
+.screen.fit > .bar { position: relative; bottom: auto; width: 100%; flex-shrink: 0; padding-bottom: calc(12px + var(--safe-b)); }
 .bar.no-nav { bottom: 0; padding-bottom: calc(12px + var(--safe-b)); }
 .bar-row { display: flex; align-items: center; gap: 12px; }
 .bar-total { flex: 1; display: flex; flex-direction: column; min-width: 0; }

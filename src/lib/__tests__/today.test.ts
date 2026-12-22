@@ -102,4 +102,9 @@ describe('thẻ Hôm nay', () => {
     expect(out.state).toBe('done'); expect(out.sub).toBe('Đã chấm ra 11:02');
     expect(s.find((x) => x.key === 'report')!.state).toBe('now');
   });
+  it('LT03: đang nhập dở Ghi cuối ngày thì ghi rõ chưa gửi, nút Làm tiếp', () => {
+    const base = { me: me({}), st, pending: null, cashOpen: 200000, ended: false, nowHM: '10:50', photosDone: true };
+    expect(todaySteps({ ...base, draftAt: '2026-12-22T03:48:00Z' }).find((x) => x.key === 'end')).toMatchObject({ action: 'Làm tiếp', sub: 'Nhập dở lúc 10:48, chưa gửi' });
+    expect(todaySteps({ ...base, me: null, pending: '2026-12-21', pendingDraftAt: '2026-12-22T03:48:00Z' })[0]).toMatchObject({ action: 'Làm tiếp', sub: 'Nhập dở lúc 10:48, chưa gửi' });
+  });
 });

@@ -3384,6 +3384,34 @@
    "w": 390,
    "h": 844,
    "title": "TK19 · Tồn kho bếp: Gốc, tab nhỏ Sơ chế, ghi rõ đã làm gì và còn phải làm gì"
+  },
+  "LT01.dc.html": {
+   "x": 0,
+   "y": 101900,
+   "w": 390,
+   "h": 760,
+   "title": "LT01 · Mở lại Ghi cuối ngày khi nhập dở: danh sách các phần (đã làm)"
+  },
+  "LT02.dc.html": {
+   "x": 470,
+   "y": 101900,
+   "w": 390,
+   "h": 760,
+   "title": "LT02 · Mỗi bước ghi giờ lưu tạm, có nút Các phần (đã làm)"
+  },
+  "LT03.dc.html": {
+   "x": 940,
+   "y": 101900,
+   "w": 390,
+   "h": 760,
+   "title": "LT03 · Trang chủ: Ghi cuối ngày đang nhập dở, chưa gửi (đã làm)"
+  },
+  "LT04.dc.html": {
+   "x": 1410,
+   "y": 101900,
+   "w": 390,
+   "h": 760,
+   "title": "LT04 · Lưu lỗi: số vẫn còn trên máy, bấm Lưu lại (đã làm)"
   }
  },
  "order": [
@@ -3848,7 +3876,11 @@
   "KM03.dc.html",
   "KM04.dc.html",
   "KM05.dc.html",
-  "KM06.dc.html"
+  "KM06.dc.html",
+  "LT01.dc.html",
+  "LT02.dc.html",
+  "LT03.dc.html",
+  "LT04.dc.html"
  ],
  "notes": {
   "row0": {
@@ -4487,6 +4519,13 @@
    "text": "KM01–KM06 · CHỜ DUYỆT 22/12: Kiểm nguyên liệu tồn khi Ghi cuối ngày, 2 ngày một lần, bỏ qua được từng loại (ước tính như hôm qua). Thay KT01–KT04 khi code",
    "kind": "title1",
    "maxW": 4620
+  },
+  "row_luu_tam": {
+   "x": 0,
+   "y": 101620,
+   "text": "LT01–LT04 · ĐÃ LÀM 22/12: lưu tạm trên máy khi Ghi cuối ngày, mọi bước (việc 8 Hà nhắn; Tùng 14:47, 20:51)",
+   "kind": "title1",
+   "maxW": 1800
   }
  },
  "designSystems": [
