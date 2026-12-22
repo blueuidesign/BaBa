@@ -3160,6 +3160,76 @@
    "w": 390,
    "h": 844,
    "title": "HD04 · Hóa đơn tháng: chỉ đơn chưa nhận tiền"
+  },
+  "TK07.dc.html": {
+   "x": 0,
+   "y": 92391,
+   "w": 390,
+   "h": 844,
+   "title": "TK07 · Trang chủ chi nhánh: thẻ Thông tin kho, chưa nhập số chai, ly"
+  },
+  "TK08.dc.html": {
+   "x": 470,
+   "y": 92391,
+   "w": 390,
+   "h": 844,
+   "title": "TK08 · Trang chủ chi nhánh: thẻ Thông tin kho, đã nhập số"
+  },
+  "TK09.dc.html": {
+   "x": 940,
+   "y": 92391,
+   "w": 390,
+   "h": 1073,
+   "title": "TK09 · Nhập số chai, ly, vật tư đang có (lần đầu)"
+  },
+  "TK10.dc.html": {
+   "x": 1410,
+   "y": 92391,
+   "w": 390,
+   "h": 2019,
+   "title": "TK10 · Tồn kho chi nhánh: Tổng quan"
+  },
+  "TK11.dc.html": {
+   "x": 1880,
+   "y": 92391,
+   "w": 390,
+   "h": 844,
+   "title": "TK11 · Tồn kho chi nhánh: Sẵn dùng, hai tab nhỏ Tươi và Cấp đông"
+  },
+  "TK12.dc.html": {
+   "x": 2350,
+   "y": 92391,
+   "w": 390,
+   "h": 844,
+   "title": "TK12 · Tồn kho chi nhánh: Theo ly"
+  },
+  "TK13.dc.html": {
+   "x": 2820,
+   "y": 92391,
+   "w": 390,
+   "h": 1063,
+   "title": "TK13 · Tồn kho chi nhánh: Vật tư"
+  },
+  "TK14.dc.html": {
+   "x": 3290,
+   "y": 92391,
+   "w": 390,
+   "h": 1199,
+   "title": "TK14 · Tồn kho bếp: 5 tab, Tổng quan"
+  },
+  "TK15.dc.html": {
+   "x": 3760,
+   "y": 92391,
+   "w": 390,
+   "h": 907,
+   "title": "TK15 · Tồn kho bếp: Gốc, hai tab nhỏ Chưa chế biến và Sơ chế"
+  },
+  "TK16.dc.html": {
+   "x": 4230,
+   "y": 92391,
+   "w": 390,
+   "h": 844,
+   "title": "TK16 · Tồn kho bếp: Sẵn dùng, tab nhỏ Cấp đông"
   }
  },
  "order": [
@@ -3592,7 +3662,17 @@
   "HD01.dc.html",
   "HD02.dc.html",
   "HD03.dc.html",
-  "HD04.dc.html"
+  "HD04.dc.html",
+  "TK07.dc.html",
+  "TK08.dc.html",
+  "TK09.dc.html",
+  "TK10.dc.html",
+  "TK11.dc.html",
+  "TK12.dc.html",
+  "TK13.dc.html",
+  "TK14.dc.html",
+  "TK15.dc.html",
+  "TK16.dc.html"
  ],
  "notes": {
   "row0": {
@@ -4203,6 +4283,13 @@
    "text": "BT01–BT02, HD01–HD04 · CHỜ DUYỆT 22/12: báo cáo tháng hiện Đơn chưa thanh toán; Hóa đơn lùi, tới từng ngày, tuần, tháng (việc 10, 11 Hà nhắn)",
    "kind": "title1",
    "maxW": 2740
+  },
+  "row_thong_tin_kho": {
+   "x": 0,
+   "y": 92091,
+   "text": "TK07–TK16 · CHỜ DUYỆT 22/12: Thông tin kho ở Trang chủ chi nhánh, số chai và ly, Tồn kho 5 tab cho chi nhánh và bếp (việc 16 Hà nhắn; thay TK01–TK05)",
+   "kind": "title1",
+   "maxW": 4620
   }
  },
  "designSystems": [
