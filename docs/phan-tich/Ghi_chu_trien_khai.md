@@ -128,7 +128,6 @@ Dùng chung: `src/lib/app.tsx` (phiên, cơ sở, danh mục, hàng đợi, `bum
 
 ## 6. Câu hỏi cần hỏi Hà
 
-- **Nắp nhựa của ly (việc 16, 22/12).** Kho có mặt hàng "Nắp nhựa" nhưng bán ly không trừ, vì quy tắc 17/11 coi nắp đi kèm ly giấy. Nắp mua riêng hay kèm ly? Mua riêng thì phải trừ mỗi ly một nắp.
 - **Dây gai buộc card 60.000 đ, Phan Văn Hớn (việc 9, 22/12).** Loan ghi 21/12 là Tiền két, Hà hủy 16:46 với lý do "Trùng"; còn khoản cùng tên ngày 18/12 Hà ghi, Không lấy từ két. Loan có lấy 60.000 đ từ két ngày 21/12 không, và để trả cho lần mua nào? Hiện sổ két ngày 21/12 thiếu 60.300 đ. Chưa sửa dữ liệu.
 - **Card trừ 2.000 đ (việc 12, 22/12).** Tùng chốt: giảm cho cả đơn, ghi số card, dùng được cùng lúc với giảm giá khác. Còn hỏi Hà: trừ xong có thu lại card không?
 - **Lần chủ tự giao Gò Dầu 12/12 10:50 (0173).** Ghi đưa chủ 387.000, để lại két 0; lúc đó app tính trong hộp 339.000 (két đầu 200.000 − chi 40.000 + bán tiền mặt 179.000). Số thật Hà cầm về là bao nhiêu? Có số thì chủ sửa ở Tiền mặt → Lịch sử → bấm dòng đó → Sửa. Claude không tự sửa.
