@@ -10,6 +10,7 @@ Sổ ghi thông tin gốc, theo quy tắc trong `CLAUDE.md` (Tùng 07/12/2026): 
 
 | Ngày | Ai | Nội dung |
 | --- | --- | --- |
+| 22/12/2026 14:23 | Tùng | Chọn "Đưa lên ngay" trên thẻ hỏi đưa chức năng chuyển khoản chi lên app chính thức | Đã chạy `0191` trên production (chi từ két 80 ngày, két 48 ngày trước và sau giống hệt), merge PR 274 |
 | 22/12/2026 14:04 | Tùng | "sau đó code đi, các quyết định khác tôi duyệt hết" (C1–C6 chuyển khoản chi sang cơ sở khác) | Đã code: `0191`, PR 274 |
 | 22/12/2026 14:04 | Tùng | "nhớ là không đủ số gram vẫn cho chuyển và thành âm nhé" (chuyển khoản chi có cộng kho sang cơ sở khác) | Đã làm trong `0191`: thiếu hàng vẫn chuyển, màn xác nhận báo trước tồn sẽ âm bao nhiêu |
 | 22/12/2026 10:28 | Tùng | "hiện tại có chức năng chuyển chi phí cho cơ sở khác chưa? ngoài chuyển cho bếp còn có thể chuyển cho cơ sở khác" | Hiện chưa có. Đã mở rộng thiết kế: chuyển giữa Phan Văn Hớn, Gò Dầu, Bếp chính 01 (`docs/phan-tich/Thiet_ke_chuyen_chi_phi_sang_co_so_khac_v0.2.md`, CX01–CX09), duyệt 14:04, đã code (`0191`, PR 274) |
