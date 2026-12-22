@@ -25,7 +25,7 @@
 
 ## Cần Tùng duyệt
 - **T1. Số đầu không tính lệch.** Lần đầu nhập số cho một vật tư ghi thành phiếu đặt lại tồn (`stock_counts.kind = 'reset'`, có sẵn từ 0142), không vào Hao hụt. Từ lần sau dùng Kiểm kho như cũ. Chủ và nhân viên của chi nhánh đều nhập được, giống Kiểm kho hiện nay.
-- **T2. "Sắp thiếu" ở chi nhánh.** Hạt: tổng mọi trạng thái không đủ bán một ngày (trung bình 14 ngày gần nhất). Bột, đường, vật tư: giữ mức tối thiểu đang đặt.
+- **T2. "Sắp thiếu" ở chi nhánh.** Hạt: tổng mọi trạng thái không đủ bán **hai ngày** (trung bình 14 ngày gần nhất; Tùng chốt 22/12 15:00, trước đó đề xuất một ngày). Bột, đường, vật tư: giữ mức tối thiểu đang đặt.
 - **T3. Bán thì trừ phần nào trước.** Chỉ để hiển thị, sổ kho không đổi: trừ ly đã chia sẵn của đúng món đó, hết thì trừ Tươi, rồi Cấp đông. Lần cân cuối ngày sau sẽ chỉnh lại theo số thật.
 
 ## Phụ thuộc
