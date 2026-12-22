@@ -6,6 +6,7 @@ import { errorText, supabase } from '../lib/supabase';
 import { fetchBottles, fetchDaySales, fetchStock, useLoad } from '../lib/data';
 import { fetchCashHandovers, isWaiting } from '../lib/cash';
 import { fetchAttendance, fetchAttSettings, fetchPendingDay } from '../lib/attendance';
+import { draftKey, readDraft } from '../lib/dayDraft';
 import { todaySteps } from '../lib/today';
 import { allCards, fetchPrep, STEP_LABEL, stepCount, type Step } from '../lib/prep';
 import { fetchKitchenStates } from '../lib/kitchenStates';
@@ -220,7 +221,7 @@ export default function Home() {
         {data.att && outlet.model !== 'KITCHEN' && (() => {
           // Thẻ Hôm nay (thiết kế CN01): các việc trong ngày theo thứ tự, việc tới lượt có nút bấm
           const nowHM = data.att.st.server_now || new Date(Date.now() + 7 * 3600000).toISOString().slice(11, 16); // giờ máy chủ, dạng HH:MM
-          const steps = todaySteps({ me: data.att.me, st: data.att.st, pending: data.att.pending, cashOpen: data.cashOpen ?? null, ended: data.ended, endedAt: data.endedAt, reportCopiedAt: data.reportCopiedAt, reportTo: `/bao-cao-ngay?o=${outlet.id}&d=${today}`, nowHM, photosDone: data.att.photosDone, photosCount: data.att.photosCount, other: data.att.other,
+          const steps = todaySteps({ draftAt: profile ? readDraft(draftKey(profile.id, outlet.id, today), today)?.at : null, pendingDraftAt: profile && data.att.pending ? readDraft(draftKey(profile.id, outlet.id, data.att.pending), today)?.at : null, me: data.att.me, st: data.att.st, pending: data.att.pending, cashOpen: data.cashOpen ?? null, ended: data.ended, endedAt: data.endedAt, reportCopiedAt: data.reportCopiedAt, reportTo: `/bao-cao-ngay?o=${outlet.id}&d=${today}`, nowHM, photosDone: data.att.photosDone, photosCount: data.att.photosCount, other: data.att.other,
             receive: { waiting: data.toReceive.map((t) => ({ id: t.id, code: t.code, from: t.from_name })), received: data.receivedToday.map((t) => ({ code: t.code, at: t.received_at! })) },
             handover: (() => { const hb = data.cashToday; return hb.length ? { give: hb.reduce((a, h) => a + (h.handback ? h.box_vnd : h.declared_vnd), 0), keep: hb.reduce((a, h) => a + h.keep_vnd, 0), waiting: hb.some(isWaiting) } : null; })() });
           // Tùng 11/12 16:39: thẻ luôn hiện kể cả khi mọi bước đã xong, các bước có dấu ✓

@@ -3223,6 +3223,34 @@
    "w": 390,
    "h": 844,
    "title": "CX09 · Xác nhận chuyển sang chi nhánh khác: chọn két đã trả tiền (đã làm, 0191)"
+  },
+  "LT01.dc.html": {
+   "x": 0,
+   "y": 101900,
+   "w": 390,
+   "h": 760,
+   "title": "LT01 · Mở lại Ghi cuối ngày khi nhập dở: danh sách các phần (đã làm)"
+  },
+  "LT02.dc.html": {
+   "x": 470,
+   "y": 101900,
+   "w": 390,
+   "h": 760,
+   "title": "LT02 · Mỗi bước ghi giờ lưu tạm, có nút Các phần (đã làm)"
+  },
+  "LT03.dc.html": {
+   "x": 940,
+   "y": 101900,
+   "w": 390,
+   "h": 760,
+   "title": "LT03 · Trang chủ: Ghi cuối ngày đang nhập dở, chưa gửi (đã làm)"
+  },
+  "LT04.dc.html": {
+   "x": 1410,
+   "y": 101900,
+   "w": 390,
+   "h": 760,
+   "title": "LT04 · Lưu lỗi: số vẫn còn trên máy, bấm Lưu lại (đã làm)"
   }
  },
  "order": [
@@ -3664,7 +3692,11 @@
   "CX06.dc.html",
   "CX07.dc.html",
   "CX08.dc.html",
-  "CX09.dc.html"
+  "CX09.dc.html",
+  "LT01.dc.html",
+  "LT02.dc.html",
+  "LT03.dc.html",
+  "LT04.dc.html"
  ],
  "notes": {
   "row0": {
@@ -4282,6 +4314,13 @@
    "text": "CX01–CX09 · ĐÃ LÀM 22/12 (0191): chuyển khoản chi sang cơ sở khác (bếp hoặc chi nhánh), chọn đúng két đã trả tiền (việc 9 Hà nhắn)",
    "kind": "title1",
    "maxW": 4150
+  },
+  "row_luu_tam": {
+   "x": 0,
+   "y": 101620,
+   "text": "LT01–LT04 · ĐÃ LÀM 22/12: lưu tạm trên máy khi Ghi cuối ngày, mọi bước (việc 8 Hà nhắn; Tùng 14:47, 20:51)",
+   "kind": "title1",
+   "maxW": 1800
   }
  },
  "designSystems": [

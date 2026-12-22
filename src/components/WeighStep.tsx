@@ -34,10 +34,10 @@ function MiniStep({ v, set, label }: { v: number; set: (n: number) => void; labe
  * Hai phần: cân nguyên liệu riêng (trạng thái → hộp → số hộp → tổng cân) và đếm phần đã đong sẵn theo ly.
  * Đối chiếu so TỔNG quy về gam gốc của mỗi nguyên liệu, không so từng trạng thái (Tùng 17/12 09:41).
  */
-export default function WeighStep({ items, input, setInput, cups, setCups, products, outletId, date, lines, sub, right, onBack, onNext }: {
+export default function WeighStep({ items, input, setInput, cups, setCups, products, outletId, date, lines, sub, right, top, onBack, onNext }: {
   items: WeighItem[]; input: Record<string, WeighInput>; setInput: (v: Record<string, WeighInput>) => void;
   cups: Record<string, CupCount>; setCups: (v: Record<string, CupCount>) => void; products: Product[];
-  outletId: string; date: string; lines: unknown[]; sub: string; right?: React.ReactNode; onBack: () => void; onNext: (check: WeighCheck[], weighs: unknown[]) => void;
+  outletId: string; date: string; lines: unknown[]; sub: string; right?: React.ReactNode; top?: React.ReactNode; onBack: () => void; onNext: (check: WeighCheck[], weighs: unknown[]) => void;
 }) {
   const [tab, setTab] = useState<0 | 1>(0);
   const [open, setOpen] = useState<string | null>(null);
@@ -108,9 +108,10 @@ export default function WeighStep({ items, input, setInput, cups, setCups, produ
     const over = check.filter((c) => c.over), ok = check.filter((c) => !c.over && (c.net_qty || c.expected_qty));
     const missing = over.filter((c) => !(input[c.ingredient_id]?.reason || '').trim() || (input[c.ingredient_id]?.reason === 'Khác' && !(input[c.ingredient_id]?.note || '').trim())).length;
     return (
-      <div className="screen">
+      <div className="screen fit" key="doi-chieu">
         <Header title="ĐỐI CHIẾU" sub={sub} back={() => { setCheck(null); setErr(null); }} right={right} />
         <main className="main with-bar">
+          {top}
           <div className="row" style={{ gap: 8 }}>
             <span className="badge ok">{ok.length} trong mức</span>
             {over.length > 0 && <span className="badge danger">{over.length} vượt mức</span>}
@@ -164,7 +165,7 @@ export default function WeighStep({ items, input, setInput, cups, setCups, produ
           )}
           <span className="xs muted">Lẽ ra còn đã trừ phần nằm trong chai tồn và chai hủy vừa ghi. Loại cân 0 mà sổ cũng bằng 0 thì không hiện. Lưu xong, sổ kho từng trạng thái chỉnh về đúng số cân; phần lệch ghi một dòng cho mỗi nguyên liệu vào hao hụt chênh lệch của chi nhánh.</span>
         </main>
-        <div className="bar" style={{ bottom: 0, paddingBottom: 'calc(12px + var(--safe-b))' }}>
+        <div className="bar">
           {err && <span className="err">{err}</span>}
           <div className="row" style={{ gap: 8 }}>
             <button className="btn secondary lg" style={{ flex: 1 }} onClick={() => { setCheck(null); setErr(null); }}>Cân lại</button>
@@ -295,9 +296,10 @@ export default function WeighStep({ items, input, setInput, cups, setCups, produ
   };
 
   return (
-    <div className="screen">
+    <div className="screen fit" key="can">
       <Header title="CÂN NGUYÊN LIỆU" sub={sub} back={onBack} right={right} />
       <main className="main with-bar">
+        {top}
         <div className="seg">
           <button type="button" className={tab === 0 ? 'on' : ''} style={{ fontSize: 13 }} onClick={() => setTab(0)}>Nguyên liệu riêng · {done}/{items.length}</button>
           <button type="button" className={tab === 1 ? 'on' : ''} style={{ fontSize: 13 }} onClick={() => setTab(1)}>Đong sẵn theo ly · {nCups} ly</button>
@@ -336,7 +338,7 @@ export default function WeighStep({ items, input, setInput, cups, setCups, produ
           </>
         )}
       </main>
-      <div className="bar" style={{ bottom: 0, paddingBottom: 'calc(12px + var(--safe-b))' }}>
+      <div className="bar">
         {err && <span className="err">{err}</span>}
         <div className="row between small"><span className="muted">Đã cân {done} / {items.length} loại{nCups ? ` · ${nCups} ly đong sẵn` : ''}</span>
           {done < items.length && <button type="button" className="small strong" style={{ border: 0, background: 'none', color: 'var(--ink-brand)', cursor: 'pointer', padding: 0 }} onClick={restEmpty}>Còn lại coi như hết</button>}</div>

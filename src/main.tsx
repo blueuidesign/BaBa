@@ -4,10 +4,11 @@ import { BrowserRouter } from 'react-router-dom';
 import { registerSW } from 'virtual:pwa-register';
 import { AppProvider } from './lib/app';
 import { startQueueSync } from './lib/queue';
+import { onNewVersion } from './lib/appUpdate';
 import App from './App';
 import './styles.css';
 
-registerSW({ immediate: true });
+registerSW({ immediate: true, onNeedReload: onNewVersion });
 startQueueSync();
 
 // iOS bỏ qua user-scalable=no trong thẻ viewport, nên chặn thêm cử chỉ phóng to hai ngón tay
