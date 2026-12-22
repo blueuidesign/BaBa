@@ -10,6 +10,7 @@ Sổ ghi thông tin gốc, theo quy tắc trong `CLAUDE.md` (Tùng 07/12/2026): 
 
 | Ngày | Ai | Nội dung |
 | --- | --- | --- |
+| 22/12/2026 22:11 | Tùng | "tại sao trong màn hình tồn kho, Chưa chế biến lại không có các loại hàng gốc của đậu, bắp, mè đen, hạt điều.... hay là do chưa có tồn kho nên không hiện dòng đó? nhưng đậu phộng vẫn hiện mà" | Đúng là loại không có hàng gốc bị ẩn ở chi nhánh; đậu phộng luôn hiện vì mua đã rang sẵn, dùng ngay. Đã sửa: hiện đủ mọi loại, loại hết ghi "hết", loại đang có đứng trước |
 | 22/12/2026 22:08 | Tùng | Trả lời câu nắp nhựa của ly mua riêng hay đi kèm: "nắp là đi kèm ly nhé." | Giữ như đang chạy: bán ly chỉ trừ Ly giấy 360 ml, không trừ nắp riêng; đã gỡ câu hỏi khỏi danh sách hỏi Hà. Mặt hàng "Nắp nhựa" còn trong danh sách kho, đang hỏi Tùng có ẩn không |
 | 22/12/2026 21:24 | Tùng | "bạn cứ làm đi, không cần tôi mở app cho phép" (chạy 0193 lên production) | Đang chạy, công cụ database vẫn hỏi xác nhận riêng |
 | 22/12/2026 21:23 | Tùng | "caí gạch phân chia hãy làm nhạt màu hơn" (gạch giữa hai nhóm ở thẻ Hôm nay) | Đã đổi sang màu gạch thường của app, mảnh 1 px, PR 279 |

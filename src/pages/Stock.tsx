@@ -150,17 +150,19 @@ export default function Stock() {
       </>
     );
     if (tab === 1) {
-      const prep = items.filter((i) => i.prep_label), have = kitchen ? items : items.filter((i) => Math.abs(i.dry) >= 0.5 || !i.has_ready), rest = items.filter((i) => !have.includes(i));
+      const prep = items.filter((i) => i.prep_label), has = (i: OverviewItem) => Math.abs(i.dry) >= 0.5;
+      // Hiện đủ mọi loại, loại đang có đứng trước (Tùng 22/12 22:11: ẩn loại đang hết làm tưởng thiếu).
+      const all = kitchen ? items : [...items.filter(has), ...items.filter((i) => !has(i))];
       const nPrep = prep.filter((i) => i.soaked >= 0.5).length;
       return (
         <>
           <Buy t="Nhập hàng gốc" loai="kho" />
           <section className="card" style={{ gap: 0, paddingTop: 4, paddingBottom: 6 }}>
-            <SubTabs l={[['Chưa chế biến', `${have.filter((i) => i.dry > 0).length} loại`], ['Sơ chế', nPrep ? `${nPrep} loại` : 'chưa có']]} on={raw} set={setRaw} />
+            <SubTabs l={[['Chưa chế biến', `có ${items.filter((i) => i.dry >= 0.5).length} loại`], ['Sơ chế', nPrep ? `${nPrep} loại` : 'chưa có']]} on={raw} set={setRaw} />
             {raw === 0 ? (
               <>
-                {have.map((i) => <Row key={i.ingredient_id} to={`/kho/${i.ingredient_id}`} a={i.name} b={Math.abs(i.dry) < 0.5 ? 'hết' : `${g(i.dry)} g`} low={i.low && kitchen} red={i.dry < -0.5} sub={i.raw_label} />)}
-                {rest.length > 0 && <span className="xs muted" style={{ borderTop: line, padding: '8px 0 4px' }}>Ở đây không có hàng gốc của: {rest.map((i) => i.name).join(', ')}.</span>}
+                {all.map((i) => <Row key={i.ingredient_id} to={`/kho/${i.ingredient_id}`} a={i.name} b={Math.abs(i.dry) < 0.5 ? 'hết' : `${g(i.dry)} g`} low={i.low && kitchen} red={i.dry < -0.5} sub={i.raw_label} />)}
+                {!kitchen && all.some((i) => i.has_ready && !has(i)) && <span className="xs muted" style={{ borderTop: line, padding: '8px 0 4px' }}>Loại ghi "hết" là không còn hàng gốc ở đây. Phần đã làm xong nằm ở tab Đã chế biến.</span>}
               </>
             ) : (
               <>
