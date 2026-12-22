@@ -119,7 +119,8 @@ export default function Settings() {
 
             <section className="card tight">
               <div className="strong" style={{ padding: '12px 0 2px' }}>Đối chiếu</div>
-              {row('kitchen.diff_pct', 'Ngưỡng lệch', String(s.kitchen.diff_pct), `${s.kitchen.diff_pct}%`, 'Cân cuối ngày: trên lượng dùng trong ngày. Nấu nước đường: trên lượng dùng từ lần nấu trước')}
+              {s.kitchen.weigh_every_days != null && row('kitchen.weigh_every_days', 'Kiểm nguyên liệu tồn', String(s.kitchen.weigh_every_days), s.kitchen.weigh_every_days === 1 ? 'mỗi ngày' : `${s.kitchen.weigh_every_days} ngày một lần`, 'Ít nhất bấy nhiêu ngày kiểm một lần. Ngày không bắt buộc vẫn kiểm được')}
+              {row('kitchen.diff_pct', 'Ngưỡng lệch', String(s.kitchen.diff_pct), `${s.kitchen.diff_pct}%`, 'Kiểm nguyên liệu tồn: trên lượng dùng từ lần kiểm trước. Nấu nước đường: trên lượng dùng từ lần nấu trước')}
               {row('kitchen.diff_min_g', 'Mức gam tối thiểu', String(s.kitchen.diff_min_g), `${s.kitchen.diff_min_g} g`, 'Lệch dưới mức này thì cho qua')}
               {/* Đếm nước đường còn dư khi nấu (0138, 0141, 0193; Tùng 10/12 10:38, 13:48): chai đầy 360 ml = 400 g, vỏ 19,9 g */}
               {row('kitchen.syrup_bottle_ml', 'Một chai nước đường', String(s.kitchen.syrup_bottle_ml ?? 360), `${(s.kitchen.syrup_bottle_ml ?? 360).toLocaleString('vi-VN')} ml`, 'Chai nguyên tính bằng số này')}
@@ -154,7 +155,7 @@ export default function Settings() {
               {row('attendance.work_end', 'Bán đến', s.attendance.work_end, s.attendance.work_end, undefined, 'time')}
               {row('attendance.checkout_open', 'Mở chấm công cuối ngày từ', s.attendance.checkout_open || '10:00', s.attendance.checkout_open || '10:00', 'Chấm sớm thì công tính tới giờ chấm ra', 'time')}
               {row('attendance.day_end_open', 'Mở ghi cuối ngày từ', s.attendance.day_end_open || '10:40', s.attendance.day_end_open || '10:40', 'Ghi bù ngày trước không bị chặn giờ', 'time')}
-              {row('attendance.day_end_target', 'Giờ ghi cuối ngày', s.attendance.day_end_target || '10:30', s.attendance.day_end_target || '10:30', 'Ghi sớm hơn giờ này thì hiện ở Cần xử lý', 'time')}
+              {row('attendance.day_end_target', 'Giờ ghi cuối ngày', s.attendance.day_end_target || '10:20', s.attendance.day_end_target || '10:20', 'Ghi sớm hơn giờ này thì hiện ở Cần xử lý', 'time')}
               {row('attendance.checkout_deadline', 'Chấm ra trước', s.attendance.checkout_deadline, s.attendance.checkout_deadline, `Sau giờ này vẫn tính công tới ${s.attendance.work_end}; về sớm thì tính tới giờ chấm ra`, 'time')}
               {row('attendance.checkout_last', 'Hạn chấm công cuối cùng', s.attendance.checkout_last, s.attendance.checkout_last, 'Sau giờ này không chấm ra được nữa; ngày đó chờ chủ duyệt', 'time')}
               {row('attendance.day_end_deadline', 'Ghi cuối ngày trước', s.attendance.day_end_deadline, s.attendance.day_end_deadline, undefined, 'time')}

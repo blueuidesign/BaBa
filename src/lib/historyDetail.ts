@@ -34,7 +34,7 @@ export type Detail = {
 };
 export type Line = {
   name: string; unit: string; qty?: number; unit_cost?: number | null; amount?: number | null; expires_at?: string | null;
-  reason_code?: string | null; cooked?: boolean; note?: string | null; book?: number; actual?: number; diff?: number; reason?: string | null;
+  reason_code?: string | null; cooked?: boolean; note?: string | null; book?: number; actual?: number; diff?: number; baseline?: boolean; reason?: string | null;
   /** 0188: các lần cân theo hộp của dòng hủy (chữ tóm tắt) */
   parts?: string | null;
 };
@@ -69,6 +69,7 @@ export function moveText(reason: string): string {
     case 'reversal': return 'Hoàn tác';
     case 'waste': return 'Trừ vì hủy';
     case 'count_adjust': return 'Chỉnh theo số đếm';
+    case 'count_reset': return 'Lấy số mới, không ghi Hao hụt';
     case 'batch_in': return 'Cộng thành phẩm';
     case 'batch_use': return 'Trừ nguyên liệu';
     case 'cook': case 'cook_packaging': return 'Trừ khi nấu';

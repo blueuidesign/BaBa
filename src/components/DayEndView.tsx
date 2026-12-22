@@ -13,12 +13,12 @@ import { partsText, type DamagePart } from './DamageStep';
  * Số lấy đúng như lúc lưu (day_ends, day_end_weighs, day_end_weigh_parts); "bán X" trên ô món tính theo đơn hiện tại (E3).
  * Không có ô nhập, không có nút lưu: muốn đổi số thì về màn tổng hợp bấm Sửa (chủ, hoặc nhân viên khi chủ cho sửa).
  */
-export type SavedWeigh = { ingredient_id: string; gross_qty: number | null; tare_qty: number | null; net_qty: number; expected_qty: number; diff_qty: number; used_qty: number; limit_qty: number; over: boolean; reason: string | null; note: string | null;
+export type SavedWeigh = { ingredient_id: string; gross_qty: number | null; tare_qty: number | null; net_qty: number; expected_qty: number; diff_qty: number; used_qty: number; limit_qty: number; over: boolean; reason: string | null; note: string | null; estimated?: boolean; since_date?: string | null;
   ingredients: { name: string; unit: string; grp: string; sort_order: number | null } | null };
 export type SavedPart = { ingredient_id: string; state: string; box_label: string | null; tare_each: number; box_count: number; gross_qty: number; net_qty: number; raw_qty: number; product_id: string | null; cups: number | null };
 export type DamageRow = { ingredient_id: string; qty: number; reason: string | null; cooked: boolean; note: string; parts: DamagePart[] };
 
-export const VIEW_STEPS = ['Chai hủy', 'Chai tồn', 'Hàng hỏng', 'Cân', 'Đối chiếu', 'Kiểm tiền'] as const;
+export const VIEW_STEPS = ['Chai hủy', 'Chai tồn', 'Hàng hỏng', 'Nguyên liệu tồn', 'Đối chiếu', 'Kiểm tiền'] as const;
 
 const f1 = (n: number) => (Math.round(n * 10) / 10).toLocaleString('vi-VN');
 const n0 = (x: unknown) => Number(x) || 0;
@@ -59,7 +59,7 @@ export default function DayEndView(p: Props) {
     window.scrollTo(0, 0);
   }, [step]);
   const who = p.by ? `${p.by} lưu` : 'lúc lưu';
-  const title = ['CHAI HỦY', 'CHAI TỒN', 'HỦY HÀNG HỎNG', 'CÂN NGUYÊN LIỆU', 'ĐỐI CHIẾU', 'KIỂM TIỀN'][step];
+  const title = ['CHAI HỦY', 'CHAI TỒN', 'HỦY HÀNG HỎNG', 'KIỂM NGUYÊN LIỆU TỒN', 'ĐỐI CHIẾU', 'KIỂM TIỀN'][step];
   const rows = weighRows(ex.day_end_weighs || [], ex.day_end_weigh_parts || []);
   const last = VIEW_STEPS.length - 1;
   return (
@@ -79,8 +79,8 @@ export default function DayEndView(p: Props) {
         </div>
         {step <= 1 && <BottlesView {...p} waste={step === 0} />}
         {step === 2 && <DamageView {...p} />}
-        {step === 3 && <WeighView rows={rows} products={p.products} nameOf={p.nameOf} colorOf={p.colorOf} />}
-        {step === 4 && <CheckView rows={rows} />}
+        {step === 3 && <WeighView skipped={!!ex.weigh_skipped} rows={rows} products={p.products} nameOf={p.nameOf} colorOf={p.colorOf} />}
+        {step === 4 && <CheckView skipped={!!ex.weigh_skipped} rows={rows} />}
         {step === 5 && <CashView {...p} />}
       </main>
       <div className="bar" style={{ bottom: 0, paddingBottom: 'calc(12px + var(--safe-b))' }}>
@@ -200,11 +200,11 @@ function DamageView(p: Props) {
   );
 }
 
-function WeighView({ rows, products, nameOf, colorOf }: { rows: WRow[]; products: Product[]; nameOf: (pid: string) => string; colorOf: (pid: string) => string | null }) {
+function WeighView({ skipped, rows, products, nameOf, colorOf }: { skipped: boolean; rows: WRow[]; products: Product[]; nameOf: (pid: string) => string; colorOf: (pid: string) => string | null }) {
   const [tab, setTab] = useState(0);
   const [open, setOpen] = useState<string | null>(null);
   if (!rows.length)
-    return <section className="card"><span className="small muted">Ngày này không có bước cân nguyên liệu (cơ sở chưa bật cân lúc đó).</span></section>;
+    return <section className="card"><span className="small muted">{skipped ? 'Ngày này không bắt buộc kiểm nguyên liệu tồn và không kiểm.' : 'Ngày này không có bước cân nguyên liệu (cơ sở chưa bật cân lúc đó).'}</span></section>;
   const t = weighTotals(rows);
   // Phần đong theo ly: gom theo món và loại tươi, cấp đông
   const cupMap = new Map<string, { pid: string; kind: string; cups: number; ings: { name: string; net: number }[] }>();
@@ -235,9 +235,10 @@ function WeighView({ rows, products, nameOf, colorOf }: { rows: WRow[]; products
                 disabled={!has} onClick={() => setOpen(isOpen ? null : r.ingredient_id)}>
                 <span className="grow" style={{ display: 'flex', flexDirection: 'column' }}>
                   <span className="strong">{r.name}</span>
+                  {r.estimated && <span className="xs muted">Bỏ qua, ước tính như hôm qua</span>}
                   {bySt.length > 0 && <span className="xs muted">{bySt.map(([s, v]) => `${PART_LABEL[s] || s} ${f1(v)} ${r.unit}`).join(' · ')}</span>}
                 </span>
-                {has ? <strong className="num">{f1(total)} {r.unit}</strong> : <span className="badge muted">Hết</span>}
+                {has ? <strong className="num">{r.estimated ? '≈ ' : ''}{f1(total)} {r.unit}</strong> : <span className="badge muted">Hết</span>}
                 {has && <Icon name="chev" size={16} style={{ color: 'var(--ink-muted)', transform: isOpen ? 'rotate(-90deg)' : 'rotate(90deg)' }} />}
               </button>
               {isOpen && (old ? (
@@ -257,8 +258,8 @@ function WeighView({ rows, products, nameOf, colorOf }: { rows: WRow[]; products
   return (
     <>
       <div className="seg">
-        <button type="button" className={tab === 0 ? 'on' : ''} style={{ fontSize: 13 }} onClick={() => setTab(0)}>Nguyên liệu riêng · {t.withQty}/{rows.length}</button>
-        <button type="button" className={tab === 1 ? 'on' : ''} style={{ fontSize: 13 }} onClick={() => setTab(1)}>Đong sẵn theo ly · {nCups} ly</button>
+        <button type="button" className={tab === 0 ? 'on' : ''} style={{ fontSize: 13 }} onClick={() => setTab(0)}>Từng nguyên liệu · {t.withQty}/{rows.length}</button>
+        <button type="button" className={tab === 1 ? 'on' : ''} style={{ fontSize: 13 }} onClick={() => setTab(1)}>Chia theo ly · {nCups} ly</button>
       </div>
       {tab === 0 ? (
         <>
@@ -277,7 +278,7 @@ function WeighView({ rows, products, nameOf, colorOf }: { rows: WRow[]; products
                 <div className="row" style={{ gap: 10 }}>
                   <Bottle color={colorOf(g.pid)} size={28} />
                   <span className="grow" style={{ display: 'flex', flexDirection: 'column' }}><span className="strong">{nameOf(g.pid)}</span>{pr?.recipe_label && <span className="xs muted">{pr.recipe_label}</span>}</span>
-                  <span className={`badge ${g.kind === 'ly_dong' ? 'info' : 'ok'}`}>{g.kind === 'ly_dong' ? 'Cấp đông' : 'Tươi'}</span>
+                  <span className={`badge ${g.kind === 'ly_dong' ? 'info' : 'ok'}`}>{g.kind === 'ly_dong' ? 'Cấp đông' : 'Sẵn dùng'}</span>
                   <strong className="num">{g.cups} ly</strong>
                 </div>
                 <span className="xs muted">= {g.ings.map((x) => `${f1(x.net)} g ${x.name}`).join(' · ')} (sẵn dùng)</span>
@@ -290,8 +291,8 @@ function WeighView({ rows, products, nameOf, colorOf }: { rows: WRow[]; products
   );
 }
 
-function CheckView({ rows }: { rows: WRow[] }) {
-  if (!rows.length) return <section className="card"><span className="small muted">Ngày này không có bước cân nên không có đối chiếu.</span></section>;
+function CheckView({ skipped, rows }: { skipped: boolean; rows: WRow[] }) {
+  if (!rows.length) return <section className="card"><span className="small muted">{skipped ? 'Ngày này không kiểm nguyên liệu tồn nên không có đối chiếu.' : 'Ngày này không có bước cân nên không có đối chiếu.'}</span></section>;
   const shown = rows.filter((r) => r.over || n0(r.net_qty) || n0(r.expected_qty));
   const list = [...shown.filter((r) => r.over), ...shown.filter((r) => !r.over)];
   const zero = rows.length - shown.length;
@@ -308,7 +309,7 @@ function CheckView({ rows }: { rows: WRow[] }) {
         const d = n0(r.diff_qty);
         return (
           <section key={r.ingredient_id} className="card" style={{ gap: 4, border: r.over ? '1.5px solid var(--danger)' : undefined }}>
-            <div className="row between"><strong>{r.name}</strong>{r.over ? <span className="badge danger">{d > 0 ? 'Thừa' : 'Thiếu'}, vượt mức</span> : <span className="badge ok">Trong mức</span>}</div>
+            <div className="row between"><strong>{r.name}</strong>{r.over ? <span className="badge danger">{d > 0 ? 'Thừa' : 'Thiếu'}, vượt mức</span> : r.estimated ? <span className="badge muted">Ước tính</span> : <span className="badge ok">Trong mức</span>}</div>
             {!r.parts.length && <div className="row between small"><span>Cân được</span><span className="num">{f1(n0(r.net_qty))} {r.unit}</span></div>}
             {r.parts.length > 0 && ps.length === 0 && <div className="row between small"><span>Cân được</span><span className="num">0 {r.unit} · đã dùng hết</span></div>}
             {ps.map((x, i) => {
@@ -318,7 +319,7 @@ function CheckView({ rows }: { rows: WRow[] }) {
             <div className="row between small" style={{ borderTop: '1px solid var(--border)', paddingTop: 4 }}><b>Tổng quy gốc</b><b className="num">{f1(n0(r.net_qty))} {r.unit}</b></div>
             <div className="row between small"><span>Lẽ ra còn</span><span className="num">{f1(n0(r.expected_qty))} {r.unit}</span></div>
             <div className="row between small"><span>Lệch</span><strong className="num" style={{ color: r.over ? 'var(--danger)' : 'var(--ok)' }}>{d === 0 ? 'khớp' : `${d > 0 ? 'thừa' : 'thiếu'} ${f1(Math.abs(d))} ${r.unit}`}</strong></div>
-            <span className="xs muted">Mức cho qua lúc đó: {f1(n0(r.limit_qty))} {r.unit} (hôm đó dùng {f1(n0(r.used_qty))} {r.unit} gốc).</span>
+            <span className="xs muted">Mức cho qua lúc đó: {f1(n0(r.limit_qty))} {r.unit} ({r.since_date ? `từ ${ddmm(r.since_date)}` : 'hôm đó'} dùng {f1(n0(r.used_qty))} {r.unit} gốc).</span>
             {(r.reason || r.note) && <span className="small"><b>Lý do</b> · {[r.reason, r.note].filter(Boolean).join(' · ')}</span>}
           </section>
         );

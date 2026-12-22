@@ -3,24 +3,27 @@ import { supabase } from './supabase';
 /**
  * Cân nguyên liệu lúc ghi cuối ngày và đối chiếu theo TỔNG mỗi nguyên liệu (0099, làm lại ở 0181; thiết kế KT01–KT04).
  * Mỗi nguyên liệu gốc cân được nhiều phần: trạng thái (gốc, đã ngâm, sẵn dùng, cấp đông), hộp, số hộp, tổng cân.
- * Phần đã đong sẵn cho từng ly chỉ đếm số ly tươi, cấp đông theo món. Máy chủ quy mọi phần về gam gốc rồi so với lẽ ra còn.
+ * Phần đã đong sẵn cho từng ly chỉ đếm số ly sẵn dùng, cấp đông theo món.
+ * Từ 0194 (Tùng 22/12 20:46, 21:07): ít nhất 2 ngày kiểm một lần; từng loại bấm Bỏ qua được, app ước tính còn như hôm qua. Máy chủ quy mọi phần về gam gốc rồi so với lẽ ra còn.
  */
 export type WeighState = 'goc' | 'ngam' | 'san' | 'dong';
-export const STATE_LABEL: Record<WeighState, string> = { goc: 'Gốc', ngam: 'Đã ngâm', san: 'Sẵn dùng', dong: 'Cấp đông' };
+export const STATE_LABEL: Record<WeighState, string> = { goc: 'Gốc', ngam: 'Sơ chế', san: 'Sẵn dùng', dong: 'Cấp đông' };
 /** Nhãn phần trong đối chiếu, gồm cả phần đong theo ly. */
-export const PART_LABEL: Record<string, string> = { ...STATE_LABEL, ly_tuoi: 'Theo ly · tươi', ly_dong: 'Theo ly · cấp đông', het: 'Hết' };
+export const PART_LABEL: Record<string, string> = { ...STATE_LABEL, ly_tuoi: 'Theo ly · sẵn dùng', ly_dong: 'Theo ly · cấp đông', het: 'Hết' };
 
-/** returns: lô đã nấu mới nhất đã hết hạn bán hôm nay, phần sẵn dùng vừa cân sẽ trả về bếp lúc lưu (0104). */
+/** returns: lô đã nấu mới nhất đã hết hạn bán hôm nay, phần sẵn dùng vừa cân sẽ trả về bếp lúc lưu (0104). Từ 0195 luôn false trừ khi bật auto_return_expired. */
 export type WeighItem = {
   ingredient_id: string; name: string; unit: string; grp?: string; states?: WeighState[]; ready_label?: string | null; ratio?: number; required?: boolean;
   cooked_on?: string | null; sell_until?: string | null; kitchen?: string | null; returns?: boolean;
+  /** 0194: việc cần làm với hàng gốc, lần cân thật gần nhất, số lần liên tiếp bỏ qua, số ước tính như hôm qua theo từng trạng thái. */
+  raw_label?: string | null; last_date?: string | null; skipped?: number; estimate?: { item_id: string; state: WeighState; qty: number }[];
 };
 /** Một phần cân: trạng thái, hộp (mã hộp, 'bag' túi nilon 0 g, 'custom' tự gõ, '' chưa chọn), khối lượng một hộp, số hộp, tổng cân. */
 export type WeighLine = { state: WeighState; box: string; boxLabel?: string; tare: string; n: number; gross: string };
 /** Một lần cân chai dở nước đường. */
 export type WeighPart = { gross: string; tare: string; n?: string };
 export type WeighInput = {
-  lines?: WeighLine[]; empty?: boolean; reason?: string; note?: string;
+  lines?: WeighLine[]; empty?: boolean; /** Bỏ qua: không cân, ước tính như hôm qua (0194). */ skip?: boolean; reason?: string; note?: string;
   /** Nước đường (0138): số chai nguyên; gross, n, more là các lần cân chai dở (vỏ lấy ở Thiết lập). */
   full?: string; gross?: string; tare?: string; n?: string; more?: WeighPart[];
 };
@@ -33,7 +36,17 @@ export type WeighCheckPart = { state: string; net: number; raw: number };
 export type WeighCheck = {
   ingredient_id: string; name: string; unit: string; net_qty: number; expected_qty: number; diff_qty: number; used_qty: number; limit_qty: number; over: boolean;
   parts: WeighCheckPart[]; money: number; default_reason: string | null;
+  /** 0194: số này là ước tính; tính từ lần cân thật gần nhất: số lần trước, nhận thêm, thay đổi khác. */
+  estimated?: boolean; since_date?: string | null; since_at?: string | null; prev_qty?: number | null; in_qty?: number | null; other_qty?: number | null;
 };
+/** Lịch kiểm (0194): due = hôm nay bắt buộc; last_* = lần kiểm trước. */
+export type WeighSchedule = { enabled: boolean; due: boolean; every_days: number; last_date: string | null; last_at: string | null; next_date: string };
+export async function fetchWeighSchedule(outletId: string, date: string): Promise<WeighSchedule | null> {
+  const { data, error } = await supabase.rpc('fn_weigh_schedule', { p_outlet: outletId, p_date: date });
+  if (error) throw error;
+  return (data as WeighSchedule) || null;
+}
+const opt = (x: unknown) => (x == null ? null : Number(x));
 
 // Tùng 10/12 13:25: thêm lý do 'Do app và đang thử nghiệm'
 export const WEIGH_REASONS = ['Đổ, rơi', 'Múc tay nhiều hơn công thức', 'Chưa ghi hủy', 'Chưa ghi đơn', 'Do app và đang thử nghiệm', 'Khác'] as const;
@@ -41,14 +54,14 @@ export const WEIGH_REASONS = ['Đổ, rơi', 'Múc tay nhiều hơn công thức
 export async function fetchWeighItems(outletId: string, date: string): Promise<WeighItem[]> {
   const { data, error } = await supabase.rpc('fn_day_end_weigh_items', { p_outlet: outletId, p_date: date });
   if (error) throw error;
-  return ((data as WeighItem[]) || []).map((i) => ({ ...i, ratio: Number(i.ratio ?? 1) || 1, states: i.states?.length ? i.states : ['goc'] }));
+  return ((data as WeighItem[]) || []).map((i) => ({ ...i, ratio: Number(i.ratio ?? 1) || 1, skipped: Number(i.skipped || 0), estimate: (i.estimate || []).map((e) => ({ ...e, qty: Number(e.qty) })), states: i.states?.length ? i.states : ['goc'] }));
 }
 export async function checkWeighs(p: { outlet_id: string; business_date: string; lines: unknown[]; weighs: unknown[] }): Promise<WeighCheck[]> {
   const { data, error } = await supabase.rpc('fn_day_end_weigh_check', { p });
   if (error) throw error;
   return ((data as WeighCheck[]) || []).map((c) => ({
     ...c, net_qty: Number(c.net_qty), expected_qty: Number(c.expected_qty), diff_qty: Number(c.diff_qty), used_qty: Number(c.used_qty), limit_qty: Number(c.limit_qty),
-    money: Number(c.money || 0), parts: (c.parts || []).map((x) => ({ ...x, net: Number(x.net), raw: Number(x.raw) }))
+    money: Number(c.money || 0), prev_qty: opt(c.prev_qty), in_qty: opt(c.in_qty), other_qty: opt(c.other_qty), parts: (c.parts || []).map((x) => ({ ...x, net: Number(x.net), raw: Number(x.raw) }))
   }));
 }
 /** Mọi hộp đang dùng trong chuỗi (0181: Gò Dầu dùng được hộp Phan Văn Hớn). */
@@ -101,10 +114,13 @@ export function lineNet(l: WeighLine): number | null {
 }
 /** Quy một phần về gam gốc: gốc, đã ngâm 1:1 (tỷ lệ ngâm chưa có, D4); sẵn dùng, cấp đông chia tỷ lệ sẵn dùng/gốc. */
 export const toRaw = (state: string, v: number, ratio = 1) => (state === 'goc' || state === 'ngam' ? v : v / (ratio || 1));
+/** Số ước tính khi bấm Bỏ qua (gam, cộng mọi trạng thái). */
+export const estimateOf = (it: WeighItem) => r1((it.estimate || []).reduce((t, e) => t + e.qty, 0));
 /** Tổng số cân (theo đơn vị cân) của một nguyên liệu; null khi còn phần chưa nhập hoặc sai. Bấm Hết là 0. */
 export function itemNet(it: WeighItem, w: WeighInput | undefined, cfg: SyrupCfg = SYRUP_DEFAULT): number | null {
   if (it.unit === 'ml') return syrupNetOf(w, cfg);
   if (!w) return null;
+  if (w.skip) return estimateOf(it);
   if (w.empty) return 0;
   if (!w.lines?.length) return null;
   let t = 0;
@@ -125,7 +141,7 @@ export function cupIngredients(cups: Record<string, CupCount>, recipeOf: (pid: s
 }
 export const cupTotal = (cups: Record<string, CupCount>) => Object.values(cups).reduce((a, c) => a + c.fresh + c.frozen, 0);
 
-type SendItem = { ingredient_id: string; empty?: boolean; lines?: { state: WeighState; box_id: string | null; box_label: string | null; tare: number; n: number; gross: number }[]; reason?: string; note?: string } | { product_id: string; fresh: number; frozen: number };
+type SendItem = { ingredient_id: string; empty?: boolean; skip?: boolean; lines?: { state: WeighState; box_id: string | null; box_label: string | null; tare: number; n: number; gross: number }[]; reason?: string; note?: string } | { product_id: string; fresh: number; frozen: number };
 /**
  * Dòng gửi máy chủ. Nguyên liệu bắt buộc (sổ khác 0 hoặc hôm nay có ghi) phải cân, bấm Hết, hoặc có trong phần đong theo ly.
  * Trả lỗi bằng lời khi còn dòng chưa cân hoặc nhập sai.
@@ -136,6 +152,7 @@ export function buildWeighs(items: WeighItem[], input: Record<string, WeighInput
   for (const it of items) {
     const w = input[it.ingredient_id];
     const extra = { reason: w?.reason, note: w?.note };
+    if (w?.skip) { weighs.push({ ingredient_id: it.ingredient_id, skip: true, ...extra }); continue; }
     if (w?.empty) { weighs.push({ ingredient_id: it.ingredient_id, empty: true, ...extra }); continue; }
     if (it.unit === 'ml') {
       const touched = !!w && ((w.full || '').trim() !== '' || partsOf(w).some((p) => (p.gross || '').trim() !== ''));
@@ -147,7 +164,7 @@ export function buildWeighs(items: WeighItem[], input: Record<string, WeighInput
     }
     const ls = w?.lines || [];
     if (!ls.length) {
-      if (it.required && !covered.has(it.ingredient_id)) return { weighs: [], error: `Chưa cân ${it.name}. Cân rồi nhập số, hoặc bấm Hết nếu đã dùng hết.` };
+      if (it.required && !covered.has(it.ingredient_id)) return { weighs: [], error: `Chưa cân ${it.name}. Cân rồi nhập số, bấm Hết nếu đã dùng hết, hoặc bấm Bỏ qua để ước tính như hôm qua.` };
       continue;
     }
     const bad = ls.findIndex((l) => lineNet(l) == null);
@@ -168,6 +185,6 @@ export const diffLabel = (d: number, unit = 'g') => (d === 0 ? 'khớp' : `${d <
 
 /** Phần sẽ trả về bếp lúc lưu (thiết kế CN12): nguyên liệu có lô đã nấu đã hết hạn bán, lấy phần sẵn dùng vừa cân (cấp đông giữ lại). */
 export function returnSummary(items: WeighItem[], input: Record<string, WeighInput>) {
-  const rows = items.filter((i) => i.returns).map((i) => ({ name: i.name, qty: byState(input[i.ingredient_id]).find(([s]) => s === 'san')?.[1] || 0, kitchen: i.kitchen || 'bếp' })).filter((r) => r.qty > 0);
+  const rows = items.filter((i) => i.returns && !input[i.ingredient_id]?.skip).map((i) => ({ name: i.name, qty: byState(input[i.ingredient_id]).find(([s]) => s === 'san')?.[1] || 0, kitchen: i.kitchen || 'bếp' })).filter((r) => r.qty > 0);
   return { rows, total: rows.reduce((t, r) => t + r.qty, 0), kitchen: rows[0]?.kitchen || null };
 }

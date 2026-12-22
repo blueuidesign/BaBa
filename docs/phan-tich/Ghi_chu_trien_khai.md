@@ -49,11 +49,11 @@ Bản thiết kế gốc là artifact Design `5a78cd59-3e4a-4a15-b6be-f7d2cb82e6
 | C01 | Kế hoạch nấu | `/nau` | `src/pages/CookPlan.tsx` |
 | C02, C04 | Nguyên liệu tổng / theo món, ghi đã nấu | `/nau/nguyen-lieu?plan=&xem=mon` | `src/pages/Ingredients.tsx` |
 | C03 | Mẻ syrup, cốt | `/nau/me` | `src/pages/Batches.tsx` |
-| D01, S05 | Tồn kho, kho trống | `/kho` | `src/pages/Stock.tsx` |
+| TK07, TK10–TK19 (thay D01, S05) | Tồn kho 5 tab, dùng chung chi nhánh và bếp | `/kho` | `src/pages/Stock.tsx` |
 | D02 | Chi tiết vật tư | `/kho/:id` | `src/pages/StockItem.tsx` |
 | D03 | Nhập hàng | `/kho/nhap?vt=` | `src/pages/Purchase.tsx` |
 | D04 | Chai đang có | `/kho/chai` | `src/pages/Bottles.tsx` |
-| D05 | Kiểm kê | `/kho/kiem-ke` | `src/pages/StockCount.tsx` |
+| KO01–KO06 (thay D05, BK21, BK22) | Kiểm kho | `/kho/kiem-ke` | `src/pages/StockCount.tsx` |
 | E01–E03 | Đối chiếu cuối ngày (3 bước trong một trang) | `/doi-chieu?ngay=` | `src/pages/DayClose.tsx` |
 | F01, F05, F06, F07 | Báo cáo Ngày · Tuần · Tháng · Toàn bộ, lãi lỗ theo nhóm, hoàn vốn | `/bao-cao` | `src/pages/Revenue.tsx` |
 | F04 | Xuất file Excel (CSV) | `/bao-cao/xuat` | `src/pages/Export.tsx` (CSV ở `src/lib/reports.ts`) |
@@ -128,6 +128,7 @@ Dùng chung: `src/lib/app.tsx` (phiên, cơ sở, danh mục, hàng đợi, `bum
 
 ## 6. Câu hỏi cần hỏi Hà
 
+- **Nắp nhựa của ly (việc 16, 22/12).** Kho có mặt hàng "Nắp nhựa" nhưng bán ly không trừ, vì quy tắc 17/11 coi nắp đi kèm ly giấy. Nắp mua riêng hay kèm ly? Mua riêng thì phải trừ mỗi ly một nắp.
 - **Dây gai buộc card 60.000 đ, Phan Văn Hớn (việc 9, 22/12).** Loan ghi 21/12 là Tiền két, Hà hủy 16:46 với lý do "Trùng"; còn khoản cùng tên ngày 18/12 Hà ghi, Không lấy từ két. Loan có lấy 60.000 đ từ két ngày 21/12 không, và để trả cho lần mua nào? Hiện sổ két ngày 21/12 thiếu 60.300 đ. Chưa sửa dữ liệu.
 - **Card trừ 2.000 đ (việc 12, 22/12).** Tùng chốt: giảm cho cả đơn, ghi số card, dùng được cùng lúc với giảm giá khác. Còn hỏi Hà: trừ xong có thu lại card không?
 - **Lần chủ tự giao Gò Dầu 12/12 10:50 (0173).** Ghi đưa chủ 387.000, để lại két 0; lúc đó app tính trong hộp 339.000 (két đầu 200.000 − chi 40.000 + bán tiền mặt 179.000). Số thật Hà cầm về là bao nhiêu? Có số thì chủ sửa ở Tiền mặt → Lịch sử → bấm dòng đó → Sửa. Claude không tự sửa.

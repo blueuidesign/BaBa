@@ -257,11 +257,11 @@ Phiên bản 1.2 · 19/11/2026 · Thêm B-3 (giảm giá), B-4 (đổi ngày bá
 **Mô tả.** Là chủ cơ sở, tôi muốn thấy vật tư nào sắp hết và còn dùng được mấy ngày, để đặt hàng kịp trước khi đứt.
 
 **Tiêu chí nghiệm thu**
-- D01 có các chip: Tất cả, Cần đặt (kèm số), Nguyên liệu chính, Phụ gia, Tự làm, Bao bì. Chỉ hiện vật tư cơ sở đang bật.
-- Mỗi dòng: tên, lượng còn, thanh mức với vạch tối thiểu, số ngày còn dùng (theo tốc độ dùng 14 ngày), nhà cung cấp, "giao N ngày" hoặc "mua ngay được".
-- "Cần đặt" = còn dưới mức tối thiểu, hoặc số ngày còn dùng ≤ số ngày giao hàng.
-- Đầu danh sách có thẻ gom theo nhà cung cấp: "Nên đặt hôm nay: Hạt Việt (2 món)", bấm mở D02 của món đầu tiên.
-- Vật tư có hạn: hiện hạn gần nhất; quá hạn thì nhãn đỏ.
+- Từ 0194 (Tùng 22/12, TK07, TK10–TK19), chi nhánh và bếp dùng chung một màn 5 tab: Tổng quan · Gốc, sơ chế · Đã c.biến · Theo ly · Vật tư. "Đã chế biến" chia hai tab nhỏ Sẵn dùng và Cấp đông.
+- Mỗi loại ghi rõ sơ chế là làm gì, sẵn dùng là gì (vd đậu đỏ: ngâm, rồi hấp).
+- Loại sắp thiếu xếp trước, tô cam. Hạt ở chi nhánh sắp thiếu khi không đủ bán 2 ngày; vật tư theo mức tối thiểu.
+- Danh sách dài thì thu gọn, có "Hiện thêm N nguyên liệu" và "Thu gọn".
+- Trang chủ chi nhánh có thẻ Thông tin kho như bếp.
 
 **Ngoại lệ**
 - Chưa đủ 14 ngày dữ liệu: tính theo số ngày có, ghi "ước theo N ngày"; dưới 3 ngày thì không hiện số ngày, chỉ so với mức tối thiểu.
@@ -301,11 +301,11 @@ Phiên bản 1.2 · 19/11/2026 · Thêm B-3 (giảm giá), B-4 (đổi ngày bá
 **Mô tả.** Là chủ cơ sở, tôi muốn cân đếm thật và nhập vào, để sổ kho khớp thực tế và biết hao hụt ở đâu.
 
 **Tiêu chí nghiệm thu**
-- D05 liệt kê theo nhóm; mỗi vật tư hiện số sổ và ô nhập số thực tế; nhập xong hiện chênh lệch ngay, tô vàng nếu lệch ≤ 10%, đỏ nếu hơn.
-- Ô bỏ trống = không kiểm, giữ số sổ.
-- Chọn lý do chênh lệch cho cả đợt hoặc từng dòng.
-- Lưu tạo bản ghi kiểm kê và bản ghi điều chỉnh cho từng vật tư đã đếm; số sổ cũ không bị sửa.
-- Syrup, cốt kiểm bằng ml theo vạch bình.
+- Từ 0194 (Tùng 22/12, KO01–KO06), chủ cơ sở chọn một trong hai cách, xác nhận bằng popup: **có ghi Hao hụt** (thừa thiếu tính vào báo cáo) hoặc **kiểm lại từ đầu** (sổ về số đếm, không tính thừa thiếu). Nhân viên luôn là cách có ghi Hao hụt.
+- Nguyên liệu cân theo trạng thái và hộp như lúc ghi cuối ngày; vật tư đếm theo nhóm. Ô bỏ trống là không kiểm, giữ số sổ. Nguyên liệu đã cân một phần mà phần khác bỏ trống thì phần đó về 0, màn xem lại có cảnh báo.
+- Số đang nhập được giữ trên máy trong ngày.
+- Lần đếm đầu tiên của một loại chỉ lấy làm mốc, không tính thừa thiếu.
+- Lưu tạo phiếu kiểm và dòng chỉnh sổ; số sổ cũ không bị sửa.
 
 **Ngoại lệ**
 - Nhân viên được kiểm kê nhưng bản ghi gắn tên người kiểm; chủ cơ sở thấy ai kiểm trong Lịch sử.
@@ -355,6 +355,7 @@ Phiên bản 1.2 · 19/11/2026 · Thêm B-3 (giảm giá), B-4 (đổi ngày bá
 - Bước 5 Xác nhận chỉ xem lại 4 mục, mỗi mục có Sửa; không nhập gì.
 - Lưu: chai hủy trừ theo công thức; hàng hỏng trừ đúng lượng ghi, tiền theo giá chuẩn (vật tư chưa có giá chuẩn thì theo bao bì chuẩn), vào mục Hao hụt. Sửa, hoàn tác cuối ngày thì sửa, hoàn tác cả hàng hỏng.
 - Phiếu hàng hỏng hiện ở màn Hủy nguyên liệu với nhãn "Ghi cuối ngày", sửa và hoàn tác ở Ghi cuối ngày.
+- **Kiểm nguyên liệu tồn (0194, KM01–KM06):** ít nhất 2 ngày một lần (đổi ở Thiết lập). Ngày không bắt buộc vẫn kiểm được, rồi lịch dời theo; không kiểm thì không chỉnh sổ. Từng loại bấm Bỏ qua được: app ước tính như hôm qua, lệch vẫn hiện ở Đối chiếu và chủ thấy. Lượng đã dùng tính từ lần cân thật gần nhất.
 - **Lưu tạm (22/12, LT01–LT04):** nhập tới đâu máy giữ tới đó ở mọi bước; tắt app mở lại làm tiếp được, tới hết ngày. Chỉ khi bấm lưu thành công thì mới vào cơ sở dữ liệu. Trang chủ ghi "Nhập dở, chưa gửi". Làm tiếp mà đơn, tiền, kho đã khác lúc nhập dở thì app liệt kê thay đổi và phần cần xem lại trước (LT05); người khác đã lưu ngày đó thì báo rõ (LT06).
 
 ### E-1 Đếm chai còn, chai tặng, chai hủy

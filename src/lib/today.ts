@@ -50,7 +50,7 @@ export function todaySteps(a: { me: AttRow | null; st: AttSettings; pending: str
 
   // Bước Dán tem vào ly, chai đã bỏ (Tùng 17/12/2026 09:41, 09:43). Bảng label_logs và bản ghi cũ giữ nguyên.
 
-  // Chụp ảnh cơ sở (0118): quầy, bảng hiệu, card xanh và card trắng; từ 07:00 tới 08:00 (0190, Tùng 22/12)
+  // Chụp ảnh cơ sở (0118): quầy, bảng hiệu, card; từ 07:00 tới 08:00 (0190, Tùng 22/12)
   const from = st.photo_from || '07:00', until = st.photo_until || '08:00';
   steps.push({
     key: 'photo', title: 'Chụp ảnh cơ sở', to: '/chup-anh', action: a.photosCount ? 'Chụp tiếp' : 'Chụp ảnh',
@@ -66,8 +66,8 @@ export function todaySteps(a: { me: AttRow | null; st: AttSettings; pending: str
   // Nấu nước đường không nằm trong các bước đánh số: ở nhóm Không bắt buộc, xem optionalSteps (Tùng 22/12 20:48)
 
   // Thứ tự Ghi cuối ngày → Chấm công cuối ngày → Gửi báo cáo → Bàn giao tiền (Tùng 11/12 15:14, 15:44)
-  // Ghi cuối ngày: mốc day_end_target (10:30), app cho làm từ day_end_open (08:00); ghi sớm hơn mốc thì báo chủ ở Cần xử lý (0167)
-  const endOpen = st.day_end_open || '10:40', target = st.day_end_target || '10:30';
+  // Ghi cuối ngày: mốc day_end_target (10:20, 0195), app cho làm từ day_end_open (08:00); ghi sớm hơn mốc thì báo chủ ở Cần xử lý (0167)
+  const endOpen = st.day_end_open || '10:40', target = st.day_end_target || '10:20';
   steps.push({
     key: 'end', title: 'Ghi cuối ngày', to: '/cuoi-ngay', action: a.draftAt ? 'Làm tiếp' : 'Ghi cuối ngày',
     // Tùng 11/12 16:39: chỉ cần Ghi đầu ngày và tới giờ mở, không chờ Chụp ảnh (thay quy tắc 10/12 10:52)

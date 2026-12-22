@@ -315,7 +315,7 @@ export default function DamageStep({ ingredients, onHand, value, onChange, costs
   const nRest = packRest.filter((i) => value[damageKey('pack', i.id)]).length;
   const tabs: [DamageKind, string, number][] = kitchen
     ? [['raw', 'Gốc', c.raw], ['soaked', 'Sơ chế', c.soaked], ['cookeditem', 'Sẵn dùng', c.cookeditem], ['frozen', 'Cấp đông', c.frozen], ['pack', 'Vật tư', c.pack]]
-    : [['cooked', 'Đã nấu', c.cooked], ['raw', 'Khô', c.raw], ['pack', 'Vật tư', c.pack]];
+    : [['cooked', 'Sẵn dùng', c.cooked], ['raw', 'Gốc', c.raw], ['pack', 'Vật tư', c.pack]];
 
   return (
     <>
@@ -337,9 +337,9 @@ export default function DamageStep({ ingredients, onHand, value, onChange, costs
       </div>
       {tab === 'cooked' && (outletId
         ? <span className="xs muted">Bấm Thêm, chọn hộp và số hộp rồi đặt lên cân, gõ tổng cân cả hộp. App trừ hộp ra số gam bỏ đi. Không có hộp thì chọn <b>0g - Túi nilon</b> và gõ thẳng số gam.</span>
-        : <span className="xs muted">Nhập số gam đã nấu. Trừ kho theo gam gốc, tạm tính 1 g nấu = 1 g gốc.</span>)}
-      {tab === 'raw' && <span className="xs muted">Nguyên liệu khô, chưa ngâm, chưa nấu: hạt, đậu, trái cây, bột, đường…{outletId ? ' Cân cả hộp như tab Đã nấu.' : ''}</span>}
-      {(tab === 'soaked' || tab === 'cookeditem' || tab === 'frozen') && <span className="xs muted">Trừ thẳng kho {tab === 'soaked' ? 'đã ngâm' : tab === 'frozen' ? 'cấp đông' : 'đã nấu'} của bếp. Tiền tính theo giá hàng khô, tạm 1:1.</span>}
+        : <span className="xs muted">Nhập số gam sẵn dùng. App tự quy về gam gốc để trừ kho.</span>)}
+      {tab === 'raw' && <span className="xs muted">Nguyên liệu gốc, chưa ngâm, chưa nấu: hạt, đậu, trái cây, bột, đường…{outletId ? ' Cân cả hộp như tab Sẵn dùng.' : ''}</span>}
+      {(tab === 'soaked' || tab === 'cookeditem' || tab === 'frozen') && <span className="xs muted">Trừ thẳng kho {tab === 'soaked' ? 'sơ chế' : tab === 'frozen' ? 'cấp đông' : 'sẵn dùng'} của bếp. Tiền tính theo giá hàng gốc và tỷ lệ của từng loại.</span>}
       {tab === 'pack' && <span className="xs muted">Vật tư hỏng khi chưa đựng sữa. Chai có sữa phải đổ ghi ở Chai hủy của Ghi cuối ngày.</span>}
       <section className="card tight">
         {tab === 'soaked' || tab === 'cookeditem' || tab === 'frozen' ? (twins[tab].length ? twins[tab].map(row(tab)) : <span className="small muted" style={{ display: 'block', padding: '12px 0' }}>Chưa có mặt hàng loại này.</span>)

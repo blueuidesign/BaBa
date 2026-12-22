@@ -8,7 +8,7 @@ import { Header, Icon, Loading, Nav, NumberField, useToast } from '../components
 
 const REASON: Record<string, string> = {
   purchase: 'Nhập hàng', cook: 'Nấu', cook_packaging: 'Nấu (bao bì)', batch_in: 'Làm mẻ', batch_use: 'Làm mẻ',
-  sale_packaging: 'Bán', count_adjust: 'Kiểm kê', waste: 'Hủy', reversal: 'Hoàn tác'
+  sale_packaging: 'Bán', count_adjust: 'Kiểm kho', transfer_in: 'Nhận hàng', transfer_out: 'Chuyển đi', transfer_adjust: 'Chốt khối lượng phiếu', waste: 'Hủy', reversal: 'Hoàn tác'
 };
 
 export default function StockItem() {

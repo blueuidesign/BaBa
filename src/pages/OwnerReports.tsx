@@ -212,7 +212,7 @@ export function StockCheckReport() {
             </section>
             <section className="card">
               <div className="row between"><span className="strong">Vật tư</span><Link to="/kho/kiem-ke" className="small strong" style={{ color: 'var(--ink-brand)' }}>Kiểm kho ›</Link></div>
-              <span className="xs muted">Vật tư không cân hằng ngày, kiểm cuối tháng (biên bản 08/12 mục 9).</span>
+              <span className="xs muted">Vật tư không kiểm lúc ghi cuối ngày, đếm ở Kiểm kho vào cuối tháng.</span>
             </section>
           </>
         )}
@@ -221,7 +221,7 @@ export function StockCheckReport() {
   );
 }
 
-/** Hạn dùng (thiết kế BK10): chi nhánh nào hôm nay phải trả đồ nấu về bếp, đồ cấp đông cũ nhất, tỷ lệ trả về 3 lần giao gần nhất. */
+/** Hạn dùng (thiết kế BK10): chi nhánh nào có đồ nấu tới hạn, quá hạn bán, đồ cấp đông cũ nhất, tỷ lệ trả về 3 lần giao gần nhất. */
 export function ExpiryReport() {
   const { outlet, chain, scopeId } = useApp();
   const { data, loading } = useLoad(() => fetchExpiry(scopeId), [scopeId]);
@@ -233,7 +233,7 @@ export function ExpiryReport() {
         {loading && !data ? <Loading /> : !data ? null : (
           <>
             <section className="card tight">
-              <div className="strong" style={{ padding: '12px 0 2px' }}>Hôm nay phải trả về bếp</div>
+              <div className="strong" style={{ padding: '12px 0 2px' }}>Đồ nấu tới hạn, quá hạn bán</div>
               {data.due.map((d) => (
                 <div key={d.outlet_id} className="row between" style={{ padding: '8px 0', borderBottom: '1px solid var(--border)' }}>
                   <span style={{ display: 'flex', flexDirection: 'column' }}><span className="small strong">{d.name} · đồ nấu {ddmm(d.cooked_on)}</span><span className="xs muted">{d.items} loại · theo sổ còn {g(d.grams)} g</span></span>
@@ -241,7 +241,7 @@ export function ExpiryReport() {
                 </div>
               ))}
               {!data.due.length && <span className="small muted" style={{ display: 'block', padding: '8px 0' }}>Không chi nhánh nào có đồ nấu hết hạn bán hôm nay.</span>}
-              <span className="xs muted" style={{ display: 'block', padding: '6px 0' }}>Lúc ghi cuối ngày, app lập phiếu trả về đúng số chi nhánh cân.</span>
+              <span className="xs muted" style={{ display: 'block', padding: '6px 0' }}>App không tự trả về bếp. Muốn trả thì chi nhánh lập phiếu ở Giao hàng.</span>
             </section>
             {data.frozen.map((k) => (
               <section key={k.outlet_id} className="card">

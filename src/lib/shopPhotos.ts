@@ -1,13 +1,13 @@
 import { supabase } from './supabase';
 import { shrinkPhoto, BUCKET } from './attendance';
 
-/** Chụp ảnh cơ sở mỗi sáng (migration 0118, Tùng 09/12/2026): 3 ảnh quầy, bảng hiệu, card xanh và card trắng. */
+/** Chụp ảnh cơ sở mỗi sáng (migration 0118, Tùng 09/12/2026): 3 ảnh quầy, bảng hiệu, card (0194: chỉ còn một loại card). */
 export type PhotoKind = 'quay' | 'bang_hieu' | 'card';
 /** Tùng 10/12 11:17 (0140): quầy và bảng hiệu bắt buộc, card không bắt buộc */
 export const PHOTO_KINDS: { kind: PhotoKind; title: string; hint: string; optional?: boolean }[] = [
   { kind: 'quay', title: 'Quầy', hint: 'Cả quầy đã bày xong' },
   { kind: 'bang_hieu', title: 'Bảng hiệu', hint: 'Bảng hiệu đã treo, đọc được chữ' },
-  { kind: 'card', title: 'Card xanh và card trắng', hint: 'Card xanh (chai) và card trắng (ly) trong cùng một ảnh. Không bắt buộc', optional: true }
+  { kind: 'card', title: 'Card', hint: 'Chụp số card đang có. Không bắt buộc', optional: true }
 ];
 export type OutletPhotos = { date: string; done_at: string | null; by: string | null; photos: Partial<Record<PhotoKind, { path: string; at: string; by: string }>> };
 
