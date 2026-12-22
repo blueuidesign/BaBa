@@ -34,6 +34,9 @@ Bản thiết kế gốc là artifact Design `5a78cd59-3e4a-4a15-b6be-f7d2cb82e6
 | CC04–CC07 | Bảng công tháng, ảnh từng ngày (đã có chặn chấm công khi hôm trước chưa ghi cuối ngày, CC02; chưa làm: sửa công, xuất file, xóa ảnh quá 45 ngày) | `/bang-cong` | `src/pages/Timesheet.tsx` |
 | BK13, BK14, BK15, CN15 | Báo cáo cuối ngày: chủ đổi chi nhánh, đổi ngày, sao chép; ngày chưa có báo cáo; danh sách theo ngày; nhân viên xem lại (có chủ cho sửa trong 3 ngày, danh sách bản cũ BK17, CN16; chưa làm: thông báo BK16; báo cáo ngày của bếp BK20) | `/bao-cao-ngay` | `src/pages/DayReports.tsx`, `src/lib/dayReport.ts` |
 | X01–X05 | Giảm giá: 5% · 10% · Theo tiền (19/11) | sheet trong Ghi đơn, thẻ trong Sửa đơn | `src/components/DiscountPicker.tsx`, `src/lib/discount.ts` |
+| TC01–TC05, TC08 | Khách đưa card: Số card ở màn Giảm giá, Rà soát, Sửa đơn, Chi tiết đơn, Hóa đơn (22/12, 0189) | sheet trong Ghi đơn, thẻ trong Sửa đơn | `src/components/DiscountPicker.tsx`, `src/lib/discount.ts`, `src/lib/cardOff.ts` |
+| TC06 | Giảm giá trong kỳ (mở từ tab Báo cáo) | `/bao-cao/giam-gia?tu=&den=` | `src/pages/DiscountReport.tsx`, `src/lib/discountReport.ts` |
+| TC07 | Thiết lập: Chương trình card | `/thiet-lap` | `src/pages/Settings.tsx` |
 | X06–X08 | Sửa đơn: Ngày bán, Đổi ngày | `/bao-cao/don/:id/sua` | `src/pages/OrderEdit.tsx`, `src/components/MoveDateSheet.tsx` |
 | X09–X10 | Hóa đơn: Chọn nhiều đơn, đổi ngày | `/hoa-don` | `src/pages/DayOrders.tsx`, `src/components/MoveDateSheet.tsx` |
 | A03 | Chọn / tạo cơ sở | `/co-so` | `src/pages/Outlets.tsx` |
