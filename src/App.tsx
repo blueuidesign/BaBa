@@ -39,6 +39,7 @@ import Prep from './pages/Prep'
 import CashGivePage from './pages/CashGive';
 import KitchenStates from './pages/KitchenStates';
 import Syrup from './pages/Syrup';
+import Reminders, { ReminderEdit } from './pages/Reminders';
 import Timesheet from './pages/Timesheet';
 import StaffMonth from './pages/StaffMonth';
 import DayReports from './pages/DayReports';
@@ -169,6 +170,9 @@ export default function App() {
       <Route path="/giao-hang/:id" element={<OutletAsk fn="/giao-hang/:id"><TransferDetail /></OutletAsk>} />
       <Route path="/bao-cao" element={<Revenue />} />
       <Route path="/thong-bao" element={<Notifications />} />
+      <Route path="/lich-nhac" element={<Reminders />} />
+      <Route path="/lich-nhac/moi" element={<ReminderEdit />} />
+      <Route path="/lich-nhac/:id" element={<ReminderEdit />} />
       <Route path="/thiet-lap" element={<Settings />} />
       <Route path="/thiet-lap/thong-bao" element={<NotifyRules />} />
       <Route path="/lich-su" element={<History />} />

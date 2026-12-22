@@ -20,8 +20,10 @@ describe('thẻ Hôm nay', () => {
     expect(todaySteps({ me: me({}), st, pending: null, cashOpen: null, ended: false, nowHM: '06:00' })[0].state).toBe('now');
     expect(todaySteps({ me: me({ in_photos: [] }), st, pending: null, cashOpen: 200000, ended: false, nowHM: '06:05' })[0].state).toBe('done');
   });
-  it('chụp ảnh cơ sở: tới lượt sau Ghi đầu ngày, quá 07:15 thì báo trễ, đủ ảnh thì xong', () => {
-    const s = todaySteps({ me: me({}), st, pending: null, cashOpen: 200000, ended: false, nowHM: '07:20' });
+  it('chụp ảnh cơ sở: tới lượt sau Ghi đầu ngày, quá 08:00 thì báo trễ (0190), đủ ảnh thì xong', () => {
+    expect(todaySteps({ me: me({}), st, pending: null, cashOpen: 200000, ended: false, nowHM: '08:00' })[1].late).toBe(false);
+    const s = todaySteps({ me: me({}), st, pending: null, cashOpen: 200000, ended: false, nowHM: '08:01' });
+    expect(s[1].sub).toBe('07:00–08:00: quầy, bảng hiệu (card không bắt buộc)');
     expect(s[1].key).toBe('photo'); expect(s[1].state).toBe('now'); expect(s[1].late).toBe(true);
     expect(todaySteps({ me: me({}), st, pending: null, cashOpen: 200000, ended: false, nowHM: '07:20', photosDone: true })[1].state).toBe('done');
   });
@@ -48,11 +50,9 @@ describe('thẻ Hôm nay', () => {
     const s = todaySteps({ me: me({ out_id: 'o', out_time: '11:10', out_photos: ['c', 'd'] }), st, pending: null, cashOpen: 200000, ended: false, nowHM: '14:20' });
     expect(s.find((x) => x.key === 'end')!.late).toBe(true);
   });
-  it('nấu nước đường: trước Ghi cuối ngày, không bắt buộc, bên phải ghi còn bao nhiêu ml (Tùng 09/12 16:56)', () => {
-    const s = todaySteps({ me: me({}), st, pending: null, cashOpen: 200000, ended: false, nowHM: '08:00', photosDone: true, syrupMl: 1250.4 });
-    const i = s.findIndex((x) => x.key === 'syrup');
-    expect(s[i + 1].key).toBe('end');
-    expect(s[i]).toMatchObject({ state: 'optional', right: 'còn 1.250 ml', to: '/nuoc-duong' });
+  it('không còn bước Nấu nước đường trên thẻ (Tùng 22/12)', () => {
+    const s = todaySteps({ me: me({}), st, pending: null, cashOpen: 200000, ended: false, nowHM: '08:00', photosDone: true });
+    expect(s.some((x) => x.key === 'syrup' || x.to === '/nuoc-duong')).toBe(false);
   });
   it('Ghi cuối ngày không chờ Chụp ảnh (Tùng 11/12 16:39)', () => {
     const st2 = { ...st, day_end_open: '08:00' };

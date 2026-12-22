@@ -2,10 +2,10 @@ import { vnd } from './format';
 import type { AttRow, AttSettings } from './attendance';
 
 /** Thẻ "Hôm nay" ở Trang chủ (thiết kế CN01): các việc trong ngày theo đúng thứ tự và giờ hạn. Việc tới lượt có nút bấm. */
-/** optional: việc không bắt buộc (Nấu nước đường), luôn bấm được, không tính vào việc phải làm; none: hôm nay không có việc này (Đối chiếu nguyên liệu khi không có phiếu giao chờ), hiện mờ, không đánh dấu; right: chữ bên phải dòng. */
+/** none: hôm nay không có việc này (Đối chiếu nguyên liệu khi không có phiếu giao chờ), hiện mờ, không đánh dấu. */
 /** Phiếu giao chờ nhận và phiếu đã nhận hôm nay, cho bước Đối chiếu nguyên liệu (Tùng 11/12 15:14, 15:47). */
 export type ReceiveInfo = { waiting: { id: string; code: string; from: string }[]; received: { code: string; at: string }[] };
-export type TodayStep = { key: string; title: string; sub: string; state: 'done' | 'now' | 'todo' | 'optional' | 'none'; to?: string; action?: string; late?: boolean; right?: string;
+export type TodayStep = { key: string; title: string; sub: string; state: 'done' | 'now' | 'todo' | 'none'; to?: string; action?: string; late?: boolean;
   /** Việc đã xong mà xem lại được: dòng có chevron mở chi tiết, không hiện nút (Tùng 11/12 15:59, Bàn giao tiền) */ detail?: string };
 
 const ddmm = (d: string) => `${d.slice(8, 10)}/${d.slice(5, 7)}`;
@@ -16,7 +16,7 @@ const hm = (ts: string) => new Date(Date.parse(ts) + 7 * 3600000).toISOString().
  * me: dòng chấm công hôm nay của người đang dùng; pending: ngày làm gần nhất chưa ghi cuối ngày; nowHM: giờ máy chủ dạng HH:MM.
  * Thứ tự (Tùng 08/12 16:16): ghi cuối ngày hôm trước xong mới chấm công hôm nay.
  */
-export function todaySteps(a: { me: AttRow | null; st: AttSettings; pending: string | null; cashOpen: number | null; ended: boolean; reportCopiedAt?: string | null; reportTo?: string; nowHM: string; photosDone?: boolean; photosCount?: number ; syrupMl?: number | null; handover?: { give: number; keep: number; waiting: boolean } | null; receive?: ReceiveInfo;
+export function todaySteps(a: { me: AttRow | null; st: AttSettings; pending: string | null; cashOpen: number | null; ended: boolean; reportCopiedAt?: string | null; reportTo?: string; nowHM: string; photosDone?: boolean; photosCount?: number; handover?: { give: number; keep: number; waiting: boolean } | null; receive?: ReceiveInfo;
   /** Giờ lưu bản ghi cuối ngày hôm nay (để dòng phụ ghi "Đã ghi lúc …") */ endedAt?: string | null;
   /** Tùng 10/12 10:59: người đang xem không phải người chấm công hôm nay (mỗi cơ sở một người chấm, 0123); me là dòng của người đã chấm */ other?: boolean }): TodayStep[] {
   const { me, st, pending, cashOpen, ended, nowHM } = a;
@@ -49,8 +49,8 @@ export function todaySteps(a: { me: AttRow | null; st: AttSettings; pending: str
 
   // Bước Dán tem vào ly, chai đã bỏ (Tùng 17/12/2026 09:41, 09:43). Bảng label_logs và bản ghi cũ giữ nguyên.
 
-  // Chụp ảnh cơ sở (0118): quầy, bảng hiệu, card xanh và card trắng; từ 07:00 tới 07:15
-  const from = st.photo_from || '07:00', until = st.photo_until || '07:15';
+  // Chụp ảnh cơ sở (0118): quầy, bảng hiệu, card xanh và card trắng; từ 07:00 tới 08:00 (0190, Tùng 22/12)
+  const from = st.photo_from || '07:00', until = st.photo_until || '08:00';
   steps.push({
     key: 'photo', title: 'Chụp ảnh cơ sở', to: '/chup-anh', action: a.photosCount ? 'Chụp tiếp' : 'Chụp ảnh',
     state: photosDone ? 'done' : startDone ? 'now' : 'todo', detail: photosDone ? '/chup-anh' : undefined,
@@ -62,9 +62,7 @@ export function todaySteps(a: { me: AttRow | null; st: AttSettings; pending: str
   const outDone = !!me?.out_id && me.out_photos.length >= st.photos_per_check;
   // Bỏ bước Bán khỏi thẻ Hôm nay (Tùng 11/12 15:53)
 
-  // Nấu nước đường (Tùng 09/12 16:56): không bắt buộc, bên phải ghi syrup còn bao nhiêu ml
-  if (a.syrupMl != null) steps.push({ key: 'syrup', title: 'Nấu nước đường', sub: 'Không bắt buộc. Lúc vắng khách thì nấu, gõ số ml nấu ra', to: '/nuoc-duong', state: 'optional',
-    right: `còn ${Math.round(a.syrupMl).toLocaleString('vi-VN')} ml` });
+  // Bỏ bước Nấu nước đường khỏi thẻ (Hà nhắn, Tùng duyệt 22/12): lối vào ở Tài khoản → Quản lý và Quy trình ca
 
   // Thứ tự Ghi cuối ngày → Chấm công cuối ngày → Gửi báo cáo → Bàn giao tiền (Tùng 11/12 15:14, 15:44)
   // Ghi cuối ngày: mốc day_end_target (10:30), app cho làm từ day_end_open (08:00); ghi sớm hơn mốc thì báo chủ ở Cần xử lý (0167)

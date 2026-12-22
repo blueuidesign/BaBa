@@ -38,6 +38,7 @@ Dựng một database trống từ **toàn bộ** file trong `supabase/migration
 | `t_44_the_kho.sql` | Thẻ kho: đầu ngày, phát sinh, cuối ngày đúng sổ; nhân viên không thấy giá; người lạ bị chặn |
 | `t_75_cham_muon_theo_phut.sql` | 0169: chấm vào 06:10:56 không trễ, không trừ; 06:11:00 trễ, trừ 30.000; chấm trong phút của hạn không đòi lý do |
 | `t_76_gio_may_chu.sql` | 0170: mốc giờ chấm công trả thêm `server_ms` để màn chấm công hiện đồng hồ theo máy chủ |
+| `t_90_lich_nhac.sql` | 0190: lịch nhắc chỉ chủ (mọi chi nhánh được nhắc) và admin đặt, sửa, ngừng; nhắc đúng thứ, đúng giờ, đúng người đã chấm công, một lần mỗi ngày; hạn chụp ảnh 08:00 |
 | `t_87_cham_ra_khong_anh.sql` | 0187: "Ảnh khi chấm công cuối ngày" chỉ admin đổi được (0 là không chụp); chủ cơ sở, nhân viên bị chặn; chủ vẫn sửa mốc giờ khác |
 | `t_86_gop_mon_dong_gia.sql` | 0185: Mầm Sáng Trí Tuệ gộp vào Mầm Lành Trí Tuệ, món không gộp vào chính nó; giá, công thức đã đóng vẫn dùng được ở ngày bán cuối; Lãi gộp theo món vẫn có chi phí một chai cho món đã đóng (hook `after_0185.sql` mở lại cho kiểm thử cũ) |
 | `t_89_dau_ngay_chi_tiet_uoc_luong.sql` | 0186: Ghi đầu ngày lưu các dòng tạo ra số ước lượng két (`cash_opens.expected_detail`); không gửi hoặc sai dạng thì để trống |

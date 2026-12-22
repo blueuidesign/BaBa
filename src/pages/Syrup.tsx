@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useBack } from '../lib/back';
 import { useApp } from '../lib/app';
 import { useLoad } from '../lib/data';
 import { errorText } from '../lib/supabase';
@@ -13,6 +14,7 @@ const localHM = (iso: string) => new Date(new Date(iso).getTime() + 7 * 3600000)
 export default function Syrup() {
   const { outlet, bump } = useApp();
   const toast = useToast();
+  const back = useBack('/');
   const [ml, setMl] = useState('');
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
@@ -46,7 +48,7 @@ export default function Syrup() {
 
   return (
     <div className="screen">
-      <Header title="Nấu nước đường" sub={outlet.name} back="/" />
+      <Header title="Nấu nước đường" sub={outlet.name} back={back} />
       {toast.node}
       <main className="main no-nav with-bar">
         {loading && !data ? <Loading /> : !r ? (
