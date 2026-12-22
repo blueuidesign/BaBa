@@ -62,7 +62,7 @@ export function todaySteps(a: { me: AttRow | null; st: AttSettings; pending: str
   const outDone = !!me?.out_id && me.out_photos.length >= st.photos_per_check;
   // Bỏ bước Bán khỏi thẻ Hôm nay (Tùng 11/12 15:53)
 
-  // Bỏ bước Nấu nước đường khỏi thẻ (Hà nhắn, Tùng duyệt 22/12): lối vào ở Tài khoản → Quản lý và Quy trình ca
+  // Nấu nước đường không nằm trong các bước đánh số: ở nhóm Không bắt buộc, xem optionalSteps (Tùng 22/12 20:48)
 
   // Thứ tự Ghi cuối ngày → Chấm công cuối ngày → Gửi báo cáo → Bàn giao tiền (Tùng 11/12 15:14, 15:44)
   // Ghi cuối ngày: mốc day_end_target (10:30), app cho làm từ day_end_open (08:00); ghi sớm hơn mốc thì báo chủ ở Cần xử lý (0167)
@@ -107,4 +107,11 @@ export function todaySteps(a: { me: AttRow | null; st: AttSettings; pending: str
     });
   }
   return steps;
+}
+
+/** Nhóm "Không bắt buộc" cuối thẻ Hôm nay (Tùng 22/12 14:31, 20:48, 20:58; thiết kế HN08–HN09): nấu nước đường khi nào cần. */
+export function optionalSteps(a: { syrupPlan: { ml: number } | null }): { key: string; icon: string; title: string; sub: string; to: string; action: string }[] {
+  const p = a.syrupPlan;
+  return [{ key: 'syrup', icon: 'blender', title: 'Nấu nước đường', to: p ? '/nuoc-duong?buoc=2' : '/nuoc-duong', action: p ? 'Đã nấu' : 'Lên kế hoạch',
+    sub: p ? `Đang nấu, dự tính ${p.ml.toLocaleString('vi-VN')} ml` : 'Dùng khi cần nấu nước đường' }];
 }

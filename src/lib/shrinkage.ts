@@ -19,6 +19,7 @@ export async function fetchShrinkage(from: string, to: string, scope: string | n
 }
 export const DIFF_LABEL: Record<string, { label: string; sub?: string }> = {
   day_end: { label: 'Cân cuối ngày ở chi nhánh' },
+  syrup: { label: 'Kiểm khi nấu nước đường', sub: 'Nước đường còn dư, đường thốt nốt, hoa nhài' },
   count: { label: 'Kiểm kho ở chi nhánh' },
   transfer: { label: 'Lệch giao nhận, bếp chịu', sub: 'Chủ chốt lấy số chi nhánh cân' },
   kitchen_count: { label: 'Kiểm kê ở bếp' },

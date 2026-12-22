@@ -142,7 +142,7 @@ export function editLink(r: Pick<HistoryRow, 'kind' | 'id' | 'date' | 'status'>)
     case 'purchase': return { to: '/kho/nhap/phieu', text: 'Mở Phiếu đã nhập để sửa, hủy' };
     case 'waste': return { to: '/kho/huy/phieu', text: 'Mở Phiếu hủy hàng để hoàn tác' };
     case 'close': return { to: `/cuoi-ngay?ngay=${r.date}`, text: 'Mở Ghi cuối ngày để sửa, hoàn tác' };
-    case 'batch': return { to: '/nuoc-duong', text: 'Mở Nước đường để hoàn tác' };
+    case 'batch': return { to: `/nuoc-duong/lich-su?id=${r.id}`, text: 'Mở lần nấu: số kiểm, lệch, hoàn tác' };
     case 'attendance': return { to: '/bang-cong', text: 'Mở Bảng công để sửa giờ công' };
     case 'transfer': return { to: `/giao-hang/${r.id}`, text: 'Mở phiếu chuyển kho' };
     // 0173 (Tùng 13/12 20:35, S2): chủ, admin sửa, hủy ở chi tiết bản ghi tiền mặt

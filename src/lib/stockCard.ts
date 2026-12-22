@@ -26,7 +26,7 @@ export function moveLabel(reason: string, ref: string | null, refs = 0): string 
   switch (reason) {
     case 'sale_packaging': return refs ? `Bán · ${refs} đơn` : 'Bán';
     case 'waste': return ref === 'day_ends' ? 'Chai hủy cuối ngày' : 'Hủy hàng hỏng';
-    case 'count_adjust': return ref === 'day_ends' ? 'Chỉnh theo số cân cuối ngày' : 'Kiểm kho';
+    case 'count_adjust': return ref === 'day_ends' ? 'Chỉnh theo số cân cuối ngày' : ref === 'production_batches' ? 'Kiểm khi nấu nước đường' : 'Kiểm kho';
     case 'transfer_in': return 'Nhận hàng';
     case 'transfer_out': return 'Chuyển đi';
     case 'transfer_adjust': return 'Chỉnh khi chốt khối lượng phiếu';
