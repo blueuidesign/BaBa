@@ -1,12 +1,14 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useApp } from '../lib/app';
 import { errorText, supabase } from '../lib/supabase';
 import { fold, type ExpCat, type ExpenseRow } from '../lib/expenses';
 import { GROUP_COLOR, GROUP_NAME, GROUP_ORDER } from '../lib/reports';
 import type { Ingredient } from '../lib/app';
-import { num, timeHM, unitLabel, uuid, vnd, vnToday } from '../lib/format';
+import { ddmm, num, timeHM, unitLabel, uuid, vnd, vnToday } from '../lib/format';
 import { addMonths } from '../lib/period';
 import { Icon, MoneyInput, NumberField, confirmDialog, reasonDialog } from './ui';
+import { fetchMoveInfo, type MoveInfo } from '../lib/moveExpense';
+import MoveExpense from './MoveExpense';
 import { CASH_SOURCE_NAME, CashSourceField, useCashSource, type CashSource } from './CashSource';
 
 /**
@@ -67,6 +69,16 @@ export default function ExpenseSheet({
   // 0177 (Tùng 14/12 10:48, NT01–NT04): một nguồn tiền chung cho cả lần lưu; sửa thì điền sẵn nguồn đang lưu (khoản cũ: theo cách tính cũ)
   const exSrc: CashSource | null = existing ? (existing.cash_source ?? (existing.in_till ? 'till' : 'outside')) : null;
   const src = useCashSource(outlet?.id, exSrc);
+  // 0191 (Tùng 22/12 14:04, CX01): chủ của cả hai cơ sở chuyển được khoản ghi tay sang cơ sở cùng bếp
+  const [moveInfo, setMoveInfo] = useState<MoveInfo | null>(null);
+  const [moving, setMoving] = useState(false);
+  const canMove = !!existing && canManage && existing.source === 'manual' && existing.status === 'active';
+  useEffect(() => {
+    if (!canMove) return;
+    let live = true;
+    fetchMoveInfo(existing!.id).then((i) => { if (live) setMoveInfo(i); }).catch(() => { /* không tải được thì không hiện nút, sửa vẫn dùng bình thường */ });
+    return () => { live = false; };
+  }, [canMove, existing?.id]);
   const [byPiece, setByPiece] = useState(false);
   const [pieceG, setPieceG] = useState('');
   // Số lượng × đơn giá = số tiền: nhập hai số, app tính số còn lại
@@ -234,6 +246,14 @@ export default function ExpenseSheet({
     return `Tồn kho ${names} đang âm, nhớ kiểm kê.`;
   }
 
+  function startMove() {
+    // Chuyển bản đang lưu, nên sửa dở thì phải lưu trước, nếu không số vừa sửa sẽ mất
+    if (Number(amount) !== existing!.amount_vnd || date !== existing!.spent_on || (finalCat && finalCat.id !== existing!.category_id) || (!stockMode && name.trim() !== (existing!.item_name || ''))
+      || (src.on && src.value !== exSrc)) return setErr('Bạn đang sửa dở khoản này. Bấm Lưu thay đổi trước, rồi mở lại để chuyển cơ sở.');
+    setErr(null);
+    setMoving(true);
+  }
+
   async function cancelIt() {
     if (!existing) return;
     const linked = existing.source === 'manual' && existing.purchase_id;
@@ -295,6 +315,17 @@ export default function ExpenseSheet({
           </>
         ) : (
           <>
+            {canMove && !!moveInfo?.targets.length && (
+              <div className="row" style={{ gap: 12, padding: '10px 12px', background: 'var(--bg-100)', border: '1px solid var(--border-strong)', borderRadius: 14 }}>
+                <Icon name="home" size={20} sw={2} style={{ color: 'var(--ink-brand)', flexShrink: 0 }} />
+                <span className="grow" style={{ display: 'grid', minWidth: 0 }}><span className="xs muted">Tính vào chi phí của</span><strong>{outlet.name}</strong></span>
+                <button type="button" className="btn secondary sm" disabled={busy} onClick={startMove}>Chuyển cơ sở</button>
+              </div>
+            )}
+            {existing?.move?.till && (
+              <div className="alert info small" style={{ alignItems: 'flex-start' }}><Icon name="coin" size={20} sw={2} />
+                <span><strong>Tiền lấy từ két {existing.move.till}.</strong> Sửa số tiền, nguồn tiền hoặc hủy khoản này thì két {existing.move.till} ngày {ddmm(existing.spent_on)} đổi theo.</span></div>
+            )}
             {existing?.purchase_id && (
               <div className="row small" style={{ gap: 8, padding: '8px 10px', background: 'var(--bg-brand-soft)', borderRadius: 'var(--radius-md)', alignItems: 'flex-start' }}>
                 <Icon name="box" size={18} style={{ color: 'var(--ink-brand)', flexShrink: 0 }} />
@@ -488,6 +519,7 @@ export default function ExpenseSheet({
         )}
         </div>
       </div>
+      {moving && moveInfo && <MoveExpense row={existing!} info={moveInfo} fromName={outlet.name} onClose={() => setMoving(false)} onDone={onDone} />}
     </>
   );
 }

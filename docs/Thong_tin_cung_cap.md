@@ -10,9 +10,9 @@ Sổ ghi thông tin gốc, theo quy tắc trong `CLAUDE.md` (Tùng 07/12/2026): 
 
 | Ngày | Ai | Nội dung |
 | --- | --- | --- |
-| 22/12/2026 14:04 | Tùng | "sau đó code đi, các quyết định khác tôi duyệt hết" (C1–C6 chuyển khoản chi sang cơ sở khác) | Đang code |
-| 22/12/2026 14:04 | Tùng | "nhớ là không đủ số gram vẫn cho chuyển và thành âm nhé" (chuyển khoản chi có cộng kho sang cơ sở khác) | Đã sửa C4 và màn CX06 trong thiết kế |
-| 22/12/2026 10:28 | Tùng | "hiện tại có chức năng chuyển chi phí cho cơ sở khác chưa? ngoài chuyển cho bếp còn có thể chuyển cho cơ sở khác" | Hiện chưa có. Đã mở rộng thiết kế: chuyển giữa Phan Văn Hớn, Gò Dầu, Bếp chính 01 (`docs/phan-tich/Thiet_ke_chuyen_chi_phi_sang_co_so_khac_v0.2.md`, CX01–CX09), chờ duyệt C1–C6, chưa code |
+| 22/12/2026 14:04 | Tùng | "sau đó code đi, các quyết định khác tôi duyệt hết" (C1–C6 chuyển khoản chi sang cơ sở khác) | Đã code: `0191`, PR 274 |
+| 22/12/2026 14:04 | Tùng | "nhớ là không đủ số gram vẫn cho chuyển và thành âm nhé" (chuyển khoản chi có cộng kho sang cơ sở khác) | Đã làm trong `0191`: thiếu hàng vẫn chuyển, màn xác nhận báo trước tồn sẽ âm bao nhiêu |
+| 22/12/2026 10:28 | Tùng | "hiện tại có chức năng chuyển chi phí cho cơ sở khác chưa? ngoài chuyển cho bếp còn có thể chuyển cho cơ sở khác" | Hiện chưa có. Đã mở rộng thiết kế: chuyển giữa Phan Văn Hớn, Gò Dầu, Bếp chính 01 (`docs/phan-tich/Thiet_ke_chuyen_chi_phi_sang_co_so_khac_v0.2.md`, CX01–CX09), duyệt 14:04, đã code (`0191`, PR 274) |
 | 22/12/2026 10:19 | Tùng | "Những việc nên làm trước là: 9, 17, 10, 11, 12, 14, 15. Tuy nhiên cần thiết kế trước" | Việc 9: xem dòng 14:04 |
 | 22/12/2026 10:06 | Hà (Tùng chuyển) | "Thêm giúp e chức năng đổi chi phí này sang bếp chính nha." (ảnh: Dây gai buộc card 60.000 đ, Tiền két, Phan Văn Hớn 21/12) | Như dòng trên |
 | 22/12/2026 13:58 | Tùng | "nếu tiền về két sau hôm bán thì lúc kiểm tiền cũng nhớ ghi ra là số tiền đó là tiền về của những ngày nào nhé." | Đang thiết kế (đơn cũ trả tiền mặt hôm sau), chưa code |

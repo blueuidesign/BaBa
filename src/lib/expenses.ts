@@ -1,4 +1,5 @@
 import { supabase } from './supabase';
+import type { ExpenseMove } from './moveExpense';
 
 /** Loại chi (bảng expense_categories, 0017). Đọc từ DB, không viết cứng. */
 export type ExpCat = {
@@ -41,6 +42,8 @@ export type ExpenseRow = {
   cash_source?: 'till' | 'outside' | null;
   /** 0177: khoản này có đang trừ két không (cột tính sẵn in_till, khoản cũ theo cách tính cũ) */
   in_till?: boolean;
+  /** 0191: chuyển từ đâu, sang đâu, két cơ sở nào đã trả (cột tính sẵn expense_move); null = chưa chuyển lần nào */
+  move?: ExpenseMove | null;
 };
 
 let cache: ExpCat[] | null = null;
