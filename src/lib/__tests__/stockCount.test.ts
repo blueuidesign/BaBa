@@ -1,14 +1,24 @@
 import { describe, expect, it } from 'vitest';
-import { countDiffs } from '../stockCount';
+import { countLines, packGroups, reviewOf, type PreviewRow } from '../stockCount';
 
-describe('kiểm kho (BK21, BK22)', () => {
-  const stock = [{ ingredient_id: 'chai', name: 'Chai 330 ml', unit: 'cai', qty_on_hand: 212 }, { ingredient_id: 'tem', name: 'Tem dán chai', unit: 'cai', qty_on_hand: 198 },
-    { ingredient_id: 'nap', name: 'Nắp', unit: 'cai', qty_on_hand: 230 }, { ingredient_id: 'ly', name: 'Ly giấy', unit: 'cai', qty_on_hand: 140 }];
-  it('bỏ dòng chưa đếm và số sai; tiền theo giá chuẩn; lệch lớn đứng trước', () => {
-    const d = countDiffs(stock, { chai: '205', tem: '190', nap: '230', ly: '', x: '5' }, { chai: 2852, tem: 325 });
-    expect(d.map((x) => [x.name, x.diff, x.money])).toEqual([['Chai 330 ml', -7, -19964], ['Tem dán chai', -8, -2600], ['Nắp', 0, null]]);
+const row = (p: Partial<PreviewRow>): PreviewRow => ({ ingredient_id: 'x', name: 'x', unit: 'cai', grp: 'packaging', book: 0, actual: 0, money: 0, priced: true, baseline: false, ...p });
+describe('kiểm kho (0194, KO04–KO06)', () => {
+  const rows = [{ ingredient_id: 'chai', name: 'Chai 330 ml + nắp' }, { ingredient_id: 'day', name: 'Dây gai buộc card' }, { ingredient_id: 'ly', name: 'Ly giấy' }, { ingredient_id: 'tui', name: 'Túi 1 ly' }, { ingredient_id: 'card', name: 'Card mới' }];
+  it('chỉ gửi loại đã gõ số, nhận số lẻ có dấu phẩy; số sai thì báo tên loại', () => {
+    expect(countLines(rows, { chai: '205', day: '12,5', ly: '' })).toEqual([{ ingredient_id: 'chai', qty_actual: 205 }, { ingredient_id: 'day', qty_actual: 12.5 }]);
+    expect(countLines(rows, { ly: '1.2.3' })).toContain('Ly giấy');
   });
-  it('số âm hoặc chữ không tính là đã đếm', () => expect(countDiffs(stock, { chai: '-1', tem: 'abc' }, {})).toEqual([]));
+  it('xem lại: chia thiếu, thừa, đúng số, đếm lần đầu; tiền chỉ cộng loại đã có mốc', () => {
+    const r = reviewOf([row({ name: 'túi', book: 150, actual: 147, money: -1050 }), row({ name: 'tem', book: 300, actual: 296, money: -1300 }), row({ name: 'nắp', book: 10, actual: 12, money: 200 }), row({ name: 'ly', book: 5, actual: 5 }), row({ name: 'chai', book: -142, actual: 180, money: 900000, baseline: true })]);
+    expect(r.lack.map((x) => x.name)).toEqual(['tem', 'túi']);
+    expect([r.extra.length, r.same.length, r.first.length, r.loss]).toEqual([1, 1, 1, 2150]);
+    expect(reviewOf([]).loss).toBe(0);
+  });
+  it('xếp nhóm: chai, card và dây, ly, túi', () => {
+    const g = packGroups(rows, { chai: 'chai_330' });
+    expect(g.map((x) => [x.name, x.rows.length])).toEqual([['Chai', 1], ['Card và dây', 2], ['Ly và đồ kèm ly', 1], ['Túi', 1]]);
+    expect(g[0].bottle).toBe(true);
+  });
 });
 
 import { bottleTotal } from '../stockCount';

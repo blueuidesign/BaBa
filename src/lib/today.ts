@@ -50,7 +50,7 @@ export function todaySteps(a: { me: AttRow | null; st: AttSettings; pending: str
 
   // Bước Dán tem vào ly, chai đã bỏ (Tùng 17/12/2026 09:41, 09:43). Bảng label_logs và bản ghi cũ giữ nguyên.
 
-  // Chụp ảnh cơ sở (0118): quầy, bảng hiệu, card xanh và card trắng; từ 07:00 tới 08:00 (0190, Tùng 22/12)
+  // Chụp ảnh cơ sở (0118): quầy, bảng hiệu, card; từ 07:00 tới 08:00 (0190, Tùng 22/12)
   const from = st.photo_from || '07:00', until = st.photo_until || '08:00';
   steps.push({
     key: 'photo', title: 'Chụp ảnh cơ sở', to: '/chup-anh', action: a.photosCount ? 'Chụp tiếp' : 'Chụp ảnh',

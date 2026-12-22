@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildWeighs, byState, cupIngredients, diffLabel, itemNet, lineNet, syrupNetOf, toRaw, type WeighItem, type WeighLine } from '../weigh';
+import { buildWeighs, byState, cupIngredients, diffLabel, itemNet, lineNet, returnSummary, syrupNetOf, toRaw, type WeighItem, type WeighLine } from '../weigh';
 
 const items: WeighItem[] = [
   { ingredient_id: 'a', name: 'Hạt điều', unit: 'g', states: ['goc', 'san', 'dong'], ratio: 1.3, required: true },
@@ -52,6 +52,13 @@ describe('cân nguyên liệu cuối ngày theo tổng (0181)', () => {
     expect(syrupNetOf({ gross: '', tare: '', empty: true })).toBe(0);
     const b = buildWeighs([{ ingredient_id: 's', name: 'Syrup', unit: 'ml', required: true }], { s: { gross: '', tare: '', full: '3' } });
     expect(b.weighs[0]).toMatchObject({ ingredient_id: 's', lines: [{ state: 'goc', gross: 1080, tare: 0 }] });
+  });
+  it('Bỏ qua (0194): lấy số ước tính như hôm qua, gửi dấu skip, không trả bếp', () => {
+    const it0: WeighItem = { ingredient_id: 'do', name: 'Đậu đỏ', unit: 'g', states: ['goc', 'san'], ratio: 1.6, required: true, returns: true, estimate: [{ item_id: 'do2', state: 'san', qty: 210 }] };
+    expect(itemNet(it0, { skip: true })).toBe(210);
+    expect(buildWeighs([it0], { do: { skip: true } })).toEqual({ weighs: [{ ingredient_id: 'do', skip: true, reason: undefined, note: undefined }], error: null });
+    expect(returnSummary([it0], { do: { skip: true } }).rows).toEqual([]);
+    expect(buildWeighs([it0], {}).error).toContain('Bỏ qua');
   });
   it('ghi lệch bằng lời', () => {
     expect(diffLabel(-28)).toBe('thiếu 28 g');

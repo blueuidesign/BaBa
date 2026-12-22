@@ -15,8 +15,9 @@ begin
   perform t.eq(t.stock(a, 'syrup'), -80::numeric, 'syrup: 2 × 30 ml + ít đường 20 ml');
   perform t.eq(t.stock(a, 'chai_330'), -2::numeric, 'chai: 1 chai mỗi phần chai');
   perform t.eq(t.stock(a, 'card'), 0::numeric, 'card cũ không còn trừ (0119)');
-  perform t.eq(t.stock(a, 'card_trang'), -3::numeric, 'món cũ không có card xanh riêng: chai và cốc trừ card trắng (0119)');
-  perform t.eq(t.stock(a, 'day_gai'), -2::numeric, 'chai: 1 dây');
+  perform t.eq(t.stock(a, 'card_trang'), 0::numeric, 'card trắng không còn trừ (0194)');
+  perform t.eq(t.stock(a, 'card_moi'), -3::numeric, 'chai và cốc đều trừ 1 Card mới (0194)');
+  perform t.eq(t.stock(a, 'day_gai_m'), -1.8, 'chai và cốc: 0,6 m dây mỗi phần (0194)');
   perform t.eq(t.stock(a, 'nhan'), -3::numeric, 'nhãn: 1 cái cho mỗi phần, chai lẫn cốc');
   perform t.eq(t.stock(a, 'ly_giay'), -1::numeric, 'cốc: 1 ly giấy');
   perform t.eq(t.stock(a, 'ong_hut'), -1::numeric, 'cốc: 1 ống hút');

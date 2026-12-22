@@ -212,7 +212,7 @@ export function StockCheckReport() {
             </section>
             <section className="card">
               <div className="row between"><span className="strong">Vật tư</span><Link to="/kho/kiem-ke" className="small strong" style={{ color: 'var(--ink-brand)' }}>Kiểm kho ›</Link></div>
-              <span className="xs muted">Vật tư không cân hằng ngày, kiểm cuối tháng (biên bản 08/12 mục 9).</span>
+              <span className="xs muted">Vật tư không kiểm lúc ghi cuối ngày, đếm ở Kiểm kho vào cuối tháng.</span>
             </section>
           </>
         )}

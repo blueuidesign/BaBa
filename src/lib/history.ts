@@ -31,7 +31,7 @@ export type ViewRow = Omit<HistoryRow, 'kind'> & { kind: ViewKind; warn?: string
 
 const hm = (iso: string | null) => (iso ? new Date(new Date(iso).getTime() + 7 * 3600000).toISOString().slice(11, 16) : '');
 const money = (n: number) => `${n.toLocaleString('vi-VN')} đ`;
-const PHOTO_SHORT: Record<string, string> = { 'Ảnh quầy': 'quầy', 'Ảnh bảng hiệu': 'bảng hiệu', 'Ảnh card xanh, card trắng': 'card' };
+const PHOTO_SHORT: Record<string, string> = { 'Ảnh quầy': 'quầy', 'Ảnh bảng hiệu': 'bảng hiệu', 'Ảnh card xanh, card trắng': 'card', 'Ảnh card': 'card' };
 
 export function groupHistory(rows: HistoryRow[]): ViewRow[] {
   const out: ViewRow[] = [];

@@ -112,7 +112,7 @@ const TITLE: Record<string, (d: Detail) => string> = {
   expense: (d) => d.status === 'reversal' ? 'Hủy khoản chi' : `Chi phí · ${d.category || 'Khác'}`,
   purchase: (d) => (d.status === 'reversal' ? 'Bản hủy phiếu nhập' : `Nhập hàng${d.supplier ? ` từ ${d.supplier}` : ''}`),
   waste: () => 'Hủy hàng hỏng',
-  count: (d) => (d.count_kind === 'reset' ? 'Phiếu đặt lại tồn' : 'Kiểm kho'),
+  count: (d) => (d.count_kind === 'reset' ? 'Kiểm lại từ đầu' : 'Kiểm kho'),
   batch: (d) => `Nấu ${d.recipe || 'nước đường'}`,
   cook: () => 'Nấu (cách cũ)',
   soak: (d) => (d.method === 'luoc' ? `Luộc ${d.raw}` : `Ngâm ${d.raw}`),
@@ -230,12 +230,12 @@ function CountBody({ d }: { d: Detail }) {
   const money = lines.reduce((a, l) => a + (l.amount || 0), 0);
   return (
     <>
-      {d.count_kind === 'reset' && <section className="card"><span className="small">Phiếu đặt lại tồn: chỉnh sổ về số đếm nhưng không tính vào lệch kho, hao hụt, lãi ròng.</span></section>}
+      {d.count_kind === 'reset' && <section className="card"><span className="small">Lấy số vừa đếm làm số mới, không tính thừa thiếu và không ghi vào chi phí Hao hụt.</span></section>}
       <Card title={`Đã đếm ${lines.length} mặt hàng`} right={<span className="small muted">{diff.length} dòng lệch</span>}>
         <div className="row between xs muted"><span>Mặt hàng</span><span>Sổ → Đếm · Lệch</span></div>
         {lines.map((l, i) => (
           <div key={i} className="row between small" style={{ gap: 8, opacity: l.diff ? 1 : 0.6 }}>
-            <span>{l.name}</span>
+            <span>{l.name}{l.baseline ? <span className="xs muted"> đếm lần đầu</span> : null}</span>
             <span className="num" style={{ textAlign: 'right' }}>{num(l.book, 1)} → {num(l.actual, 1)} · <strong style={{ color: (l.diff || 0) < 0 ? 'var(--danger)' : (l.diff || 0) > 0 ? 'var(--ink-brand)' : undefined }}>{l.diff ? signed(l.diff, l.unit) : 'khớp'}</strong></span>
           </div>
         ))}

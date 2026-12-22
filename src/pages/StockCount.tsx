@@ -1,174 +1,262 @@
-import { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useApp } from '../lib/app';
 import { supabase, errorText } from '../lib/supabase';
-import { fetchStock, useLoad, type StockRow } from '../lib/data';
+import { fetchStock, useLoad } from '../lib/data';
 import { unitLabel, uuid, vnToday } from '../lib/format';
-import { Header, Loading, confirmDialog } from '../components/ui';
-import { BOTTLE_CODE, BOTTLE_PARTS, bottleTotal, countDiffs, COUNT_REASONS, type BottleParts, type CountReason } from '../lib/stockCount';
+import { Header, Icon, Loading, confirmDialog } from '../components/ui';
+import { WeighList } from '../components/WeighStep';
+import { SYRUP_DEFAULT, buildWeighs, fetchWeighBoxes, itemNet, type SyrupCfg, type WeighBox, type WeighInput } from '../lib/weigh';
+import { fetchOrgSettings } from '../lib/settings';
+import { countItems, fetchStockOverview, missingStates, supplyRows } from '../lib/stockOverview';
+import { BOTTLE_CODE, BOTTLE_PARTS, COUNT_REASONS, bottleTotal, countDraftKey, countLines, packGroups, readCountDraft, reviewOf, type BottleParts, type CountMode, type CountReason, type PreviewRow } from '../lib/stockCount';
 
-type Tab = 'packaging' | 'additive' | 'raw' | 'frozen' | 'all';
-const g = (n: number) => (Math.round(n * 10) / 10).toLocaleString('vi-VN');
-const draftKey = (oid: string) => `baba.count.draft.${oid}`;
+const f1 = (n: number) => `${n < 0 ? '−' : ''}${(Math.round(Math.abs(n) * 10) / 10).toLocaleString('vi-VN')}`;
+const line = '1px solid var(--border)';
+const withUnit = (n: number, u: string) => `${f1(n)}${u === 'cai' ? '' : ` ${unitLabel(u)}`}`;
+
+const OPTS: { mode: CountMode; t: string; when: string; ex: ReactNode; pop: { title: string; ok: string; l: string[] } }[] = [
+  { mode: 'count', t: 'Có ghi Hao hụt', when: 'Chọn khi số trong app lâu nay vẫn đúng và muốn biết hàng mất bao nhiêu.',
+    ex: <>App ghi còn 100 chai, đếm được 95. App sửa thành 95 và <b>tính 5 chai thiếu vào chi phí</b>.</>,
+    pop: { title: 'Ghi phần thiếu vào Hao hụt?', ok: 'Đồng ý', l: ['Hàng thiếu so với số trong app được tính thành tiền và trừ vào lãi hôm nay.', 'Loại đếm lần đầu tiên thì chỉ lấy số mới, không tính thừa thiếu.', 'Trước khi lưu, app cho xem số tiền.'] } },
+  { mode: 'reset', t: 'Không ghi, kiểm lại từ đầu', when: 'Chọn khi số trong app trước đây chưa đúng, ví dụ do đổi quy trình, và muốn theo dõi lại từ hôm nay.',
+    ex: <>App ghi âm 142 chai, đếm được 180. App lấy 180 làm số mới và <b>không tính gì vào chi phí</b>.</>,
+    pop: { title: 'Kiểm lại từ đầu, không ghi Hao hụt?', ok: 'Đồng ý', l: ['Số vừa đếm thành số mới. Hàng thiếu trước đây không hiện ở báo cáo nào.', 'Nếu thật sự có mất hàng thì sẽ không ai biết.', 'Hao hụt đã ghi những ngày trước vẫn giữ nguyên.'] } }
+];
 
 /**
- * Kiểm kho (thiết kế BK21 đếm, BK22 xem lệch và lưu). Vật tư không đếm hằng ngày (biên bản 08/12 mục 9) nên cuối tháng đếm một lần.
- * Chi nhánh có tab Vật tư, Bột và syrup; bếp có thêm Hạt gốc và Cấp đông. Lưu thì sổ kho chỉnh về số đếm bằng một dòng điều chỉnh, sổ cũ không bị sửa.
+ * Kiểm kho (Tùng 22/12 20:46, 21:07; thiết kế KO01–KO06; 0194).
+ * Chủ cơ sở chọn có ghi Hao hụt hay kiểm lại từ đầu, xác nhận bằng popup; nhân viên luôn ghi Hao hụt.
+ * Vật tư đếm số, nguyên liệu cân theo hộp như lúc Ghi cuối ngày. Loại để trống giữ số cũ. Số đang gõ giữ trên máy trong ngày.
  */
 export default function StockCount() {
-  const { outlet, bump } = useApp();
+  const { outlet, canManage, bump } = useApp();
   const nav = useNavigate();
+  const [params] = useSearchParams();
   const kitchen = outlet?.model === 'KITCHEN';
-  const [tab, setTab] = useState<Tab>('packaging');
+  const [mode, setMode] = useState<CountMode | null>(null);
+  const [pick, setPick] = useState<CountMode | null>(null);
+  const [tab, setTab] = useState<0 | 1>(params.get('tab') === 'vat-tu' ? 1 : 0);
   const [vals, setVals] = useState<Record<string, string>>({});
-  const [bottle, setBottle] = useState<BottleParts>({}); // đối chiếu chai: ba phần cộng lại thành số đếm của chai
-  const [step, setStep] = useState<1 | 2>(1);
+  const [bottle, setBottle] = useState<BottleParts>({});
+  const [weigh, setWeigh] = useState<Record<string, WeighInput>>({});
+  const [preview, setPreview] = useState<PreviewRow[] | null>(null);
   const [reason, setReason] = useState<CountReason | null>(null);
   const [note, setNote] = useState('');
+  const [boxes, setBoxes] = useState<WeighBox[]>([]);
+  const [cfg, setCfg] = useState<SyrupCfg>(SYRUP_DEFAULT);
   const [err, setErr] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [showSame, setShowSame] = useState(false);
   const [clientId] = useState(() => uuid());
-  const { data } = useLoad(async (oid) => {
-    const [stock, links, costs] = await Promise.all([
-      fetchStock(oid),
-      supabase.from('ingredients').select('id,cooked_of,frozen_of'),
-      // Giá chuẩn chỉ chủ cơ sở đọc được; nhân viên thì cột Tiền để trống
-      supabase.from('ingredient_std_costs').select('ingredient_id,cost_per_unit,valid_from').lte('valid_from', vnToday()).order('valid_from', { ascending: false })
-    ]);
-    const kind: Record<string, 'cooked' | 'frozen'> = {};
-    for (const r of (links.data || []) as { id: string; cooked_of: string | null; frozen_of: string | null }[]) { if (r.frozen_of) kind[r.id] = 'frozen'; else if (r.cooked_of) kind[r.id] = 'cooked'; }
-    const cost: Record<string, number> = {};
-    for (const c of (costs.data || []) as { ingredient_id: string; cost_per_unit: number }[]) if (cost[c.ingredient_id] == null) cost[c.ingredient_id] = Number(c.cost_per_unit);
-    return { stock: stock.filter((s) => s.enabled && kind[s.ingredient_id] !== 'cooked'), kind, cost };
+  const [loadedFor, setLoadedFor] = useState<string | null>(null);
+  const { data, loading, error } = useLoad(async (oid) => {
+    const [o, stock] = await Promise.all([fetchStockOverview(oid), fetchStock(oid)]);
+    return { o, items: countItems(o, stock), pack: supplyRows(stock, o, 'packaging'), codes: Object.fromEntries(stock.map((s) => [s.ingredient_id, s.code])) as Record<string, string> };
   }, []);
-  useEffect(() => { if (!outlet) return; try { const d = localStorage.getItem(draftKey(outlet.id)); if (d) setVals(JSON.parse(d)); const b = localStorage.getItem(draftKey(outlet.id) + '.chai'); if (b) setBottle(JSON.parse(b)); } catch { /* không có nháp */ } }, [outlet]);
+  const oid = outlet?.id;
+  useEffect(() => {
+    if (!oid) return;
+    fetchWeighBoxes(oid).then(setBoxes).catch(() => setBoxes([]));
+    fetchOrgSettings(oid).then((x) => setCfg({ bottle_ml: Number(x.kitchen.syrup_bottle_ml) || 360, tare_g: Number(x.kitchen.syrup_bottle_tare_g ?? 19.9), net_g: Number(x.kitchen.syrup_bottle_net_g) || 400 })).catch(() => {});
+    const d = readCountDraft(oid, vnToday());
+    setVals(d?.vals || {}); setBottle(d?.bottle || {}); setWeigh(d?.weigh || {}); setMode(canManage ? d?.mode || null : 'count'); setPreview(null); setLoadedFor(oid);
+  }, [oid, canManage]);
+  // Giữ số đang gõ trên máy, dùng trong ngày
+  useEffect(() => {
+    if (!oid || loadedFor !== oid) return;
+    try { if (Object.keys(vals).length || Object.keys(weigh).length) localStorage.setItem(countDraftKey(oid), JSON.stringify({ date: vnToday(), mode, vals, bottle, weigh })); else localStorage.removeItem(countDraftKey(oid)); } catch { /* máy không cho lưu */ }
+  }, [oid, loadedFor, mode, vals, bottle, weigh]);
+
+  const groups = useMemo(() => packGroups(data?.pack || [], data?.codes || {}), [data]);
   if (!outlet) return null;
 
-  const tabOf = (s: StockRow): Tab => (data?.kind[s.ingredient_id] === 'frozen' ? 'frozen' : s.grp === 'packaging' ? 'packaging' : s.grp === 'main' ? 'raw' : 'additive');
-  const tabs: [Tab, string][] = kitchen ? [['packaging', 'Vật tư'], ['additive', 'Bột, syrup'], ['raw', 'Hạt khô'], ['frozen', 'Cấp đông'], ['all', 'Tất cả']]
-    : [['packaging', 'Vật tư'], ['additive', 'Bột, syrup'], ['all', 'Tất cả']];
-  // Đồ đã nấu không đếm ở đây (chi nhánh cân lúc ghi cuối ngày); chi nhánh không có tab Cấp đông
-  const all = (data?.stock || []).filter((s) => kitchen || tabOf(s) !== 'frozen');
-  const rows = all.filter((s) => tab === 'all' || tabOf(s) === tab);
-  const diffs = countDiffs(all, vals, data?.cost || {});
-  const counted = diffs.length;
-  const off = diffs.filter((d) => d.diff !== 0);
-  const total = off.reduce((t, d) => t + (d.money ?? 0), 0);
-  const hasMoney = off.some((d) => d.money != null);
+  const done = (data?.items || []).filter((i) => itemNet(i, weigh[i.ingredient_id], cfg) != null).length;
+  const nPack = (data?.pack || []).filter((p) => (vals[p.ingredient_id] ?? '') !== '').length;
+  const setVal = (id: string, v: string) => { setErr(null); setVals((m) => { const n = { ...m, [id]: v }; if (v === '') delete n[id]; return n; }); };
   const setPart = (id: string, k: keyof BottleParts, v: string) => {
     const nb = { ...bottle, [k]: v.replace(/[^0-9]/g, '') };
     setBottle(nb);
     const t = bottleTotal(nb);
     if (t !== null) setVal(id, t);
   };
-  const setVal = (id: string, v: string) => { setErr(null); setVals((m) => { const n = { ...m, [id]: v }; if (v === '') delete n[id]; return n; }); };
 
-  function saveDraft() {
-    try { localStorage.setItem(draftKey(outlet!.id), JSON.stringify(vals)); localStorage.setItem(draftKey(outlet!.id) + '.chai', JSON.stringify(bottle)); setErr(null); } catch { setErr('Máy này không lưu nháp được. Đếm xong thì lưu luôn.'); return; }
-    nav('/kho');
+  function payload(): { lines: { ingredient_id: string; qty_actual: number }[]; weighs: unknown[] } | string {
+    const l = countLines(data!.pack, vals);
+    if (typeof l === 'string') return l;
+    // Loại đã mở ra mà chưa gõ số thì coi như chưa cân
+    const items = data!.items.filter((i) => { const w = weigh[i.ingredient_id]; return !!w && (w.empty || i.unit === 'ml' ? itemNet(i, w, cfg) != null || (w.gross || '').trim() !== '' : (w.lines || []).some((x) => (x.gross || '').trim() !== '')); });
+    const b = buildWeighs(items, weigh, {}, cfg);
+    if (b.error) return b.error;
+    if (!l.length && !b.weighs.length) return 'Chưa có số nào. Đếm hoặc cân ít nhất một loại rồi xem lại.';
+    return { lines: l, weighs: b.weighs };
+  }
+  async function review() {
+    const p = payload();
+    if (typeof p === 'string') return setErr(p);
+    setBusy(true); setErr(null);
+    const { data: d, error: e } = await supabase.rpc('fn_count_preview', { p: { outlet_id: outlet!.id, ...p } });
+    setBusy(false);
+    if (e) return setErr(`Chưa xem lại được: ${errorText(e)}. Số đã gõ vẫn còn, bấm lại.`);
+    setPreview(((d as PreviewRow[]) || []).map((r) => ({ ...r, book: Number(r.book), actual: Number(r.actual), money: Number(r.money) })));
   }
   async function save() {
-    if (off.length && !reason) return setErr('Chưa lưu: chọn lý do cho phần lệch.');
-    if (!(await confirmDialog({ title: `Lưu kiểm kho ${counted} mặt hàng?`, text: off.length ? `Sổ kho chỉnh về đúng số đếm ở ${off.length} dòng lệch. Sổ cũ không bị sửa, app thêm một dòng điều chỉnh.` : 'Mọi dòng khớp sổ, app chỉ ghi lại lần kiểm.', ok: 'Lưu kiểm kho', cancel: 'Xem lại' }))) return;
+    const p = payload();
+    if (typeof p === 'string') return setErr(p);
+    const rv = reviewOf(preview!);
+    if (mode === 'count' && (rv.lack.length || rv.extra.length) && !reason) return setErr('Chưa lưu: chọn lý do cho phần lệch.');
+    if (mode === 'count' && reason === 'other' && !note.trim()) return setErr('Chưa lưu: ghi rõ lý do.');
     setBusy(true); setErr(null);
-    const r = COUNT_REASONS.find((x) => x.id === reason);
-    const { error } = await supabase.rpc('fn_post_count', {
-      p: { outlet_id: outlet!.id, client_id: clientId, reason: r ? r.label : 'Khớp sổ', note: note.trim() || null,
-        lines: diffs.map((d) => ({ ingredient_id: d.ingredient_id, qty_actual: d.counted, reason: d.diff !== 0 && r ? r.line : null })) }
-    });
+    const r = mode === 'count' ? COUNT_REASONS.find((x) => x.id === reason) : undefined;
+    const { error: e } = await supabase.rpc('fn_post_count', { p: { outlet_id: outlet!.id, client_id: clientId, mode, reason: r ? r.label : mode === 'reset' ? 'Kiểm lại từ đầu' : 'Khớp sổ', note: note.trim() || null,
+      lines: p.lines.map((l) => ({ ...l, reason: r?.line || null })), weighs: p.weighs } });
     setBusy(false);
-    if (error) return setErr(`Chưa lưu được: ${errorText(error)}. Kiểm tra mạng rồi bấm lại.`);
-    try { localStorage.removeItem(draftKey(outlet!.id)); localStorage.removeItem(draftKey(outlet!.id) + '.chai'); } catch { /* bỏ qua */ }
+    if (e) return setErr(`Chưa lưu được: ${errorText(e)}. Số đã gõ vẫn còn, kiểm tra mạng rồi bấm lại.`);
+    try { localStorage.removeItem(countDraftKey(outlet!.id)); } catch { /* bỏ qua */ }
+    setLoadedFor(null);
     bump();
     nav('/kho', { replace: true });
   }
 
-  const sub = `${outlet.name} · ${kitchen ? 'kiểm kê' : 'cuối tháng'} ${vnToday().slice(5, 7)}/${vnToday().slice(0, 4)}`;
-  if (step === 2)
+  // KO01–KO03: chủ cơ sở chọn cách ghi
+  if (!mode) {
+    const on = pick || 'count';
+    const next = async () => {
+      const o = OPTS.find((x) => x.mode === on)!;
+      const ok = await confirmDialog({ title: o.pop.title, tone: on === 'count' ? 'info' : 'warn', ok: o.pop.ok, cancel: 'Chọn lại',
+        text: <span style={{ display: 'flex', flexDirection: 'column', gap: 8, textAlign: 'left' }}>{o.pop.l.map((x) => <span key={x} className="row small" style={{ gap: 8, alignItems: 'flex-start' }}><span aria-hidden style={{ width: 5, height: 5, borderRadius: 3, background: 'var(--ink-muted)', marginTop: 8, flexShrink: 0 }} /><span>{x}</span></span>)}</span> });
+      if (ok) setMode(on);
+    };
     return (
       <div className="screen">
-        <Header title="Kiểm kho" sub={`${sub} · kết quả`} back={() => setStep(1)} />
+        <Header title="Kiểm kho" sub={outlet.name} back="/kho" />
         <main className="main no-nav with-bar">
-          <section className="card">
-            <div className="strong" style={{ marginBottom: 6 }}>Lệch khi kiểm kho</div>
-            <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13, whiteSpace: 'nowrap' }}>
-              <thead><tr className="muted"><th style={{ textAlign: 'left', fontWeight: 600 }}>Mặt hàng</th><th style={{ textAlign: 'right', fontWeight: 600 }}>Lẽ ra</th><th style={{ textAlign: 'right', fontWeight: 600 }}>Đếm</th><th style={{ textAlign: 'right', fontWeight: 600 }}>Lệch</th>{hasMoney && <th style={{ textAlign: 'right', fontWeight: 600 }}>Tiền</th>}</tr></thead>
-              <tbody>{diffs.map((d) => { const c = d.diff ? { color: 'var(--danger)' } : undefined; return (
-                <tr key={d.ingredient_id} style={{ borderTop: '1px solid var(--border)' }}>
-                  <td style={{ padding: '6px 6px 6px 0', whiteSpace: 'normal' }}>{d.name}</td><td className="num" style={{ textAlign: 'right' }}>{g(d.book)}</td><td className="num" style={{ textAlign: 'right', paddingLeft: 6 }}>{g(d.counted)}</td>
-                  <td className="num" style={{ textAlign: 'right', paddingLeft: 6, ...c }}>{d.diff ? `${d.diff > 0 ? '+' : '−'}${g(Math.abs(d.diff))}` : '0'}</td>
-                  {hasMoney && <td className="num" style={{ textAlign: 'right', paddingLeft: 6, ...c }}>{d.diff && d.money != null ? `${d.money > 0 ? '+' : '−'}${g(Math.abs(d.money))}` : ''}</td>}
-                </tr>); })}</tbody>
-            </table>
-            {hasMoney && <div className="row between small strong" style={{ borderTop: '1.5px solid var(--border)', marginTop: 6, paddingTop: 6 }}><span>Cộng</span><span className="num" style={{ color: total < 0 ? 'var(--danger)' : undefined }}>{total > 0 ? '+ ' : total < 0 ? '− ' : ''}{g(Math.abs(total))} đ</span></div>}
-          </section>
-          {off.length > 0 && (
-            <section className="card" style={{ display: 'grid', gap: 8 }}>
-              <span className="strong">Lý do <span className="small muted" style={{ fontWeight: 400 }}>bắt buộc cho dòng lệch</span></span>
-              <div className="chips wrap">{COUNT_REASONS.map((r) => <button key={r.id} type="button" className={`chip ${reason === r.id ? 'on' : ''}`} onClick={() => { setReason(r.id); setErr(null); }}>{r.label}</button>)}</div>
-              <input className="input sm" placeholder="Ghi thêm (không bắt buộc)" maxLength={200} value={note} onChange={(e) => setNote(e.target.value)} />
-            </section>
+          <span className="strong" style={{ fontSize: 17 }}>Có ghi Hao hụt không?</span>
+          <span className="small muted">Hao hụt là chi phí của phần hàng bị thiếu so với số trong app. Khoản này bị trừ vào lãi.</span>
+          {OPTS.map((o) => (
+            <button key={o.mode} type="button" className="card" aria-pressed={on === o.mode} onClick={() => setPick(o.mode)} style={{ gap: 8, textAlign: 'left', font: 'inherit', color: 'inherit', cursor: 'pointer', border: `2px solid ${on === o.mode ? 'var(--brand)' : 'transparent'}` }}>
+              <span className="row" style={{ gap: 10 }}>
+                <span style={{ width: 22, height: 22, borderRadius: 11, border: `2px solid ${on === o.mode ? 'var(--brand)' : 'var(--border-strong)'}`, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>{on === o.mode && <span style={{ width: 11, height: 11, borderRadius: 6, background: 'var(--brand)' }} />}</span>
+                <span className="strong">{o.t}</span></span>
+              <span className="small">{o.when}</span>
+              <span className="small" style={{ background: 'var(--bg-200)', borderRadius: 10, padding: '9px 11px', display: 'block' }}>{o.ex}</span>
+            </button>
+          ))}
+        </main>
+        <div className="bar no-nav"><button type="button" className="btn lg block" onClick={next}>Tiếp tục</button></div>
+      </div>
+    );
+  }
+
+  const modeRow = (
+    <div className="row between small" style={{ background: 'var(--bg-200)', borderRadius: 12, padding: '10px 14px', gap: 8 }}>
+      <span>{mode === 'reset' ? <><b>Kiểm lại từ đầu</b>, không ghi Hao hụt</> : <b>Có ghi Hao hụt</b>}</span>
+      {canManage && <button type="button" className="strong small" style={{ border: 0, background: 'none', color: 'var(--ink-brand)', cursor: 'pointer', padding: 0 }} onClick={() => { setPick(mode); setMode(null); setPreview(null); setErr(null); }}>Đổi</button>}
+    </div>
+  );
+
+  // KO05, KO06: xem lại
+  if (preview) {
+    const rv = reviewOf(preview);
+    const skipped = [...data!.items, ...data!.pack].filter((x) => !preview.some((r) => r.ingredient_id === x.ingredient_id));
+    const wipe = data!.items.map((i) => ({ i, t: missingStates(data!.o.items.find((x) => x.ingredient_id === i.ingredient_id), weigh[i.ingredient_id]) })).filter((x) => x.t && preview.some((r) => r.ingredient_id === x.i.ingredient_id));
+    const left = skipped.length > 0 && (
+      <section className="card" style={{ gap: 4 }}><div className="row between"><span className="strong">Chưa đếm, giữ số cũ</span><span className="xs muted">{skipped.length} loại</span></div><span className="small muted">{skipped.map((x) => x.name).join(', ')}</span></section>
+    );
+    const res = (r: PreviewRow, c: string, sub: string, red?: boolean, d?: string) => (
+      <div key={r.ingredient_id} className="row between" style={{ borderTop: line, padding: '8px 0', gap: 8 }}>
+        <span style={{ display: 'flex', flexDirection: 'column' }}><span>{r.name}</span><span className="xs muted">{sub}</span></span>
+        <span style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end' }}><strong className="num" style={{ whiteSpace: 'nowrap', color: red ? 'var(--danger)' : undefined }}>{c}</strong>{d && <span className="xs muted num">{d}</span>}</span>
+      </div>
+    );
+    const g = (r: PreviewRow) => (data!.items.some((i) => i.ingredient_id === r.ingredient_id && (i.states || []).length > 1) ? ' (quy gốc)' : '');
+    const off = (r: PreviewRow) => res(r, `${r.actual < r.book ? 'thiếu' : 'thừa'} ${withUnit(Math.abs(r.actual - r.book), r.unit)}`, `App ghi ${withUnit(r.book, r.unit)}, đếm được ${withUnit(r.actual, r.unit)}${g(r)}`, r.actual < r.book, r.priced ? `${f1(Math.abs(r.money))} đ` : 'chưa có giá');
+    const fresh = (r: PreviewRow) => res(r, withUnit(r.actual, r.unit), r.baseline && Math.abs(r.book) < 0.05 ? 'Chưa có số cũ' : `Số cũ ${withUnit(r.book, r.unit)}${g(r)}`);
+    return (
+      <div className="screen">
+        <Header title="Xem lại" sub={`Kiểm kho · ${outlet.name}`} back={() => { setPreview(null); setErr(null); }} />
+        <main className="main no-nav with-bar">
+          {modeRow}
+          {wipe.length > 0 && (
+            <section className="card" style={{ gap: 6, background: 'var(--warn-bg)' }}><span className="strong" style={{ color: 'var(--warn)' }}>Có phần chưa cân, sẽ về 0</span>
+              {wipe.map((x) => <span key={x.i.ingredient_id} className="small"><b>{x.i.name}</b>: app đang ghi {x.t} nhưng chưa cân.</span>)}
+              <span className="xs muted">Còn hàng thì bấm Đếm lại và cân thêm. Hết thật thì cứ lưu.</span></section>
           )}
-          <span className="small muted">Lưu xong, app chỉnh sổ kho về đúng số đếm và ghi phần lệch vào Hao hụt chênh lệch của {outlet.name}. Sổ cũ không bị sửa, app thêm một dòng điều chỉnh.</span>
+          {mode === 'reset' ? (
+            <>
+              <section className="card" style={{ gap: 2 }}><span className="small muted">Ghi vào chi phí Hao hụt</span><strong style={{ fontSize: 20 }}>Không ghi</strong><span className="xs muted">Từ lúc lưu, app trừ và cộng tiếp từ số mới dưới đây.</span></section>
+              <section className="card" style={{ gap: 0, paddingBottom: 6 }}><div className="row between" style={{ paddingBottom: 8 }}><span className="strong">Số mới</span><span className="xs muted">{preview.length} loại</span></div>{preview.map(fresh)}</section>
+            </>
+          ) : (
+            <>
+              <section className="card" style={{ gap: 2 }}><span className="small muted">{rv.loss < 0 ? 'Giảm chi phí Hao hụt hôm nay' : 'Ghi vào chi phí Hao hụt hôm nay'}</span><strong className="num" style={{ fontSize: 24 }}>{f1(Math.abs(rv.loss))} đ</strong>
+                <span className="xs muted">{[rv.lack.length ? `${rv.lack.length} loại thiếu` : '', rv.extra.length ? `${rv.extra.length} loại thừa` : '', rv.same.length ? `${rv.same.length} loại đúng số` : '', rv.first.length ? `${rv.first.length} loại đếm lần đầu` : ''].filter(Boolean).join(', ')}</span></section>
+              {(rv.lack.length > 0 || rv.extra.length > 0) && (
+                <section className="card" style={{ gap: 0, paddingBottom: 6 }}>
+                  <span className="strong" style={{ paddingBottom: 8 }}>{rv.lack.length && rv.extra.length ? 'Thiếu và thừa' : rv.lack.length ? 'Thiếu' : 'Thừa'}</span>
+                  {rv.lack.map(off)}{rv.extra.map(off)}
+                  <div style={{ borderTop: line, padding: '10px 0 6px', display: 'flex', flexDirection: 'column', gap: 8 }}><span className="small strong">Lý do {rv.lack.length ? 'thiếu' : 'thừa'}</span>
+                    <div className="chips wrap">{COUNT_REASONS.map((r) => <button key={r.id} type="button" className={`chip ${reason === r.id ? 'on' : ''}`} onClick={() => { setReason(r.id); setErr(null); }}>{r.label}</button>)}</div>
+                    <input className="input sm" placeholder={reason === 'other' ? 'Ghi rõ lý do' : 'Ghi thêm (không bắt buộc)'} maxLength={200} value={note} onChange={(e) => setNote(e.target.value)} /></div>
+                </section>
+              )}
+              {rv.first.length > 0 && <section className="card" style={{ gap: 0, paddingBottom: 6 }}><span className="strong">Đếm lần đầu</span><span className="xs muted" style={{ paddingBottom: 8 }}>Chỉ lấy số mới, không tính thừa thiếu.</span>{rv.first.map(fresh)}</section>}
+              {rv.same.length > 0 && (
+                <section className="card" style={{ gap: 0 }}>
+                  <button type="button" className="row between" style={{ border: 0, background: 'none', padding: 0, font: 'inherit', color: 'inherit', cursor: 'pointer' }} onClick={() => setShowSame(!showSame)}><span className="strong">Đúng số</span><span className="row small muted" style={{ gap: 4 }}>{rv.same.length} loại <Icon name="chev" size={16} style={{ transform: `rotate(${showSame ? -90 : 90}deg)` }} /></span></button>
+                  {showSame && <div style={{ paddingTop: 8 }}>{rv.same.map((r) => res(r, withUnit(r.actual, r.unit), 'Khớp số trong app'))}</div>}
+                </section>
+              )}
+            </>
+          )}
+          {left}
         </main>
         <div className="bar no-nav">
           {err && <span className="err">{err}</span>}
           <div className="row" style={{ gap: 8 }}>
-            <button type="button" className="btn secondary lg" style={{ flex: 1 }} onClick={() => setStep(1)}>Đếm lại</button>
-            <button type="button" className="btn lg" style={{ flex: 1 }} disabled={busy} onClick={save}>{busy ? 'Đang lưu…' : 'Lưu kiểm kho'}</button>
+            <button type="button" className="btn secondary lg" style={{ flex: 1 }} onClick={() => { setPreview(null); setErr(null); }}>Đếm lại</button>
+            <button type="button" className="btn lg" style={{ flex: 1 }} disabled={busy} onClick={save}>{busy ? 'Đang lưu…' : 'Lưu'}</button>
           </div>
         </div>
       </div>
     );
+  }
 
+  // KO04: đếm
+  const input = (a: string, v: string, set: (v: string) => void, u: string, sub?: string, whole = true) => (
+    <div key={a} className="row between" style={{ borderTop: line, padding: '7px 0', gap: 8 }}>
+      <span style={{ display: 'flex', flexDirection: 'column', minWidth: 0 }}><span>{a}</span>{sub && <span className="xs muted">{sub}</span>}</span>
+      <span className="row" style={{ gap: 6, flexShrink: 0 }}><input className="input sm num" inputMode={whole ? 'numeric' : 'decimal'} placeholder="Số đếm" aria-label={`Số đếm ${a}`} style={{ width: 96, textAlign: 'right' }} value={v} onChange={(e) => set(whole ? e.target.value.replace(/[^0-9]/g, '') : e.target.value.replace(/[^0-9.,]/g, ''))} /><span className="xs muted" style={{ width: 22 }}>{unitLabel(u)}</span></span>
+    </div>
+  );
   return (
     <div className="screen">
-      <Header title="Kiểm kho" sub={sub} back="/kho" />
+      <Header title="Kiểm kho" sub={outlet.name} back="/kho" />
       <main className="main no-nav with-bar">
-        <div className="seg">{tabs.map(([k, l]) => <button key={k} type="button" className={tab === k ? 'on' : ''} onClick={() => setTab(k)}>{l}</button>)}</div>
-        <span className="small muted">Đếm từng loại rồi gõ số. Dòng nào chưa đếm thì để trống. "Lẽ ra còn" là số trên sổ: đã nhận trừ đã dùng theo số bán.</span>
-        {!data ? <Loading /> : (
-          <section className="card tight">
-            {rows.map((s) => {
-              const v = vals[s.ingredient_id] ?? '';
-              const n = v === '' ? null : Number(v.replace(',', '.'));
-              const off2 = n != null && Number.isFinite(n) && Math.abs(n - s.qty_on_hand) > 0.0001;
-              if (s.code === BOTTLE_CODE) return (
-                <div key={s.ingredient_id} style={{ padding: '8px 0', borderBottom: '1px solid var(--border)' }}>
-                  <div className="row between"><span>{s.name}</span><span className="xs muted">Lẽ ra còn {g(s.qty_on_hand)}{off2 ? <b style={{ color: 'var(--warn)' }}> · lệch {n! - s.qty_on_hand > 0 ? '+' : '−'}{g(Math.abs(n! - s.qty_on_hand))}</b> : null}</span></div>
-                  <span className="xs muted" style={{ display: 'block', marginTop: 2 }}>Đối chiếu chai: đếm cả chai rỗng, chai còn sữa nguyên và chai đựng sữa dư, vì sổ chỉ trừ chai khi bán hoặc hủy.</span>
-                  {BOTTLE_PARTS.map((p) => (
-                    <div key={p.key} className="row" style={{ gap: 8, marginTop: 6 }}>
-                      <span className="grow small">{p.label}</span>
-                      <input className="input sm num" inputMode="numeric" placeholder="Số đếm" aria-label={`${p.label}`} style={{ width: 100, textAlign: 'right' }} value={bottle[p.key] ?? ''} onChange={(e) => setPart(s.ingredient_id, p.key, e.target.value)} />
-                      <span className="xs muted" style={{ width: 24 }}>{unitLabel(s.unit)}</span>
-                    </div>
-                  ))}
-                  <div className="row between small" style={{ marginTop: 6 }}><span className="strong">Cộng</span><span className="strong num">{v === '' ? 'chưa đếm' : `${g(n!)} ${unitLabel(s.unit)}`}</span></div>
-                </div>
-              );
-              return (
-                <div key={s.ingredient_id} className="row" style={{ gap: 8, padding: '8px 0', borderBottom: '1px solid var(--border)' }}>
-                  <span className="grow" style={{ display: 'flex', flexDirection: 'column' }}>
-                    <span>{s.name}</span>
-                    <span className="xs muted">Lẽ ra còn {g(s.qty_on_hand)}{s.unit === 'cai' ? '' : ` ${unitLabel(s.unit)}`}{off2 ? <b style={{ color: 'var(--warn)' }}> · lệch {n! - s.qty_on_hand > 0 ? '+' : '−'}{g(Math.abs(n! - s.qty_on_hand))}</b> : null}</span>
-                  </span>
-                  <input className="input sm num" inputMode="decimal" placeholder="Số đếm" aria-label={`Số đếm ${s.name}`} style={{ width: 100, textAlign: 'right' }} value={v} onChange={(e) => setVal(s.ingredient_id, e.target.value)} />
-                  <span className="xs muted" style={{ width: 24 }}>{unitLabel(s.unit)}</span>
-                </div>
-              );
-            })}
-            {!rows.length && <span className="small muted" style={{ display: 'block', padding: '12px 0' }}>Không có mặt hàng nào ở nhóm này.</span>}
+        {modeRow}
+        <div className="seg">{[`Nguyên liệu · ${done}/${data?.items.length ?? 0}`, `Vật tư · ${nPack}/${data?.pack.length ?? 0}`].map((t, i) => <button key={i} type="button" className={tab === i ? 'on' : ''} style={{ fontSize: 13, whiteSpace: 'nowrap', padding: '0 6px' }} onClick={() => setTab(i as 0 | 1)}>{t}</button>)}</div>
+        {!data ? (loading ? <Loading /> : <section className="card"><span className="strong">Chưa tải được danh sách</span><span className="small muted">{error}. Kiểm tra mạng rồi mở lại màn này.</span></section>) : tab === 0 ? (
+          <>
+            <span className="xs muted">{kitchen ? 'Bấm một loại để cân. Loại nào có cả gốc, sơ chế, sẵn dùng, cấp đông thì cân đủ từng phần.' : 'Cân khi không còn chai pha sẵn chưa bán. Phần đã chia theo ly thì cân gộp vào từng loại.'} <b>Hết</b>: không còn chút nào.</span>
+            <WeighList items={data.items} input={weigh} setInput={(v) => { setErr(null); setWeigh(v); }} boxes={boxes} cfg={cfg} otherLabel="Bột, đường, syrup" />
+          </>
+        ) : groups.map((gr) => gr.bottle ? (
+          <section key={gr.name} className="card" style={{ gap: 0, paddingBottom: 6 }}>
+            <div className="row between" style={{ paddingBottom: 8 }}><span className="strong">{gr.rows[0].name}</span><span className="small">{(vals[gr.rows[0].ingredient_id] ?? '') === '' ? <span className="muted">chưa đếm</span> : <>Cộng <strong className="num">{f1(Number(vals[gr.rows[0].ingredient_id]))}</strong></>}</span></div>
+            {BOTTLE_PARTS.map((p) => input(p.label, bottle[p.key] ?? '', (v) => setPart(gr.rows[0].ingredient_id, p.key, v), 'cai', p.sub))}
           </section>
-        )}
+        ) : (
+          <section key={gr.name} className="card" style={{ gap: 0, paddingBottom: 6 }}>
+            <span className="strong" style={{ paddingBottom: 8 }}>{gr.name}</span>
+            {gr.rows.map((r) => input(r.name, vals[r.ingredient_id] ?? '', (v) => setVal(r.ingredient_id, v), r.unit, r.unit === 'm' ? 'Đo theo mét, cuộn nguyên lấy số mét trên nhãn' : undefined, r.unit === 'cai'))}
+          </section>
+        ))}
+        <span className="xs muted">Loại nào chưa đếm thì để trống, app giữ số cũ của loại đó. Số đang gõ được giữ trên máy này tới hết hôm nay.</span>
       </main>
       <div className="bar no-nav">
         {err && <span className="err">{err}</span>}
-        <div className="bar-row">
-          <div className="bar-total"><span className="strong small">Đã đếm {counted} / {all.length}</span><span className="label">{off.length ? `${off.length} loại lệch` : 'chưa có dòng lệch'}</span></div>
-          <button type="button" className="btn secondary" style={{ minHeight: 48 }} disabled={!counted} onClick={saveDraft}>Lưu nháp</button>
-          <button type="button" className="btn lg" disabled={!counted} onClick={() => setStep(2)}>Xem lệch</button>
-        </div>
+        <span className="small muted">Đã đếm {nPack}/{data?.pack.length ?? 0} loại vật tư, {done}/{data?.items.length ?? 0} nguyên liệu</span>
+        <button type="button" className="btn lg block" disabled={busy || !data || (!done && !nPack)} onClick={review}>{busy ? 'Đang tính…' : 'Xem lại trước khi lưu'}</button>
       </div>
     </div>
   );

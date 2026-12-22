@@ -71,6 +71,7 @@ export function DayOps({ outletId, date, part }: { outletId: string; date: strin
           <span className="xs muted">{handoverLine(r.handover)}</span>
         </section>
       )}
+      {!data.weighs.length && e?.weigh_skipped && <section className="card" style={{ gap: 2 }}><div className="row between"><span className="strong">Đối chiếu nguyên liệu</span><span className="small strong">Không kiểm</span></div><span className="xs muted">Ngày này không bắt buộc kiểm. Lệch, nếu có, hiện ở ngày kiểm kế tiếp.</span></section>}
       {data.weighs.length > 0 && (
         <section className="card">
           <div className="row between"><span className="strong">Đối chiếu nguyên liệu</span><Link to={`/bao-cao/doi-chieu-kho?d=${date}`} className="small strong" style={{ color: 'var(--ink-brand)' }}>Xem hết ›</Link></div>
@@ -79,7 +80,7 @@ export function DayOps({ outletId, date, part }: { outletId: string; date: strin
           <div className="row xs muted" style={{ borderBottom: '1px solid var(--border)', padding: '4px 0' }}><span className="grow">Nguyên liệu{data.weighs.some((w) => w.basis === 'raw') ? ' (quy gốc)' : ''}</span><span style={{ width: 64, textAlign: 'right' }}>Đã cân</span><span style={{ width: 64, textAlign: 'right' }}>Lệch</span></div>
           {data.weighs.map((w) => (
             <div key={w.ingredient_id} className="row small" style={{ padding: '2px 0' }}>
-              <span className="grow">{w.name}</span>
+              <span className="grow">{w.name}{w.estimated ? <span className="xs muted"> ước tính</span> : null}</span>
               <span className="num" style={{ width: 64, textAlign: 'right' }}>{Math.round(Number(w.net_qty)).toLocaleString('vi-VN')} {w.unit === 'ml' ? 'ml' : 'g'}</span>
               <span className="num" style={{ width: 64, textAlign: 'right', ...(w.over ? bad : {}) }}>{Number(w.diff_qty) ? g(Number(w.diff_qty)).replace(' g', '') : '0'}</span>
             </div>
