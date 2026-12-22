@@ -7,7 +7,8 @@ import { fetchBottles, fetchDaySales, fetchStock, useLoad } from '../lib/data';
 import { fetchCashHandovers, isWaiting } from '../lib/cash';
 import { fetchAttendance, fetchAttSettings, fetchPendingDay } from '../lib/attendance';
 import { draftKey, readDraft } from '../lib/dayDraft';
-import { todaySteps } from '../lib/today';
+import { optionalSteps, todaySteps } from '../lib/today';
+import { fetchSyrupPlan } from '../lib/syrup';
 import { allCards, fetchPrep, STEP_LABEL, stepCount, type Step } from '../lib/prep';
 import { fetchKitchenStates } from '../lib/kitchenStates';
 import { fetchTransfers, qtyLabel, waitingToReceive, waitingToResolve } from '../lib/transfers';
@@ -46,7 +47,7 @@ export default function Home() {
   const { data, loading, reload } = useLoad(async (oid) => {
     // Bước Báo cáo cuối ngày xong khi đã bấm Sao chép báo cáo (0123, Tùng 09/12 16:36)
     const copiedP = supabase.from('day_end_copies').select('at').eq('outlet_id', oid).eq('business_date', today).order('at').limit(1);
-    const [sales, stock, recent, closes, cashOpen, handovers, att, attSt, pendingDay, grants, transfers, kitchen, kstock, photos, attn, soak, states, reminders] = await Promise.all([
+    const [sales, stock, recent, closes, cashOpen, handovers, att, attSt, pendingDay, grants, transfers, kitchen, kstock, photos, attn, soak, states, reminders, syrupPlan] = await Promise.all([
       fetchDaySales(oid, today),
       fetchStock(oid),
       supabase
@@ -79,7 +80,9 @@ export default function Home() {
       outlet?.model === 'KITCHEN' ? fetchPrep(oid).catch(() => null) : Promise.resolve(null),
       outlet?.model === 'KITCHEN' ? fetchKitchenStates(oid).catch(() => null) : Promise.resolve(null),
       // Lịch nhắc theo thứ (0190). Lỗi thì coi như không có, Trang chủ vẫn chạy.
-      outlet?.model !== 'KITCHEN' ? fetchReminders().catch(() => []) : Promise.resolve([])
+      outlet?.model !== 'KITCHEN' ? fetchReminders().catch(() => []) : Promise.resolve([]),
+      // Kế hoạch nấu nước đường đang chạy (0193), chi nhánh và bếp. Lỗi thì coi như chưa có.
+      fetchSyrupPlan(oid).catch(() => null)
     ]);
     // Két còn (TM20, TM21): chỉ chi nhánh
     const ket = outlet?.model !== 'KITCHEN' ? await fetchKet(oid, today).catch(() => null) : null;
@@ -97,7 +100,7 @@ export default function Home() {
       cashWaiting: { count: waiting.length, total: waiting.reduce((a, h) => a + h.declared_vnd, 0), rows: waiting },
       // 0154: giao nhiều lần trong ngày được
       cashToday: handovers.filter((h) => h.outlet_id === oid && h.business_date === today && h.state !== 'cancelled' && h.declared_vnd > 0),
-      sales, stock, recent: recent.data || [], soak, states, reminders,
+      sales, stock, recent: recent.data || [], soak, states, reminders, syrupPlan,
       ended: (closes.data || [])[0]?.business_date === today, endedAt: (closes.data || [])[0]?.business_date === today ? ((closes.data || [])[0] as any).created_at as string : null, lastEnd: lastEnd,
       cashOpen: (cashOpen.data || [])[0]?.amount_vnd as number | undefined,
       reportCopiedAt: (((await copiedP).data || [])[0] as { at: string } | undefined)?.at || null
@@ -228,13 +231,14 @@ export default function Home() {
           return (
             <section className="card tight">
               {/* HN01 (Tùng 11/12 15:53): nút Xem quy trình chỉ chữ và chevron */}
+              {/* Hai nhóm Bắt buộc và Không bắt buộc, ngăn bằng một gạch (Tùng 22/12 20:48, 20:58; HN08–HN09) */}
               <div style={{ display: 'flex', alignItems: 'center', padding: '12px 0 2px' }}>
-                <div className="h2 grow">Hôm nay</div>
+                <div className="h2 grow" style={{ textTransform: 'none' }}>HÔM NAY (Bắt buộc)</div>
                 <Link to="/quy-trinh" className="small strong" style={{ color: 'var(--ink-brand)', textDecoration: 'none', display: 'flex', alignItems: 'center', gap: 2 }}>Xem quy trình<Icon name="chev" size={16} /></Link>
               </div>
               {steps.map((x, i) => x.state === 'done' && x.detail ? (
                 // Bước đã xong xem lại được: cả dòng bấm được (Tùng 15/12 11:36, HN03)
-                <Link key={x.key} to={x.detail} className="list-row" style={{ textDecoration: 'none', color: 'inherit' }}>
+                <Link key={x.key} to={x.detail} className="list-row" style={{ textDecoration: 'none', color: 'inherit', borderBottom: i === steps.length - 1 ? 0 : undefined }}>
                   <span className="ico-box" style={{ fontWeight: 700, fontSize: 14, background: 'var(--brand)', color: '#fff' }}>✓</span>
                   <span className="grow" style={{ display: 'flex', flexDirection: 'column' }}>
                     <span className="strong">{x.title}</span>
@@ -243,7 +247,7 @@ export default function Home() {
                   <Icon name="chev" size={20} style={{ color: 'var(--ink-muted)' }} />
                 </Link>
               ) : (
-                <div key={x.key} className="list-row" style={{ opacity: x.state === 'todo' || x.state === 'none' ? 0.55 : 1 }}>
+                <div key={x.key} className="list-row" style={{ opacity: x.state === 'todo' || x.state === 'none' ? 0.55 : 1, borderBottom: i === steps.length - 1 ? 0 : undefined }}>
                   <span className="ico-box" style={{ fontWeight: 700, fontSize: 14, ...(x.state === 'done' ? { background: 'var(--brand)', color: '#fff' } : x.late ? { color: 'var(--danger)' } : {}) }}>{x.state === 'done' ? '✓' : i + 1}</span>
                   <span className="grow" style={{ display: 'flex', flexDirection: 'column' }}>
                     <span className="strong">{x.title}</span>
@@ -252,13 +256,24 @@ export default function Home() {
                   {x.state === 'now' && x.to && <Link to={x.to} className="btn" style={{ minHeight: 36, padding: '0 12px', fontSize: 14, textDecoration: 'none', whiteSpace: 'nowrap' }}>{x.action}</Link>}
                 </div>
               ))}
+              <div className="h2" style={{ textTransform: 'none', padding: '14px 0 2px', borderTop: '2px solid var(--border-strong)' }}>Không bắt buộc</div>
+              {optionalSteps({ syrupPlan: data.syrupPlan }).map((x) => (
+                <div key={x.key} className="list-row">
+                  <span className="ico-box"><Icon name={x.icon} size={20} /></span>
+                  <span className="grow" style={{ display: 'flex', flexDirection: 'column' }}>
+                    <span className="strong">{x.title}</span>
+                    <span className="small muted">{x.sub}</span>
+                  </span>
+                  <Link to={x.to} className="btn secondary" style={{ minHeight: 36, padding: '0 12px', fontSize: 14, textDecoration: 'none', whiteSpace: 'nowrap' }}>{x.action}</Link>
+                </div>
+              ))}
             </section>
           );
         })()}
 
         {/* Tùng 11/12 11:13: bỏ Tiền đầu ngày ở Trang chủ, két đầu ngày chỉ ghi ở bước Ghi đầu ngày */}
-        {/* Nấu nước đường (0120, Tùng 09/12 15:57): bếp ghi số ml nấu ra; chi nhánh vào từ Tài khoản (Tùng 22/12) */}
-        {outlet.model === 'KITCHEN' && <section className="card tight"><Task icon="blender" title="Nấu nước đường" sub="Gõ số ml syrup nấu ra, kho tự trừ đường thốt nốt và hoa nhài" to="/nuoc-duong" /></section>}
+        {/* Nấu nước đường (0120, Tùng 09/12 15:57): bếp vào từ đây; chi nhánh ở nhóm Không bắt buộc của thẻ Hôm nay (Tùng 22/12) */}
+        {outlet.model === 'KITCHEN' && <section className="card tight"><Task icon="blender" title="Nấu nước đường" sub={data.syrupPlan ? `Đang nấu, dự tính ${data.syrupPlan.ml.toLocaleString('vi-VN')} ml. Nấu xong thì bấm vào ghi` : 'Lên kế hoạch, nấu xong ghi số ml và kiểm phần còn dư'} to={data.syrupPlan ? '/nuoc-duong?buoc=2' : '/nuoc-duong'} /></section>}
 
         {/* Tiền mặt (TM20, TM21; Tùng 11/12 11:13–11:37): một lối vào chung cho chủ và nhân viên */}
         {(outlet.model !== 'KITCHEN' || canManage) && (

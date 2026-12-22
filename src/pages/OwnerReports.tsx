@@ -64,7 +64,7 @@ export function Attention() {
     const st = { gap: 10, textDecoration: 'none', color: 'inherit', alignItems: 'flex-start', flex: 1, minWidth: 0 } as const;
     return (
       <div key={i.key || n} className="row" style={{ gap: 8, padding: '10px 0', borderBottom: n < list.length - 1 ? '1px solid var(--border)' : 0, alignItems: 'center', opacity: i.seen ? 0.7 : 1 }}>
-        {canManage || /^\/(giao-hang|tien-mat)/.test(i.link) ? <Link to={i.link} className="row" style={st}>{body}</Link> : <div className="row" style={st}>{body}</div>}
+        {canManage || /^\/(giao-hang|tien-mat|nuoc-duong)/.test(i.link) ? <Link to={i.link} className="row" style={st}>{body}</Link> : <div className="row" style={st}>{body}</div>}
         {can && i.key && <button type="button" className="btn secondary sm" style={{ flexShrink: 0, minHeight: 36, padding: '0 10px' }} disabled={busy === i.key} onClick={() => mark(i, !i.seen)}>{i.seen ? 'Bỏ đã xem' : 'Đã xem'}</button>}
       </div>
     );
@@ -160,7 +160,7 @@ export function StockCheckReport() {
                     </tr>); })}
                 </tbody>
               </table>
-              <span className="xs muted" style={{ display: 'block', marginTop: 6 }}>% tính trên lượng dùng trong ngày. Lẽ ra còn đã trừ phần nằm trong chai tồn. Bột, syrup, vật tư không cân hằng ngày nên không có dòng.</span>
+              <span className="xs muted" style={{ display: 'block', marginTop: 6 }}>% tính trên lượng dùng trong ngày. Lẽ ra còn đã trừ phần nằm trong chai tồn. Nước đường, đường thốt nốt, hoa nhài kiểm ở mỗi lần nấu nước đường nên không có dòng.</span>
             </section>
             <section className="card">
               <div className="strong" style={{ marginBottom: 4 }}>Tiền của phần lệch</div>

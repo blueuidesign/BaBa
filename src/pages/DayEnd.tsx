@@ -882,7 +882,7 @@ export default function DayEnd() {
                       {c.parts.length > 1 && <div className="xs muted">{c.parts.filter((p) => p.state !== 'het').map((p) => `${PART_LABEL[p.state] || p.state} ${f1(p.net)}`).join(' · ')}</div>}
                     </div>
                   ))}
-                  <span className="xs muted">Đơn vị g gốc, syrup ml.{nc ? ` Gồm cả ${nc} ly đong sẵn.` : ''} Tiền tính theo giá chuẩn.</span>
+                  <span className="xs muted">Đơn vị g gốc.{nc ? ` Gồm cả ${nc} ly đong sẵn.` : ''} Tiền tính theo giá chuẩn.</span>
                 </>
               )}
               {rs.rows.length > 0 && <span className="xs muted">Trả về {rs.kitchen}: {rs.rows.map((r) => `${r.name} ${Math.round(r.qty).toLocaleString('vi-VN')} g`).join(' · ')}. Đã hết hạn bán hôm nay: lưu xong app lập phiếu trả về, kho chi nhánh trừ ngay.</span>}

@@ -3121,42 +3121,42 @@
   },
   "BT01.dc.html": {
    "x": 0,
-   "y": 85220,
+   "y": 88048,
    "w": 390,
    "h": 844,
    "title": "BT01 · Báo cáo tháng: Đơn chưa thanh toán"
   },
   "BT02.dc.html": {
    "x": 470,
-   "y": 85220,
+   "y": 88048,
    "w": 390,
    "h": 844,
    "title": "BT02 · Báo cáo tháng: đã nhận đủ tiền"
   },
   "HD01.dc.html": {
    "x": 940,
-   "y": 85220,
+   "y": 88048,
    "w": 390,
    "h": 844,
    "title": "HD01 · Hóa đơn: hôm nay"
   },
   "HD02.dc.html": {
    "x": 1410,
-   "y": 85220,
+   "y": 88048,
    "w": 390,
    "h": 844,
    "title": "HD02 · Hóa đơn: lùi về một ngày trước"
   },
   "HD03.dc.html": {
    "x": 1880,
-   "y": 85220,
+   "y": 88048,
    "w": 390,
    "h": 844,
    "title": "HD03 · Hóa đơn: ngày không có đơn"
   },
   "HD04.dc.html": {
    "x": 2350,
-   "y": 85220,
+   "y": 88048,
    "w": 390,
    "h": 844,
    "title": "HD04 · Hóa đơn tháng: chỉ đơn chưa nhận tiền"
@@ -3412,6 +3412,97 @@
    "w": 390,
    "h": 760,
    "title": "LT04 · Lưu lỗi: số vẫn còn trên máy, bấm Lưu lại (đã làm)"
+  },
+  "TT01.dc.html": {
+   "x": 0,
+   "y": 90647,
+   "w": 390,
+   "h": 844,
+   "title": "TT01 · Đánh dấu tiền mặt cho đơn bán ngày trước"
+  },
+  "TT02.dc.html": {
+   "x": 470,
+   "y": 90647,
+   "w": 390,
+   "h": 844,
+   "title": "TT02 · Kiểm tiền: tiền thu của đơn ngày trước"
+  },
+  "TT03.dc.html": {
+   "x": 940,
+   "y": 90647,
+   "w": 390,
+   "h": 844,
+   "title": "TT03 · Báo cáo ngày thu tiền"
+  },
+  "TT04.dc.html": {
+   "x": 1410,
+   "y": 90647,
+   "w": 390,
+   "h": 844,
+   "title": "TT04 · Báo cáo ngày bán"
+  },
+  "HN08.dc.html": {
+   "x": 0,
+   "y": 94770,
+   "w": 390,
+   "h": 850,
+   "title": "HN08 · Thẻ Hôm nay chia Bắt buộc và Không bắt buộc (đã làm)"
+  },
+  "ND01.dc.html": {
+   "x": 940,
+   "y": 94770,
+   "w": 390,
+   "h": 844,
+   "title": "ND01 · Kế hoạch nấu: dự tính ml, nguyên liệu cần lấy (đã làm)"
+  },
+  "ND02.dc.html": {
+   "x": 1410,
+   "y": 94770,
+   "w": 390,
+   "h": 902,
+   "title": "ND02 · Đã nấu: ghi còn dư từ trước và nấu được, lệch trên 10% (đã làm)"
+  },
+  "ND03.dc.html": {
+   "x": 1880,
+   "y": 94770,
+   "w": 390,
+   "h": 1078,
+   "title": "ND03 · Cân đường thốt nốt, hoa nhài còn lại (đã làm)"
+  },
+  "ND04.dc.html": {
+   "x": 2350,
+   "y": 94770,
+   "w": 390,
+   "h": 844,
+   "title": "ND04 · Lịch sử nước đường theo tuần, tháng (đã làm)"
+  },
+  "KN01.dc.html": {
+   "x": 3760,
+   "y": 94770,
+   "w": 390,
+   "h": 844,
+   "title": "KN01 · Cân cuối ngày: bỏ nước đường, đường thốt nốt, hoa nhài, muối hồng (đã làm)"
+  },
+  "HN09.dc.html": {
+   "x": 470,
+   "y": 94770,
+   "w": 390,
+   "h": 850,
+   "title": "HN09 · Thẻ Hôm nay khi đang nấu nước đường (đã làm)"
+  },
+  "ND05.dc.html": {
+   "x": 2820,
+   "y": 94770,
+   "w": 390,
+   "h": 844,
+   "title": "ND05 · Bếp: màn Đã nấu, lệch trong mức (đã làm)"
+  },
+  "VD01.dc.html": {
+   "x": 3290,
+   "y": 94770,
+   "w": 390,
+   "h": 844,
+   "title": "VD01 · Cần xử lý: nước đường lệch trên 10% (đã làm)"
   }
  },
  "order": [
@@ -3880,7 +3971,20 @@
   "LT01.dc.html",
   "LT02.dc.html",
   "LT03.dc.html",
-  "LT04.dc.html"
+  "LT04.dc.html",
+  "TT01.dc.html",
+  "TT02.dc.html",
+  "TT03.dc.html",
+  "TT04.dc.html",
+  "HN08.dc.html",
+  "ND01.dc.html",
+  "ND02.dc.html",
+  "ND03.dc.html",
+  "ND04.dc.html",
+  "KN01.dc.html",
+  "HN09.dc.html",
+  "ND05.dc.html",
+  "VD01.dc.html"
  ],
  "notes": {
   "row0": {
@@ -4487,8 +4591,8 @@
   },
   "row_don_chua_tt": {
    "x": 0,
-   "y": 85060,
-   "text": "BT01–BT02, HD01–HD04 · CHỜ DUYỆT 22/12: báo cáo tháng hiện Đơn chưa thanh toán; Hóa đơn lùi, tới từng ngày, tuần, tháng (việc 10, 11 Hà nhắn)",
+   "y": 87888,
+   "text": "BT01–BT02, HD01–HD04 · ĐÃ LÀM 22/12 (PR 277): báo cáo tháng hiện Đơn chưa thanh toán; Hóa đơn lùi, tới từng ngày, tuần, tháng (việc 10, 11 Hà nhắn)",
    "kind": "title1",
    "maxW": 2740
   },
@@ -4526,6 +4630,20 @@
    "text": "LT01–LT04 · ĐÃ LÀM 22/12: lưu tạm trên máy khi Ghi cuối ngày, mọi bước (việc 8 Hà nhắn; Tùng 14:47, 20:51)",
    "kind": "title1",
    "maxW": 1800
+  },
+  "row_tien_ngay_cu": {
+   "x": 0,
+   "y": 90487,
+   "text": "TT01–TT04 · CHỜ DUYỆT 22/12: tiền mặt về két sau hôm bán, Kiểm tiền ghi rõ tiền của đơn bán ngày nào (Tùng 22/12 13:58)",
+   "kind": "title1",
+   "maxW": 2740
+  },
+  "row_nuoc_duong_kiem": {
+   "x": 0,
+   "y": 94530,
+   "text": "HN08–HN09, ND01–ND05, VD01, KN01 · ĐÃ LÀM 22/12 (0193, PR 279): nấu nước đường có kế hoạch, bấm Đã nấu rồi ghi còn dư và nấu được; Ghi cuối ngày không kiểm nước đường nữa; thẻ Hôm nay chia Bắt buộc và Không bắt buộc (Tùng 22/12 14:31, 14:54, 20:48, 20:58). Số trên hình là số mẫu",
+   "kind": "title1",
+   "maxW": 2740
   }
  },
  "designSystems": [

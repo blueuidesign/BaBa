@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { todaySteps } from '../today';
+import { optionalSteps, todaySteps } from '../today';
 import type { AttRow, AttSettings } from '../attendance';
 
 const st = { checkin_deadline: '06:10', work_start: '06:00', work_end: '11:00', checkout_deadline: '11:30', checkout_last: '15:00', day_end_deadline: '14:00', owner_alert_time: '15:00', photos_per_check: 2, photo_keep_days: 45, server_now: '' } as AttSettings;
@@ -50,7 +50,9 @@ describe('thẻ Hôm nay', () => {
     const s = todaySteps({ me: me({ out_id: 'o', out_time: '11:10', out_photos: ['c', 'd'] }), st, pending: null, cashOpen: 200000, ended: false, nowHM: '14:20' });
     expect(s.find((x) => x.key === 'end')!.late).toBe(true);
   });
-  it('không còn bước Nấu nước đường trên thẻ (Tùng 22/12)', () => {
+  it('Nấu nước đường ở nhóm Không bắt buộc, không nằm trong các bước đánh số (Tùng 22/12 20:48)', () => {
+    expect(optionalSteps({ syrupPlan: null })).toEqual([expect.objectContaining({ key: 'syrup', action: 'Lên kế hoạch', sub: 'Dùng khi cần nấu nước đường', to: '/nuoc-duong' })]);
+    expect(optionalSteps({ syrupPlan: { ml: 2500 } })[0]).toMatchObject({ action: 'Đã nấu', sub: 'Đang nấu, dự tính 2.500 ml', to: '/nuoc-duong?buoc=2' });
     const s = todaySteps({ me: me({}), st, pending: null, cashOpen: 200000, ended: false, nowHM: '08:00', photosDone: true });
     expect(s.some((x) => x.key === 'syrup' || x.to === '/nuoc-duong')).toBe(false);
   });
