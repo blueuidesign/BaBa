@@ -198,6 +198,13 @@ export function buildWeighs(items: WeighItem[], input: Record<string, WeighInput
 /** Lệch ghi bằng lời: "thiếu 28 g", "thừa 40 g", "khớp". */
 export const diffLabel = (d: number, unit = 'g') => (d === 0 ? 'khớp' : `${d < 0 ? 'thiếu' : 'thừa'} ${Math.abs(r1(d)).toLocaleString('vi-VN')} ${unit}`);
 
+/** Câu nhắc lô hết hạn bán đúng ngày đang ghi, chỉ khi đã nhập số sẵn dùng (Tùng 22/12 22:17). Lô hết hạn từ trước thì không nhắc lại. */
+export function expiryNote(it: WeighItem, w: WeighInput | undefined, date?: string): string | null {
+  if (!date || !it.cooked_on || it.sell_until !== date || !w || w.skip || w.empty) return null;
+  if (!byState(w).some(([s, v]) => s === 'san' && v > 0)) return null;
+  return `Lô nấu ${it.cooked_on.slice(8, 10)}/${it.cooked_on.slice(5, 7)} hết hạn bán hôm nay`;
+}
+
 /** Phần sẽ trả về bếp lúc lưu (thiết kế CN12): nguyên liệu có lô đã nấu đã hết hạn bán, lấy phần sẵn dùng vừa cân (cấp đông giữ lại). */
 export function returnSummary(items: WeighItem[], input: Record<string, WeighInput>) {
   const rows = items.filter((i) => i.returns && !input[i.ingredient_id]?.skip).map((i) => ({ name: i.name, qty: byState(input[i.ingredient_id]).find(([s]) => s === 'san')?.[1] || 0, kitchen: i.kitchen || 'bếp' })).filter((r) => r.qty > 0);

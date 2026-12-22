@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Bottle, Header, Icon } from './ui';
 import type { Product } from '../lib/app';
 import {
-  PART_LABEL, STATE_LABEL, SYRUP_DEFAULT, WEIGH_REASONS, buildWeighs, byState, checkWeighs, cupIngredients, cupTotal, diffLabel, fetchSoldAfter, fetchWeighBoxes, itemNet, atOf, vnDateOf,
+  PART_LABEL, STATE_LABEL, SYRUP_DEFAULT, WEIGH_REASONS, buildWeighs, byState, checkWeighs, cupIngredients, cupTotal, diffLabel, expiryNote, fetchSoldAfter, fetchWeighBoxes, itemNet, atOf, vnDateOf,
   type CupCount, type SoldAfter, type SyrupCfg, type WeighBox, type WeighCheck, type WeighInput, type WeighItem, type WeighLine, type WeighSchedule, type WeighState
 } from '../lib/weigh';
 import { fetchOrgSettings } from '../lib/settings';
@@ -215,7 +215,7 @@ export default function WeighStep({ items, input, setInput, cups, setCups, produ
         {tab === 0 ? (
           <>
             <span className="xs muted">Bấm một loại để cân. <b>Bỏ qua</b>: không cân, ước tính còn như hôm qua. <b>Hết</b>: không còn chút nào.</span>
-            <WeighList key={listKey} items={items} input={input} setInput={(v) => { setErr(null); setInput(v); }} boxes={boxes} cfg={cfg} covered={covered} canSkip />
+            <WeighList key={listKey} items={items} input={input} setInput={(v) => { setErr(null); setInput(v); }} boxes={boxes} cfg={cfg} covered={covered} date={date} canSkip />
             <span className="xs muted">App nhớ hộp và số hộp của từng loại, từng trạng thái trên máy này cho lần sau. Hộp chưa có trong danh sách thì chọn Tùy chọn rồi gõ số gam của hộp.</span>
           </>
         ) : (
@@ -270,8 +270,8 @@ const mini = { minHeight: 32, padding: '0 10px', fontSize: 13, whiteSpace: 'nowr
 const textBtn = { border: 0, background: 'none', color: 'var(--ink-muted)', cursor: 'pointer', padding: '6px 8px' } as const;
 
 /** Danh sách cân từng nguyên liệu, dùng ở Ghi cuối ngày và Kiểm kho. canSkip: có nút Bỏ qua (chỉ Ghi cuối ngày). */
-export function WeighList({ items, input, setInput, boxes, cfg = SYRUP_DEFAULT, covered = new Set<string>(), canSkip, otherLabel = 'Bột' }: {
-  items: WeighItem[]; input: Record<string, WeighInput>; setInput: (v: Record<string, WeighInput>) => void; boxes: WeighBox[]; cfg?: SyrupCfg; covered?: Set<string>; canSkip?: boolean; otherLabel?: string;
+export function WeighList({ items, input, setInput, boxes, cfg = SYRUP_DEFAULT, covered = new Set<string>(), canSkip, date, otherLabel = 'Bột' }: {
+  items: WeighItem[]; input: Record<string, WeighInput>; setInput: (v: Record<string, WeighInput>) => void; boxes: WeighBox[]; cfg?: SyrupCfg; covered?: Set<string>; canSkip?: boolean; /** Ngày đang ghi, để nhắc lô hết hạn bán đúng ngày đó. */ date?: string; otherLabel?: string;
 }) {
   const [open, setOpen] = useState<string | null>(null);
   const set = (id: string, patch: Partial<WeighInput>) => { setInput({ ...input, [id]: { ...(input[id] || {}), ...patch } }); };
@@ -310,6 +310,7 @@ export function WeighList({ items, input, setInput, boxes, cfg = SYRUP_DEFAULT, 
   const itemRow = (it: WeighItem) => {
     const w = input[it.ingredient_id] || {};
     const net = itemNet(it, w, cfg);
+    const expiry = expiryNote(it, w, date);
     const isOpen = open === it.ingredient_id;
     const bs = byState(w);
     const multi = (it.states || []).length > 1;
@@ -325,7 +326,7 @@ export function WeighList({ items, input, setInput, boxes, cfg = SYRUP_DEFAULT, 
           <span style={{ display: 'flex', flexDirection: 'column', minWidth: 0 }}>
             <span className="strong">{it.name}</span>
             {summary && <span className="xs muted">{summary}</span>}
-            {it.returns && <span className="xs" style={{ color: 'var(--danger)' }}>Lô nấu {it.cooked_on?.slice(8, 10)}/{it.cooked_on?.slice(5, 7)} hết hạn bán hôm nay · lưu xong phần sẵn dùng trả về {it.kitchen || 'bếp'}</span>}
+            {expiry && <span className="xs strong" style={{ color: '#C2570C' }}>{expiry}</span>}
           </span>
           <span className="row" style={{ gap: 8, flexShrink: 0 }}>
             {net == null && !w.empty && canSkip && <button type="button" className="btn secondary" style={mini} onClick={(e) => { e.stopPropagation(); skip(it); }}>Bỏ qua</button>}

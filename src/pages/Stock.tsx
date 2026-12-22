@@ -26,11 +26,11 @@ function More({ n, w, open, onClick }: { n: number; w: string; open: boolean; on
     </button>
   );
 }
-function Row({ to, a, note, b, sub, low, red }: { to?: string | null; a: string; note?: string | null; b: string; sub?: ReactNode; low?: boolean; red?: boolean }) {
+function Row({ to, a, note, b, sub, low, red, bold }: { bold?: boolean; to?: string | null; a: string; note?: string | null; b: string; sub?: ReactNode; low?: boolean; red?: boolean }) {
   const body = (
     <>
       <span style={{ display: 'flex', flexDirection: 'column', minWidth: 0 }}>
-        <span style={low ? warn : undefined}>{a}{note && <span className="small muted" style={{ fontWeight: 400 }}> {note}</span>}</span>
+        <span style={low ? warn : undefined}>{bold ? <strong>{a}</strong> : a}{note && <span className="small muted" style={{ fontWeight: 400 }}> {note}</span>}</span>
         {sub && <span className="xs muted">{sub}</span>}
       </span>
       <span className="row" style={{ gap: 4, flexShrink: 0 }}>
@@ -43,12 +43,12 @@ function Row({ to, a, note, b, sub, low, red }: { to?: string | null; a: string;
   return to ? <Link to={to} className="row between" style={{ ...plain, ...st }}>{body}</Link> : <div className="row between" style={st}>{body}</div>;
 }
 /** Hai tab nhỏ bên trong một tab: gạch chân, để không lẫn với hàng tab chính. */
-function SubTabs({ l, on, set }: { l: [string, string][]; on: number; set: (i: number) => void }) {
+function SubTabs({ l, on, set }: { l: string[]; on: number; set: (i: number) => void }) {
   return (
     <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', borderBottom: line, margin: '0 -16px -1px', padding: '0 16px' }}>
-      {l.map(([a, b], i) => (
+      {l.map((a, i) => (
         <button key={a} type="button" className="row" onClick={() => set(i)} style={{ justifyContent: 'center', gap: 6, minHeight: 46, border: 0, background: 'none', cursor: 'pointer', padding: 0, borderBottom: `2px solid ${i === on ? 'var(--brand)' : 'transparent'}`,
-          color: i === on ? 'var(--ink-brand)' : 'var(--ink-muted)', fontWeight: i === on ? 700 : 500, fontSize: 14 }}>{a}<span className="small num" style={{ fontWeight: 400 }}>{b}</span></button>
+          color: i === on ? 'var(--ink-brand)' : 'var(--ink-muted)', fontWeight: i === on ? 700 : 500, fontSize: 14 }}>{a}</button>
       ))}
     </div>
   );
@@ -132,7 +132,6 @@ export default function Stock() {
         })}
       </>
     );
-    const sum = (f: (i: OverviewItem) => number) => { const v = items.map(f), t = v.reduce((a, x) => a + Math.max(0, x), 0); return t === 0 && v.some((x) => x < -0.5) ? 'sổ âm' : `${g(t)} g`; };
 
     if (tab === 0) return (
       <>
@@ -150,17 +149,18 @@ export default function Stock() {
       </>
     );
     if (tab === 1) {
-      const prep = items.filter((i) => i.prep_label), have = kitchen ? items : items.filter((i) => Math.abs(i.dry) >= 0.5 || !i.has_ready), rest = items.filter((i) => !have.includes(i));
-      const nPrep = prep.filter((i) => i.soaked >= 0.5).length;
+      const prep = items.filter((i) => i.prep_label), has = (i: OverviewItem) => Math.abs(i.dry) >= 0.5;
+      // Hiện đủ mọi loại, loại đang có đứng trước (Tùng 22/12 22:11: ẩn loại đang hết làm tưởng thiếu).
+      const all = kitchen ? items : [...items.filter(has), ...items.filter((i) => !has(i))];
       return (
         <>
           <Buy t="Nhập hàng gốc" loai="kho" />
           <section className="card" style={{ gap: 0, paddingTop: 4, paddingBottom: 6 }}>
-            <SubTabs l={[['Chưa chế biến', `${have.filter((i) => i.dry > 0).length} loại`], ['Sơ chế', nPrep ? `${nPrep} loại` : 'chưa có']]} on={raw} set={setRaw} />
+            <SubTabs l={['Chưa chế biến', 'Sơ chế']} on={raw} set={setRaw} />
             {raw === 0 ? (
               <>
-                {have.map((i) => <Row key={i.ingredient_id} to={`/kho/${i.ingredient_id}`} a={i.name} b={Math.abs(i.dry) < 0.5 ? 'hết' : `${g(i.dry)} g`} low={i.low && kitchen} red={i.dry < -0.5} sub={i.raw_label} />)}
-                {rest.length > 0 && <span className="xs muted" style={{ borderTop: line, padding: '8px 0 4px' }}>Ở đây không có hàng gốc của: {rest.map((i) => i.name).join(', ')}.</span>}
+                {all.map((i) => <Row key={i.ingredient_id} to={`/kho/${i.ingredient_id}`} a={i.name} b={Math.abs(i.dry) < 0.5 ? 'hết' : `${g(i.dry)} g`} low={i.low && kitchen} red={i.dry < -0.5} sub={i.raw_label} />)}
+                {!kitchen && all.some((i) => i.has_ready && !has(i)) && <span className="xs muted" style={{ borderTop: line, padding: '8px 0 4px' }}>Loại ghi "hết" là không còn hàng gốc ở đây. Phần đã làm xong nằm ở tab Đã chế biến.</span>}
               </>
             ) : (
               <>
@@ -179,7 +179,7 @@ export default function Stock() {
       const label = (id: string) => items.find((i) => i.ready_id === id || i.frozen_id === id);
       const lots = (l: LotItem[], frozen: boolean) => l.map((it) => { const i = label(it.ingredient_id); return (
         <Link key={it.ingredient_id} to={`/kho/${it.ingredient_id}`} style={{ ...plain, borderTop: line, padding: '8px 0', display: 'block' }}>
-          <span className="row between"><span>{i?.name || it.name}{!frozen && i?.ready_label && <span className="small muted"> {i.ready_label}</span>}</span><strong className="num" style={it.qty < 0 ? { color: 'var(--danger)' } : undefined}>{g(it.qty)} g</strong></span>
+          <span className="row between"><span><strong>{i?.name || it.name}</strong>{!frozen && i?.ready_label && <span className="small muted"> {i.ready_label}</span>}</span><strong className="num" style={it.qty < 0 ? { color: 'var(--danger)' } : undefined}>{g(it.qty)} g</strong></span>
           {it.lots.map((x) => { const ok = lotFresh(x, k!.today); return (
             <span key={x.date} className="row between small" style={{ padding: '3px 0 0 10px' }}><span className="muted">{frozen ? 'Cấp đông' : 'Làm'} {ddmm(x.date)}</span><span className="row" style={{ gap: 6 }}><span className="num">{g(x.qty)} g</span>{!frozen && <span className={`badge ${ok ? 'ok' : 'danger'}`}>{ok ? 'Còn hạn' : 'Hết hạn'}</span>}</span></span>); })}
           {it.qty < 0 && <span className="xs" style={{ color: 'var(--danger)', display: 'block' }}>Đã giao nhiều hơn số đã ghi làm xong. Kiểm lại Mẻ nấu.</span>}
@@ -192,13 +192,13 @@ export default function Stock() {
         <>
           {kitchen && <Buy t="Nhập hàng đã chế biến" loai={done ? 'cap-dong' : 'da-nau'} />}
           <section className="card" style={{ gap: 0, paddingTop: 4, paddingBottom: 6 }}>
-            <SubTabs l={[['Sẵn dùng', sum((i) => i.ready ?? 0)], ['Cấp đông', sum((i) => i.frozen)]]} on={done} set={setDone} />
+            <SubTabs l={['Sẵn dùng', 'Cấp đông']} on={done} set={setDone} />
             {done === 0 && (kitchen
               ? (k!.cooked.length ? lots(k!.cooked, false) : none('Chưa có hàng sẵn dùng', 'Hàng vào đây khi ghi xong ở Chế biến.', <Link to="/bep/che-bien" className="btn secondary" style={{ marginTop: 6, textDecoration: 'none' }}>Mở Chế biến</Link>))
               : (
                 <>
                   <span className="xs muted" style={{ padding: '10px 0 8px' }}>Xay được ngay, để ngăn mát. Cạnh tên là loại đó đã được làm gì.{w ? ` Kiểm ${w}.` : ''}</span>
-                  {rows.filter((i) => !onlyFrozen.includes(i)).sort(byReady).map((i) => <Row key={i.ingredient_id} to={i.ready_id ? `/kho/${i.ready_id}` : `/kho/${i.ingredient_id}`} a={i.name} note={i.ready_label} b={Math.abs(i.ready!) < 0.5 ? 'hết' : `${g(i.ready!)} g`} red={i.ready! < -0.5} low={i.low} sub={coverText(i)} />)}
+                  {rows.filter((i) => !onlyFrozen.includes(i)).sort(byReady).map((i) => <Row key={i.ingredient_id} to={i.ready_id ? `/kho/${i.ready_id}` : `/kho/${i.ingredient_id}`} bold a={i.name} note={i.ready_label} b={Math.abs(i.ready!) < 0.5 ? 'hết' : `${g(i.ready!)} g`} red={i.ready! < -0.5} low={i.low} sub={coverText(i)} />)}
                   {onlyFrozen.length > 0 && <span className="xs muted" style={{ borderTop: line, padding: '8px 0 4px' }}>Hết phần sẵn dùng nhưng còn cấp đông: {onlyFrozen.map((i) => i.name).join(', ')}.</span>}
                 </>
               ))}
@@ -207,7 +207,7 @@ export default function Stock() {
               : fr.length ? (
                 <>
                   <span className="xs muted" style={{ padding: '10px 0 8px' }}>Để ngăn đá, rã đông rồi mới xay.{w ? ` Kiểm ${w}.` : ''}</span>
-                  {fr.map((i) => <Row key={i.ingredient_id} to={i.ready_id ? `/kho/${i.ready_id}` : null} a={i.name} note={i.ready_label} b={`${g(i.frozen)} g`} />)}
+                  {fr.map((i) => <Row key={i.ingredient_id} to={i.ready_id ? `/kho/${i.ready_id}` : null} bold a={i.name} note={i.ready_label} b={`${g(i.frozen)} g`} />)}
                 </>
               ) : none('Chưa có hàng cấp đông', 'Số cấp đông lấy ở lần Kiểm nguyên liệu tồn gần nhất.'))}
           </section>

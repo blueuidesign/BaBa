@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { atOf, vnDateOf, weighSig, buildWeighs, byState, cupIngredients, diffLabel, itemNet, lineNet, returnSummary, syrupNetOf, toRaw, type WeighItem, type WeighLine } from '../weigh';
+import { atOf, vnDateOf, weighSig, buildWeighs, byState, cupIngredients, diffLabel, expiryNote, itemNet, lineNet, returnSummary, syrupNetOf, toRaw, type WeighItem, type WeighLine } from '../weigh';
 
 const items: WeighItem[] = [
   { ingredient_id: 'a', name: 'Hạt điều', unit: 'g', states: ['goc', 'san', 'dong'], ratio: 1.3, required: true },
@@ -59,6 +59,17 @@ describe('cân nguyên liệu cuối ngày theo tổng (0181)', () => {
     expect(buildWeighs([it0], { do: { skip: true } })).toEqual({ weighs: [{ ingredient_id: 'do', skip: true, reason: undefined, note: undefined }], error: null });
     expect(returnSummary([it0], { do: { skip: true } }).rows).toEqual([]);
     expect(buildWeighs([it0], {}).error).toContain('Bỏ qua');
+  });
+  it('lô hết hạn: chỉ nhắc đúng ngày hết hạn và sau khi nhập số sẵn dùng (Tùng 22/12 22:17)', () => {
+    const it0: WeighItem = { ingredient_id: 'do', name: 'Đậu đỏ', unit: 'g', states: ['goc', 'san'], cooked_on: '2026-12-22', sell_until: '2026-12-24' };
+    const line = (state: WeighLine['state']) => ({ lines: [{ state, gross: '120', tare: '0', n: 1, box: 'bag' }] });
+    expect(expiryNote(it0, line('san'), '2026-12-24')).toBe('Lô nấu 22/12 hết hạn bán hôm nay');
+    expect(expiryNote(it0, undefined, '2026-12-24')).toBeNull();
+    expect(expiryNote(it0, { skip: true }, '2026-12-24')).toBeNull();
+    expect(expiryNote(it0, { empty: true }, '2026-12-24')).toBeNull();
+    expect(expiryNote(it0, line('goc'), '2026-12-24')).toBeNull();
+    expect(expiryNote(it0, line('san'), '2026-12-23')).toBeNull();
+    expect(expiryNote({ ...it0, cooked_on: '2026-12-11', sell_until: '2026-12-13' }, line('san'), '2026-12-24')).toBeNull();
   });
   it('ghi lệch bằng lời', () => {
     expect(diffLabel(-28)).toBe('thiếu 28 g');
