@@ -87,7 +87,7 @@ export default function Expenses({ openNew = false }: { openNew?: boolean }) {
 
   const { data, loading } = useLoad(
     async (oid) => {
-      let q = supabase.from('expenses').select('*,in_till').eq('outlet_id', oid).lt('spent_on', to);
+      let q = supabase.from('expenses').select('*,in_till,move:expense_move').eq('outlet_id', oid).lt('spent_on', to);
       if (range !== 'all' || custOn) q = q.gte('spent_on', from);
       const [rows, used] = await Promise.all([
         q.order('spent_on', { ascending: false }).order('created_at', { ascending: false }).limit(1000),
@@ -150,6 +150,8 @@ export default function Expenses({ openNew = false }: { openNew?: boolean }) {
   const today = vnToday();
 
   const tag = (r: ExpenseRow) => {
+    // 0191: khoản đã chuyển đi vẫn hiện gạch ngang, ghi rõ sang đâu
+    if (r.status === 'reversed' && r.move?.to) return <span className="badge info">Đã chuyển sang {r.move.to}</span>;
     if (r.status === 'reversed') return <span className="badge muted">{r.reversal_reason === 'Sửa khoản chi' || all.some((x) => x.replaces_id === r.id) ? 'đã sửa' : 'đã hủy'}</span>;
     if (r.source === 'import') return <span className="badge warn">Từ file cũ</span>;
     if (r.source === 'purchase') return <span className="badge ok">Từ phiếu nhập</span>;
@@ -293,9 +295,10 @@ export default function Expenses({ openNew = false }: { openNew?: boolean }) {
                         <span className="grow" style={{ display: 'flex', flexDirection: 'column', minWidth: 0, gap: 2 }}>
                           <span className="strong" style={r.status !== 'active' ? { textDecoration: 'line-through', color: 'var(--ink-muted)' } : undefined}>{r.item_name || catLabel(r)}</span>
                           <span className="xs muted row" style={{ gap: 6, flexWrap: 'wrap' }}>
-                            <span>{catLabel(r)}{r.qty && r.purchase_id ? ` · ${r.qty}` : ''}{r.source !== 'import' && r.created_by && nameOf[r.created_by] ? ` · ${nameOf[r.created_by]}` : ''}</span>
+                            <span>{catLabel(r)}{r.qty && r.purchase_id ? ` · ${r.qty}` : ''}{r.source !== 'import' && r.created_by && nameOf[r.created_by] ? ` · ${nameOf[r.created_by]}${r.status === 'active' && r.move?.from && r.move.by ? ` ghi, ${r.move.by} chuyển` : ''}` : ''}</span>
+                            {r.status === 'active' && r.move?.from && <span className="badge info">Từ {r.move.from}</span>}
                             {tag(r)}
-                            {r.status === 'active' && r.in_till && <span className="badge ok">Tiền két</span>}
+                            {r.status === 'active' && r.in_till && <span className="badge ok">Tiền két{r.move?.till ? ` ${r.move.till}` : ''}</span>}
                           </span>
                         </span>
                         <strong className="num" style={r.status !== 'active' ? { textDecoration: 'line-through', color: 'var(--ink-muted)' } : undefined}>{vnd(r.amount_vnd)}</strong>

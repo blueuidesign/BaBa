@@ -1,5 +1,6 @@
 import { diffText, fetchCashLive, snapDiff, withLive } from '../lib/dayReport';
 import { fetchAfterCount } from '../lib/afterCount';
+import { fetchTillExpenses, tillExpenseName } from '../lib/moveExpense';
 import { AfterCountPart, UnpaidAtCount } from '../components/CashAtCount';
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
@@ -107,7 +108,7 @@ export default function DayEnd() {
   const needWeigh = weighItems.length > 0;
 
   const { data, loading } = useLoad(async (oid) => {
-    const [ex, sold, pays, open, dmg, shift, gives, hands, live, after, att, exps] = await Promise.all([
+    const [ex, sold, pays, open, dmg, shift, gives, hands, live, after, att, exps, tills] = await Promise.all([
       (async () => { const sel = 'id,status,reversed_at,reversed_by,created_at,created_by,left_total,waste_total,cash_counted_vnd,transfer_counted_vnd,cash_open_vnd,expected_cash_vnd,expected_transfer_vnd,shift_expense_vnd,cash_given_vnd,cash_taken_vnd,cash_given_open_vnd,money_note,cash_diff_reason,day_end_lines(product_id,left_qty,waste_qty),day_end_leftovers(product_id,ml),day_end_leftover_uses!day_end_leftover_uses_day_end_id_fkey(product_id,action),' +
         // Xem lại từng bước (Tùng 18/12, XL05–XL06): số cân, đối chiếu đúng như lúc lưu
         'day_end_weighs(ingredient_id,gross_qty,tare_qty,net_qty,expected_qty,diff_qty,used_qty,limit_qty,over,reason,note,ingredients(name,unit,grp,sort_order)),' +
@@ -130,7 +131,9 @@ export default function DayEnd() {
       fetchAfterCount(oid, date),
       fetchAttendance(oid, date, date).catch(() => []),
       // 0177 (NT07): tên từng khoản từ két và không lấy từ két, để người đếm biết vì sao ra số đó
-      supabase.from('expenses').select('item_name,amount_vnd,created_by,in_till').eq('outlet_id', oid).eq('spent_on', date).eq('status', 'active').order('created_at')
+      supabase.from('expenses').select('item_name,amount_vnd,in_till,till_outlet_id').eq('outlet_id', oid).eq('spent_on', date).eq('status', 'active').order('created_at'),
+      // 0191 (CX07): khoản lấy từ két này, gồm khoản đã chuyển chi phí sang cơ sở khác
+      fetchTillExpenses(oid, date)
     ]);
     const ps = (pays.data || []) as any[];
     const sum = (m: string | null) => ps.filter((o) => (o.payment_method || null) === m).reduce((a, o) => a + o.total_vnd, 0);
@@ -149,7 +152,11 @@ export default function DayEnd() {
       eCash: sum('cash'), eTransfer: sum('transfer'), unpaid: sum(null), nUnpaid: ps.filter((o) => !o.payment_method && o.total_vnd > 0).length,
       open: ((open.data || [])[0]?.amount_vnd as number | undefined) || 0,
       shift: Number(shift.data) || 0,
-      exps: ((exps.data || []) as { item_name: string | null; amount_vnd: number; created_by: string | null; in_till: boolean }[]),
+      exps: [
+        ...tills.map((x) => ({ item_name: tillExpenseName(x), amount_vnd: x.amount_vnd, in_till: true })),
+        ...((exps.data || []) as { item_name: string | null; amount_vnd: number; in_till: boolean; till_outlet_id: string | null }[])
+          .filter((x) => !x.in_till || !!x.till_outlet_id).map((x) => ({ item_name: x.item_name, amount_vnd: x.amount_vnd, in_till: false }))
+      ],
       // 0148: tiền chủ giao, phần nằm trong két đầu ca và phần trong ca
       given: givenSplit(gives, oid, date, ((open.data || [])[0]?.created_at as string | undefined) || null),
       // 0154: giao chủ trong ca (sau lúc đếm két đầu ca, trước khi ghi cuối ngày)

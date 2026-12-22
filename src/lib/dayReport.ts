@@ -2,6 +2,7 @@ import { supabase } from './supabase';
 import { fetchAttendance, type AttRow } from './attendance';
 import { fetchCashGives, givenSplit, type CashGive } from './cashGive';
 import { fetchCashHandovers, STATE_LABEL, receivedOf, takenOf, giverLabel, type CashHandover } from './cash';
+import { fetchTillExpenses, tillExpenseName } from './moveExpense';
 import { fetchAfterCount, onlyNewSales, type AfterCount } from './afterCount';
 
 /** Báo cáo cuối ngày của một cơ sở trong một ngày (thiết kế BK13–BK15, CN13, CN15): gom từ bản ghi cuối ngày, đơn bán, chấm công, bàn giao tiền. */
@@ -31,7 +32,7 @@ export type DayReport = {
   damageVnd: number; damageCount: number;
   /** Chi trong ngày (Tùng 09/12 17:04): các khoản chi ghi ngày này, không tính khoản đã hoàn tác */
   expenses: { name: string; amount: number }[];
-  /** Chi từ két (tên cũ Chi trong ca): khoản đang trừ két, cột in_till của máy chủ (cùng cách tính với _shift_expense, 0177) */
+  /** Chi từ két (tên cũ Chi trong ca): khoản lấy từ két của cơ sở, gồm khoản đã chuyển chi phí sang cơ sở khác (fn_till_expenses, cùng cách tính với _shift_expense, 0177, 0191) */
   shiftExpenses: { name: string; amount: number }[];
   /** Chi không lấy từ két (tên cũ Chi ngoài ca, 0168; 0177): khoản không trừ két, chỉ ghi ra để theo dõi; chỉ từ 10/12 */
   offShiftExpenses?: { name: string; amount: number }[];
@@ -43,7 +44,7 @@ export type DayReport = {
 };
 
 export async function fetchDayReport(outletId: string, date: string): Promise<DayReport> {
-  const [end, sales, orders, byProduct, att, hand, dmg, exps, cats, gives, opens, live, after] = await Promise.all([
+  const [end, sales, orders, byProduct, att, hand, dmg, exps, cats, gives, opens, live, after, tills] = await Promise.all([
     supabase.from('day_ends').select('id,created_at,created_by,cash_counted_vnd,transfer_counted_vnd,cash_open_vnd,expected_cash_vnd,expected_transfer_vnd,shift_expense_vnd,cash_given_vnd,cash_taken_vnd,cash_given_open_vnd,money_note,cash_diff_reason,left_total,waste_total,day_end_lines(product_id,left_qty,waste_qty),day_end_leftovers(product_id,ml),day_end_leftover_uses!day_end_leftover_uses_day_end_id_fkey(product_id,ml,action)')
       .eq('outlet_id', outletId).eq('business_date', date).eq('status', 'active').maybeSingle(),
     supabase.from('v_daily_sales').select('*').eq('outlet_id', outletId).eq('business_date', date).maybeSingle(),
@@ -52,21 +53,23 @@ export async function fetchDayReport(outletId: string, date: string): Promise<Da
     fetchAttendance(outletId, date, date).catch(() => [] as AttRow[]),
     fetchCashHandovers(outletId, date, date).catch(() => [] as CashHandover[]),
     supabase.from('waste_records').select('total_vnd').eq('outlet_id', outletId).eq('business_date', date).eq('status', 'active').not('day_end_id', 'is', null),
-    supabase.from('expenses').select('amount_vnd,item_name,note,category,category_id,created_at,created_by,in_till').eq('outlet_id', outletId).eq('spent_on', date).eq('status', 'active').order('created_at'),
+    supabase.from('expenses').select('amount_vnd,item_name,note,category,category_id,created_at,created_by,in_till,till_outlet_id').eq('outlet_id', outletId).eq('spent_on', date).eq('status', 'active').order('created_at'),
     supabase.from('expense_categories').select('id,name'),
     fetchCashGives(outletId, date, date).catch(() => [] as CashGive[]),
     supabase.from('cash_opens').select('amount_vnd,created_at').eq('outlet_id', outletId).eq('business_date', date).order('created_at', { ascending: false }).limit(1),
     fetchCashLive([outletId], date, date),
-    fetchAfterCount(outletId, date)
+    fetchAfterCount(outletId, date),
+    // 0191: khoản lấy từ két của cơ sở, gồm khoản đã chuyển chi phí sang cơ sở khác
+    fetchTillExpenses(outletId, date)
   ]);
   const op = ((opens.data || [])[0] as { amount_vnd: number; created_at: string } | undefined) || null;
   const catName = new Map(((cats.data || []) as { id: string; name: string }[]).map((c) => [c.id, c.name]));
-  type ExpRow = { amount_vnd: number; item_name: string | null; note: string | null; category_id: string | null; created_by: string | null; created_at: string; in_till?: boolean };
+  type ExpRow = { amount_vnd: number; item_name: string | null; note: string | null; category_id: string | null; created_by: string | null; created_at: string; in_till?: boolean; till_outlet_id?: string | null };
   const expOf = (e: ExpRow) => ({ name: e.item_name || (e.category_id && catName.get(e.category_id)) || e.note || 'Khoản chi', amount: e.amount_vnd });
   const os = (orders.data || []) as { total_vnd: number; payment_method: string }[];
   // 0177 (Tùng 14/12 10:48): khoản có trừ két không do máy chủ tính (cột in_till, cùng cách với _shift_expense):
   // khoản có Nguồn tiền theo nguồn tiền; khoản cũ theo cách cũ (0165: trước 10/12 khoản người chấm công ghi; 0168: từ 10/12 khoản ghi trước lúc chấm ra)
-  const inShift = (e: ExpRow) => !!e.in_till;
+  const inShift = (e: ExpRow) => !!e.in_till && !e.till_outlet_id;
   return {
     outletId, date,
     // 0162 (Tùng 11/12 14:28): báo cáo không chốt, tiền tính lại từ dữ liệu mới nhất; chỉ số người dùng gõ giữ nguyên
@@ -83,7 +86,7 @@ export async function fetchDayReport(outletId: string, date: string): Promise<Da
     damageCount: (dmg.data || []).length,
     expenses: ((exps.data || []) as ExpRow[]).map(expOf),
     given: givenSplit(gives, outletId, date, op?.created_at || null), openNow: op?.amount_vnd ?? null,
-    shiftExpenses: ((exps.data || []) as ExpRow[]).filter((e) => inShift(e)).map(expOf),
+    shiftExpenses: tills.map((x) => ({ name: tillExpenseName(x), amount: x.amount_vnd })),
     offShiftExpenses: ((exps.data || []) as ExpRow[]).filter((e) => date >= SHIFT_ALL_FROM && !inShift(e)).map(expOf),
     after: end.data ? after : null
   };

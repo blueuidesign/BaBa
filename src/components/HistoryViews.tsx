@@ -147,9 +147,19 @@ function ExpenseBody({ d }: { d: Detail }) {
       </Card>
       <Card title="Nguồn tiền">
         <KV k="Lấy từ đâu" v={d.cash_source ? CASH_SOURCE[d.cash_source] || d.cash_source : 'Không ghi (khoản trước 14/12)'} />
+        {d.in_till && d.move?.till && <KV k="Két đã trả" v={d.move.till} />}
         <KV k="Trừ vào két trong ca" v={d.in_till ? 'Có' : 'Không'} strong color={d.in_till ? 'var(--danger)' : undefined} />
         <span className="xs muted">{d.in_till ? 'Khoản này làm giảm số lẽ ra trong hộp lúc kiểm tiền cuối ngày.' : 'Khoản này chỉ ghi ra, không trừ tiền trong két.'}</span>
       </Card>
+      {d.move && (d.move.from || d.move.to) && (
+        <Card title="Chuyển cơ sở">
+          {d.move.from && <KV k="Chuyển từ" v={d.move.from} />}
+          {d.move.to && <KV k="Đã chuyển sang" v={d.move.to} />}
+          {d.move.by && <KV k="Người chuyển" v={`${d.move.by}${d.move.at ? ` · ${timeHM(d.move.at)} ${ddmm(new Date(d.move.at).toLocaleDateString('en-CA', { timeZone: 'Asia/Ho_Chi_Minh' }))}` : ''}`} />}
+          {d.moved_from_id && <Link to={`/lich-su/expense/${d.moved_from_id}`} className="small strong" style={lnk}>Xem khoản cũ trước khi chuyển ›</Link>}
+          {d.moved_into && <Link to={`/lich-su/expense/${d.moved_into}`} className="small strong" style={lnk}>Xem khoản sau khi chuyển ›</Link>}
+        </Card>
+      )}
       {(d.purchase_id || d.replaces || d.replaced_by || d.reversal_of) && (
         <Card title="Liên quan">
           {d.purchase_id && <Link to={`/lich-su/purchase/${d.purchase_id}`} className="small strong" style={lnk}>Phiếu nhập hàng đi kèm ›</Link>}
