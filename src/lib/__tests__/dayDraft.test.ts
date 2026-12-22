@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { clearDraft, draftFits, draftKey, hasInput, missingParts, purgeDrafts, readDraft, writeDraft, type DayDraft, type DayDraftForm } from '../dayDraft';
+import { changeText, clearDraft, draftFits, draftKey, hasInput, lastMove, missingParts, purgeDrafts, readDraft, snapChanges, writeDraft, type DayDraft, type DayDraftForm, type DaySnap } from '../dayDraft';
 import { holdReload, onNewVersion, setReloadForTest } from '../appUpdate';
 
 const mem = () => { const m = new Map<string, string>(); return { getItem: (k: string) => m.get(k) ?? null, setItem: (k: string, v: string) => { m.set(k, v); }, removeItem: (k: string) => { m.delete(k); }, key: (i: number) => [...m.keys()][i] ?? null, get length() { return m.size; } }; };
@@ -51,5 +51,32 @@ describe('tải bản app mới', () => {
     free(); free(); expect(n).toBe(1);
     onNewVersion(); expect(n).toBe(2);
     holdReload()(); expect(n).toBe(2);
+  });
+});
+
+describe('có gì đổi từ lúc nhập dở (Tùng 22/12 21:43)', () => {
+  const snap = (p: Partial<DaySnap> = {}): DaySnap => ({ sold: { a: 2 }, cash: 50000, transfer: 0, unpaid: 0, open: 200000, expense: 0, given: 0, taken: 0, mv: '2026-12-22T01:00:00Z', items: ['i1', 'i2'], ...p });
+  const nameP = (id: string) => ({ a: 'Mầm Đỏ', b: 'Mầm Đen' })[id] || id, nameI = (id: string) => ({ i1: 'Mè đen', i2: 'Bắp', i3: 'Óc chó' })[id] || id;
+  const say = (was: DaySnap, now: DaySnap, moves: Parameters<typeof snapChanges>[2] = []) => snapChanges(was, now, moves).map((c) => changeText(c, nameP, nameI));
+  it('không đổi gì thì không báo', () => { expect(snapChanges(snap(), snap(), [{ created_at: '2026-12-22T01:00:00Z', ref_table: 'purchases', ingredient_id: 'i1' }])).toEqual([]); });
+  it('đơn mới, đơn hủy: nói rõ món, nhắc xem lại Chai tồn và Cân', () => {
+    const now = snap({ sold: { a: 1, b: 3 } });
+    expect(say(snap(), now)).toEqual(['Bán thêm 3 Mầm Đen. Đơn hủy hoặc sửa, bớt 1 Mầm Đỏ']);
+    expect(snapChanges(snap(), now, [])[0].parts).toEqual([2, 6]);
+  });
+  it('tiền trong két đổi thì nhắc Kiểm tiền; chuyển khoản chỉ báo', () => {
+    const c = snapChanges(snap(), snap({ cash: 80000, transfer: 20000, expense: 15000 }), []);
+    expect(c.map((x) => x.parts)).toEqual([[4], [], [4]]);
+    expect(changeText(c[0], nameP, nameI)).toBe('Tiền mặt bán hàng: 50.000 đ, nay là 80.000 đ');
+  });
+  it('kho đổi: chỉ tính phát sinh sau lúc nhập dở, gộp theo loại', () => {
+    const mv = (created_at: string, ref_table: string, ingredient_id: string) => ({ created_at, ref_table, ingredient_id });
+    const moves = [mv('2026-12-22T00:30:00Z', 'purchases', 'i3'), mv('2026-12-22T03:00:00Z', 'stock_transfers', 'i1'), mv('2026-12-22T03:00:00Z', 'stock_transfers', 'i2')];
+    expect(lastMove(moves)).toBe('2026-12-22T03:00:00Z'); expect(lastMove([])).toBe('');
+    expect(say(snap(), snap(), moves)).toEqual(['Nhận, giao hàng: Mè đen, Bắp']);
+  });
+  it('danh sách cân đổi thì báo; một bên rỗng (tải lỗi) thì không so', () => {
+    expect(say(snap(), snap({ items: ['i2', 'i3'] }))).toEqual(['Danh sách cân thêm Óc chó. Danh sách cân bớt Mè đen']);
+    expect(say(snap(), snap({ items: [] }))).toEqual([]);
   });
 });
