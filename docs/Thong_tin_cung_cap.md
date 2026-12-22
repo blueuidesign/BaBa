@@ -10,7 +10,7 @@ Sổ ghi thông tin gốc, theo quy tắc trong `CLAUDE.md` (Tùng 07/12/2026): 
 
 | Ngày | Ai | Nội dung |
 | --- | --- | --- |
-| 22/12/2026 21:46 | Tùng | "ok đồng ý" (nhớ giờ đong: cân một lần từ 10:20, đơn bán sau giờ cân tự trừ khỏi số mang sang ngày mai, không cân lại) | Duyệt quy tắc 2 của việc 17. Làm tiếp ở PR riêng |
+| 22/12/2026 21:46 | Tùng | "ok đồng ý" (nhớ giờ đong: cân một lần từ 10:20, đơn bán sau giờ cân tự trừ khỏi số mang sang ngày mai, không cân lại) | Duyệt quy tắc 2 của việc 17. Đã code: `0196`, chờ lên production |
 | 22/12/2026 21:43 | Tùng | "Khi tiếp tục từ dữ liệu lưu tạm mà có thay đổi gì khác thì phải cảnh báo choh người dùng việc đó trước khi tiếp tục" | Đã code: LT05–LT06, chỉ sửa phía app |
 | 22/12/2026 21:39 | Tùng | "1.Ok. 2. Là gì vậy? 3. Không tự trả về bếp đâu. Thêm tính năng trả về bếp vào todo list. 4. Tạm thời cứ âm như vậy, sẽ kiểm kho lại sau. 5. Tạm thời vẫn để do app và đang thử nghiệm làm default, có thể chọn lý do khác." (trả lời 5 quy tắc đong tồn từ 10:20, việc 17 Hà nhắn) | 1 và 3 đã làm ở `0195`: mốc Ghi cuối ngày 10:20 mọi chi nhánh, bỏ tự lập phiếu trả hàng quá hạn; "Trả hàng về bếp" là việc 20 trên bảng. 4 và 5 giữ như cũ. 2 (giờ đong) đã giải thích lại, chờ Tùng |
 | 22/12/2026 21:24 | Tùng | "bạn cứ làm đi, không cần tôi mở app cho phép" (chạy 0193 lên production) | Đang chạy, công cụ database vẫn hỏi xác nhận riêng |

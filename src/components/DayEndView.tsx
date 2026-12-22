@@ -80,6 +80,7 @@ export default function DayEndView(p: Props) {
         {step <= 1 && <BottlesView {...p} waste={step === 0} />}
         {step === 2 && <DamageView {...p} />}
         {step === 3 && <WeighView skipped={!!ex.weigh_skipped} rows={rows} products={p.products} nameOf={p.nameOf} colorOf={p.colorOf} />}
+        {step === 4 && ex.weighed_at && rows.length > 0 && <span className="small muted">Đong lúc <b>{timeHM(ex.weighed_at)}</b>. Đơn bán sau giờ này trừ vào số đã đong, không tính vào lệch.</span>}
         {step === 4 && <CheckView skipped={!!ex.weigh_skipped} rows={rows} />}
         {step === 5 && <CashView {...p} />}
       </main>

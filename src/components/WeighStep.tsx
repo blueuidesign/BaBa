@@ -2,8 +2,8 @@ import { useEffect, useMemo, useState } from 'react';
 import { Bottle, Header, Icon } from './ui';
 import type { Product } from '../lib/app';
 import {
-  PART_LABEL, STATE_LABEL, SYRUP_DEFAULT, WEIGH_REASONS, buildWeighs, byState, checkWeighs, cupIngredients, cupTotal, diffLabel, fetchWeighBoxes, itemNet,
-  type CupCount, type SyrupCfg, type WeighBox, type WeighCheck, type WeighInput, type WeighItem, type WeighLine, type WeighSchedule, type WeighState
+  PART_LABEL, STATE_LABEL, SYRUP_DEFAULT, WEIGH_REASONS, buildWeighs, byState, checkWeighs, cupIngredients, cupTotal, diffLabel, fetchSoldAfter, fetchWeighBoxes, itemNet, atOf, vnDateOf,
+  type CupCount, type SoldAfter, type SyrupCfg, type WeighBox, type WeighCheck, type WeighInput, type WeighItem, type WeighLine, type WeighSchedule, type WeighState
 } from '../lib/weigh';
 import { fetchOrgSettings } from '../lib/settings';
 import { BoxLine, MiniStep, SyrupCount, loadBox, saveBox } from './WeighParts';
@@ -21,10 +21,10 @@ const LINES: [string, string][] = [['xanh', 'Mầm Xanh'], ['sang', 'Mầm Sáng
  * Hai phần: cân nguyên liệu riêng (trạng thái → hộp → số hộp → tổng cân) và đếm phần đã đong sẵn theo ly.
  * Đối chiếu so TỔNG quy về gam gốc của mỗi nguyên liệu, không so từng trạng thái (Tùng 17/12 09:41).
  */
-export default function WeighStep({ items, input, setInput, cups, setCups, products, outletId, date, schedule, lines, sub, right, top, onBack, onNext, onSkipAll }: {
+export default function WeighStep({ items, input, setInput, cups, setCups, products, outletId, date, schedule, weighAt, setWeighAt, lines, sub, right, top, onBack, onNext, onSkipAll }: {
   items: WeighItem[]; input: Record<string, WeighInput>; setInput: (v: Record<string, WeighInput>) => void;
   cups: Record<string, CupCount>; setCups: (v: Record<string, CupCount>) => void; products: Product[];
-  outletId: string; date: string; schedule: WeighSchedule | null; lines: unknown[]; sub: string; right?: React.ReactNode; top?: React.ReactNode; onBack: () => void; onNext: (check: WeighCheck[], weighs: unknown[]) => void; onSkipAll: () => void;
+  outletId: string; date: string; schedule: WeighSchedule | null; /** 0196: giờ đong; null = ghi bù ngày cũ, không xét giờ */ weighAt: string | null; setWeighAt: (v: string) => void; lines: unknown[]; sub: string; right?: React.ReactNode; top?: React.ReactNode; onBack: () => void; onNext: (check: WeighCheck[], weighs: unknown[]) => void; onSkipAll: () => void;
 }) {
   const [tab, setTab] = useState<0 | 1>(0);
   const [listKey, setListKey] = useState(0);
@@ -34,6 +34,8 @@ export default function WeighStep({ items, input, setInput, cups, setCups, produ
   const [boxes, setBoxes] = useState<WeighBox[]>([]);
   const [why, setWhy] = useState<Record<string, boolean>>({});
   const [sent, setSent] = useState<unknown[]>([]);
+  const [after, setAfter] = useState<SoldAfter[]>([]);
+  const [editAt, setEditAt] = useState<string | null>(null);
   useEffect(() => { fetchWeighBoxes(outletId).then(setBoxes).catch(() => setBoxes([])); }, [outletId]);
   // 0138, 0141: quy đổi nước đường lấy ở Thiết lập (chai đầy 360 ml = 400 g nước đường, vỏ 19,9 g)
   const [cfg, setCfg] = useState<SyrupCfg>(SYRUP_DEFAULT);
@@ -55,12 +57,15 @@ export default function WeighStep({ items, input, setInput, cups, setCups, produ
     setInput(next); setErr(null); setListKey(listKey + 1); // vẽ lại để đóng dòng đang mở
   };
 
-  async function compare() {
+  async function compare(at = weighAt) {
     const b = buildWeighs(items, input, cups, cfg, covered);
     if (b.error) return setErr(b.error);
     setBusy(true); setErr(null);
     try {
-      const c = await checkWeighs({ outlet_id: outletId, business_date: date, lines, weighs: b.weighs });
+      const c = await checkWeighs({ outlet_id: outletId, business_date: date, lines, weighs: b.weighs, weighed_at: at });
+      setAfter(at ? await fetchSoldAfter(outletId, date, at, (id) => products.find((p) => p.id === id)?.short_name || 'món khác').catch(() => []) : []);
+      if (at && at !== weighAt) setWeighAt(at);
+      setEditAt(null);
       // Dòng vượt mức chưa có lý do: chọn sẵn lý do mặc định (Tùng 16/12 21:09), đổi được
       const next = { ...input };
       for (const x of c) if (x.over && !(next[x.ingredient_id]?.reason) && x.default_reason) next[x.ingredient_id] = { ...(next[x.ingredient_id] || {}), reason: x.default_reason };
@@ -81,6 +86,27 @@ export default function WeighStep({ items, input, setInput, cups, setCups, produ
         <Header title="ĐỐI CHIẾU" sub={schedule?.last_date ? `Từ ${ddmm(schedule.last_date)}${schedule.last_at ? ` lúc ${timeHM(schedule.last_at)}` : ''} tới ${ddmm(date)}` : sub} back={() => { setCheck(null); setErr(null); }} right={right} />
         <main className="main with-bar">
           {top}
+          {weighAt && (
+            <section className="card" style={{ gap: 6 }}>
+              <div className="row between"><span className="row strong" style={{ gap: 8 }}><Icon name="clock" size={20} />Đong lúc {timeHM(weighAt)}</span>
+                {editAt == null && <button type="button" className="small strong" style={{ border: 0, background: 'none', color: 'var(--ink-brand)', cursor: 'pointer', padding: '8px 0' }} onClick={() => setEditAt(timeHM(weighAt))}>Đổi giờ</button>}</div>
+              {editAt != null && (
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
+                  <input className="input sm" type="time" aria-label="Giờ đong" value={editAt} onChange={(e) => { setErr(null); setEditAt(e.target.value); }} style={{ gridColumn: '1 / -1', minWidth: 0 }} />
+                  <button type="button" className="btn secondary" style={{ minHeight: 40 }} onClick={() => { setErr(null); setEditAt(null); }}>Thôi</button>
+                  <button type="button" className="btn" style={{ minHeight: 40 }} disabled={busy} onClick={() => { const at = atOf(vnDateOf(weighAt), editAt); if (!at) return setErr('Chọn giờ đong, ví dụ 10:20.'); compare(at); }}>{busy ? 'Đang tính…' : 'Tính lại'}</button>
+                </div>
+              )}
+              <span className="xs muted">Chỉ so với đơn bán trước giờ này. Đơn bán sau đó app tự trừ vào số vừa đong, không phải đong lại.</span>
+              {after.length > 0 && (
+                <div style={{ borderTop: '1px solid var(--border)', paddingTop: 6, display: 'grid', gap: 4 }}>
+                  <span className="small">Bán sau khi đong: <b>{after.reduce((a, o) => a + o.qty, 0)} phần</b></span>
+                  {after.slice(0, 3).map((o, i) => <span key={i} className="xs muted">{timeHM(o.at)} · {o.names.join(', ')}</span>)}
+                  {after.length > 3 && <span className="xs muted">và {after.length - 3} đơn nữa</span>}
+                </div>
+              )}
+            </section>
+          )}
           <div className="row" style={{ gap: 8 }}>
             <span className="badge ok">{ok.length} trong mức</span>
             {over.length > 0 && <span className="badge danger">{over.length} vượt mức</span>}
@@ -221,7 +247,7 @@ export default function WeighStep({ items, input, setInput, cups, setCups, produ
           {done < items.length && <button type="button" className="small strong" style={{ border: 0, background: 'none', color: 'var(--ink-brand)', cursor: 'pointer', padding: 0 }} onClick={restEmpty}>Còn lại coi như hết</button>}</div>
         <div className="row" style={{ gap: 8 }}>
           {schedule && !schedule.due && <button className="btn secondary lg" style={{ flex: 1, whiteSpace: 'nowrap', padding: '0 8px' }} disabled={busy} onClick={onSkipAll}>Bỏ qua cả phần</button>}
-          <button className="btn lg" style={{ flex: 1 }} disabled={busy} onClick={compare}>{busy ? 'Đang đối chiếu…' : 'Đối chiếu'}</button>
+          <button className="btn lg" style={{ flex: 1 }} disabled={busy} onClick={() => compare()}>{busy ? 'Đang đối chiếu…' : 'Đối chiếu'}</button>
         </div>
       </div>
     </div>

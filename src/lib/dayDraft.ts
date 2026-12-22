@@ -15,6 +15,8 @@ export type DayDraftForm = {
   weighIn: Record<string, WeighInput>; cups: Record<string, CupCount>; weighCheck: WeighCheck[] | null; weighSend: unknown[] | null;
   /** 0194: ngày không bắt buộc mà người ghi chọn Kiểm luôn hôm nay. Bản tạm cũ không có. */
   weighOpt?: boolean;
+  /** 0196: giờ đong (lúc gõ số cân cuối cùng, hoặc giờ người ghi tự chọn). Bản tạm cũ không có. */
+  weighAt?: string | null;
   cash: string; cashReason: string; countDone: boolean; note: string;
 };
 export type DayDraft = { v: 1; day: string; at: string; editId: string | null; step: DayEndStep; done: DayEndStep[]; form: DayDraftForm; /** Số liệu người nhập đã thấy lúc nhập dở; bản tạm cũ chưa có */ snap?: DaySnap | null };
