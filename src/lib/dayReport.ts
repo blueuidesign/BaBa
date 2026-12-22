@@ -11,7 +11,7 @@ export const SHIFT_ALL_FROM = '2026-12-10';
 
 export type DayReport = {
   outletId: string; date: string;
-  end: { id: string; created_at: string; created_by: string | null; cash_counted_vnd: number | null; transfer_counted_vnd: number | null; cash_open_vnd: number | null;
+  end: { id: string; weigh_skipped?: boolean; created_at: string; created_by: string | null; cash_counted_vnd: number | null; transfer_counted_vnd: number | null; cash_open_vnd: number | null;
     expected_cash_vnd: number | null; expected_transfer_vnd: number | null; money_note: string | null; left_total: number; waste_total: number;
     /** Lý do lệch tiền mặt (0145) */ cash_diff_reason?: string | null;
     /** Chủ giao tiền mặt (0148): phần nằm trong két đầu ca, phần trong ca */ cash_given_open_vnd?: number | null; cash_given_vnd?: number | null;
@@ -45,7 +45,7 @@ export type DayReport = {
 
 export async function fetchDayReport(outletId: string, date: string): Promise<DayReport> {
   const [end, sales, orders, byProduct, att, hand, dmg, exps, cats, gives, opens, live, after, tills] = await Promise.all([
-    supabase.from('day_ends').select('id,created_at,created_by,cash_counted_vnd,transfer_counted_vnd,cash_open_vnd,expected_cash_vnd,expected_transfer_vnd,shift_expense_vnd,cash_given_vnd,cash_taken_vnd,cash_given_open_vnd,money_note,cash_diff_reason,left_total,waste_total,day_end_lines(product_id,left_qty,waste_qty),day_end_leftovers(product_id,ml),day_end_leftover_uses!day_end_leftover_uses_day_end_id_fkey(product_id,ml,action)')
+    supabase.from('day_ends').select('id,weigh_skipped,created_at,created_by,cash_counted_vnd,transfer_counted_vnd,cash_open_vnd,expected_cash_vnd,expected_transfer_vnd,shift_expense_vnd,cash_given_vnd,cash_taken_vnd,cash_given_open_vnd,money_note,cash_diff_reason,left_total,waste_total,day_end_lines(product_id,left_qty,waste_qty),day_end_leftovers(product_id,ml),day_end_leftover_uses!day_end_leftover_uses_day_end_id_fkey(product_id,ml,action)')
       .eq('outlet_id', outletId).eq('business_date', date).eq('status', 'active').maybeSingle(),
     supabase.from('v_daily_sales').select('*').eq('outlet_id', outletId).eq('business_date', date).maybeSingle(),
     supabase.from('orders').select('total_vnd,payment_method').eq('outlet_id', outletId).eq('business_date', date).eq('status', 'active').eq('is_gift', false),

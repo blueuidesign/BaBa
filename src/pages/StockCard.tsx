@@ -60,6 +60,7 @@ export default function StockCard() {
                 {s.by_reason.sale_packaging ? row(`Bán từ ${ddmm(s.from)}`, q(s.by_reason.sale_packaging)) : null}
                 {s.by_reason.waste ? row('Hủy', q(s.by_reason.waste)) : null}
                 {(s.by_reason.count_adjust || s.by_reason.transfer_adjust) ? row('Chênh lệch khi cân', q((s.by_reason.count_adjust || 0) + (s.by_reason.transfer_adjust || 0))) : null}
+                {s.by_reason.count_reset ? row('Kiểm lại từ đầu', q(s.by_reason.count_reset)) : null}
                 {s.returns.map((l) => <div key={l.code}>{row(`Trả về bếp ${ddmm(l.date)} · ${l.code}`, q(-l.qty))}</div>)}
                 {row(d.inBottles > 0 ? 'Còn lại, nằm trong chai tồn' : 'Còn lại trên sổ', q(data.end, false), { strong: true })}
                 <span className="xs muted">Tính từ lần nhận hàng gần nhất ({ddmm(s.from)}) tới hết ngày đang xem.</span>

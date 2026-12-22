@@ -19,7 +19,7 @@ begin
   perform t.throws(format($q$select fn_delivery_plan('%s')$q$, a), 'chi nhánh không lập kế hoạch giao', 'bếp chính');
   r := fn_delivery_plan(k);
   perform t.eq((r->>'cups_per_day')::int, 3, 'mức mặc định 3 ly một ngày');
-  perform t.eq((r->>'days')::int, 3, 'giao 3 ngày một lần');
+  perform t.eq((r->>'days')::int, 2, 'giao 2 ngày một lần (0194, D7)');
   select id into cooked from ingredients where cooked_of = raw;
   perform t.ok(cooked is not null, 'mở kế hoạch thì mặt hàng đã nấu của nguyên liệu trong công thức được tạo');
   perform t.eq(jsonb_array_length(r->'outlets'), 1, 'chỉ liệt kê chi nhánh dùng bếp');

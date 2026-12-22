@@ -14,6 +14,7 @@ import { fetchKitchenStates } from '../lib/kitchenStates';
 import { fetchTransfers, qtyLabel, waitingToReceive, waitingToResolve } from '../lib/transfers';
 import { fetchCookBatches, kitchenSteps } from '../lib/cookBatch';
 import { fetchKitchenStock, freshGrams, frozenGrams } from '../lib/kitchenStock';
+import { fetchStockOverview, overviewTotals } from '../lib/stockOverview';
 import { attentionIn, fetchAttention, KIND_LABEL } from '../lib/ownerReports';
 import { fetchOutletPhotos } from '../lib/shopPhotos';
 import { ddmm, timeHM, uuid, vnd, vnToday, weekdayLabel } from '../lib/format';
@@ -47,7 +48,7 @@ export default function Home() {
   const { data, loading, reload } = useLoad(async (oid) => {
     // Bước Báo cáo cuối ngày xong khi đã bấm Sao chép báo cáo (0123, Tùng 09/12 16:36)
     const copiedP = supabase.from('day_end_copies').select('at').eq('outlet_id', oid).eq('business_date', today).order('at').limit(1);
-    const [sales, stock, recent, closes, cashOpen, handovers, att, attSt, pendingDay, grants, transfers, kitchen, kstock, photos, attn, soak, states, reminders, syrupPlan] = await Promise.all([
+    const [sales, stock, recent, closes, cashOpen, handovers, att, attSt, pendingDay, grants, transfers, kitchen, kstock, photos, attn, soak, states, reminders, syrupPlan, stockView] = await Promise.all([
       fetchDaySales(oid, today),
       fetchStock(oid),
       supabase
@@ -82,7 +83,9 @@ export default function Home() {
       // Lịch nhắc theo thứ (0190). Lỗi thì coi như không có, Trang chủ vẫn chạy.
       outlet?.model !== 'KITCHEN' ? fetchReminders().catch(() => []) : Promise.resolve([]),
       // Kế hoạch nấu nước đường đang chạy (0193), chi nhánh và bếp. Lỗi thì coi như chưa có.
-      fetchSyrupPlan(oid).catch(() => null)
+      fetchSyrupPlan(oid).catch(() => null),
+      // Tồn kho theo từng trạng thái (0194) cho thẻ Thông tin kho. Lỗi thì ẩn thẻ.
+      fetchStockOverview(oid).catch(() => null)
     ]);
     // Két còn (TM20, TM21): chỉ chi nhánh
     const ket = outlet?.model !== 'KITCHEN' ? await fetchKet(oid, today).catch(() => null) : null;
@@ -100,7 +103,7 @@ export default function Home() {
       cashWaiting: { count: waiting.length, total: waiting.reduce((a, h) => a + h.declared_vnd, 0), rows: waiting },
       // 0154: giao nhiều lần trong ngày được
       cashToday: handovers.filter((h) => h.outlet_id === oid && h.business_date === today && h.state !== 'cancelled' && h.declared_vnd > 0),
-      sales, stock, recent: recent.data || [], soak, states, reminders, syrupPlan,
+      sales, stock, recent: recent.data || [], soak, states, reminders, syrupPlan, stockView,
       ended: (closes.data || [])[0]?.business_date === today, endedAt: (closes.data || [])[0]?.business_date === today ? ((closes.data || [])[0] as any).created_at as string : null, lastEnd: lastEnd,
       cashOpen: (cashOpen.data || [])[0]?.amount_vnd as number | undefined,
       reportCopiedAt: (((await copiedP).data || [])[0] as { at: string } | undefined)?.at || null
@@ -307,15 +310,15 @@ export default function Home() {
           );
         })()}
 
-        {/* Thông tin kho (Tùng 11/12 12:12, 12:13: dưới cùng Trang chủ bếp): gộp Kho theo loại, Kho bếp, Kho khô sắp thiếu thành một thẻ, bấm vào mở Tồn kho */}
-        {outlet.model === 'KITCHEN' && (() => { const low = data.stock.filter((r) => r.needs_order); return (
+        {/* Thông tin kho (Tùng 11/12 12:12 ở bếp; 22/12 14:20, 14:44 cho chi nhánh, TK07): thẻ cuối Trang chủ, bấm vào mở Tồn kho */}
+        {data.stockView && (() => { const t = overviewTotals(data.stockView, data.stock); const g = (n: number) => `${Math.round(n).toLocaleString('vi-VN')} g`; return (
         <Link to="/kho" className="card" style={{ textDecoration: 'none', color: 'inherit', display: 'flex', flexDirection: 'column', gap: 2 }}>
           <div className="row between" style={{ marginBottom: 2 }}><span className="strong">Thông tin kho</span><span className="small" style={{ color: 'var(--ink-brand)' }}>Tồn kho, nhập hàng ›</span></div>
-          <span className="small" style={low.length ? { color: 'var(--warn)', fontWeight: 600 } : { color: 'var(--ink-muted)' }}>
-            {low.length ? `${low.length} loại sắp thiếu: ${low.slice(0, 3).map((r) => r.name).join(', ')}${low.length > 3 ? '…' : ''}` : 'Chưa có loại nào sắp thiếu'}
+          <span className="small" style={t.low.length ? { color: 'var(--warn)', fontWeight: 600 } : { color: 'var(--ink-muted)' }}>
+            {t.low.length ? `${t.low.length} loại sắp thiếu: ${t.low.slice(0, 3).join(', ')}${t.low.length > 3 ? '…' : ''}` : 'Chưa có loại nào sắp thiếu'}
           </span>
-          <span className="small muted">Hàng khô {data.stock.filter((r) => r.grp !== 'packaging' && r.qty_on_hand > 0 && !r.name.endsWith('(đã nấu)') && !r.name.endsWith('(cấp đông)') && !r.name.endsWith('(đã ngâm)')).length} loại · Vật tư {data.stock.filter((r) => r.grp === 'packaging' && r.qty_on_hand > 0).length} loại</span>
-          <span className="small muted">Sẵn dùng còn hạn {data.kstock ? `${Math.round(freshGrams(data.kstock)).toLocaleString('vi-VN')} g` : '–'} · Cấp đông {data.kstock ? `${Math.round(frozenGrams(data.kstock)).toLocaleString('vi-VN')} g` : '–'}</span>
+          <span className="small muted">Hàng gốc {t.raw} loại · Vật tư {t.packUnknown ? `${t.packUnknown} loại chưa đếm` : `${t.pack} loại`}</span>
+          <span className="small muted">Sẵn dùng {data.kstock ? `còn hạn ${g(freshGrams(data.kstock))}` : g(t.ready)} · Cấp đông {g(data.kstock ? frozenGrams(data.kstock) : t.frozen)}{t.cups ? ` · Theo ly ${t.cups} ly` : ''}</span>
         </Link>
         ); })()}
 

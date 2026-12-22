@@ -3,27 +3,31 @@ import { Bottle, Header, Icon } from './ui';
 import type { Product } from '../lib/app';
 import {
   PART_LABEL, STATE_LABEL, SYRUP_DEFAULT, WEIGH_REASONS, buildWeighs, byState, checkWeighs, cupIngredients, cupTotal, diffLabel, fetchWeighBoxes, itemNet,
-  type CupCount, type SyrupCfg, type WeighBox, type WeighCheck, type WeighInput, type WeighItem, type WeighLine, type WeighState
+  type CupCount, type SyrupCfg, type WeighBox, type WeighCheck, type WeighInput, type WeighItem, type WeighLine, type WeighSchedule, type WeighState
 } from '../lib/weigh';
 import { fetchOrgSettings } from '../lib/settings';
 import { BoxLine, MiniStep, SyrupCount, loadBox, saveBox } from './WeighParts';
+import { ddmm, timeHM } from '../lib/format';
 
 const f1 = (n: number) => (Math.round(n * 10) / 10).toLocaleString('vi-VN');
 const vnd = (n: number) => `${n < 0 ? '−' : n > 0 ? '+' : ''}${Math.abs(n).toLocaleString('vi-VN')} đ`;
+const sgn = (n: number) => `${n < 0 ? '−' : '+'}${f1(Math.abs(n))}`;
+const addDays = (d: string, n: number) => new Date(Date.parse(`${d}T00:00:00Z`) + n * 86400000).toISOString().slice(0, 10);
 const LINES: [string, string][] = [['xanh', 'Mầm Xanh'], ['sang', 'Mầm Sáng'], ['lanh', 'Mầm Lành'], ['tre', 'Mầm Trẻ']];
 
 /**
- * Bước Cân nguyên liệu và Đối chiếu trong Ghi cuối ngày (thiết kế KT01–KT03, 0181), chỉ có ở chi nhánh dùng bếp.
+ * Bước Kiểm nguyên liệu tồn và Đối chiếu trong Ghi cuối ngày (thiết kế KM01–KM06, 0194), chỉ có ở chi nhánh dùng bếp.
+ * Ít nhất 2 ngày kiểm một lần; ngày không bắt buộc vẫn kiểm được và có nút Bỏ qua cả phần (onSkipAll).
  * Hai phần: cân nguyên liệu riêng (trạng thái → hộp → số hộp → tổng cân) và đếm phần đã đong sẵn theo ly.
  * Đối chiếu so TỔNG quy về gam gốc của mỗi nguyên liệu, không so từng trạng thái (Tùng 17/12 09:41).
  */
-export default function WeighStep({ items, input, setInput, cups, setCups, products, outletId, date, lines, sub, right, top, onBack, onNext }: {
+export default function WeighStep({ items, input, setInput, cups, setCups, products, outletId, date, schedule, lines, sub, right, top, onBack, onNext, onSkipAll }: {
   items: WeighItem[]; input: Record<string, WeighInput>; setInput: (v: Record<string, WeighInput>) => void;
   cups: Record<string, CupCount>; setCups: (v: Record<string, CupCount>) => void; products: Product[];
-  outletId: string; date: string; lines: unknown[]; sub: string; right?: React.ReactNode; top?: React.ReactNode; onBack: () => void; onNext: (check: WeighCheck[], weighs: unknown[]) => void;
+  outletId: string; date: string; schedule: WeighSchedule | null; lines: unknown[]; sub: string; right?: React.ReactNode; top?: React.ReactNode; onBack: () => void; onNext: (check: WeighCheck[], weighs: unknown[]) => void; onSkipAll: () => void;
 }) {
   const [tab, setTab] = useState<0 | 1>(0);
-  const [open, setOpen] = useState<string | null>(null);
+  const [listKey, setListKey] = useState(0);
   const [check, setCheck] = useState<WeighCheck[] | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -44,29 +48,11 @@ export default function WeighStep({ items, input, setInput, cups, setCups, produ
   const nCups = cupTotal(cups);
 
   const set = (id: string, patch: Partial<WeighInput>) => { setErr(null); setInput({ ...input, [id]: { ...(input[id] || {}), ...patch } }); };
-  const newLine = (it: WeighItem, state?: WeighState): WeighLine => {
-    const st = state || ((it.states || ['goc']).includes('san') ? 'san' : 'goc');
-    const m = loadBox()[`${it.ingredient_id}#${st}`];
-    return { state: st, box: m?.box || '', boxLabel: m?.label, tare: m?.tare || '', n: m?.n || 1, gross: '' };
-  };
-  const setLine = (it: WeighItem, k: number, patch: Partial<WeighLine>) => {
-    const ls = [...(input[it.ingredient_id]?.lines || [])];
-    let l = { ...ls[k], ...patch };
-    if (patch.state && patch.state !== ls[k].state) { const m = loadBox()[`${it.ingredient_id}#${patch.state}`]; if (m && !ls[k].box) l = { ...l, box: m.box, boxLabel: m.label, tare: m.tare, n: m.n }; }
-    ls[k] = l;
-    if (patch.box !== undefined || patch.tare !== undefined || patch.n !== undefined) saveBox(`${it.ingredient_id}#${l.state}`, { box: l.box, label: l.boxLabel, tare: l.tare, n: l.n });
-    set(it.ingredient_id, { lines: ls, empty: false });
-  };
-  const openItem = (it: WeighItem) => {
-    if (open === it.ingredient_id) return setOpen(null);
-    setOpen(it.ingredient_id);
-    if (it.unit !== 'ml' && !input[it.ingredient_id]?.lines?.length && !input[it.ingredient_id]?.empty) set(it.ingredient_id, { lines: [newLine(it)] });
-  };
   /** Nút "Còn lại coi như hết": loại chưa cân (và không có trong phần theo ly) tính 0. */
   const restEmpty = () => {
     const next = { ...input };
     for (const it of items) if (!isDone(it) && !covered.has(it.ingredient_id)) next[it.ingredient_id] = { empty: true };
-    setInput(next); setErr(null); setOpen(null);
+    setInput(next); setErr(null); setListKey(listKey + 1); // vẽ lại để đóng dòng đang mở
   };
 
   async function compare() {
@@ -88,16 +74,17 @@ export default function WeighStep({ items, input, setInput, cups, setCups, produ
   /** Lý do, ghi chú chọn ở màn Đối chiếu đi kèm dòng gửi lúc lưu. */
   const withReasons = (ws: unknown[]) => ws.map((x) => { const id = (x as { ingredient_id?: string }).ingredient_id; return id && input[id] ? { ...(x as object), reason: input[id].reason, note: input[id].note } : x; });
   if (check) {
-    const over = check.filter((c) => c.over), ok = check.filter((c) => !c.over && (c.net_qty || c.expected_qty));
+    const over = check.filter((c) => c.over && !c.estimated), ok = check.filter((c) => !c.over && !c.estimated && (c.net_qty || c.expected_qty)), est = check.filter((c) => c.estimated);
     const missing = over.filter((c) => !(input[c.ingredient_id]?.reason || '').trim() || (input[c.ingredient_id]?.reason === 'Khác' && !(input[c.ingredient_id]?.note || '').trim())).length;
     return (
       <div className="screen fit" key="doi-chieu">
-        <Header title="ĐỐI CHIẾU" sub={sub} back={() => { setCheck(null); setErr(null); }} right={right} />
+        <Header title="ĐỐI CHIẾU" sub={schedule?.last_date ? `Từ ${ddmm(schedule.last_date)}${schedule.last_at ? ` lúc ${timeHM(schedule.last_at)}` : ''} tới ${ddmm(date)}` : sub} back={() => { setCheck(null); setErr(null); }} right={right} />
         <main className="main with-bar">
           {top}
           <div className="row" style={{ gap: 8 }}>
             <span className="badge ok">{ok.length} trong mức</span>
             {over.length > 0 && <span className="badge danger">{over.length} vượt mức</span>}
+            {est.length > 0 && <span className="badge muted">{est.length} ước tính</span>}
           </div>
           <span className="xs muted">Mỗi nguyên liệu: app quy mọi trạng thái và phần đong theo ly về <b>gam gốc</b>, cộng lại rồi so với lẽ ra còn. Không so từng trạng thái.{over.some((c) => c.default_reason) ? ' Dòng vượt mức được chọn sẵn lý do, đổi được.' : ''}</span>
           {over.map((c) => {
@@ -113,9 +100,17 @@ export default function WeighStep({ items, input, setInput, cups, setCups, produ
                 ))}
                 {c.parts.every((p) => p.state === 'het') && <div className="row between small"><span>Cân được</span><span className="num">0 {u} · đã dùng hết</span></div>}
                 <div className="row between small" style={{ borderTop: '1px solid var(--border)', paddingTop: 4 }}><b>{multi ? 'Tổng quy gốc' : 'Tổng'}</b><strong className="num">{f1(c.net_qty)} {u}</strong></div>
+                {c.prev_qty != null && (
+                  <div style={{ display: 'grid', gap: 2, padding: '4px 0', borderTop: '1px solid var(--border)' }}>
+                    <div className="row between small"><span>Lần cân trước, {ddmm(c.since_date!)}</span><span className="num">{f1(c.prev_qty)} {u}</span></div>
+                    {!!c.in_qty && <div className="row between small"><span>Nhận thêm</span><span className="num">{sgn(c.in_qty)} {u}</span></div>}
+                    <div className="row between small"><span>Đã dùng theo đơn</span><span className="num">{sgn(-c.used_qty)} {u}</span></div>
+                    {!!c.other_qty && Math.abs(c.other_qty) >= 0.5 && <div className="row between small"><span>Chai tồn, hủy, trả bếp, chỉnh sổ</span><span className="num">{sgn(c.other_qty)} {u}</span></div>}
+                  </div>
+                )}
                 <div className="row between small"><span>{c.expected_qty < 0 ? 'Sổ đang âm' : 'Lẽ ra còn'}</span><strong className="num">{f1(c.expected_qty)} {u}</strong></div>
                 <div className="row between small"><span>Lệch</span><strong className="num" style={{ color: 'var(--danger)' }}>{diffLabel(c.diff_qty, u)}{c.money ? ` · ≈ ${vnd(c.money)}` : ''}</strong></div>
-                <span className="xs muted">Mức cho qua hôm nay: {f1(c.limit_qty)} {u} (hôm nay dùng {f1(c.used_qty)} {u}{multi ? ' gốc' : ''}).</span>
+                <span className="xs muted">Cho phép lệch {f1(c.limit_qty)} {u}, tính trên {f1(c.used_qty)} {u}{multi ? ' gốc' : ''} đã dùng {c.since_date ? `từ ${ddmm(c.since_date)}` : 'hôm nay'}.</span>
                 <span className="strong small" style={{ marginTop: 6 }}>Lý do {c.default_reason ? <span className="xs muted" style={{ fontWeight: 400 }}>· app chọn sẵn, đổi được</span> : '(bắt buộc)'}</span>
                 {c.default_reason && !why[c.ingredient_id] ? (
                   <div className="row between" style={{ gap: 8 }}>
@@ -146,6 +141,21 @@ export default function WeighStep({ items, input, setInput, cups, setCups, produ
               ); })}
             </section>
           )}
+          {est.length > 0 && (
+            <section className="card tight">
+              <div className="h2" style={{ padding: '12px 0 2px' }}>Ước tính, chưa cân</div>
+              {est.map((c) => { const it = items.find((i) => i.ingredient_id === c.ingredient_id); return (
+                <div key={c.ingredient_id} className="list-row">
+                  <span className="grow" style={{ display: 'flex', flexDirection: 'column' }}>
+                    <span className="strong">{c.name}</span>
+                    <span className="xs muted">Như hôm qua {f1(c.net_qty)} g, lẽ ra còn {f1(c.expected_qty)} g{it?.skipped ? `. Bỏ qua lần thứ ${it.skipped + 1}${it.last_date ? `, cân gần nhất ${ddmm(it.last_date)}` : ''}` : ''}</span>
+                  </span>
+                  <strong className="num" style={{ color: c.over ? 'var(--danger)' : undefined }}>{diffLabel(c.diff_qty, 'g')}</strong>
+                </div>
+              ); })}
+              <span className="xs muted" style={{ display: 'block', padding: '8px 0 12px' }}>Phần lệch này do chưa cân. Chủ cơ sở vẫn thấy, và lần cân sau sẽ chỉnh lại.</span>
+            </section>
+          )}
           <span className="xs muted">Lẽ ra còn đã trừ phần nằm trong chai tồn và chai hủy vừa ghi. Loại cân 0 mà sổ cũng bằng 0 thì không hiện. Lưu xong, sổ kho từng trạng thái chỉnh về đúng số cân; phần lệch ghi một dòng cho mỗi nguyên liệu vào hao hụt chênh lệch của chi nhánh.</span>
         </main>
         <div className="bar">
@@ -159,80 +169,32 @@ export default function WeighStep({ items, input, setInput, cups, setCups, produ
     );
   }
 
-  const lineRow = (it: WeighItem, l: WeighLine, k: number) => {
-    const ls = input[it.ingredient_id]?.lines || [];
-    return <BoxLine key={k} l={l} unit={it.unit} states={it.states || ['goc']} boxes={boxes} onChange={(patch) => setLine(it, k, patch)}
-      onRemove={ls.length > 1 ? () => set(it.ingredient_id, { lines: ls.filter((_, j) => j !== k) }) : undefined} />;
-  };
-
-  const groups: [string, WeighItem[]][] = [
-    ['Hạt, nguyên liệu chính', items.filter((i) => i.grp === 'main')],
-    ['Bột', items.filter((i) => i.grp !== 'main')]
-  ];
-  const itemRow = (it: WeighItem) => {
-    const w = input[it.ingredient_id] || {};
-    const net = itemNet(it, w, cfg);
-    const isOpen = open === it.ingredient_id;
-    const bs = byState(w);
-    const multi = (it.states || []).length > 1;
-    const u = it.unit;
-    const summary = w.empty ? 'Đã dùng hết'
-      : bs.length && multi ? bs.map(([s, v]) => `${STATE_LABEL[s]} ${f1(v)} ${u}`).join(' · ')
-      : covered.has(it.ingredient_id) && net == null ? 'Có trong phần đong theo ly'
-      : isOpen && it.ready_label ? `Sẵn dùng = ${it.ready_label}` : '';
-    return (
-      <div key={it.ingredient_id} style={{ padding: '10px 0', borderBottom: '1px solid var(--border)', minWidth: 0 }}>
-        <div className="row between" style={{ gap: 8, cursor: 'pointer' }} onClick={() => openItem(it)}>
-          <span style={{ display: 'flex', flexDirection: 'column', minWidth: 0 }}>
-            <span className="strong">{it.name}</span>
-            {summary && <span className="xs muted">{summary}</span>}
-            {it.returns && <span className="xs" style={{ color: 'var(--danger)' }}>Lô nấu {it.cooked_on?.slice(8, 10)}/{it.cooked_on?.slice(5, 7)} hết hạn bán hôm nay · lưu xong phần sẵn dùng trả về {it.kitchen || 'bếp'}</span>}
-          </span>
-          <span className="row" style={{ gap: 8, flexShrink: 0 }}>
-            {net == null && !w.empty && <button type="button" className="btn secondary" style={{ minHeight: 30, padding: '0 10px', fontSize: 13 }} onClick={(e) => { e.stopPropagation(); set(it.ingredient_id, { empty: true, lines: [], full: '', gross: '', more: [] }); if (isOpen) setOpen(null); }}>Hết</button>}
-            <span className="num" style={{ color: net == null ? 'var(--ink-muted)' : undefined, fontWeight: net == null ? 400 : 700 }}>{net == null ? 'chưa cân' : `${f1(net)} ${u}`}</span>
-            <Icon name="chev" size={16} style={{ color: 'var(--ink-muted)', transform: isOpen ? 'rotate(-90deg)' : 'rotate(90deg)' }} />
-          </span>
-        </div>
-        {isOpen && (w.empty ? (
-          <div className="row between small" style={{ marginTop: 6 }}><span className="muted">Đã dùng hết</span>
-            <button type="button" className="btn secondary" style={{ minHeight: 36 }} onClick={() => set(it.ingredient_id, { empty: false, lines: u === 'ml' ? undefined : [newLine(it)] })}>Còn hàng, cân lại</button></div>
-        ) : u === 'ml' ? <SyrupCount w={w} cfg={cfg} onChange={(patch) => set(it.ingredient_id, patch)} /> : (
-          <>
-            {(w.lines || []).map((l, k) => lineRow(it, l, k))}
-            <div className="row between" style={{ paddingTop: 8 }}>
-              <button type="button" className="small strong" style={{ border: 0, background: 'none', color: 'var(--ink-brand)', cursor: 'pointer', padding: 0 }} onClick={() => set(it.ingredient_id, { lines: [...(w.lines || []), newLine(it)] })}>+ Thêm hộp{multi ? ' hoặc trạng thái khác' : ''}</button>
-              <button type="button" className="small" style={{ border: 0, background: 'none', color: 'var(--ink-muted)', cursor: 'pointer', padding: 0 }} onClick={() => { set(it.ingredient_id, { empty: true, lines: [] }); setOpen(null); }}>Hết, không còn</button>
-            </div>
-          </>
-        ))}
-      </div>
-    );
-  };
-
   return (
     <div className="screen fit" key="can">
-      <Header title="CÂN NGUYÊN LIỆU" sub={sub} back={onBack} right={right} />
+      <Header title="KIỂM NGUYÊN LIỆU TỒN" sub={sub} back={onBack} right={right} />
       <main className="main with-bar">
         {top}
+        {schedule && (
+          <section className="card" style={{ gap: 2 }}>
+            <span className="strong">{schedule.due ? 'Hôm nay cần kiểm' : 'Hôm nay không bắt buộc kiểm'}</span>
+            <span className="small muted">{schedule.due
+              ? `Ít nhất ${schedule.every_days} ngày kiểm một lần. ${schedule.last_date ? `Lần trước ${ddmm(schedule.last_date)}${schedule.last_at ? ` lúc ${timeHM(schedule.last_at)}` : ''}.` : 'Chi nhánh chưa kiểm lần nào.'}`
+              : `Lần trước ${ddmm(schedule.last_date!)}, lần tới ${ddmm(schedule.next_date)}. Nếu kiểm hôm nay thì lần tới là ${ddmm(addDays(date, schedule.every_days))}.`}</span>
+          </section>
+        )}
         <div className="seg">
-          <button type="button" className={tab === 0 ? 'on' : ''} style={{ fontSize: 13 }} onClick={() => setTab(0)}>Nguyên liệu riêng · {done}/{items.length}</button>
-          <button type="button" className={tab === 1 ? 'on' : ''} style={{ fontSize: 13 }} onClick={() => setTab(1)}>Đong sẵn theo ly · {nCups} ly</button>
+          <button type="button" className={tab === 0 ? 'on' : ''} style={{ fontSize: 13 }} onClick={() => setTab(0)}>Từng nguyên liệu · {done}/{items.length}</button>
+          <button type="button" className={tab === 1 ? 'on' : ''} style={{ fontSize: 13 }} onClick={() => setTab(1)}>Chia theo ly · {nCups} ly</button>
         </div>
         {tab === 0 ? (
           <>
-            <span className="xs muted">Chạm một loại để cân: chọn trạng thái → hộp → số hộp → tổng cân. Một loại có nhiều hộp, nhiều trạng thái thì thêm dòng. <b>Gốc</b>: còn khô, chưa làm gì. <b>Sẵn dùng</b>: sẵn để xay (đã nấu, đã rang, hoặc đã ngâm với điều, óc chó, hạnh nhân).</span>
-            {groups.filter(([, l]) => l.length).map(([gname, list]) => (
-              <section key={gname} className="card tight" style={{ minWidth: 0, overflow: 'hidden' }}>
-                <div className="h2" style={{ padding: '12px 0 2px' }}>{gname}</div>
-                {list.map(itemRow)}
-              </section>
-            ))}
+            <span className="xs muted">Bấm một loại để cân. <b>Bỏ qua</b>: không cân, ước tính còn như hôm qua. <b>Hết</b>: không còn chút nào.</span>
+            <WeighList key={listKey} items={items} input={input} setInput={(v) => { setErr(null); setInput(v); }} boxes={boxes} cfg={cfg} covered={covered} canSkip />
             <span className="xs muted">App nhớ hộp và số hộp của từng loại, từng trạng thái trên máy này cho lần sau. Hộp chưa có trong danh sách thì chọn Tùy chọn rồi gõ số gam của hộp.</span>
           </>
         ) : (
           <>
-            <span className="xs muted">Phần đã đong đủ cho 1 ly (nhiều loại nguyên liệu để chung một hộp hoặc túi) thì không cần cân: chỉ đếm số ly. <b>Tươi</b> là đã nấu, để ngăn mát. App tự tính ra từng nguyên liệu theo công thức.</span>
+            <span className="xs muted">Phần đã đong đủ cho một ly thì không cần cân, chỉ đếm số ly. App tự tính ra từng nguyên liệu theo công thức.</span>
             {LINES.map(([id, name]) => { const ps = cupProducts.filter((p) => p.line === id); if (!ps.length) return null; return (
               <section key={id} className="card tight">
                 <div className="h2" style={{ padding: '12px 0 2px' }}>{name}</div>
@@ -243,7 +205,7 @@ export default function WeighStep({ items, input, setInput, cups, setCups, produ
                       <span className="strong small">{p.short_name}</span>
                       <span className="xs muted">1 ly = {p.recipe.map((r) => `${f1(r.qty)} g ${nameOf(r.ingredient_id).toLowerCase() || ''}`.trim()).join(' · ')}</span>
                     </span>
-                    <MiniStep v={c.fresh} label="Tươi" set={(n) => { setErr(null); setCups({ ...cups, [p.id]: { ...c, fresh: n } }); }} />
+                    <MiniStep v={c.fresh} label="Sẵn dùng" set={(n) => { setErr(null); setCups({ ...cups, [p.id]: { ...c, fresh: n } }); }} />
                     <MiniStep v={c.frozen} label="Cấp đông" set={(n) => { setErr(null); setCups({ ...cups, [p.id]: { ...c, frozen: n } }); }} />
                   </div>
                 ); })}
@@ -255,9 +217,12 @@ export default function WeighStep({ items, input, setInput, cups, setCups, produ
       </main>
       <div className="bar">
         {err && <span className="err">{err}</span>}
-        <div className="row between small"><span className="muted">Đã cân {done} / {items.length} loại{nCups ? ` · ${nCups} ly đong sẵn` : ''}</span>
+        <div className="row between small"><span className="muted">{done || nCups ? `Xong ${done}/${items.length} loại${nCups ? ` · ${nCups} ly` : ''}` : 'Chưa kiểm loại nào'}</span>
           {done < items.length && <button type="button" className="small strong" style={{ border: 0, background: 'none', color: 'var(--ink-brand)', cursor: 'pointer', padding: 0 }} onClick={restEmpty}>Còn lại coi như hết</button>}</div>
-        <button className="btn lg block" disabled={busy} onClick={compare}>{busy ? 'Đang đối chiếu…' : 'Đối chiếu'} <Icon name="chev" size={20} sw={2.4} /></button>
+        <div className="row" style={{ gap: 8 }}>
+          {schedule && !schedule.due && <button className="btn secondary lg" style={{ flex: 1, whiteSpace: 'nowrap', padding: '0 8px' }} disabled={busy} onClick={onSkipAll}>Bỏ qua cả phần</button>}
+          <button className="btn lg" style={{ flex: 1 }} disabled={busy} onClick={compare}>{busy ? 'Đang đối chiếu…' : 'Đối chiếu'}</button>
+        </div>
       </div>
     </div>
   );
@@ -272,4 +237,107 @@ export function checkTotals(check: WeighCheck[]) {
     extra: g.filter((c) => c.diff_qty > 0).reduce((a, c) => a + c.diff_qty, 0),
     money: check.reduce((a, c) => a + c.money, 0)
   };
+}
+
+const FRUIT = /^Gọt/; // củ, quả: việc cần làm với hàng gốc bắt đầu bằng gọt vỏ
+const mini = { minHeight: 32, padding: '0 10px', fontSize: 13, whiteSpace: 'nowrap' } as const;
+const textBtn = { border: 0, background: 'none', color: 'var(--ink-muted)', cursor: 'pointer', padding: '6px 8px' } as const;
+
+/** Danh sách cân từng nguyên liệu, dùng ở Ghi cuối ngày và Kiểm kho. canSkip: có nút Bỏ qua (chỉ Ghi cuối ngày). */
+export function WeighList({ items, input, setInput, boxes, cfg = SYRUP_DEFAULT, covered = new Set<string>(), canSkip, otherLabel = 'Bột' }: {
+  items: WeighItem[]; input: Record<string, WeighInput>; setInput: (v: Record<string, WeighInput>) => void; boxes: WeighBox[]; cfg?: SyrupCfg; covered?: Set<string>; canSkip?: boolean; otherLabel?: string;
+}) {
+  const [open, setOpen] = useState<string | null>(null);
+  const set = (id: string, patch: Partial<WeighInput>) => { setInput({ ...input, [id]: { ...(input[id] || {}), ...patch } }); };
+  const newLine = (it: WeighItem, state?: WeighState): WeighLine => {
+    const st = state || ((it.states || ['goc']).includes('san') ? 'san' : 'goc');
+    const m = loadBox()[`${it.ingredient_id}#${st}`];
+    return { state: st, box: m?.box || '', boxLabel: m?.label, tare: m?.tare || '', n: m?.n || 1, gross: '' };
+  };
+  const setLine = (it: WeighItem, k: number, patch: Partial<WeighLine>) => {
+    const ls = [...(input[it.ingredient_id]?.lines || [])];
+    let l = { ...ls[k], ...patch };
+    if (patch.state && patch.state !== ls[k].state) { const m = loadBox()[`${it.ingredient_id}#${patch.state}`]; if (m && !ls[k].box) l = { ...l, box: m.box, boxLabel: m.label, tare: m.tare, n: m.n }; }
+    ls[k] = l;
+    if (patch.box !== undefined || patch.tare !== undefined || patch.n !== undefined) saveBox(`${it.ingredient_id}#${l.state}`, { box: l.box, label: l.boxLabel, tare: l.tare, n: l.n });
+    set(it.ingredient_id, { lines: ls, empty: false, skip: false });
+  };
+  const openItem = (it: WeighItem) => {
+    if (open === it.ingredient_id) return setOpen(null);
+    setOpen(it.ingredient_id);
+    if (it.unit !== 'ml' && !input[it.ingredient_id]?.lines?.length && !input[it.ingredient_id]?.empty && !input[it.ingredient_id]?.skip) set(it.ingredient_id, { lines: [newLine(it)] });
+  };
+  const clear = { lines: [], full: '', gross: '', more: [] };
+  const none = (it: WeighItem) => { set(it.ingredient_id, { ...clear, empty: true, skip: false }); setOpen(null); };
+  const skip = (it: WeighItem) => { set(it.ingredient_id, { ...clear, empty: false, skip: true }); setOpen(null); };
+  const lineRow = (it: WeighItem, l: WeighLine, k: number) => {
+    const ls = input[it.ingredient_id]?.lines || [];
+    return <BoxLine key={k} l={l} unit={it.unit} states={it.states || ['goc']} boxes={boxes} onChange={(patch) => setLine(it, k, patch)}
+      onRemove={ls.length > 1 ? () => set(it.ingredient_id, { lines: ls.filter((_, j) => j !== k) }) : undefined} />;
+  };
+
+  const groups: [string, WeighItem[]][] = [
+    ['Hạt', items.filter((i) => i.grp === 'main' && !FRUIT.test(i.raw_label || ''))],
+    ['Củ, quả', items.filter((i) => i.grp === 'main' && FRUIT.test(i.raw_label || ''))],
+    [otherLabel, items.filter((i) => i.grp !== 'main')]
+  ];
+  const itemRow = (it: WeighItem) => {
+    const w = input[it.ingredient_id] || {};
+    const net = itemNet(it, w, cfg);
+    const isOpen = open === it.ingredient_id;
+    const bs = byState(w);
+    const multi = (it.states || []).length > 1;
+    const u = it.unit;
+    const summary = w.skip ? `Bỏ qua, ước tính như hôm qua${it.skipped ? ` · lần thứ ${it.skipped + 1}${it.last_date ? `, cân gần nhất ${ddmm(it.last_date)}` : ''}` : ''}`
+      : w.empty ? 'Đã dùng hết'
+      : bs.length && multi ? bs.map(([s, v]) => `${STATE_LABEL[s]} ${f1(v)} ${u}`).join(' · ')
+      : covered.has(it.ingredient_id) && net == null ? 'Có trong phần đong theo ly'
+      : it.ready_label ? `Sẵn dùng: ${it.ready_label}` : it.raw_label || '';
+    return (
+      <div key={it.ingredient_id} style={{ padding: '10px 0', borderBottom: '1px solid var(--border)', minWidth: 0 }}>
+        <div className="row between" style={{ gap: 8, cursor: 'pointer' }} onClick={() => openItem(it)}>
+          <span style={{ display: 'flex', flexDirection: 'column', minWidth: 0 }}>
+            <span className="strong">{it.name}</span>
+            {summary && <span className="xs muted">{summary}</span>}
+            {it.returns && <span className="xs" style={{ color: 'var(--danger)' }}>Lô nấu {it.cooked_on?.slice(8, 10)}/{it.cooked_on?.slice(5, 7)} hết hạn bán hôm nay · lưu xong phần sẵn dùng trả về {it.kitchen || 'bếp'}</span>}
+          </span>
+          <span className="row" style={{ gap: 8, flexShrink: 0 }}>
+            {net == null && !w.empty && canSkip && <button type="button" className="btn secondary" style={mini} onClick={(e) => { e.stopPropagation(); skip(it); }}>Bỏ qua</button>}
+            {net == null && !w.empty && <button type="button" className="btn secondary" style={mini} onClick={(e) => { e.stopPropagation(); none(it); }}>Hết</button>}
+            {net != null && <span className="num" style={{ color: w.skip ? 'var(--ink-muted)' : undefined, fontWeight: 700 }}>{w.skip ? '≈ ' : ''}{f1(net)} {u}</span>}
+            <Icon name="chev" size={16} style={{ color: 'var(--ink-muted)', transform: isOpen ? 'rotate(-90deg)' : 'rotate(90deg)' }} />
+          </span>
+        </div>
+        {isOpen && (w.skip ? (
+          <div className="row between small" style={{ marginTop: 6, gap: 8 }}><span className="muted">{(it.estimate || []).length > 1 ? it.estimate!.map((e) => `${STATE_LABEL[e.state]} ${f1(e.qty)} g`).join(' · ') : 'Lấy số cuối ngày hôm qua, cộng phần nhận thêm hôm nay.'}</span>
+            <button type="button" className="btn secondary" style={{ minHeight: 36, whiteSpace: 'nowrap' }} onClick={() => set(it.ingredient_id, { skip: false, lines: [newLine(it)] })}>Cân loại này</button></div>
+        ) : w.empty ? (
+          <div className="row between small" style={{ marginTop: 6 }}><span className="muted">Đã dùng hết</span>
+            <button type="button" className="btn secondary" style={{ minHeight: 36 }} onClick={() => set(it.ingredient_id, { empty: false, lines: u === 'ml' ? undefined : [newLine(it)] })}>Còn hàng, cân lại</button></div>
+        ) : u === 'ml' ? <SyrupCount w={w} cfg={cfg} onChange={(patch) => set(it.ingredient_id, patch)} /> : (
+          <>
+            {(w.lines || []).map((l, k) => lineRow(it, l, k))}
+            <div className="row between" style={{ paddingTop: 8 }}>
+              <button type="button" className="small strong" style={{ border: 0, background: 'none', color: 'var(--ink-brand)', cursor: 'pointer', padding: 0 }} onClick={() => set(it.ingredient_id, { lines: [...(w.lines || []), newLine(it)] })}>+ Thêm hộp{multi ? ' hoặc loại khác' : ''}</button>
+              <span className="row" style={{ gap: 4 }}>
+                {canSkip && <button type="button" className="small" style={textBtn} onClick={() => skip(it)}>Bỏ qua</button>}
+                <button type="button" className="small" style={textBtn} onClick={() => none(it)}>Hết</button>
+              </span>
+            </div>
+          </>
+        ))}
+      </div>
+    );
+  };
+
+  return (
+    <>
+      {groups.filter(([, l]) => l.length).map(([gname, list]) => (
+        <section key={gname} className="card tight" style={{ minWidth: 0, overflow: 'hidden' }}>
+          <div className="h2" style={{ padding: '12px 0 2px' }}>{gname}</div>
+          {list.map(itemRow)}
+        </section>
+      ))}
+    </>
+  );
 }

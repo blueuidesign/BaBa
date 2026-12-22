@@ -7,12 +7,14 @@ import type { CupCount, WeighCheck, WeighInput } from './weigh';
  * Nhập tới đâu giữ tới đó, ở mọi bước. Chỉ khi bấm Lưu thành công thì số mới vào cơ sở dữ liệu và bản tạm bị xóa.
  * Bản tạm tính riêng theo người, cơ sở, ngày ghi; chỉ nằm trên máy này; chỉ dùng trong ngày nhập (qua 0 giờ thì bỏ, kể cả ghi bù).
  */
-/** 1 Chai hủy, 2 Chai tồn, 3 Hủy hàng hỏng, 6 Cân nguyên liệu (giữa 3 và 4, có nơi không có), 4 Kiểm tiền, 5 Xác nhận. */
+/** 1 Chai hủy, 2 Chai tồn, 3 Hủy hàng hỏng, 6 Kiểm nguyên liệu tồn (giữa 3 và 4; có nơi, có ngày không có), 4 Kiểm tiền, 5 Xác nhận. */
 export type DayEndStep = 1 | 2 | 3 | 4 | 5 | 6;
 export type DayDraftForm = {
   waste: Record<string, number>; left: Record<string, number>; milk: Record<string, number>; uses: Record<string, LeftoverUse>;
   damage: Damage; who: { by: string | null; resp: string | null } | null;
   weighIn: Record<string, WeighInput>; cups: Record<string, CupCount>; weighCheck: WeighCheck[] | null; weighSend: unknown[] | null;
+  /** 0194: ngày không bắt buộc mà người ghi chọn Kiểm luôn hôm nay. Bản tạm cũ không có. */
+  weighOpt?: boolean;
   cash: string; cashReason: string; countDone: boolean; note: string;
 };
 export type DayDraft = { v: 1; day: string; at: string; editId: string | null; step: DayEndStep; done: DayEndStep[]; form: DayDraftForm };
@@ -57,7 +59,7 @@ export const draftFits = (d: DayDraft, existingId: string | null) => (d.editId |
 
 /** Thứ tự các phần phải làm trước khi Xác nhận. */
 export const partOrder = (needWeigh: boolean): DayEndStep[] => (needWeigh ? [1, 2, 3, 6, 4] : [1, 2, 3, 4]);
-export const PART_NAME: Record<DayEndStep, string> = { 1: 'Chai hủy', 2: 'Chai tồn', 3: 'Hủy hàng hỏng', 6: 'Cân nguyên liệu', 4: 'Kiểm tiền', 5: 'Xác nhận' };
+export const PART_NAME: Record<DayEndStep, string> = { 1: 'Chai hủy', 2: 'Chai tồn', 3: 'Hủy hàng hỏng', 6: 'Kiểm nguyên liệu tồn', 4: 'Kiểm tiền', 5: 'Xác nhận' };
 /** Phần chưa làm xong. Phần cân chỉ xong khi đã bấm Đối chiếu (weighSend có dữ liệu). */
 export const missingParts = (done: DayEndStep[], weighed: boolean, needWeigh: boolean): DayEndStep[] =>
   partOrder(needWeigh).filter((k) => (k === 6 ? !weighed : !done.includes(k)));
