@@ -3023,49 +3023,49 @@
   },
   "TC01.dc.html": {
    "x": 0,
-   "y": 85480,
+   "y": 86804,
    "w": 390,
    "h": 844,
    "title": "TC01 · Rà soát đơn có dòng Khách đưa card, bấm + là trừ (chờ duyệt)"
   },
   "TC02.dc.html": {
    "x": 470,
-   "y": 85480,
+   "y": 86804,
    "w": 390,
    "h": 844,
    "title": "TC02 · Khách đưa 1 card, trừ 2.000 đ cho một phần (chờ duyệt)"
   },
   "TC03.dc.html": {
    "x": 940,
-   "y": 85480,
+   "y": 86804,
    "w": 390,
    "h": 844,
    "title": "TC03 · 2 card cho 2 phần, có Buffet và cốc giấy (chờ duyệt)"
   },
   "TC04.dc.html": {
    "x": 1410,
-   "y": 85480,
+   "y": 86804,
    "w": 390,
    "h": 844,
    "title": "TC04 · Đơn đang giảm 10% thì không trừ thêm card (chờ duyệt)"
   },
   "TC05.dc.html": {
    "x": 1880,
-   "y": 85480,
+   "y": 86804,
    "w": 390,
    "h": 844,
    "title": "TC05 · Chi tiết đơn ghi rõ Khách đưa 1 card (chờ duyệt)"
   },
   "TC06.dc.html": {
    "x": 2350,
-   "y": 85480,
+   "y": 86804,
    "w": 390,
    "h": 844,
    "title": "TC06 · Giảm giá trong kỳ, đếm riêng card (số mẫu) (chờ duyệt)"
   },
   "TC07.dc.html": {
    "x": 2820,
-   "y": 85480,
+   "y": 86804,
    "w": 390,
    "h": 844,
    "title": "TC07 · Thiết lập: bật tắt, số tiền mỗi card (chờ duyệt)"
@@ -4081,7 +4081,7 @@
   },
   "row_tru_card": {
    "x": 0,
-   "y": 85200,
+   "y": 86524,
    "text": "TC01–TC07 · CHỜ DUYỆT 22/12: trừ 2.000 đ khi khách quay lại đưa card (việc 12, Hà nhắn; Tùng 22/12)",
    "kind": "title1",
    "maxW": 3210
