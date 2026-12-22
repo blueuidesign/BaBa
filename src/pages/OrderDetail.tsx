@@ -4,7 +4,7 @@ import { useApp } from '../lib/app';
 import { supabase, errorText } from '../lib/supabase';
 import { useLoad } from '../lib/data';
 import { timeHM, vnd, vnToday } from '../lib/format';
-import { pctOf, savedLabel } from '../lib/discount';
+import { pctOf, savedDiscRows, showLineDisc } from '../lib/discount';
 import { BuffetTag, buffetSummary } from '../components/BuffetSheet';
 import { usePeople } from '../lib/waste';
 import { Header, Icon, Loading, Nav, confirmDialog, reasonDialog, useToast } from '../components/ui';
@@ -22,7 +22,7 @@ export default function OrderDetail() {
   const { data: o, loading } = useLoad(
     async () => {
       const { data } = await supabase.from('orders')
-        .select('id,outlet_id,seq_in_day,business_date,placed_at,created_at,created_by,reversal_of,reversal_reason,status,total_vnd,discount_vnd,discount_reason,discount_kind,discount_value,is_gift,payment_method,customer_name,note,source,channel,order_lines(qty,product_id,container,sugar,unit_price_vnd,discount_qty,discount_unit_vnd,line_total_vnd,unit_cost_vnd,buffet_combo_id,order_line_items(ingredient_id,qty))')
+        .select('id,outlet_id,seq_in_day,business_date,placed_at,created_at,created_by,reversal_of,reversal_reason,status,total_vnd,discount_vnd,discount_reason,discount_kind,discount_value,card_count,card_unit_vnd,is_gift,payment_method,customer_name,note,source,channel,order_lines(qty,product_id,container,sugar,unit_price_vnd,discount_qty,discount_unit_vnd,line_total_vnd,unit_cost_vnd,buffet_combo_id,order_line_items(ingredient_id,qty))')
         .eq('id', id).maybeSingle();
       if (!data) return null;
       // Lịch sử bản ghi (Tùng 21/12 10:43, L4): ai ghi, đơn hủy lúc nào, lý do gì
@@ -79,9 +79,9 @@ export default function OrderDetail() {
   const active = o?.status === 'active';
   // Nhân viên sửa, hủy được đơn trong 7 ngày gần nhất (0064); chủ cơ sở không giới hạn
   const canFix = canManage || (!!o && o.business_date >= vnToday(-6));
-  const discText = o && o.discount_vnd > 0 ? savedLabel(o, o.order_lines) : '';
-  const lineDisc = (l: any) => o?.discount_kind === 'order' ? `Phần chia giảm tổng đơn · ${l.discount_qty} phần × ${vnd(l.discount_unit_vnd)}`
-    : o?.discount_kind === 'per_part' ? `Giảm · ${l.discount_qty} phần × ${vnd(l.discount_unit_vnd)}`
+  const discRows = o && o.discount_vnd > 0 ? savedDiscRows(o, o.order_lines) : [];
+  const byLine = !!o && showLineDisc(o, o.order_lines);
+  const lineDisc = (l: any) => o?.discount_kind === 'per_part' ? `Giảm · ${l.discount_qty} phần × ${vnd(l.discount_unit_vnd)}`
     : `Giảm ${pctOf(l.unit_price_vnd, l.discount_unit_vnd)}% · ${l.discount_qty} phần × ${vnd(l.discount_unit_vnd)}`;
 
   return (
@@ -129,18 +129,19 @@ export default function OrderDetail() {
                       </span>
                     )}
                     <span className="xs muted" style={{ display: 'block' }}>{vnd(l.unit_price_vnd)} mỗi phần</span>
-                    {l.discount_qty > 0 && <span className="xs strong" style={{ display: 'block', color: 'var(--ink-brand)' }}>{lineDisc(l)}</span>}
+                    {byLine && l.discount_qty > 0 && <span className="xs strong" style={{ display: 'block', color: 'var(--ink-brand)' }}>{lineDisc(l)}</span>}
                   </span>
                   <span className="num" style={{ textAlign: 'right', whiteSpace: 'nowrap' }}>
                     <span className="strong" style={{ display: 'block' }}>{vnd(l.qty * l.unit_price_vnd)}</span>
-                    {l.discount_qty > 0 && <span className="xs strong" style={{ color: 'var(--ink-brand)' }}>− {vnd(l.discount_qty * l.discount_unit_vnd)}</span>}
+                    {byLine && l.discount_qty > 0 && <span className="xs strong" style={{ color: 'var(--ink-brand)' }}>− {vnd(l.discount_qty * l.discount_unit_vnd)}</span>}
                   </span>
                 </div>
               ))}
               {o.discount_vnd > 0 && (
                 <>
                   <div className="row between small" style={{ padding: '8px 0 0' }}><span>Tạm tính</span><span className="num">{vnd(subtotal)}</span></div>
-                  <div className="row between small"><span>{discText || 'Giảm giá'}{o.discount_reason ? ` (${o.discount_reason})` : ''}</span><span className="num">− {vnd(o.discount_vnd)}</span></div>
+                  {discRows.map((r) => <div key={r.label} className="row between small"><span>{r.label}</span><span className="num">− {vnd(r.vnd)}</span></div>)}
+                  {o.discount_reason && <span className="xs muted" style={{ display: 'block' }}>Lý do giảm: {o.discount_reason}</span>}
                 </>
               )}
               <div className="row between" style={{ padding: '10px 0 12px' }}><span className="strong">Tổng tiền</span><span className="num strong">{vnd(o.total_vnd)}</span></div>

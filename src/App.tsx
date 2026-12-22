@@ -59,6 +59,7 @@ import { Empty, Header, Nav } from './components/ui';
 import { TransferDetail, TransferList, TransferNew } from './pages/Transfers';
 import OrderDetail from './pages/OrderDetail';
 import DayOrders from './pages/DayOrders';
+import DiscountReport from './pages/DiscountReport';
 import Assistant from './pages/Assistant';
 import OrderEdit from './pages/OrderEdit';
 import OrderChanges from './pages/OrderChanges';
@@ -187,6 +188,7 @@ export default function App() {
       <Route path="/tong-quan" element={<ChainOverview />} />
       <Route path="/bao-cao/gia-tri-ton" element={<BranchPick><StockValueReport /></BranchPick>} />
       <Route path="/bao-cao/don" element={<DayOrders />} />
+      <Route path="/bao-cao/giam-gia" element={<DiscountReport />} />
       <Route path="/bao-cao/hoi" element={<Assistant />} />
       <Route path="/bao-cao/lai-gop" element={<ProfitByProduct />} />
       <Route path="/bao-cao/gia-von" element={<CostDetail />} />

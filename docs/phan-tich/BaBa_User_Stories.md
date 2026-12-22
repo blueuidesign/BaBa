@@ -126,18 +126,22 @@ Phiên bản 1.2 · 19/11/2026 · Thêm B-3 (giảm giá), B-4 (đổi ngày bá
 **Mô tả.** Là người đứng bán, tôi muốn bớt tiền cho khách quen trong vài chạm, để không phải tính nhẩm và báo cáo vẫn đúng. Thiết kế X01–X05 (thay Y05).
 
 **Tiêu chí nghiệm thu**
-- Khi bấm "Giảm giá" ở màn Ghi đơn thì bảng giảm giá mở với lựa chọn có sẵn **10% · Tất cả phần** (Tùng 20/11). Bấm Theo tiền thì chọn sẵn 5.000 đ mỗi phần.
+- Khi bấm "Giảm giá" ở màn Ghi đơn thì bảng giảm giá mở ra, chưa chọn sẵn gì (Tùng 22/12, thay mặc định 10% của 20/11); bấm lại nút đang chọn thì bỏ chọn. Bấm Theo tiền thì chọn sẵn 5.000 đ mỗi phần.
 - Hàng đầu có ba nút theo thứ tự **10% · 5% · Theo tiền**, nút đang chọn tô kín xanh đậm. Hai hàng phụ (Mỗi phần / Tổng đơn, Tất cả phần / Một số phần) kiểu viền: đang chọn thì viền xanh, nền trắng.
 - Khi chọn 5% hoặc 10% thì giảm theo phần trăm giá mỗi phần, cho tất cả phần hoặc một số phần (phần giá cao trước).
 - Khi chọn Theo tiền · Mỗi phần thì mỗi phần bớt một số tiền (nút +/− bước 1.000 đ, nút nhanh 2.000 · 3.000 · 5.000 · 10.000), cho tất cả phần hoặc một số phần.
 - Khi chọn Theo tiền · Tổng đơn thì gõ một khoản cho cả đơn (nút nhanh 5.000 · 10.000 · 15.000 · 20.000); app tự chia theo giá trị từng món để báo cáo lãi từng món đúng.
+- Khi khách đưa card thì gõ **Số card**, mỗi card trừ 2.000 đ vào tổng đơn (số tiền ở Thiết lập), dùng cùng lúc với giảm giá khác được (Hà, Tùng 22/12; TC01–TC08).
+- Khi giảm tất cả phần thì danh sách từng phần ẩn, bấm Xem từng phần mới hiện.
+- Báo cáo có Giảm giá trong kỳ: tiền giảm do card (số card, số đơn), theo %, theo tiền.
 - Màn rà soát, hóa đơn, chi tiết đơn ghi rõ kiểu giảm, ví dụ "Giảm 5.000 đ/phần · 5 phần", "Giảm 10.000 đ tổng đơn".
 - Sửa đơn (chủ cơ sở) dùng cùng bộ chọn.
 
 **Ngoại lệ**
 - Giảm mỗi phần lớn hơn giá món rẻ nhất được giảm: nút + khóa, báo "Tối đa … mỗi phần".
 - Giảm tổng đơn lớn hơn tạm tính: báo lỗi, gợi ý chọn Tặng nếu muốn cho không cả đơn.
-- Đơn tặng: không giảm.
+- Card cộng giảm giá khác lớn hơn tạm tính: báo lỗi, không cho lưu; không chặn theo số chai.
+- Đơn tặng: không giảm, không ghi card.
 - Đơn mà mọi món có số lượng 0: máy chủ từ chối, không tạo đơn rỗng.
 
 ### B-4 Đổi ngày bán của đơn
