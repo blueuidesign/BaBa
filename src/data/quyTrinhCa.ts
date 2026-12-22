@@ -1,13 +1,16 @@
 /**
  * Quy trình ca 6:00–11:00, một bản chung cho mọi chi nhánh (Tùng 11/12/2026 15:06).
  * Nguồn nguyên văn: docs/van-hanh/Quy_trinh_ca_Go_Dau.md (Tùng gửi 11/12 15:03). Đổi quy trình thì sửa file này rồi deploy.
+ * Việc theo thứ (ngâm, hấp; dán tem, cột card) nằm ở Lịch nhắc trong DB (0190, Tùng duyệt 22/12), màn Quy trình ca tự ghép vào.
  * Thiết kế QT01. mark: khóa bước của thẻ Hôm nay (src/lib/today.ts) để đánh dấu đã làm / chưa làm;
  * chỉ việc bắt buộc làm trên app mới có mark. app: việc làm trên app nhưng không bắt buộc (nhãn APP, không đánh dấu).
  */
 export type QtMark = 'checkin' | 'cash' | 'receive' | 'photo' | 'end' | 'out' | 'report' | 'handover';
 export type QtItem = { text: string; mark?: QtMark; app?: boolean; to?: string; note?: boolean };
 /** at: giờ bắt đầu HH:MM; không có at là khung "Khi vắng khách", nằm trong giờ bán */
-export type QtBlock = { at?: string; title: string; items: QtItem[] };
+/** tag, remind, off: khung ghép từ Lịch nhắc (src/lib/reminders.ts), không khai trong file này. off = nhắc của thứ khác. */
+export type QtBlock = { at?: string; title: string; items: QtItem[]; tag?: string; remind?: boolean; off?: boolean };
+/** Chữ {photo_until} trong một dòng được thay bằng hạn chụp ảnh ở Thiết lập */
 
 export const QUY_TRINH_CA: { title: string; blocks: QtBlock[] } = {
   title: 'Quy trình ca 6:00–11:00',
@@ -32,9 +35,10 @@ export const QUY_TRINH_CA: { title: string; blocks: QtBlock[] } = {
       { text: 'Nhận hàng từ kho tổng, cân lại, xác nhận phiếu giao', mark: 'receive' },
       { text: '2–3 ngày được cấp một lần. Hôm không có phiếu giao thì bỏ qua bước này.', note: true },
     ] },
-    { at: '07:10', title: 'Chụp ảnh báo cáo', items: [
+    { at: '07:00', title: 'Chụp ảnh báo cáo', items: [
       { text: 'Quầy, bảng hiệu', mark: 'photo' },
       { text: 'Card chai (tối thiểu 2 mỗi vị), card ly trắng (tối thiểu 6)' },
+      { text: 'Chụp trước {photo_until}', note: true },
     ] },
     { at: '07:15', title: 'Bán hàng', items: [
       { text: 'Ghi đơn trên app', app: true, to: '/ban' },
@@ -47,7 +51,6 @@ export const QUY_TRINH_CA: { title: string; blocks: QtBlock[] } = {
     { title: 'Khi vắng khách', items: [
       { text: 'Phân hạt theo hộp 1 ly' },
       { text: 'Nấu nước đường, gõ số ml nấu ra', app: true, to: '/nuoc-duong' },
-      { text: 'Cột card cho chai, ly' },
     ] },
     { at: '10:00', title: 'Ngưng xay thêm sữa đóng chai', items: [
       { text: 'Điểm bán tới 11:00 thì 10:00 ngưng xay thêm' },
@@ -67,14 +70,23 @@ export const QUY_TRINH_CA: { title: string; blocks: QtBlock[] } = {
   ],
 };
 
-/** Khung đang diễn ra: khung có giờ gần nhất không sau bây giờ (khung "Khi vắng khách" thuộc giờ bán). -1 là chưa tới ca. */
+/**
+ * Khung đang diễn ra: khung có giờ gần nhất không sau bây giờ (khung "Khi vắng khách" thuộc giờ bán). -1 là chưa tới ca.
+ * Nhắc việc không tính, vì làm xen trong khung đang có.
+ */
 export function currentBlock(blocks: QtBlock[], nowHM: string): number {
   let cur = -1;
-  blocks.forEach((b, i) => { if (b.at && b.at <= nowHM) cur = i; });
+  blocks.forEach((b, i) => { if (b.at && !b.remind && b.at <= nowHM) cur = i; });
   return cur;
 }
-/** Giờ kết thúc của một khung: giờ của khung có giờ kế tiếp; khung cuối không có. */
+/** Giờ kết thúc của một khung: giờ của khung kế tiếp bắt đầu muộn hơn (hai khung có thể cùng giờ); khung cuối không có. */
 export function blockEnd(blocks: QtBlock[], i: number): string | null {
-  for (let j = i + 1; j < blocks.length; j++) if (blocks[j].at) return blocks[j].at!;
+  for (let j = i + 1; j < blocks.length; j++) if (blocks[j].at && !blocks[j].remind && blocks[j].at! > (blocks[i].at || '')) return blocks[j].at!;
   return null;
+}
+/** Vạch Bây giờ nằm sau khung này: khung đang diễn ra và các khung lúc vắng khách, nhắc việc đã tới giờ theo sau nó. -1 là trước mọi khung. */
+export function nowLineAfter(blocks: QtBlock[], nowHM: string): number {
+  let k = currentBlock(blocks, nowHM);
+  while (k >= 0 && k + 1 < blocks.length && (!blocks[k + 1].at || blocks[k + 1].at! <= nowHM)) k++;
+  return k;
 }

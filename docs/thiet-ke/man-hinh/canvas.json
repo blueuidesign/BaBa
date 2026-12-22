@@ -3021,6 +3021,104 @@
    "h": 844,
    "title": "BF10 · Gõ quá 200 g: báo đỏ, chặn lưu tới khi sửa; bấm Xong thì về số cũ (chờ làm)"
   },
+  "TC01.dc.html": {
+   "x": 0,
+   "y": 86804,
+   "w": 390,
+   "h": 844,
+   "title": "TC01 · Mở Giảm giá: ô Số card, chưa chọn gì (đã làm 22/12)"
+  },
+  "TC02.dc.html": {
+   "x": 470,
+   "y": 86804,
+   "w": 390,
+   "h": 844,
+   "title": "TC02 · Khách đưa 2 card: trừ 4.000 đ (đã làm 22/12)"
+  },
+  "TC03.dc.html": {
+   "x": 940,
+   "y": 86804,
+   "w": 390,
+   "h": 844,
+   "title": "TC03 · Vừa 2 card vừa giảm 10% (đã làm 22/12)"
+  },
+  "TC04.dc.html": {
+   "x": 1410,
+   "y": 86804,
+   "w": 390,
+   "h": 844,
+   "title": "TC04 · Rà soát đơn: xem lại, chạm để sửa giảm giá (đã làm 22/12)"
+  },
+  "TC05.dc.html": {
+   "x": 1880,
+   "y": 86804,
+   "w": 390,
+   "h": 844,
+   "title": "TC05 · Chi tiết đơn ghi số card và giảm giá khác (đã làm 22/12)"
+  },
+  "TC06.dc.html": {
+   "x": 2350,
+   "y": 86804,
+   "w": 390,
+   "h": 844,
+   "title": "TC06 · Giảm giá trong kỳ, đếm số card (số mẫu) (đã làm 22/12)"
+  },
+  "TC07.dc.html": {
+   "x": 2820,
+   "y": 86804,
+   "w": 390,
+   "h": 844,
+   "title": "TC07 · Thiết lập: bật tắt, số tiền trừ mỗi card (đã làm 22/12)"
+  },
+  "TC08.dc.html": {
+   "x": 3290,
+   "y": 86804,
+   "w": 390,
+   "h": 844,
+   "title": "TC08 · Bấm Xem từng phần thì hiện danh sách (đã làm 22/12)"
+  },
+  "HN06.dc.html": {
+   "x": 0,
+   "y": 89252,
+   "w": 390,
+   "h": 974,
+   "title": "HN06 · Trang chủ thứ 3, 5, 7: bỏ Nấu nước đường, chụp ảnh 07:00–08:00, thẻ Nhắc việc (đã làm)"
+  },
+  "HN07.dc.html": {
+   "x": 470,
+   "y": 89252,
+   "w": 390,
+   "h": 995,
+   "title": "HN07 · Trang chủ thứ 2, 4, 6: nhắc ngâm, hấp cho 2 ngày (đã làm)"
+  },
+  "NL01.dc.html": {
+   "x": 940,
+   "y": 89252,
+   "w": 390,
+   "h": 844,
+   "title": "NL01 · Lịch nhắc cả tuần (đã làm)"
+  },
+  "NL02.dc.html": {
+   "x": 1410,
+   "y": 89252,
+   "w": 390,
+   "h": 856,
+   "title": "NL02 · Sửa nhắc việc (chủ cơ sở, admin) (đã làm)"
+  },
+  "QT02.dc.html": {
+   "x": 1880,
+   "y": 89252,
+   "w": 390,
+   "h": 844,
+   "title": "QT02 · Quy trình ca có việc nhắc theo thứ và lối vào Nấu nước đường (đã làm)"
+  },
+  "TK06.dc.html": {
+   "x": 2350,
+   "y": 89252,
+   "w": 390,
+   "h": 844,
+   "title": "TK06 · Tài khoản: lối vào Nấu nước đường, Lịch nhắc (đã làm)"
+  },
   "BT01.dc.html": {
    "x": 0,
    "y": 85220,
@@ -3475,6 +3573,20 @@
   "AC01.dc.html",
   "AC02.dc.html",
   "AC03.dc.html",
+  "TC01.dc.html",
+  "TC02.dc.html",
+  "TC03.dc.html",
+  "TC04.dc.html",
+  "TC05.dc.html",
+  "TC06.dc.html",
+  "TC07.dc.html",
+  "TC08.dc.html",
+  "HN06.dc.html",
+  "HN07.dc.html",
+  "NL01.dc.html",
+  "NL02.dc.html",
+  "QT02.dc.html",
+  "TK06.dc.html",
   "BT01.dc.html",
   "BT02.dc.html",
   "HD01.dc.html",
@@ -4070,6 +4182,20 @@
    "text": "HN03, DT01–DT03, AC01–AC03 · ĐÃ DUYỆT 15/12 (0178): xem lại Dán tem, Chụp ảnh cơ sở, xem ngày cũ",
    "kind": "title1",
    "maxW": 3210
+  },
+  "row_tru_card": {
+   "x": 0,
+   "y": 86524,
+   "text": "TC01–TC08 · ĐÃ LÀM 22/12: trừ 2.000 đ khi khách quay lại đưa card (việc 12, Hà nhắn; Tùng 22/12)",
+   "kind": "title1",
+   "maxW": 3210
+  },
+  "row_lich_nhac": {
+   "x": 0,
+   "y": 89012,
+   "text": "HN06, HN07, NL01, NL02, QT02, TK06 · ĐÃ LÀM 22/12 (0190): gọn thẻ Hôm nay (bỏ nước đường, chụp ảnh tới 08:00) và lịch nhắc theo thứ (việc 14, 15 Hà nhắn)",
+   "kind": "title1",
+   "maxW": 2740
   },
   "row_don_chua_tt": {
    "x": 0,

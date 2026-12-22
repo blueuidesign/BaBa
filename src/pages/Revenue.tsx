@@ -326,6 +326,12 @@ function RevenueInner({ chips }: { chips?: ReactNode }) {
               </section>
             </div>
 
+            {!picked && data!.discount > 0 && (
+              <Link to={`/bao-cao/giam-gia?tu=${from}&den=${lastDay}`} className="card list-row" style={{ textDecoration: 'none', color: 'inherit' }}>
+                <span className="grow small">Giảm giá trong kỳ <span className="muted">· card, phần trăm, theo tiền</span></span>
+                <span className="small strong num" style={{ whiteSpace: 'nowrap', color: 'var(--ink-brand)' }}>{vnd(data!.discount)} ›</span>
+              </Link>
+            )}
             {range === 'day' && outlet.model !== 'KITCHEN' && <DayOps outletId={outlet.id} date={from} part="body" />}
             {canManage && !picked && prof && (netMode && prof.n ? (
               <section className="card">

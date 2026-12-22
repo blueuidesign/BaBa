@@ -14,7 +14,7 @@ import { fetchHistory, STATUS_TEXT, type HistoryRow } from '../lib/history';
 
 const localHM = (iso: string) => new Date(new Date(iso).getTime() + 7 * 3600000).toISOString().slice(11, 16);
 
-/** Chụp ảnh cơ sở (Tùng 09/12/2026 15:25): bước riêng sau Ghi đầu ngày, 3 ảnh (từ 0140 chỉ quầy, bảng hiệu bắt buộc), chụp từ 07:00 tới 07:15. Chủ mở bằng ?d= để xem ngày cũ. */
+/** Chụp ảnh cơ sở (Tùng 09/12/2026 15:25): bước riêng sau Ghi đầu ngày, 3 ảnh (từ 0140 chỉ quầy, bảng hiệu bắt buộc), chụp từ 07:00 tới 08:00 (0190). Chủ mở bằng ?d= để xem ngày cũ. */
 export default function ShopPhotos() {
   const { outlet, bump, canManage } = useApp();
   const nav = useNavigate();
@@ -82,7 +82,7 @@ export default function ShopPhotos() {
             <section className="card" style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
               <div className="row between"><span className="strong">{ph.done_at ? 'Đã chụp đủ' : `Đã chụp ${count}/${need} ảnh bắt buộc`}</span>
                 {ph.done_at && <span className="small strong" style={{ color: late ? 'var(--danger)' : 'var(--ink-brand)' }}>{localHM(ph.done_at)}{late ? ' · trễ' : ' · đúng giờ'}</span>}</div>
-              <span className="small muted">Chụp từ {st.photo_from || '07:00'} đến {st.photo_until || '07:15'}. Chụp sau giờ đó hoặc không chụp thì app báo chủ cơ sở.</span>
+              <span className="small muted">Chụp từ {st.photo_from || '07:00'} đến {st.photo_until || '08:00'}. Chụp sau giờ đó hoặc không chụp thì app báo chủ cơ sở.</span>
             </section>
             {err && <p role="alert" className="err" style={{ margin: 0 }}>{err}</p>}
             {PHOTO_KINDS.map((k) => {

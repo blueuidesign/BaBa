@@ -7,6 +7,8 @@ import { Empty, Icon, Loading } from '../components/ui';
 
 const PAGE = 40;
 const lineText = (ls: any[] | undefined) => (ls || []).map((l) => `${l.qty} ${l.name}${l.container === 'coc' ? ' (cốc)' : ''}`).join(' · ') || 'không có món';
+/** Phần giảm của bản trước, sau khi sửa: tổng giảm và số card (0189; bản ghi cũ chưa có số card) */
+const discOf = (o: any) => (o.discount_vnd > 0 ? ` · giảm ${vnd(o.discount_vnd)}${o.card_count ? ` (${o.card_count} card)` : ''}` : '');
 const pay = (m: string | null | undefined) => (m === 'cash' ? 'tiền mặt' : m === 'transfer' ? 'chuyển khoản' : 'chưa ghi');
 
 /** Màn riêng cũ: giờ gộp vào Lịch sử bản ghi (bộ lọc "Sửa, hủy đơn"). Giữ đường dẫn cũ cho ai đã lưu. */
@@ -68,11 +70,11 @@ export function OrderChangesList() {
                       <span className="grow" style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
                         <span className="strong">{title}</span>
                         <span className="xs muted">{timeHM(r.at)} {ddmm(String(r.at).slice(0, 10))} · {who} · đơn ngày {ddmm(r.business_date)}</span>
-                        {r.action === 'cancel' && <span className="small">{lineText(o.lines)} · {vnd(o.total_vnd || 0)}</span>}
+                        {r.action === 'cancel' && <span className="small">{lineText(o.lines)}{discOf(o)} · {vnd(o.total_vnd || 0)}</span>}
                         {r.action === 'edit' && (
                           <>
-                            <span className="small"><span className="muted">Trước:</span> {lineText(o.lines)} · {vnd(o.total_vnd || 0)}</span>
-                            <span className="small"><span className="muted">Sau:</span> {lineText(n.lines)} · {vnd(n.total_vnd || 0)}</span>
+                            <span className="small"><span className="muted">Trước:</span> {lineText(o.lines)}{discOf(o)} · {vnd(o.total_vnd || 0)}</span>
+                            <span className="small"><span className="muted">Sau:</span> {lineText(n.lines)}{discOf(n)} · {vnd(n.total_vnd || 0)}</span>
                           </>
                         )}
                         {r.action === 'set_info' && (
