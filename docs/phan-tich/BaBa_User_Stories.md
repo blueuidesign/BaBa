@@ -186,6 +186,8 @@ Phiên bản 1.2 · 19/11/2026 · Thêm B-3 (giảm giá), B-4 (đổi ngày bá
 **Mô tả.** Là chủ cơ sở, khi xem toàn bộ hóa đơn tôi muốn chỉ xem một khoảng ngày, để tìm đơn cũ nhanh mà không phải kéo cả danh sách (Tùng 02/12).
 
 **Tiêu chí nghiệm thu**
+- Màn Hóa đơn của chủ cơ sở: **Ngày · Tuần · Tháng · Tất cả**, nút ‹ › lùi tới từng kỳ, bấm tên kỳ mở lịch, có Về hôm nay. Ngày không có đơn thì có nút tới ngày bán gần nhất trước đó. Nhân viên chỉ có Ngày, Tuần (22/12).
+- Báo cáo › Tháng có thẻ **Đơn chưa thanh toán**: số đơn, tổng tiền, 3 đơn mới nhất, nút mở Hóa đơn đúng tháng đó đã lọc đơn chưa nhận tiền (22/12).
 - Màn Hóa đơn, mục **Tất cả**: hai ô **Từ ngày – Đến ngày** (giống Báo cáo, Chi phí). Mặc định từ ngày có đơn đầu tiên đến hôm nay.
 - Chọn ngày xong thì danh sách, tổng đơn, tổng tiền và "Chưa nhận" đều tính trong khoảng đó; lọc "Chưa nhận" và Chọn, Đổi ngày vẫn dùng được.
 - Nút **Đặt lại: xem toàn bộ** trở về toàn bộ. Khoảng ngày giữ nguyên khi mở chi tiết đơn rồi quay lại.

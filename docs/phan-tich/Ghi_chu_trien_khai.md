@@ -38,6 +38,8 @@ Bản thiết kế gốc là artifact Design `5a78cd59-3e4a-4a15-b6be-f7d2cb82e6
 | TC06 | Giảm giá trong kỳ (mở từ tab Báo cáo) | `/bao-cao/giam-gia?tu=&den=` | `src/pages/DiscountReport.tsx`, `src/lib/discountReport.ts` |
 | TC07 | Thiết lập: Chương trình card | `/thiet-lap` | `src/pages/Settings.tsx` |
 | X06–X08 | Sửa đơn: Ngày bán, Đổi ngày | `/bao-cao/don/:id/sua` | `src/pages/OrderEdit.tsx`, `src/components/MoveDateSheet.tsx` |
+| BT01–BT02 | Báo cáo tháng: thẻ Đơn chưa thanh toán (22/12) | `/bao-cao?ky=month` | `src/components/UnpaidOrders.tsx`, `src/pages/Revenue.tsx` |
+| HD01–HD04 | Hóa đơn theo Ngày, Tuần, Tháng, Tất cả (22/12) | `/hoa-don?ky=&off=&chua-nhan=1` | `src/pages/DayOrders.tsx`, `src/lib/invoicePeriod.ts`, `src/components/PeriodStep.tsx` |
 | X09–X10 | Hóa đơn: Chọn nhiều đơn, đổi ngày | `/hoa-don` | `src/pages/DayOrders.tsx`, `src/components/MoveDateSheet.tsx` |
 | A03 | Chọn / tạo cơ sở | `/co-so` | `src/pages/Outlets.tsx` |
 | A04, S02 | Trang chủ, trang chủ trống đầu ngày | `/` | `src/pages/Home.tsx` |

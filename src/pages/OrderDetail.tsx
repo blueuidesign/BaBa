@@ -35,8 +35,8 @@ export default function OrderDetail() {
   // Mở từ Trang chủ thì quay lại Trang chủ; mở từ Báo cáo thì về danh sách đơn của ngày đó
   const fromParam = new URLSearchParams(useLocation().search).get('from');
   const fromHome = fromParam === 'home';
-  // Mở từ Lịch sử bản ghi thì quay lại đúng chỗ (giữ tab lọc, chỗ cuộn)
-  const back: string | true = fromParam === 'lich-su' ? true : fromHome ? '/' : o ? `/bao-cao/don?d=${o.business_date}` : '/bao-cao/don';
+  // Mở từ Lịch sử bản ghi thì quay lại đúng chỗ (giữ tab lọc, chỗ cuộn); mở từ danh sách Hóa đơn, thẻ Đơn chưa thanh toán (from=ds) cũng vậy để giữ đúng kỳ đang xem
+  const back: string | true = fromParam === 'lich-su' || fromParam === 'ds' ? true : fromHome ? '/' : o ? `/bao-cao/don?d=${o.business_date}` : '/bao-cao/don';
   const person = (uid?: string | null) => (uid ? people.find((p) => p.user_id === uid)?.name || 'Người khác' : '—');
   const name = (pid: string) => catalog?.allProducts.find((p) => p.id === pid)?.name || 'Món đã bỏ';
   const d = (s: string) => `${s.slice(8, 10)}/${s.slice(5, 7)}/${s.slice(0, 4)}`;
@@ -203,7 +203,7 @@ export default function OrderDetail() {
             {err && <span className="err">{err}</span>}
             {active && canFix && (
               <div className="grid2">
-                <Link to={`/bao-cao/don/${o.id}/sua${fromHome ? '?from=home' : ''}`} className="btn secondary" style={{ textDecoration: 'none' }}>
+                <Link to={`/bao-cao/don/${o.id}/sua${fromHome ? '?from=home' : fromParam === 'ds' ? '?from=ds' : ''}`} className="btn secondary" style={{ textDecoration: 'none' }}>
                   <Icon name="history" size={18} sw={2} /> Sửa đơn
                 </Link>
                 <button className="btn secondary" disabled={busy} style={{ color: 'var(--danger)', borderColor: 'var(--danger)' }} onClick={cancel}>

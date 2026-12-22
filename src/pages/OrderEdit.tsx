@@ -20,7 +20,8 @@ export default function OrderEdit() {
   const { outlet, catalog, canManage, bump } = useApp();
   const nav = useNavigate();
   const toast = useToast();
-  const from = new URLSearchParams(useLocation().search).get('from') === 'home' ? '?from=home' : '';
+  const src = new URLSearchParams(useLocation().search).get('from');
+  const from = src === 'home' || src === 'ds' ? `?from=${src}` : ''; // ds: mở từ danh sách Hóa đơn, sửa xong vẫn quay lại đúng kỳ
   const { data: o, loading } = useLoad(async () => {
     const { data } = await supabase.from('orders')
       .select('id,seq_in_day,business_date,placed_at,status,total_vnd,discount_vnd,discount_reason,discount_kind,discount_value,card_count,card_unit_vnd,is_gift,payment_method,customer_name,order_lines(id,qty,product_id,container,sugar,unit_price_vnd,discount_qty,discount_unit_vnd,buffet_combo_id,order_line_items(ingredient_id,qty))')

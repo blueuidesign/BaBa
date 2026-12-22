@@ -53,11 +53,11 @@ export default function CashGiveForm({ outletId, box, keepDefault, canManage, on
         ) : (
           <>
             <div className="row between"><span className="strong">Tiền mặt đang có trong két</span><span className="num strong">{vnd(inBox)}</span></div>
-            <div className="row between small"><span className="muted">Đếm được lúc ghi cuối ngày{box.at ? ` ${timeHM(box.at)}` : ''}{box.by ? ` · ${box.by}` : ''}</span><span className="num">{vnd(box.counted)}</span></div>
+            <div className="row between small"><span className="muted">Đếm được lúc ghi cuối ngày{box.at ? ` ${timeHM(box.at)}` : ''}{box.by ? ` · ${box.by}` : ''}</span><span className="num" style={{ whiteSpace: 'nowrap' }}>{vnd(box.counted)}</span></div>
             {box.items.map((x, i) => (
               <div key={i} className="row between small"><span className="muted">{afterLabel(x)}{x.at ? ` · ${timeHM(x.at)}` : ''}</span><span className="num" style={{ whiteSpace: 'nowrap' }}>{x.amount_vnd > 0 ? '+' : '−'}{vnd(Math.abs(x.amount_vnd))}</span></div>
             ))}
-            {box.after > 0 && <div className="row between small"><span className="muted">Đã giao sau lúc ghi cuối ngày</span><span className="num">−{vnd(box.after)}</span></div>}
+            {box.after > 0 && <div className="row between small"><span className="muted">Đã giao sau lúc ghi cuối ngày</span><span className="num" style={{ whiteSpace: 'nowrap' }}>−{vnd(box.after)}</span></div>}
             {box.items.length > 0 && <span className="xs muted">Tiền mặt ghi sau lúc đếm được cộng vào đây. Đếm lại trước khi đưa chủ.</span>}
           </>
         )}
