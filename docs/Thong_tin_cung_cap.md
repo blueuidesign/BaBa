@@ -10,6 +10,8 @@ Sổ ghi thông tin gốc, theo quy tắc trong `CLAUDE.md` (Tùng 07/12/2026): 
 
 | Ngày | Ai | Nội dung |
 | --- | --- | --- |
+| 22/12/2026 21:24 | Tùng | "bạn cứ làm đi, không cần tôi mở app cho phép" (chạy 0193 lên production) | Đang chạy, công cụ database vẫn hỏi xác nhận riêng |
+| 22/12/2026 21:23 | Tùng | "caí gạch phân chia hãy làm nhạt màu hơn" (gạch giữa hai nhóm ở thẻ Hôm nay) | Đã đổi sang màu gạch thường của app, mảnh 1 px, PR 279 |
 | 22/12/2026 21:00 | Tùng | "tốt, làm đi" (sau khi em giải thích lại H1–H5) | Duyệt H1–H5. Đã làm: migration 0192. |
 | 22/12/2026 20:58 | Tùng | "đừng dùng màu nền xám như vậy, có , chỉ nên có gạch chia 2 nhóm là được. với cả tên mỗi nhóm là HÔM NAY (Bắt buộc) và Không bắt buộc. KHông còn tiêu đề HÔM NAY Trên cùng. Sau đó làm nhé" (duyệt cả các giả định gửi kèm: 10% tính trên lượng đã dùng từ lần kiểm trước, bếp tính trên lượng đã giao; "vấn đề" là Cần xử lý; thốt nốt, hoa nhài cùng luật 10%, lệch dưới 3 g bỏ qua; lần kiểm đầu chỉ lấy mốc) | Đã làm ở 0193, PR 279 |
 | 22/12/2026 20:51 | Tùng | "nhớ việc lưu tạm là app dụng cho tất cả các step của ghi cuối ngày nhé, giừo thì code đi" | Duyệt LT01–LT04. Đã code: lưu tạm trên máy ở mọi bước, kèm sửa thanh nút kẹt và app tự tải lại lúc đang nhập (việc 8 Hà nhắn). Việc 17 (giờ đong 10:20) còn chờ duyệt 5 quy tắc |
