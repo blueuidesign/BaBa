@@ -28,7 +28,7 @@ Hủy khoản cũ rồi ghi lại ở bếp, cách duy nhất hiện nay, rơi �
 | C1 | Cho chuyển khoản chi giữa mọi cơ sở cùng một cụm bếp (bếp và các chi nhánh có `outlets.kitchen_id` là bếp đó): Phan Văn Hớn, Gò Dầu, Bếp chính 01. Chiều nào cũng được, chuyển nhầm thì chuyển về. **Thay một phần quyết định 11/12 14:34 "không chuyển cơ sở".** Các loại bản ghi khác vẫn không chuyển cơ sở. | Mua hộ nhau là việc có thật. Giới hạn trong cụm để không chuyển nhầm sang cơ sở test |
 | C2 | Chỉ người là chủ ở cả hai nơi, và admin, chuyển được. Loan không thấy nút. | Khoản chi rời sổ nơi này sang sổ nơi khác, người chuyển phải có quyền ở cả hai |
 | C3 | Chuyển sang bếp: két chi nhánh giữ nguyên. Chuyển giữa hai chi nhánh, khoản Tiền két: bắt buộc chọn tiền đã lấy từ két nào. Chọn két cũ thì két hai nơi không đổi; chọn két nơi nhận thì ngày đó két nơi nhận trừ, két cũ thôi trừ. App không ghi nợ giữa các cơ sở. | Mua hộ thì tiền ra từ két cũ. Ghi nhầm cơ sở thì tiền có thể ra từ két kia. App không biết được, chọn thay thì sẽ có một két báo lệch sai |
-| C4 | Khoản đã cộng kho thì hàng đi cùng tiền. Kho nơi chuyển đi không đủ hàng thì chặn. | Cho qua thì kho nơi chuyển đi âm, báo cáo sai |
+| C4 | Khoản đã cộng kho thì hàng đi cùng tiền. Kho nơi chuyển đi không đủ hàng thì **vẫn chuyển, tồn thành âm**, app báo trước số âm. **Tùng chốt 22/12 14:04.** | Hàng thật nằm ở nơi nhận thì sổ nơi nhận phải có; phần âm ở nơi chuyển đi chỉnh lại khi kiểm kho |
 | C5 | Giữ ngày chi, số tiền, loại, ghi chú, người ghi gốc. Lưu thêm người chuyển, giờ chuyển, lý do (bắt buộc). | Giống cách sửa lịch sử tiền mặt đã duyệt 13/12 |
 | C6 | Chỉ khoản ghi tay. Chuyển vào bếp thì ngày chi phải từ 08/12/2026 (ngày mở Bếp chính 01); giữa hai chi nhánh không giới hạn ngày. Khoản tự sinh từ phiếu nhập và khoản từ file cũ không có nút. | Trước 08/12 chưa có bếp, chuyển vào là báo cáo bếp có chi phí trước ngày mở |
 
@@ -49,7 +49,7 @@ Hủy khoản cũ rồi ghi lại ở bếp, cách duy nhất hiện nay, rơi �
 | CX03 | Chi phí Phan Văn Hớn sau khi chuyển: khoản cũ gạch ngang, nhãn "Đã chuyển sang Bếp chính 01". |
 | CX04 | Chi phí Bếp chính 01: khoản mới có nhãn "Từ Phan Văn Hớn" và "Tiền két Phan Văn Hớn". |
 | CX05 | Khoản có cộng kho: hiện thêm tồn kho hai nơi trước và sau. Số tồn 1.500 g là ví dụ. |
-| CX06 | Kho chi nhánh không đủ hàng: chưa cho chuyển, nói lý do và việc cần làm. |
+| CX06 | Kho nơi chuyển đi không đủ hàng: hiện tồn sẽ âm bao nhiêu, nút "Vẫn chuyển". |
 | CX07 | Kiểm tiền Phan Văn Hớn: khoản chi cho bếp vẫn nằm trong Chi từ két. Minh họa trường hợp khoản chi ghi trước lúc đếm. |
 
 ## 6. Cách làm (sau khi duyệt)
@@ -64,7 +64,7 @@ alter table expenses
 ```
 
 **RPC**
-- `fn_move_expense(p_id, p_to, p_till, p_reason, p_client_id)` mới: khóa dòng, kiểm quyền hai nơi bằng `can_manage_outlet`, kiểm C1, C4, C6; hủy khoản cũ bằng bản đảo (`fn_reverse_expense`), ghi khoản mới ở nơi nhận với `till_outlet_id` = két đã trả (`p_till`; bắt buộc khi hai nơi đều là chi nhánh và khoản lấy từ két), ghi rõ `cash_source`, vì khoản cũ để trống cột này thì `in_till` lại suy từ giờ chấm ra của cơ sở mới. Có hàng thì ghi phiếu nhập mới ở nơi nhận. Chép cả `period_from`, `period_to`. Gửi lại cùng `client_id` không tạo khoản trùng.
+- `fn_move_expense(p_id, p_to, p_till, p_reason, p_client_id)` mới: khóa dòng, kiểm quyền hai nơi bằng `can_manage_outlet`, kiểm C1, C6 (không chặn khi tồn âm, C4); hủy khoản cũ bằng bản đảo (`fn_reverse_expense`), ghi khoản mới ở nơi nhận với `till_outlet_id` = két đã trả (`p_till`; bắt buộc khi hai nơi đều là chi nhánh và khoản lấy từ két), ghi rõ `cash_source`, vì khoản cũ để trống cột này thì `in_till` lại suy từ giờ chấm ra của cơ sở mới. Có hàng thì ghi phiếu nhập mới ở nơi nhận. Chép cả `period_from`, `period_to`. Gửi lại cùng `client_id` không tạo khoản trùng.
 - `_shift_expense`: lọc theo `coalesce(till_outlet_id, outlet_id)` thay cho `outlet_id`. Giữ két cũ thì tổng két trước và sau khi chuyển bằng nhau, nên `_cash_live`, `_cash_after_count` tự đúng.
 - `fn_edit_expense`: giữ `till_outlet_id` khi sửa khoản đã chuyển. Sửa số tiền hoặc hủy khoản đó thì két chi nhánh đổi theo, màn Sửa phải báo trước.
 - `fn_till_expenses(p_outlet, p_date)` mới, chỉ đọc: tên và số tiền các khoản chi từ két của chi nhánh, gồm khoản đã chuyển. Cần hàm này vì RLS không cho Loan đọc khoản chi của cơ sở khác; thiếu nó thì tổng Chi từ két và danh sách tên không khớp nhau.
@@ -76,7 +76,7 @@ alter table expenses
 1. Chuyển khoản Tiền két sang bếp, và sang chi nhánh khác mà chọn két cũ: `_cash_live` của chi nhánh trước và sau giống hệt; chi phí nơi chuyển đi giảm, nơi nhận tăng đúng số. Chọn két nơi nhận: két cũ tăng, két nhận giảm đúng số tiền. Không gửi két khi chuyển giữa hai chi nhánh: bị từ chối.
 2. Giữ két cũ, chuyển sau khi đã đếm tiền và sau khi đã bàn giao: phần "Sau khi đếm" không có dòng mới.
 3. Chuyển rồi chuyển về: chi phí hai nơi và két về như đầu.
-4. Khoản có cộng kho: tồn hai nơi đổi đúng; thiếu hàng thì bị chặn, không ghi dòng nào.
+4. Khoản có cộng kho: tồn hai nơi đổi đúng; thiếu hàng vẫn chuyển, tồn nơi chuyển đi âm đúng phần thiếu.
 5. Loan gọi thẳng RPC: bị từ chối. Loan mở Kiểm tiền: vẫn thấy tên khoản đã chuyển.
 6. Phan Văn Hớn sang Gò Dầu: được. Sang Bếp test, Quầy Hồng Gai: bị từ chối. Khoản trước 08/12 vào bếp: bị từ chối.
 7. Gửi lại cùng `client_id`: một khoản.
