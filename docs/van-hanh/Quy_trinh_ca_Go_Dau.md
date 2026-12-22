@@ -2,6 +2,8 @@
 
 Nguồn: Tùng gửi 11/12/2026 15:03, chép nguyên văn dưới đây. Đây là nguồn gốc; bản dữ liệu cho màn "Xem quy trình" (nếu làm) sẽ dựng từ file này sau khi Tùng duyệt cách chia bước.
 
+**Cập nhật 22/12/2026 (Hà nhắn, Tùng duyệt 10:48):** việc theo thứ nằm ở Lịch nhắc của app (0190). Thứ 2, 4, 6 lúc 6:10 sau khi dọn hàng: ngâm hạt điều, óc chó; hấp bí đỏ, bắp; đủ cho 2 ngày. Thứ 3, 5, 7 lúc vắng khách: dán tem, cột card chai, ly (cột card không còn là việc hằng ngày). Chụp ảnh báo cáo từ 7:00, trước 8:00.
+
 **Cập nhật 21/12/2026 (Tùng 09:52):** bỏ việc dán tem khỏi quy trình trên app (dòng 6:25–6:30 và mục "Dán tem ly/chai" lúc vắng khách). Phần chép nguyên văn bên dưới giữ như lúc Tùng gửi.
 
 ---

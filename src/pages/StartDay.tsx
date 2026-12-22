@@ -252,7 +252,7 @@ export default function StartDay({ kind = 'in' }: { kind?: 'in' | 'out' }) {
                   <>
                     <section className="card"><span className="strong" style={{ color: 'var(--ink-brand)' }}>{kind === 'in' ? 'Đã ghi đầu ngày xong' : 'Đã chấm công cuối ngày'}</span>
                       <span className="small muted" style={{ display: 'block', marginTop: 4 }}>{kind === 'in' ? `Tiền có sẵn trong két: ${vnd(data?.cashOpen)}.` : `Nhớ ghi cuối ngày trước ${st.day_end_deadline}.`}</span></section>
-                    <button className="btn block" onClick={() => nav(kind === 'in' ? '/chup-anh' : '/cuoi-ngay')}>{kind === 'in' ? `Chụp ảnh cơ sở (${st.photo_from || '07:00'}–${st.photo_until || '07:15'})` : 'Ghi cuối ngày'}</button>
+                    <button className="btn block" onClick={() => nav(kind === 'in' ? '/chup-anh' : '/cuoi-ngay')}>{kind === 'in' ? `Chụp ảnh cơ sở (${st.photo_from || '07:00'}–${st.photo_until || '08:00'})` : 'Ghi cuối ngày'}</button>
                   </>
                 )}
                 {step === 2 && kind === 'out' && photos.length >= need && <button className="btn block" onClick={() => nav('/')}>Xong</button>}

@@ -58,6 +58,8 @@ Bảng này ghi **app đang làm gì** (đọc từ hàm `fn_*` bản mới nh�
 | Thẻ kho | ✓ | ✓ | – | `fn_stock_card` | |
 | Nấu nước đường | ✓ | ✓ | ✓ | `fn_post_syrup` | |
 | Hoàn tác mẻ nước đường | ✓ | ✓ | – | `fn_reverse_syrup` | |
+| Xem lịch nhắc theo thứ | ✓ | ✓ | ✓ chi nhánh mình | `outlet_reminders` (RLS) | 0190 |
+| Thêm, sửa, ngừng nhắc việc | ✓ | ✓ khi quản lý mọi chi nhánh được nhắc | – | `fn_save_reminder`, `fn_cancel_reminder` | 0190, Tùng 22/12 |
 
 ## Bếp và giao hàng
 
