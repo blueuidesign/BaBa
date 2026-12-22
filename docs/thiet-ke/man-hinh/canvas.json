@@ -3231,39 +3231,32 @@
    "h": 844,
    "title": "TK07 · Trang chủ chi nhánh: thẻ Thông tin kho, gọn như bếp chính"
   },
-  "TK09.dc.html": {
-   "x": 2820,
-   "y": 92391,
-   "w": 390,
-   "h": 1073,
-   "title": "TK09 · Nhập số chai, ly, vật tư đang có (lần đầu)"
-  },
   "TK10.dc.html": {
    "x": 470,
    "y": 92391,
    "w": 390,
-   "h": 1704,
+   "h": 1738,
    "title": "TK10 · Tồn kho chi nhánh: Tổng quan, danh sách dài thu gọn"
   },
   "TK11.dc.html": {
-   "x": 940,
+   "x": 1410,
    "y": 92391,
    "w": 390,
    "h": 844,
-   "title": "TK11 · Tồn kho chi nhánh: Sẵn dùng, hai tab nhỏ Tươi và Cấp đông"
+   "title": "TK11 · Tồn kho chi nhánh: Đã chế biến, hai tab nhỏ Sẵn dùng và Cấp đông"
   },
   "TK12.dc.html": {
-   "x": 1410,
+   "x": 1880,
    "y": 92391,
    "w": 390,
    "h": 844,
    "title": "TK12 · Tồn kho chi nhánh: Theo ly"
   },
   "TK13.dc.html": {
-   "x": 1880,
+   "x": 2350,
    "y": 92391,
    "w": 390,
-   "h": 1135,
+   "h": 844,
    "title": "TK13 · Tồn kho chi nhánh: Vật tư"
   },
   "TK14.dc.html": {
@@ -3285,21 +3278,105 @@
    "y": 92391,
    "w": 390,
    "h": 844,
-   "title": "TK16 · Tồn kho bếp: Sẵn dùng, tab nhỏ Cấp đông"
+   "title": "TK16 · Tồn kho bếp: Đã chế biến, tab nhỏ Cấp đông"
   },
   "TK18.dc.html": {
-   "x": 2350,
+   "x": 2820,
    "y": 92391,
    "w": 390,
-   "h": 1314,
-   "title": "TK18 · Tồn kho chi nhánh: Vật tư, chưa nhập số đang có"
+   "h": 1006,
+   "title": "TK18 · Tồn kho chi nhánh: Vật tư, chưa đếm lần nào"
   },
   "TK17.dc.html": {
-   "x": 4700,
+   "x": 940,
    "y": 92391,
    "w": 390,
-   "h": 2793,
+   "h": 2229,
    "title": "TK17 · Tồn kho chi nhánh: Tổng quan, đã bấm Hiện thêm"
+  },
+  "KO01.dc.html": {
+   "x": 0,
+   "y": 97300,
+   "w": 390,
+   "h": 844,
+   "title": "KO01 · Kiểm kho, chủ cơ sở: chọn có ghi Hao hụt hay không"
+  },
+  "KO02.dc.html": {
+   "x": 470,
+   "y": 97300,
+   "w": 390,
+   "h": 844,
+   "title": "KO02 · Kiểm kho: popup xác nhận không ghi Hao hụt"
+  },
+  "KO03.dc.html": {
+   "x": 940,
+   "y": 97300,
+   "w": 390,
+   "h": 844,
+   "title": "KO03 · Kiểm kho: popup xác nhận có ghi Hao hụt"
+  },
+  "KO04.dc.html": {
+   "x": 1410,
+   "y": 97300,
+   "w": 390,
+   "h": 1391,
+   "title": "KO04 · Kiểm kho: đếm vật tư, một loại card, dây gai theo mét"
+  },
+  "KO05.dc.html": {
+   "x": 1880,
+   "y": 97300,
+   "w": 390,
+   "h": 852,
+   "title": "KO05 · Kiểm kho: xem lại, không ghi Hao hụt"
+  },
+  "KO06.dc.html": {
+   "x": 2350,
+   "y": 97300,
+   "w": 390,
+   "h": 844,
+   "title": "KO06 · Kiểm kho: xem lại, có ghi Hao hụt"
+  },
+  "KM01.dc.html": {
+   "x": 0,
+   "y": 99400,
+   "w": 390,
+   "h": 1263,
+   "title": "KM01 · Kiểm nguyên liệu tồn: ngày bắt buộc, chưa kiểm"
+  },
+  "KM02.dc.html": {
+   "x": 470,
+   "y": 99400,
+   "w": 390,
+   "h": 1736,
+   "title": "KM02 · Kiểm nguyên liệu tồn: đang cân một loại, có loại bỏ qua"
+  },
+  "KM03.dc.html": {
+   "x": 940,
+   "y": 99400,
+   "w": 390,
+   "h": 844,
+   "title": "KM03 · Kiểm nguyên liệu tồn: phần chia theo ly"
+  },
+  "KM04.dc.html": {
+   "x": 1410,
+   "y": 99400,
+   "w": 390,
+   "h": 1066,
+   "title": "KM04 · Đối chiếu cho cả khoảng 2 ngày"
+  },
+  "KM05.dc.html": {
+   "x": 1880,
+   "y": 99400,
+   "w": 390,
+   "h": 844,
+   "title": "KM05 · Ngày giữa: không hiện bước kiểm, màn Xác nhận ghi rõ"
+  },
+  "KM06.dc.html": {
+   "x": 2350,
+   "y": 99400,
+   "w": 390,
+   "h": 1281,
+   "title": "KM06 · Ngày giữa: vẫn mở kiểm được, có nút Bỏ qua cả phần"
   }
  },
  "order": [
@@ -3743,16 +3820,27 @@
   "CX08.dc.html",
   "CX09.dc.html",
   "TK07.dc.html",
-  "TK09.dc.html",
   "TK10.dc.html",
+  "TK17.dc.html",
   "TK11.dc.html",
   "TK12.dc.html",
   "TK13.dc.html",
+  "TK18.dc.html",
   "TK14.dc.html",
   "TK15.dc.html",
   "TK16.dc.html",
-  "TK17.dc.html",
-  "TK18.dc.html"
+  "KO01.dc.html",
+  "KO02.dc.html",
+  "KO03.dc.html",
+  "KO04.dc.html",
+  "KO05.dc.html",
+  "KO06.dc.html",
+  "KM01.dc.html",
+  "KM02.dc.html",
+  "KM03.dc.html",
+  "KM04.dc.html",
+  "KM05.dc.html",
+  "KM06.dc.html"
  ],
  "notes": {
   "row0": {
@@ -4374,7 +4462,21 @@
   "row_thong_tin_kho": {
    "x": 0,
    "y": 92091,
-   "text": "TK07, TK09–TK18 · CHỜ DUYỆT 22/12 (bản 2, theo góp ý Tùng 14:44): Thông tin kho ở Trang chủ chi nhánh gọn như bếp, Tồn kho 5 tab, danh sách dài thu gọn (việc 16 Hà nhắn; thay TK01–TK05)",
+   "text": "TK07, TK10–TK18 · CHỜ DUYỆT 22/12 (bản 3, theo Tùng 20:46): nhóm Đã chế biến gồm Sẵn dùng và Cấp đông, một loại Card mới, dây gai tính mét. TK09 bỏ, thay bằng Kiểm kho lần đầu",
+   "kind": "title1",
+   "maxW": 4620
+  },
+  "row_kiem_kho": {
+   "x": 0,
+   "y": 97000,
+   "text": "KO01–KO06 · CHỜ DUYỆT 22/12: Kiểm kho, chủ cơ sở chọn có ghi Hao hụt hay kiểm lại từ đầu, xác nhận bằng popup. Thay đề xuất Reset kho RK01–RK04",
+   "kind": "title1",
+   "maxW": 4620
+  },
+  "row_kiem_nguyen_lieu_ton": {
+   "x": 0,
+   "y": 99100,
+   "text": "KM01–KM06 · CHỜ DUYỆT 22/12: Kiểm nguyên liệu tồn khi Ghi cuối ngày, 2 ngày một lần, bỏ qua được từng loại. Thay KT01–KT04 khi code",
    "kind": "title1",
    "maxW": 4620
   }
