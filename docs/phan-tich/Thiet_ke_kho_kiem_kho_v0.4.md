@@ -1,6 +1,6 @@
-# Tồn kho, Kiểm kho, Kiểm nguyên liệu tồn · v0.3 · 22/12/2026
+# Tồn kho, Kiểm kho, Kiểm nguyên liệu tồn · v0.4 · 22/12/2026
 
-**Trạng thái:** chờ Tùng duyệt, chưa code. Việc 16 trên bảng Việc Hà nhắn. Màn TK07, TK10–TK18 (Tồn kho), KO01–KO06 (Kiểm kho), KM01–KM06 (Kiểm nguyên liệu tồn). Bản trước: v0.2 (TK09 nay bỏ).
+**Trạng thái:** D1–D7 Tùng đã trả lời 22/12 21:07; chờ duyệt bản sửa rồi code. Việc 16 trên bảng Việc Hà nhắn. Màn TK07, TK10–TK19 (Tồn kho), KO01–KO06 (Kiểm kho), KM01–KM06 (Kiểm nguyên liệu tồn). Bản trước: v0.2 (TK09 nay bỏ).
 
 ## Tùng đã chốt
 - Có hai loại **Sẵn dùng** và **Cấp đông**, nằm trong nhóm **Đã chế biến** (viết tắt "Đã c.biến"). Bỏ chữ Tươi (22/12 20:46).
@@ -16,6 +16,21 @@
 - Vật tư từ 24 loại còn 11: chai, ly giấy, Card mới, dây gai (m), tem, nắp, ống hút, lót ly, túi 1 ly, túi 2 ly, túi giữ nhiệt.
 - Danh sách dài hiện 5 dòng, có "Hiện thêm N" và "Thu gọn".
 
+- **Ghi rõ từng loại đã được làm gì** (Tùng 21:07): Tổng quan có chữ nhỏ dưới số ở cột Sơ chế, Sẵn dùng; tab Đã c.biến ghi cạnh tên; tab Gốc ghi việc cần làm; tab nhỏ Sơ chế (TK19) ghi đã làm gì và còn phải làm gì.
+
+| Loại | Sơ chế | Sẵn dùng |
+| --- | --- | --- |
+| Đậu đỏ, đậu đen | đã ngâm | đã hấp |
+| Gạo lứt | đã ngâm | đã rang |
+| Bắp Mỹ | đã luộc cả trái | đã tách hạt |
+| Hạt điều, óc chó, hạnh nhân | không có | đã ngâm |
+| Mè đen | không có | đã rang |
+| Bí đỏ | không có | gọt vỏ, bỏ ruột, đã hấp |
+| Thanh long đỏ | không có | đã gọt vỏ, dùng sống |
+| Đậu phộng, bột cacao, bột Matcha | không có | mua về dùng ngay |
+
+Nguồn: tab Tỷ lệ sơ chế của artifact giá vốn; Tùng 10/12 13:57, 14:46; 14/12 09:42, 10:19. Bắp: Hà nhắn 22/12 "hấp bí đỏ, bắp", còn Tùng 14/12 09:07 nói luộc; đang ghi luộc, chờ xác nhận. Khi code: `ready_label` trong database đang ghi đậu "đã nấu", bắp "đã nấu", sửa theo bảng này và thêm nhãn sơ chế.
+
 ## Kiểm kho (KO)
 1. **KO01:** chủ cơ sở chọn "Có ghi Hao hụt" hoặc "Không ghi, kiểm lại từ đầu". Mỗi lựa chọn có ví dụ bằng số.
 2. **KO02, KO03:** popup nói rõ hậu quả, bấm Đồng ý mới đếm được.
@@ -28,16 +43,16 @@
 - 13 loại: 9 hạt, 2 củ quả, bột cacao, bột Matcha. Nước đường, đường thốt nốt, hoa nhài kiểm khi nấu nước đường; muối hồng bỏ (Tùng 14:31, 14:54).
 - **Ngày kiểm (KM01–KM04):** mỗi loại phải cân, bấm Hết hoặc bấm Bỏ qua. Lẽ ra còn = số lần kiểm trước + nhập − dùng của cả khoảng. Mức cho phép lệch 10% tính trên lượng dùng cả khoảng.
 - **Ngày giữa (KM05, KM06):** không hiện bước kiểm; màn Xác nhận ghi "Hôm nay không kiểm", ngày kiểm tới, và lối "Kiểm luôn hôm nay". Đã mở mà đổi ý thì bấm Bỏ qua cả phần.
-- **Bỏ qua:** không cân, không tính lệch, không chỉnh sổ. Số đang có vẫn tiếp tục trừ theo đơn bán. Lần cân sau so từ lần cân thật gần nhất của riêng loại đó.
+- **Bỏ qua (Tùng 21:07):** nhân viên ước tính còn như hôm qua. App lấy số cuối ngày hôm qua, cộng phần nhận thêm hôm nay nếu có, làm số ước tính (hiện "≈ 210 g"). Màn Đối chiếu so số ước tính với lẽ ra còn như số cân, xếp vào nhóm "Ước tính, chưa cân", tự ghi lý do "Chưa cân, ước tính như hôm qua", chủ cơ sở vẫn thấy. Sổ kho nhận số ước tính; lần cân thật sau bù lại phần lệch.
 
-## Cần Tùng duyệt
-- **D1.** Bỏ qua một loại: app giữ số đang có và vẫn trừ phần đã bán. Nếu giữ y số hôm qua mà không trừ phần bán thì số sẽ dư, trái quy tắc "không để trường hợp nào không trừ kho".
-- **D2.** 2 ngày tính theo lịch, riêng từng chi nhánh, từ lần kiểm gần nhất. Đúng ngày kiểm mà nghỉ bán thì kiểm ở ngày bán kế tiếp.
-- **D3.** Một loại bỏ qua mấy lần liên tiếp cũng được, từ lần thứ hai màn Đối chiếu ghi rõ ngày cân gần nhất.
-- **D4.** Chỉ chủ cơ sở và admin được chọn không ghi Hao hụt. Nhân viên kiểm kho thì luôn có ghi, trừ loại chưa đếm lần nào.
-- **D5.** Dây gai chỉ trừ khi bán chai (như hiện nay). Ly không trừ dây. Card: chai và ly đều trừ 1.
-- **D6.** Giá dây gai lấy 344 đ/m (nguồn duy nhất có số mét: 160 m giá 55.000 đ ngày 01/10), tức khoảng 206 đ mỗi chai. Card mới 220 đ/cái theo phiếu nhập 21/12.
-- **D7.** Kế hoạch giao của bếp đổi mặc định từ 3 ngày thành 2 ngày cho khớp hạn dùng và nhịp kiểm.
+## Tùng trả lời D1–D7 (22/12 21:07)
+- **D1.** Bỏ qua là nhân viên ước tính như hôm qua; sai sót hiện ở Đối chiếu, chủ sẽ biết.
+- **D2.** Ít nhất 2 ngày một lần. Ngày không bắt buộc vẫn kiểm được, khi đó ngày kế tiếp thành ngày không cần kiểm. Theo lịch, riêng từng chi nhánh; đúng ngày kiểm mà nghỉ thì kiểm ở ngày bán kế tiếp.
+- **D3.** Một loại bỏ qua nhiều lần liên tiếp được; từ lần thứ hai ghi ngày cân gần nhất.
+- **D4.** Chỉ chủ cơ sở và admin chọn không ghi Hao hụt.
+- **D5.** Chai và ly đều trừ 0,6 m dây và 1 card.
+- **D6.** Tạm lấy dây 344 đ/m, Card mới 220 đ, **xem lại sau**. Dữ liệu tìm thêm: bảng giá 13/11 ghi 57.000 đ / 100 m (570 đ/m, 342 đ mỗi phần). Đã ghi cả hai vào artifact giá vốn, tab Bảng giá.
+- **D7.** Kế hoạch giao mặc định 2 ngày.
 
 Câu của Tùng "Ngoài ra màn kiểm nguyên liệu tồn đang kiểm cả" bị cắt giữa chừng, chờ hỏi lại.
 
@@ -45,15 +60,15 @@ Câu của Tùng "Ngoài ra màn kiểm nguyên liệu tồn đang kiểm cả" 
 | Chức năng | Hiện nay | Phải sửa |
 | --- | --- | --- |
 | Đối chiếu, mức cho phép lệch | `_weigh_calc` chỉ tính lượng dùng trong đúng một ngày | Tính từ lần cân gần nhất của từng loại, không thì kiểm 2 ngày sẽ báo vượt mức oan |
-| Lưu Ghi cuối ngày | Máy chủ chặn khi thiếu số cân | Máy chủ tự biết hôm đó có bắt buộc không, và nhận dấu Bỏ qua |
-| Trả hàng quá hạn về bếp | Lập phiếu từ số vừa cân | Ngày không kiểm và loại bỏ qua thì không lập phiếu (làm cùng việc 17) |
+| Lưu Ghi cuối ngày | Máy chủ chặn khi thiếu số cân | Máy chủ tự biết hôm đó có bắt buộc không, và nhận dấu Bỏ qua kèm số ước tính |
+| Trả hàng quá hạn về bếp | Lập phiếu từ số vừa cân | Ngày không kiểm thì không lập phiếu; loại bỏ qua cũng không, vì số chưa cân (làm cùng việc 17) |
 | Cần xử lý, Đối chiếu kho, Hao hụt, Tổng quan, Báo cáo nhân viên | Lệch tính theo ngày | Lệch của 2 ngày dồn vào ngày kiểm, ghi rõ khoảng; ngày giữa ghi "Không kiểm" |
 | Thẻ kho, Báo cáo bếp | Chưa tách phiếu kiểm lại từ đầu | Tách riêng, không tính thành chênh lệch |
 | Kế hoạch giao, nhãn "Hết nguyên liệu" ở màn Bán | Dùng số trên sổ | Không đổi cách tính; ngày giữa số chỉ là ước lượng theo đơn bán |
-| Bán, hủy chai trừ card, dây | Chai trừ card xanh theo vị và 1 dây; ly trừ card trắng | Trừ 1 Card mới; chai trừ 0,6 m dây (`_parts_stock_need`) |
+| Bán, hủy chai trừ card, dây | Chai trừ card xanh theo vị và 1 dây; ly trừ card trắng | Chai và ly đều trừ 1 Card mới và 0,6 m dây (`_parts_stock_need`) |
 | Hủy, sửa đơn cũ | Đảo đúng dòng sổ đã ghi | Không phải sửa: đơn cũ trả về card và dây cũ, không lẫn số mới |
 | Nhập hàng, Chi phí, Phiếu giao, Hủy hàng hỏng, mức tối thiểu | Đơn vị chỉ có g, ml, cái | Thêm mét. Dây gai là mặt hàng mới tính mét, mặt hàng cũ tính cái ngừng dùng; mức tối thiểu 150 cái thành 90 m |
-| Giá vốn | Dây gai và Card mới chưa có giá chuẩn | Thêm giá theo D6, từ ngày lên production, không tính lại đơn cũ |
+| Giá vốn | Bao bì chai gồm card 242 đ, dây 285 đ; bao bì ly chưa có card, dây | Theo D6: bao bì chai 3.177 thành 3.076 đ, bao bì ly 1.949 thành 2.375 đ, từ ngày lên production, không tính lại đơn cũ |
 | Chụp ảnh cơ sở, Lịch sử bản ghi | Ghi "Card xanh và card trắng" | Đổi thành "Card" |
 | Tên gọi | "Tươi" ở cân cuối ngày, phiếu giao; "Sẵn dùng" ở nhập hàng, hủy hàng, chế biến | Dùng chung bộ tên mới; mã trong database giữ nguyên |
 | Lưu tạm Ghi cuối ngày (việc 8) | Lưu số cân | Lưu cả dấu Bỏ qua |

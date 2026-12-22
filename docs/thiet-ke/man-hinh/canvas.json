@@ -3235,7 +3235,7 @@
    "x": 470,
    "y": 92391,
    "w": 390,
-   "h": 1738,
+   "h": 1819,
    "title": "TK10 · Tồn kho chi nhánh: Tổng quan, danh sách dài thu gọn"
   },
   "TK11.dc.html": {
@@ -3256,25 +3256,25 @@
    "x": 2350,
    "y": 92391,
    "w": 390,
-   "h": 844,
+   "h": 860,
    "title": "TK13 · Tồn kho chi nhánh: Vật tư"
   },
   "TK14.dc.html": {
    "x": 3290,
    "y": 92391,
    "w": 390,
-   "h": 1568,
+   "h": 1649,
    "title": "TK14 · Tồn kho bếp: 5 tab, Tổng quan"
   },
   "TK15.dc.html": {
    "x": 3760,
    "y": 92391,
    "w": 390,
-   "h": 1183,
+   "h": 1213,
    "title": "TK15 · Tồn kho bếp: Gốc, hai tab nhỏ Chưa chế biến và Sơ chế"
   },
   "TK16.dc.html": {
-   "x": 4230,
+   "x": 4700,
    "y": 92391,
    "w": 390,
    "h": 844,
@@ -3291,7 +3291,7 @@
    "x": 940,
    "y": 92391,
    "w": 390,
-   "h": 2229,
+   "h": 2375,
    "title": "TK17 · Tồn kho chi nhánh: Tổng quan, đã bấm Hiện thêm"
   },
   "KO01.dc.html": {
@@ -3340,14 +3340,14 @@
    "x": 0,
    "y": 99400,
    "w": 390,
-   "h": 1263,
+   "h": 1356,
    "title": "KM01 · Kiểm nguyên liệu tồn: ngày bắt buộc, chưa kiểm"
   },
   "KM02.dc.html": {
    "x": 470,
    "y": 99400,
    "w": 390,
-   "h": 1736,
+   "h": 1788,
    "title": "KM02 · Kiểm nguyên liệu tồn: đang cân một loại, có loại bỏ qua"
   },
   "KM03.dc.html": {
@@ -3361,7 +3361,7 @@
    "x": 1410,
    "y": 99400,
    "w": 390,
-   "h": 1066,
+   "h": 1129,
    "title": "KM04 · Đối chiếu cho cả khoảng 2 ngày"
   },
   "KM05.dc.html": {
@@ -3375,8 +3375,15 @@
    "x": 2350,
    "y": 99400,
    "w": 390,
-   "h": 1281,
+   "h": 1356,
    "title": "KM06 · Ngày giữa: vẫn mở kiểm được, có nút Bỏ qua cả phần"
+  },
+  "TK19.dc.html": {
+   "x": 4230,
+   "y": 92391,
+   "w": 390,
+   "h": 844,
+   "title": "TK19 · Tồn kho bếp: Gốc, tab nhỏ Sơ chế, ghi rõ đã làm gì và còn phải làm gì"
   }
  },
  "order": [
@@ -3828,6 +3835,7 @@
   "TK18.dc.html",
   "TK14.dc.html",
   "TK15.dc.html",
+  "TK19.dc.html",
   "TK16.dc.html",
   "KO01.dc.html",
   "KO02.dc.html",
@@ -4462,7 +4470,7 @@
   "row_thong_tin_kho": {
    "x": 0,
    "y": 92091,
-   "text": "TK07, TK10–TK18 · CHỜ DUYỆT 22/12 (bản 3, theo Tùng 20:46): nhóm Đã chế biến gồm Sẵn dùng và Cấp đông, một loại Card mới, dây gai tính mét. TK09 bỏ, thay bằng Kiểm kho lần đầu",
+   "text": "TK07, TK10–TK19 · CHỜ DUYỆT 22/12 (bản 4, theo Tùng 20:46, 21:07): nhóm Đã chế biến gồm Sẵn dùng và Cấp đông, một loại Card mới, dây gai tính mét, ghi rõ sơ chế và sẵn dùng của từng loại là làm gì. TK09 bỏ, thay bằng Kiểm kho lần đầu",
    "kind": "title1",
    "maxW": 4620
   },
@@ -4476,7 +4484,7 @@
   "row_kiem_nguyen_lieu_ton": {
    "x": 0,
    "y": 99100,
-   "text": "KM01–KM06 · CHỜ DUYỆT 22/12: Kiểm nguyên liệu tồn khi Ghi cuối ngày, 2 ngày một lần, bỏ qua được từng loại. Thay KT01–KT04 khi code",
+   "text": "KM01–KM06 · CHỜ DUYỆT 22/12: Kiểm nguyên liệu tồn khi Ghi cuối ngày, 2 ngày một lần, bỏ qua được từng loại (ước tính như hôm qua). Thay KT01–KT04 khi code",
    "kind": "title1",
    "maxW": 4620
   }
