@@ -3,7 +3,7 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { useApp } from '../lib/app';
 import { supabase, errorText } from '../lib/supabase';
 import { addDays, rangeOf } from '../lib/period';
-import { pctOf } from '../lib/discount';
+import { pctOf, savedDiscRows, showLineDisc } from '../lib/discount';
 import MoveDateSheet from '../components/MoveDateSheet';
 import { BuffetTag, buffetSummary } from '../components/BuffetSheet';
 import { ddmm, timeHM, vnd, vnToday, weekdayLabel } from '../lib/format';
@@ -58,7 +58,7 @@ export default function Invoices() {
   async function load(offset: number) {
     if (!outlet) return;
     let qy = supabase.from('orders')
-      .select('id,seq_in_day,business_date,placed_at,total_vnd,discount_vnd,discount_kind,is_gift,payment_method,customer_name,channel,order_lines(id,qty,product_id,container,unit_price_vnd,discount_qty,discount_unit_vnd,buffet_combo_id,order_line_items(ingredient_id,qty))')
+      .select('id,seq_in_day,business_date,placed_at,total_vnd,discount_vnd,discount_kind,discount_value,card_count,card_unit_vnd,is_gift,payment_method,customer_name,channel,order_lines(id,qty,product_id,container,unit_price_vnd,discount_qty,discount_unit_vnd,buffet_combo_id,order_line_items(ingredient_id,qty))')
       .eq('outlet_id', outlet.id).eq('status', 'active').lte('business_date', to)
       .order('business_date', { ascending: false }).order('placed_at', { ascending: false }).range(offset, offset + PAGE - 1);
     if (from) qy = qy.gte('business_date', from);
@@ -151,8 +151,7 @@ export default function Invoices() {
     setSel(n);
   };
   /** Nhãn giảm của một dòng đã lưu: theo kiểu giảm của đơn (0063); đơn cũ thì suy 5%/10% như trước. */
-  const lineDisc = (o: any, l: any) => o.discount_kind === 'order' ? `Phần chia giảm tổng đơn · ${l.discount_qty} phần × ${vnd(l.discount_unit_vnd)}`
-    : o.discount_kind === 'per_part' ? `Giảm · ${l.discount_qty} phần × ${vnd(l.discount_unit_vnd)}`
+  const lineDisc = (o: any, l: any) => o.discount_kind === 'per_part' ? `Giảm · ${l.discount_qty} phần × ${vnd(l.discount_unit_vnd)}`
     : `Giảm ${pctOf(l.unit_price_vnd, l.discount_unit_vnd)}% · ${l.discount_qty} phần × ${vnd(l.discount_unit_vnd)}`;
   let lastDay = '';
   return (
@@ -266,13 +265,15 @@ export default function Invoices() {
                               {buffetSummary(Object.fromEntries(l.order_line_items.map((x: any) => [x.ingredient_id, Number(x.qty)])), (id) => catalog?.ingredientById[id])} · {vnd(l.unit_price_vnd)}
                             </span>
                           )}
-                          {l.discount_qty > 0 && (
+                          {showLineDisc(o, o.order_lines) && l.discount_qty > 0 && (
                             <span className="line-disc" style={{ marginTop: -4 }}><span>{lineDisc(o, l)}</span><span>− {vnd(l.discount_qty * l.discount_unit_vnd)}</span></span>
                           )}
                         </span>
                       ))}
+                      {o.discount_vnd > 0 && savedDiscRows(o, o.order_lines).map((r) => (
+                        <span key={r.label} className="line-disc"><span>{r.label}</span><span>− {vnd(r.vnd)}</span></span>
+                      ))}
                       <span className="row" style={{ justifyContent: 'flex-end', gap: 8, alignItems: 'baseline' }}>
-                        {o.discount_vnd > 0 && <span className="xs muted num">đã giảm {vnd(o.discount_vnd)}</span>}
                         <span className="small muted">Tổng cộng</span>
                         <span className="num" style={{ fontSize: 20, fontWeight: 700, color: 'var(--ink-brand)' }}>{vnd(o.total_vnd)}</span>
                       </span>

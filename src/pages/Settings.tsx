@@ -48,6 +48,11 @@ export default function Settings() {
     try { await setOrgSetting(outlet!.id, `buffet_tier:${id}`, v); toast.show(v ? `${name} vào Buffet, nhóm ${v === 'premium' ? 'cao cấp' : 'phổ thông'}.` : `${name} không còn trong Buffet.`); reload(); }
     catch (e) { toast.show(`Chưa đổi được: ${errMsg(e)}`); }
   }
+  // 0189: chương trình trừ tiền theo card (chủ cơ sở, admin)
+  async function cardToggle(on: boolean) {
+    try { await setOrgSetting(outlet!.id, 'cash.card_off_enabled', on ? 'true' : 'false'); toast.show(on ? 'Đã bật: màn Giảm giá có ô Số card.' : 'Đã tắt: màn Giảm giá ẩn ô Số card.'); reload(); }
+    catch (e) { toast.show(`Chưa đổi được: ${errMsg(e)}`); }
+  }
   // 0117: chi nhánh thuộc bếp nào (chỉ admin)
   async function link(id: string, kitchen: string, name: string) {
     try { await setOrgSetting(outlet!.id, `kitchen_of:${id}`, kitchen); toast.show(kitchen ? `${name} nhận hàng từ ${kitchenName(kitchen)}.` : `${name} chưa gắn bếp nào.`); reload(); }
@@ -121,6 +126,19 @@ export default function Settings() {
               {row('kitchen.syrup_bottle_tare_g', 'Vỏ chai nước đường', String(s.kitchen.syrup_bottle_tare_g ?? 19.9), `${(s.kitchen.syrup_bottle_tare_g ?? 19.9).toLocaleString('vi-VN')} g`, 'Chai dở cân lên trừ vỏ')}
               {row('kitchen.syrup_bottle_net_g', 'Nước đường trong chai đầy', String(s.kitchen.syrup_bottle_net_g ?? 400), `${(s.kitchen.syrup_bottle_net_g ?? 400).toLocaleString('vi-VN')} g`, 'Không tính vỏ; chai dở quy ra ml theo tỷ lệ này (Tùng 10/12 13:48)')}
             </section>
+
+            {s.cash.card_off_vnd != null && (
+              <section className="card tight">
+                <div className="strong" style={{ padding: '12px 0 2px' }}>Chương trình card</div>
+                <div className="row between" style={{ minHeight: 52, borderBottom: '1px solid var(--border)' }}>
+                  <span style={{ display: 'flex', flexDirection: 'column' }}><span className="small">Trừ tiền khi khách đưa card</span><span className="xs muted">Tắt thì màn Giảm giá ẩn ô Số card</span></span>
+                  <button type="button" role="switch" aria-checked={!!s.cash.card_off_enabled} aria-label="Trừ tiền khi khách đưa card" disabled={!s.can_edit}
+                    className={`switch ${s.cash.card_off_enabled ? 'on' : ''}`} onClick={() => cardToggle(!s.cash.card_off_enabled)} />
+                </div>
+                {row('cash.card_off_vnd', 'Số tiền trừ mỗi card', String(s.cash.card_off_vnd), vnd(s.cash.card_off_vnd), 'Đơn đã ghi giữ số cũ')}
+                <span className="xs muted" style={{ display: 'block', padding: '8px 0 10px' }}>Áp dụng cho mọi chi nhánh, mọi món kể cả Buffet. Dùng được cùng lúc với giảm giá khác.</span>
+              </section>
+            )}
 
             <Link to="/thiet-lap/thong-bao" className="card list-row" style={{ textDecoration: 'none', color: 'inherit' }}><span className="grow small">Thông báo: ai nhận gì, lúc nào</span><span className="small strong" style={{ color: 'var(--ink-brand)' }}>Xem ›</span></Link>
             <section className="card tight">

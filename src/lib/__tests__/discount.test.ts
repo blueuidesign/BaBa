@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { allocate, discError, discFromOrder, discLabel, discPayload, discTotal, lineDiscs, pctOf, unitDisc, type Disc } from '../discount';
+import { allocate, discChip, discError, discFromOrder, discLabel, discPayload, discTotal, lineDiscs, pctOf, savedDiscRows, showLineDisc, totalDiscError, unitDisc, type Disc } from '../discount';
+import { sumDiscounts } from '../discountReport';
 
 // App tính giảm giá để hiện trước khi lưu; máy chủ (fn_post_order) tính lại.
 // Các con số ở đây trùng với tests/db/t_01_ghi_don.sql và t_08_giam_theo_tien.sql để hai bên không lệch nhau.
@@ -87,5 +88,47 @@ describe('gửi lên máy chủ và đọc lại', () => {
   it('nhãn ngắn', () => {
     expect(discLabel(pct(5, null), 3, 3)).toBe('Giảm 5% · cả đơn');
     expect(discLabel({ kind: 'per_part', amount: 5000, parts: 2 }, 2, 3)).toMatch(/^Giảm 5\.000\s?đ\/phần · 2 phần$/);
+  });
+});
+
+describe('card khách đưa (0189)', () => {
+  const lines = [{ price: 25000, qty: 1 }, { price: 17000, qty: 1 }];
+  const d10: Disc = { kind: 'pct', pct: 10, parts: null };
+  const saved = [{ unit_price_vnd: 25000, qty: 1, discount_qty: 1, discount_unit_vnd: 2500 }, { unit_price_vnd: 17000, qty: 1, discount_qty: 1, discount_unit_vnd: 1700 }];
+  const o = { discount_vnd: 8200, discount_kind: 'pct', discount_value: 10, card_count: 2, card_unit_vnd: 2000 };
+
+  it('chỉ báo lỗi khi tổng giảm lớn hơn tiền đơn', () => {
+    expect(totalDiscError(lines, d10, { count: 18, unit: 2000 })).toBeNull(); // 4.200 + 36.000 = 40.200
+    expect(totalDiscError(lines, d10, { count: 19, unit: 2000 })).toContain('19 card');
+    expect(totalDiscError(lines, null, { count: 21, unit: 2000 })).toBeNull(); // đúng bằng 42.000
+  });
+  it('nhãn gọn', () => {
+    expect(discChip(d10, 2, 2, 2)).toBe('Giảm 10% · 2 card');
+    expect(discChip(d10, 1, 2, 1)).toBe('Giảm 10% · 1 phần · 1 card');
+    expect(discChip(null, 0, 2, 3)).toBe('Khách đưa 3 card');
+    expect(discChip(d10, 2, 2, 0)).toBe('Giảm 10% · cả đơn');
+  });
+  it('đọc lại đơn đã lưu: tách tiền card khỏi giảm giá khác', () => {
+    expect(discFromOrder(o, saved)).toEqual(d10);
+    expect(savedDiscRows(o, saved)).toEqual([{ label: 'Giảm 10% · cả đơn', vnd: 4200 }, { label: 'Khách đưa 2 card', vnd: 4000 }]);
+    const only = saved.map((l) => ({ ...l, discount_qty: 0, discount_unit_vnd: 0 }));
+    const oc = { discount_vnd: 2000, card_count: 1, card_unit_vnd: 2000 };
+    expect(discFromOrder(oc, only)).toBeNull();
+    expect(savedDiscRows(oc, only)).toEqual([{ label: 'Khách đưa 1 card', vnd: 2000 }]);
+  });
+  it('dòng giảm từng món chỉ hiện khi giảm một số phần', () => {
+    expect(showLineDisc(o, saved)).toBe(false);
+    expect(showLineDisc(o, [saved[0], { ...saved[1], discount_qty: 0 }])).toBe(true);
+    expect(showLineDisc({ ...o, discount_kind: 'order' }, [saved[0], { ...saved[1], discount_qty: 0 }])).toBe(false);
+  });
+  it('báo cáo giảm giá trong kỳ: đơn có cả hai loại chia đúng tiền', () => {
+    const s = sumDiscounts([
+      { ...o },
+      { discount_vnd: 2000, discount_kind: null, card_count: 1, card_unit_vnd: 2000 },
+      { discount_vnd: 10000, discount_kind: 'order', card_count: 0, card_unit_vnd: 0 },
+      { discount_vnd: 1500, discount_kind: null, card_count: 0, card_unit_vnd: 0, lines_pct: true }
+    ]);
+    expect(s).toEqual({ total: 21700, cardOrders: 2, cards: 3, card: 6000, pctOrders: 2, pct: 5700, moneyOrders: 1, money: 10000 });
+    expect(s.card + s.pct + s.money).toBe(s.total);
   });
 });
