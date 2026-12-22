@@ -39,6 +39,7 @@ import Prep from './pages/Prep'
 import CashGivePage from './pages/CashGive';
 import KitchenStates from './pages/KitchenStates';
 import Syrup from './pages/Syrup';
+import Reminders, { ReminderEdit } from './pages/Reminders';
 import Timesheet from './pages/Timesheet';
 import StaffMonth from './pages/StaffMonth';
 import DayReports from './pages/DayReports';
@@ -58,6 +59,7 @@ import { Empty, Header, Nav } from './components/ui';
 import { TransferDetail, TransferList, TransferNew } from './pages/Transfers';
 import OrderDetail from './pages/OrderDetail';
 import DayOrders from './pages/DayOrders';
+import DiscountReport from './pages/DiscountReport';
 import Assistant from './pages/Assistant';
 import OrderEdit from './pages/OrderEdit';
 import OrderChanges from './pages/OrderChanges';
@@ -169,6 +171,9 @@ export default function App() {
       <Route path="/giao-hang/:id" element={<OutletAsk fn="/giao-hang/:id"><TransferDetail /></OutletAsk>} />
       <Route path="/bao-cao" element={<Revenue />} />
       <Route path="/thong-bao" element={<Notifications />} />
+      <Route path="/lich-nhac" element={<Reminders />} />
+      <Route path="/lich-nhac/moi" element={<ReminderEdit />} />
+      <Route path="/lich-nhac/:id" element={<ReminderEdit />} />
       <Route path="/thiet-lap" element={<Settings />} />
       <Route path="/thiet-lap/thong-bao" element={<NotifyRules />} />
       <Route path="/lich-su" element={<History />} />
@@ -183,6 +188,7 @@ export default function App() {
       <Route path="/tong-quan" element={<ChainOverview />} />
       <Route path="/bao-cao/gia-tri-ton" element={<BranchPick><StockValueReport /></BranchPick>} />
       <Route path="/bao-cao/don" element={<DayOrders />} />
+      <Route path="/bao-cao/giam-gia" element={<DiscountReport />} />
       <Route path="/bao-cao/hoi" element={<Assistant />} />
       <Route path="/bao-cao/lai-gop" element={<ProfitByProduct />} />
       <Route path="/bao-cao/gia-von" element={<CostDetail />} />

@@ -6,6 +6,7 @@ import { OverviewBody } from './ChainOverview';
 import { OutletOverride, scopeName, useApp } from '../lib/app';
 import { GROUP_COLOR, monthLabel } from '../lib/reports';
 import { addDays, addMonths, rangeOf, type Range } from '../lib/period';
+import UnpaidOrders from '../components/UnpaidOrders';
 import TopCustomers from './TopCustomers';
 import { supabase } from '../lib/supabase';
 import { useLoad } from '../lib/data';
@@ -55,12 +56,21 @@ export default function Revenue() {
 function RevenueInner({ chips }: { chips?: ReactNode }) {
   const { outlet, catalog, canManage, viewing, selectOutlet } = useApp();
   const thisMonth = vnToday().slice(0, 7) + '-01';
-  const [sp] = useSearchParams();
+  const [sp, setSp] = useSearchParams();
   const ky = sp.get('ky');
   const [range, setRange] = useState<Range>(ky === 'week' || ky === 'month' || ky === 'all' ? ky : 'day');
   // Nhân viên chỉ xem Ngày, Tuần (Tùng 17/11 08:44): mở bằng ?ky=month hoặc quyền tải chậm thì đưa về Ngày
   useEffect(() => { if (!canManage && (range === 'month' || range === 'all')) setRange('day'); }, [canManage, range]);
-  const [off, setOff] = useState(0);
+  const [off, setOff] = useState(() => (ky ? Math.min(0, Math.trunc(Number(sp.get('off')) || 0)) : 0));
+  // Ghi kỳ đang xem lên địa chỉ để mở đơn rồi quay lại vẫn đúng kỳ
+  useEffect(() => {
+    setSp((old) => {
+      const p = new URLSearchParams(old);
+      if (range === 'day' && off === 0) { p.delete('ky'); p.delete('off'); } else { p.set('ky', range); if (off) p.set('off', String(off)); else p.delete('off'); }
+      return p;
+    }, { replace: true });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [range, off]);
   const [picked, setPicked] = useState<string | null>(null);
   const [mode, setMode] = useState<Mode>('revenue');
   // Toàn bộ: lọc từ ngày đến ngày (cả hai đầu đều tính)
@@ -326,6 +336,13 @@ function RevenueInner({ chips }: { chips?: ReactNode }) {
               </section>
             </div>
 
+            {canManage && range === 'month' && !picked && outlet.model !== 'KITCHEN' && <UnpaidOrders from={from} to={to} off={off} onOpen={() => { if (viewing) selectOutlet(outlet.id); }} />}
+            {!picked && data!.discount > 0 && (
+              <Link to={`/bao-cao/giam-gia?tu=${from}&den=${lastDay}`} className="card list-row" style={{ textDecoration: 'none', color: 'inherit' }}>
+                <span className="grow small">Giảm giá trong kỳ <span className="muted">· card, phần trăm, theo tiền</span></span>
+                <span className="small strong num" style={{ whiteSpace: 'nowrap', color: 'var(--ink-brand)' }}>{vnd(data!.discount)} ›</span>
+              </Link>
+            )}
             {range === 'day' && outlet.model !== 'KITCHEN' && <DayOps outletId={outlet.id} date={from} part="body" />}
             {canManage && !picked && prof && (netMode && prof.n ? (
               <section className="card">

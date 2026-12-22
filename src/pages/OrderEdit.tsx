@@ -5,7 +5,8 @@ import { supabase, errorText } from '../lib/supabase';
 import { useLoad } from '../lib/data';
 import { ddmm, timeHM, vnd, vnToday, weekdayLabel } from '../lib/format';
 import { Header, Icon, Loading, Nav, SugarLess, useToast } from '../components/ui';
-import { DEFAULT_DISC, allocate, discError, discFromOrder, discLabel, discPayload, discTotal, lineLabel, unitsOf, type Disc } from '../lib/discount';
+import { allocate, cardLabel, cardOff, discFromOrder, discLabel, discPayload, discTotal, lineLabel, otherDisc, totalDiscError, unitsOf, type Disc } from '../lib/discount';
+import { useCardOff } from '../lib/cardOff';
 import DiscountPicker from '../components/DiscountPicker';
 import MoveDateSheet from '../components/MoveDateSheet';
 import BuffetSheet, { BUFFET_PRICE, BuffetTag, buffetSummary, type BuffetPick } from '../components/BuffetSheet';
@@ -19,10 +20,11 @@ export default function OrderEdit() {
   const { outlet, catalog, canManage, bump } = useApp();
   const nav = useNavigate();
   const toast = useToast();
-  const from = new URLSearchParams(useLocation().search).get('from') === 'home' ? '?from=home' : '';
+  const src = new URLSearchParams(useLocation().search).get('from');
+  const from = src === 'home' || src === 'ds' ? `?from=${src}` : ''; // ds: mở từ danh sách Hóa đơn, sửa xong vẫn quay lại đúng kỳ
   const { data: o, loading } = useLoad(async () => {
     const { data } = await supabase.from('orders')
-      .select('id,seq_in_day,business_date,placed_at,status,total_vnd,discount_vnd,discount_reason,discount_kind,discount_value,is_gift,payment_method,customer_name,order_lines(id,qty,product_id,container,sugar,unit_price_vnd,discount_qty,discount_unit_vnd,buffet_combo_id,order_line_items(ingredient_id,qty))')
+      .select('id,seq_in_day,business_date,placed_at,status,total_vnd,discount_vnd,discount_reason,discount_kind,discount_value,card_count,card_unit_vnd,is_gift,payment_method,customer_name,order_lines(id,qty,product_id,container,sugar,unit_price_vnd,discount_qty,discount_unit_vnd,buffet_combo_id,order_line_items(ingredient_id,qty))')
       .eq('id', id).maybeSingle();
     return (data as any) || null;
   }, [id]);
@@ -31,6 +33,9 @@ export default function OrderEdit() {
   const [lines, setLines] = useState<Line[]>([]);
   // 'old' = đơn đang giảm một số tiền theo cách cũ (trước 16/11): giữ nguyên số đó cho tới khi chọn lại
   const [disc, setDisc] = useState<Disc | 'old'>(null);
+  const [cards, setCards] = useState(0); // số card khách đưa (0189)
+  const [discOpen, setDiscOpen] = useState(false);
+  const cardCfg = useCardOff(outlet?.id);
   const [moveOpen, setMoveOpen] = useState(false);
   // Bảng chọn Buffet: idx = dòng đang sửa, -1 = thêm mới
   const [bf, setBf] = useState<{ pick: BuffetPick; idx: number } | null>(null);
@@ -54,6 +59,8 @@ export default function OrderEdit() {
       return { pid: l.product_id, container, qty: l.qty, less: l.sugar === 'less', custom, was: l.unit_price_vnd };
     }));
     setDisc(discFromOrder(o, o.order_lines));
+    setCards(o.card_count || 0);
+    setDiscOpen(o.discount_vnd > 0);
     setDiscWhy(o.discount_reason || '');
     setPay(o.is_gift ? 'gift' : o.payment_method || null);
     setCust(o.customer_name || '');
@@ -72,9 +79,13 @@ export default function OrderEdit() {
   const dLines = lines.map((l) => ({ price: lp(l), qty: l.qty }));
   const ks = allocate(dLines, dSel);
   const us = unitsOf(dLines, dSel);
-  const discErr = discError(dLines, dSel);
-  const oldDisc = !isGift && disc === 'old' ? o?.discount_vnd || 0 : 0;
-  const discN = dSel ? (discErr ? 0 : discTotal(dLines, dSel)) : oldDisc;
+  // Đơn đang có card thì giữ số tiền mỗi card lúc bán (máy chủ cũng vậy); chưa có thì theo Thiết lập, chương trình tắt thì ẩn ô Số card
+  const cardUnit = o?.card_count ? o.card_unit_vnd : cardCfg?.enabled ? cardCfg.vnd : 0;
+  const card = { count: isGift ? 0 : cards, unit: cardUnit };
+  const discErr = totalDiscError(dLines, dSel, card);
+  const oldDisc = !isGift && disc === 'old' && o ? otherDisc(o) : 0;
+  const otherOff = dSel ? (discErr ? 0 : discTotal(dLines, dSel)) : oldDisc;
+  const discN = otherOff + (discErr ? 0 : cardOff(card));
   const discParts = ks.reduce((a, b) => a + b, 0);
   const total = gross - discN;
 
@@ -106,7 +117,8 @@ export default function OrderEdit() {
       p_order: id,
       p: { lines: kept.map((l) => ({ product_id: l.pid, qty: l.qty, container: l.container, ...(l.less ? { sugar: 'less' } : {}),
         ...(l.custom ? { price: l.custom.price, ...(l.custom.combo ? { combo: l.custom.combo } : {}), custom: Object.entries(l.custom.items).filter(([, q]) => q > 0).map(([ingredient_id, qty]) => ({ ingredient_id, qty })) } : {}) })),
-           ...(dSel ? { discount_vnd: 0, ...discPayload(dSel, parts, discWhy) } : { discount_vnd: discN, discount_reason: discN > 0 ? discWhy.trim() || null : null }),
+           ...(dSel ? { discount_vnd: 0, ...discPayload(dSel, parts, discWhy) } : { discount_vnd: oldDisc, discount_reason: discN > 0 ? discWhy.trim() || null : null }),
+           card_count: card.count,
            is_gift: isGift, payment_method: isGift ? '' : pay || '', customer_name: cust.trim() },
       p_reason: why.trim() || null
     });
@@ -153,7 +165,7 @@ export default function OrderEdit() {
                     {l.custom && <BuffetTag items={l.custom.items} combo={l.custom.combo} tierOf={(id: string) => catalog?.ingredientById[id]?.buffet_tier} />}
                     {l.custom && <span className="xs muted" style={{ display: 'block' }}>{buffetSummary(l.custom.items, (id) => catalog?.ingredientById[id])}{l.qty > 1 ? ` mỗi ${l.container === 'coc' ? 'cốc' : 'chai'}` : ''} · chạm để sửa</span>}
                     <span className="xs muted" style={{ display: 'block' }}>{l.qty ? `${vnd(lp(l))} mỗi phần` : 'Sẽ bỏ khỏi đơn'}</span>
-                    {discN > 0 && ks[i] > 0 && us[i] > 0 && <span className="xs strong" style={{ display: 'block', color: 'var(--ink-brand)' }}>{lineLabel(dSel, ks[i], us[i])}</span>}
+                    {discN > 0 && dSel?.kind !== 'order' && discParts < parts && ks[i] > 0 && us[i] > 0 && <span className="xs strong" style={{ display: 'block', color: 'var(--ink-brand)' }}>{lineLabel(dSel, ks[i], us[i])}</span>}
                   </span>
                   <button type="button" className="icon-btn" aria-label="Bớt một" disabled={l.qty === 0} onClick={() => step(i, -1)}><Icon name="minus" size={18} sw={2.4} /></button>
                   <span className="num strong" style={{ minWidth: 28, textAlign: 'center' }}>{l.qty}</span>
@@ -192,11 +204,11 @@ export default function OrderEdit() {
               <section className="card">
                 <div className="row between">
                   <div className="h2">Giảm giá</div>
-                  {disc ? (
+                  {disc || cards || discOpen ? (
                     <button type="button" className="small strong" style={{ border: 0, background: 'transparent', color: 'var(--danger)', cursor: 'pointer', minHeight: 36 }}
-                      onClick={() => setDisc(null)}>Bỏ giảm giá</button>
+                      onClick={() => { setDisc(null); setCards(0); setDiscOpen(false); }}>Bỏ giảm giá</button>
                   ) : (
-                    <button type="button" className="chip" style={{ minHeight: 36, fontSize: 13 }} onClick={() => setDisc(DEFAULT_DISC)}><Icon name="tag" size={15} /> Thêm giảm giá</button>
+                    <button type="button" className="chip" style={{ minHeight: 36, fontSize: 13 }} onClick={() => setDiscOpen(true)}><Icon name="tag" size={15} /> Thêm giảm giá</button>
                   )}
                 </div>
                 {disc === 'old' && (
@@ -205,24 +217,25 @@ export default function OrderEdit() {
                     <button type="button" className="chip" style={{ marginTop: 8, minHeight: 36 }} onClick={() => setDisc({ kind: 'order', amount: oldDisc })}>Chuyển sang giảm tổng đơn {vnd(oldDisc)}</button>
                   </div>
                 )}
-                {disc && disc !== 'old' && (
+                {(discOpen || disc || cards > 0) && (
                   <DiscountPicker
                     rows={lines.map((l) => ({ key: l.custom?.key || l.pid + l.container + (l.less ? 'l' : ''), name: `${prod(l.pid)?.name || 'Món đã bỏ'}${l.container === 'coc' ? ' · cốc giấy' : ''}${l.less ? ' · ít đường' : ''}`,
                       price: lp(l), qty: l.qty }))}
-                    disc={disc} setDisc={setDisc} />
+                    disc={dSel} setDisc={setDisc} card={cardUnit > 0 ? card : null} setCards={setCards} />
                 )}
                 {discN > 0 && (
                   <>
                     <div style={{ borderTop: '1px solid var(--border)', paddingTop: 8 }}>
                       <div className="row between small"><span>Tạm tính</span><span className="num">{vnd(gross)}</span></div>
-                      <div className="row between small" style={{ color: 'var(--ink-brand)' }}>
-                        <span>{dSel ? discLabel(dSel, discParts, parts) : 'Giảm theo cách cũ'}</span><span className="num">− {vnd(discN)}</span>
-                      </div>
+                      {otherOff > 0 && <div className="row between small" style={{ color: 'var(--ink-brand)' }}>
+                        <span>{dSel ? discLabel(dSel, discParts, parts) : 'Giảm theo cách cũ'}</span><span className="num">− {vnd(otherOff)}</span>
+                      </div>}
+                      {card.count > 0 && <div className="row between small" style={{ color: 'var(--ink-brand)' }}><span>{cardLabel(card.count)}</span><span className="num">− {vnd(cardOff(card))}</span></div>}
                     </div>
                     <label className="input-wrap"><input value={discWhy} onChange={(e) => setDiscWhy(e.target.value)} placeholder="Lý do giảm (không bắt buộc)" aria-label="Lý do giảm giá" maxLength={80} /></label>
                   </>
                 )}
-                {!disc && <span className="xs muted">Đơn không giảm giá.</span>}
+                {!disc && !cards && !discOpen && <span className="xs muted">Đơn không giảm giá.</span>}
               </section>
             )}
 

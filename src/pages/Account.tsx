@@ -95,6 +95,7 @@ export default function Account() {
             {outlet.model === 'KITCHEN' && <Item icon="blender" title="Lịch sử mẻ nấu" sub="Mẻ ngoài kế hoạch, hoàn tác mẻ cũ" to="/bep/me-nau" />}
             <Item icon="truck" title="Giao hàng" sub={outlet.model === 'KITCHEN' ? 'Lập phiếu giao cho chi nhánh, nhận hàng trả về' : 'Nhận hàng bếp gửi, phiếu chuyển kho'} to="/giao-hang" />
             <Item icon="box" title="Tồn kho và nhập hàng" sub="Nguyên liệu, bao bì, nhắc đặt hàng" to="/kho" />
+            {outlet.model !== 'KITCHEN' && <Item icon="blender" title="Nấu nước đường" sub="Gõ số ml nấu ra, kho tự trừ đường thốt nốt và hoa nhài" to="/nuoc-duong" />}
             <Item icon="trash" title="Hủy hàng hỏng" sub="Ghi bù trong 7 ngày, ghi nhiều lần; nguyên liệu và vật tư" to="/kho/huy" />
             <Item icon="truck" title="Nhà cung cấp" sub="Ai cung cấp vật tư nào" to="/nha-cung-cap" />
             {outlet.model !== 'KITCHEN' && <Item icon="bottle" title="Chai đang có" sub="Tồn thành phẩm theo món" to="/kho/chai" />}
@@ -108,6 +109,7 @@ export default function Account() {
         {outlet && (
           <section className="card tight">
             <div className="h2" style={{ padding: '12px 0 2px' }}>Thiết lập</div>
+            <Item icon="calendar" title="Lịch nhắc" sub="Việc nhắc theo thứ trong tuần" to="/lich-nhac" />
             <Item icon="bell" title="Thông báo và nhắc nhở" sub="Đặt hàng, hết hạn, chốt ngày" to="/thong-bao" />
             {canManage && <Item icon="scale" title="Bếp và chi nhánh" sub="Số đã chốt: ngày bán đồ nấu, ngưỡng lệch, giờ chấm công, tiền để lại két, danh sách hộp" to="/thiet-lap" />}
           </section>

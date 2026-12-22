@@ -1,16 +1,18 @@
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { vnd } from '../lib/format';
 import {
-  AMOUNT_STEP, ORDER_QUICK, PCTS, PER_PART_QUICK, allocate, discError, discTotal, grossOf, maxPerPart, partsOf, unitsOf,
-  type Disc, type DiscLine
+  AMOUNT_STEP, ORDER_QUICK, PCTS, PER_PART_QUICK, allocate, cardOff, discError, discTotal, grossOf, maxPerPart, partsOf, totalDiscError, unitsOf,
+  type CardDisc, type Disc, type DiscLine
 } from '../lib/discount';
 import { Icon } from './ui';
 
 export type DiscRow = DiscLine & { key: string; name: string; icon?: ReactNode };
 
 /** Bộ chọn giảm giá dùng chung cho màn Ghi đơn (sheet) và Sửa đơn (thiết kế X01–X04).
- *  Hàng đầu (tô kín): 10% · 5% · Theo tiền. Hai hàng phụ kiểu viền. Theo tiền: Mỗi phần (bước 1.000 đ) hoặc Tổng đơn (gõ số). */
-export default function DiscountPicker({ rows, disc, setDisc }: { rows: DiscRow[]; disc: Disc; setDisc: (d: Disc) => void }) {
+ *  Trên cùng: Số card khách đưa (thiết kế TC01–TC08), cộng với Giảm giá khác bên dưới; card = null thì ẩn.
+ *  Hàng đầu (tô kín): 10% · 5% · Theo tiền, bấm lại lần nữa để bỏ chọn. Hai hàng phụ kiểu viền. Theo tiền: Mỗi phần (bước 1.000 đ) hoặc Tổng đơn (gõ số). */
+export default function DiscountPicker({ rows, disc, setDisc, card, setCards }: { rows: DiscRow[]; disc: Disc; setDisc: (d: Disc) => void; card: CardDisc | null; setCards: (n: number) => void }) {
+  const [showRows, setShowRows] = useState(false);
   const gross = grossOf(rows);
   const parts = partsOf(rows);
   const kind = disc?.kind ?? null;
@@ -24,20 +26,48 @@ export default function DiscountPicker({ rows, disc, setDisc }: { rows: DiscRow[
   const allPreview = disc && disc.kind !== 'order' ? discTotal(rows, { ...disc, parts: null }) : 0;
   const max = disc?.kind === 'per_part' ? maxPerPart(rows, disc) : 0;
   const pctSel = disc?.kind === 'pct' ? disc.pct : null;
+  const cardErr = !err && card ? totalDiscError(rows, disc, card) : null;
+  const cardFull = !!card && (err ? 0 : discTotal(rows, disc)) + cardOff(card) + card.unit > gross;
+  const listOpen = someN != null || showRows;
 
   return (
     <>
-      <span className="h2" style={{ margin: 0 }}>Cách giảm</span>
-      <div className="seg3" role="radiogroup" aria-label="Cách giảm">
+      {card && (
+        <>
+          <span className="h2" style={{ margin: 0 }}>Khách đưa card</span>
+          <div className={`card-off ${card.count ? 'on' : ''}`}>
+            <span className="card-ico" aria-hidden>
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><rect x="6" y="7" width="12" height="14" rx="2" /><path d="M12 10.2V7c0-2 1-4 3-4M9.5 14h5M9.5 17h3" /></svg>
+            </span>
+            <span className="grow">
+              <span className="strong" style={{ display: 'block' }}>Số card</span>
+              {card.count ? <span className="small strong num" style={{ color: 'var(--ink-brand)' }}>− {vnd(cardOff(card))}</span> : <span className="xs muted">{vnd(card.unit)} mỗi card</span>}
+            </span>
+            <span className="stepper">
+              <button type="button" aria-label="Bớt một card" disabled={!card.count} onClick={() => setCards(card.count - 1)}><Icon name="minus" size={20} sw={2.4} /></button>
+              <span className="val" aria-live="polite">{card.count}</span>
+              <button type="button" className="plus" aria-label="Thêm một card" disabled={cardFull} onClick={() => setCards(card.count + 1)}><Icon name="plus" size={20} sw={2.4} /></button>
+            </span>
+          </div>
+          {cardErr && (
+            <p role="alert" className="small strong" style={{ margin: 0, display: 'flex', gap: 6, color: 'var(--danger)' }}>
+              <Icon name="warn" size={18} /> <span>{cardErr}</span>
+            </p>
+          )}
+        </>
+      )}
+
+      <span className="h2" style={{ margin: 0 }}>{card ? 'Giảm giá khác' : 'Cách giảm'}</span>
+      <div className="seg3" role="group" aria-label="Cách giảm">
         {PCTS.map((v) => (
-          <button key={v} type="button" role="radio" aria-checked={pctSel === v} className={pctSel === v ? 'on' : ''} style={{ minHeight: 44, fontSize: 16 }}
-            onClick={() => setDisc({ kind: 'pct', pct: v, parts: scopeParts })}>
+          <button key={v} type="button" aria-pressed={pctSel === v} className={pctSel === v ? 'on' : ''} style={{ minHeight: 44, fontSize: 16 }}
+            onClick={() => setDisc(pctSel === v ? null : { kind: 'pct', pct: v, parts: scopeParts })}>
             {v}%
           </button>
         ))}
-        <button type="button" role="radio" aria-checked={kind === 'per_part' || kind === 'order'} className={kind === 'per_part' || kind === 'order' ? 'on' : ''}
+        <button type="button" aria-pressed={kind === 'per_part' || kind === 'order'} className={kind === 'per_part' || kind === 'order' ? 'on' : ''}
           style={{ minHeight: 44, fontSize: 16 }}
-          onClick={() => { if (kind !== 'per_part' && kind !== 'order') setDisc({ kind: 'per_part', amount: 5000, parts: scopeParts }); }}>
+          onClick={() => setDisc(kind === 'per_part' || kind === 'order' ? null : { kind: 'per_part', amount: 5000, parts: scopeParts })}>
           Theo tiền
         </button>
       </div>
@@ -131,7 +161,8 @@ export default function DiscountPicker({ rows, disc, setDisc }: { rows: DiscRow[
         </>
       )}
 
-      <div className="disc-list">
+      {/* Tùng 22/12 10:38: giảm cho tất cả phần thì ẩn danh sách, bấm nút mới hiện */}
+      {disc && listOpen && <div className="disc-list">
         {rows.filter((r) => r.qty > 0).map((r) => {
           const i = rows.indexOf(r);
           const k = ks[i];
@@ -155,8 +186,14 @@ export default function DiscountPicker({ rows, disc, setDisc }: { rows: DiscRow[
             </div>
           );
         })}
-      </div>
-      {disc?.kind === 'order' && (
+      </div>}
+      {disc && someN == null && (
+        <button type="button" className="disc-more" aria-expanded={showRows} onClick={() => setShowRows((v) => !v)}>
+          {showRows ? 'Thu gọn' : 'Xem từng phần'}
+          <span aria-hidden style={{ display: 'inline-flex', transform: showRows ? 'rotate(-90deg)' : 'rotate(90deg)' }}><Icon name="chev" size={16} sw={2.2} /></span>
+        </button>
+      )}
+      {disc?.kind === 'order' && listOpen && (
         <p className="xs muted" style={{ margin: 0 }}>App tự chia khoản giảm theo giá trị từng món, để báo cáo lãi từng món vẫn đúng. Người bán không cần làm gì thêm.</p>
       )}
     </>

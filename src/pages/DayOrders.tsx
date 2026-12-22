@@ -1,53 +1,42 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useApp } from '../lib/app';
 import { supabase, errorText } from '../lib/supabase';
-import { addDays, rangeOf } from '../lib/period';
-import { pctOf } from '../lib/discount';
+import type { Range } from '../lib/period';
+import { invoicePeriod, offOf } from '../lib/invoicePeriod';
+import { PeriodStep } from '../components/PeriodStep';
+import { pctOf, savedDiscRows, showLineDisc } from '../lib/discount';
 import MoveDateSheet from '../components/MoveDateSheet';
 import { BuffetTag, buffetSummary } from '../components/BuffetSheet';
 import { ddmm, timeHM, vnd, vnToday, weekdayLabel } from '../lib/format';
 import { DateRange, Empty, Header, Icon, Loading, Nav, confirmDialog, useToast } from '../components/ui';
 
 const PAGE = 40;
-type Range = 'today' | 'yesterday' | 'month' | 'all' | 'day';
 const dmy = (d: string) => `${d.slice(8, 10)}/${d.slice(5, 7)}/${d.slice(0, 4)}`;
 
 /**
- * Hóa đơn: mọi đơn đã ghi của cơ sở, lọc theo Hôm nay, Hôm qua, Tháng này, Tất cả.
+ * Hóa đơn: mọi đơn đã ghi của cơ sở, xem theo Ngày · Tuần · Tháng · Tất cả, lùi tới bằng ‹ › hoặc bấm tên kỳ chọn ngày (HD01–HD04, Tùng duyệt 22/12 10:54).
+ * Nhân viên chỉ có Ngày, Tuần (Tùng 17/11 08:44).
  * Mỗi đơn một thẻ: nửa trên bấm để mở chi tiết; nửa dưới đánh dấu Đơn tặng, Nhận t.mặt, Nhận c.khoản.
  * Chỉ đơn chưa đánh dấu mới bấm được; đã đánh dấu thì ô đó nền xanh, muốn đổi phải vào Sửa đơn.
- * Mở từ Trang chủ (nút Tất cả ở Đơn gần đây) và từ Báo cáo (?d=ngày).
+ * Mở từ Trang chủ (nút Tất cả ở Đơn gần đây) và từ Báo cáo (?d=ngày, ?ky=month&off=-1&chua-nhan=1).
  */
 export default function Invoices() {
   const { outlet, catalog, canManage, bump, dataVersion } = useApp();
   const toast = useToast();
   const [sp, setSp] = useSearchParams();
   const today = vnToday();
-  const yesterday = addDays(today, -1);
-  const d = sp.get('d');
-  const pinned = d && /^\d{4}-\d{2}-\d{2}$/.test(d) && d < yesterday && canManage ? d : null; // ngày cụ thể mở từ Báo cáo
-  const q = sp.get('loc');
-  // Nhân viên: Ngày · Tuần (không xem Tháng, Tùng 17/11 08:44), bấm lùi xem các kỳ trước (Tùng 17/11). Chủ cơ sở giữ Hôm nay, Hôm qua, Tháng này, Tất cả.
-  const sk = sp.get('ky');
-  const sRange: 'day' | 'week' = sk === 'week' ? sk : 'day';
-  const dOff = d && /^\d{4}-\d{2}-\d{2}$/.test(d) && d <= today ? Math.round((Date.parse(d) - Date.parse(today)) / 86400000) : 0;
-  const sOff = Math.min(0, Number(sp.get('off')) || (sk ? 0 : dOff));
-  const sBase = rangeOf(sRange, sOff, today);
-  const range: Range = !canManage ? 'day' : pinned ? 'day' : d === yesterday || q === 'hom-qua' ? 'yesterday' : q === 'thang' ? 'month' : q === 'tat-ca' ? 'all' : 'today';
-  // Tất cả: lọc Từ ngày – Đến ngày (?tu=&den=), giống Báo cáo và Chi phí (Tùng 02/12)
-  const isDay = (x: string | null) => !!x && /^\d{4}-\d{2}-\d{2}$/.test(x);
-  const cTu = sp.get('tu'), cDen = sp.get('den');
-  const cust = range === 'all' && isDay(cTu) && isDay(cDen) && cTu! <= cDen! ? { f: cTu!, t: cDen! > today ? today : cDen! } : null;
+  const { range, off, from, to, label } = invoicePeriod(sp, canManage);
+  const cust = range === 'all' && !!from; // Tất cả: lọc Từ ngày – Đến ngày (?tu=&den=), giống Báo cáo và Chi phí (Tùng 02/12)
+  const only = sp.get('chua-nhan') === '1'; // đang lọc đơn chưa nhận tiền
   const [firstDay, setFirstDay] = useState<string | null>(null);
-  const from = cust ? cust.f : !canManage ? sBase[0] : range === 'today' ? today : range === 'yesterday' ? yesterday : range === 'day' ? pinned! : range === 'month' ? today.slice(0, 8) + '01' : null;
-  const to = cust ? cust.t : !canManage ? (addDays(sBase[1], -1) < today ? addDays(sBase[1], -1) : today) : range === 'yesterday' ? yesterday : range === 'day' ? pinned! : today;
 
   const [rows, setRows] = useState<any[] | null>(null);
   const [more, setMore] = useState(false);
   const [days, setDays] = useState<Record<string, { orders: number; parts: number; revenue: number }>>({});
   const [unpaid, setUnpaid] = useState<{ n: number; vnd: number } | null>(null);
-  const [only, setOnly] = useState(sp.get('chua-nhan') === '1'); // đang lọc đơn chưa nhận tiền; ?chua-nhan=1 mở từ Kiểm tiền (KT01)
+  const [near, setNear] = useState<{ d: string; n: number } | null>(null); // ngày không có đơn: ngày bán gần nhất trước đó (HD03)
+  const turn = useRef(0); // bấm ‹ › nhanh: bỏ kết quả của kỳ đã rời đi
   const [busyId, setBusyId] = useState<string | null>(null);
   const [err, setErr] = useState<{ id: string; text: string } | null>(null);
   // Chọn nhiều đơn để đổi ngày bán (chủ cơ sở, quản trị; thiết kế X09)
@@ -57,19 +46,22 @@ export default function Invoices() {
 
   async function load(offset: number) {
     if (!outlet) return;
+    const my = offset === 0 ? ++turn.current : turn.current;
     let qy = supabase.from('orders')
-      .select('id,seq_in_day,business_date,placed_at,total_vnd,discount_vnd,discount_kind,is_gift,payment_method,customer_name,channel,order_lines(id,qty,product_id,container,unit_price_vnd,discount_qty,discount_unit_vnd,buffet_combo_id,order_line_items(ingredient_id,qty))')
+      .select('id,seq_in_day,business_date,placed_at,total_vnd,discount_vnd,discount_kind,discount_value,card_count,card_unit_vnd,is_gift,payment_method,customer_name,channel,order_lines(id,qty,product_id,container,unit_price_vnd,discount_qty,discount_unit_vnd,buffet_combo_id,order_line_items(ingredient_id,qty))')
       .eq('outlet_id', outlet.id).eq('status', 'active').lte('business_date', to)
       .order('business_date', { ascending: false }).order('placed_at', { ascending: false }).range(offset, offset + PAGE - 1);
     if (from) qy = qy.gte('business_date', from);
     // Lọc: chỉ đơn chưa đánh dấu nhận tiền và không phải đơn tặng (cùng điều kiện với con số Chưa nhận)
     if (only) qy = qy.eq('is_gift', false).is('payment_method', null).gt('total_vnd', 0);
     const { data } = await qy;
+    if (my !== turn.current) return;
     const got = (data || []) as any[];
     setRows((r) => (offset === 0 ? got : [...(r || []), ...got]));
     // Đơn được chuyển ngày: ghi "Chuyển từ dd/mm" (đọc lịch sử sửa đơn; nhân viên không đọc được thì bỏ qua)
     if (canManage && got.length) {
       const { data: mv } = await supabase.from('audit_log').select('row_id,new_row').eq('table_name', 'orders').eq('action', 'move').in('row_id', got.map((x) => x.id));
+      if (my !== turn.current) return;
       const m: Record<string, string> = {};
       ((mv || []) as any[]).forEach((x) => { if (x.new_row?.moved_from) m[x.row_id] = x.new_row.moved_from; });
       setMovedFrom((old) => (offset === 0 ? m : { ...old, ...m }));
@@ -79,6 +71,7 @@ export default function Invoices() {
       let dq = supabase.from('v_daily_sales').select('business_date,orders_count,bottles,revenue_vnd').eq('outlet_id', outlet.id).lte('business_date', to);
       if (from) dq = dq.gte('business_date', from);
       const { data: ds } = await dq;
+      if (my !== turn.current) return;
       setDays(Object.fromEntries(((ds || []) as any[]).map((x) => [x.business_date, { orders: x.orders_count, parts: x.bottles, revenue: x.revenue_vnd }])));
       // Chưa nhận: đơn chưa đánh dấu nhận tiền và không phải đơn tặng, trong cùng khoảng ngày
       let n = 0, v = 0;
@@ -87,21 +80,29 @@ export default function Invoices() {
           .is('payment_method', null).gt('total_vnd', 0).lte('business_date', to).order('id').range(off, off + 999);
         if (from) uq = uq.gte('business_date', from);
         const { data: us } = await uq;
+        if (my !== turn.current) return;
         const got2 = (us || []) as any[];
         n += got2.length;
         v += got2.reduce((a, x) => a + x.total_vnd, 0);
         if (got2.length < 1000) break;
       }
       setUnpaid({ n, vnd: v });
+      if (!got.length && !only && range === 'day' && from) {
+        const { data: pv } = await supabase.from('v_daily_sales').select('business_date,orders_count').eq('outlet_id', outlet.id).lt('business_date', from).gt('orders_count', 0).order('business_date', { ascending: false }).limit(1);
+        if (my !== turn.current) return;
+        const x = (pv as any[] | null)?.[0];
+        setNear(x ? { d: x.business_date, n: x.orders_count } : null);
+      }
     }
   }
   useEffect(() => {
     setRows(null);
     setErr(null);
     setSel(null);
+    setNear(null);
     load(0);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [outlet?.id, range, pinned, dataVersion, from, to, only]);
+  }, [outlet?.id, range, dataVersion, from, to, only]);
 
   // Ngày đầu tiên có đơn: mốc mặc định cho ô Từ ngày
   useEffect(() => {
@@ -112,7 +113,14 @@ export default function Invoices() {
 
   if (!outlet) return null;
   const name = (pid: string) => catalog?.allProducts.find((x) => x.id === pid)?.name || 'Món đã bỏ';
-  const pick = (r: Range) => setSp(r === 'today' ? {} : { loc: r === 'yesterday' ? 'hom-qua' : r === 'month' ? 'thang' : 'tat-ca' }, { replace: true });
+  /** Đổi kỳ: giữ bộ lọc đơn chưa nhận tiền đang bật */
+  const go = (r: Range, o = 0, extra: Record<string, string> = {}, flt = only) => {
+    const p = new URLSearchParams(extra);
+    if (r !== 'day' || o) p.set('ky', r);
+    if (o) p.set('off', String(o));
+    if (flt) p.set('chua-nhan', '1');
+    setSp(p, { replace: true });
+  };
   const sum = Object.values(days).reduce((a, x) => ({ orders: a.orders + x.orders, parts: a.parts + x.parts, revenue: a.revenue + x.revenue }), { orders: 0, parts: 0, revenue: 0 });
 
   /** Đánh dấu cho đơn CHƯA đánh dấu. Đơn đã đánh dấu thì muốn đổi phải vào Sửa đơn (chủ cơ sở). */
@@ -151,8 +159,7 @@ export default function Invoices() {
     setSel(n);
   };
   /** Nhãn giảm của một dòng đã lưu: theo kiểu giảm của đơn (0063); đơn cũ thì suy 5%/10% như trước. */
-  const lineDisc = (o: any, l: any) => o.discount_kind === 'order' ? `Phần chia giảm tổng đơn · ${l.discount_qty} phần × ${vnd(l.discount_unit_vnd)}`
-    : o.discount_kind === 'per_part' ? `Giảm · ${l.discount_qty} phần × ${vnd(l.discount_unit_vnd)}`
+  const lineDisc = (o: any, l: any) => o.discount_kind === 'per_part' ? `Giảm · ${l.discount_qty} phần × ${vnd(l.discount_unit_vnd)}`
     : `Giảm ${pctOf(l.unit_price_vnd, l.discount_unit_vnd)}% · ${l.discount_qty} phần × ${vnd(l.discount_unit_vnd)}`;
   let lastDay = '';
   return (
@@ -172,54 +179,43 @@ export default function Invoices() {
             <span className="xs muted">Chạm vào đơn để chọn, rồi bấm Đổi ngày. Chỉ đổi được đơn trong 7 ngày gần nhất.</span>
           </>
         )}
-        {!canManage && (
-          <>
-            <div className="chips fit4" style={{ gridTemplateColumns: 'repeat(2, minmax(0, 1fr))' }}>
-              {([['day', 'Ngày'], ['week', 'Tuần']] as ['day' | 'week', string][]).map(([k, l]) => (
-                <button key={k} type="button" className={`chip ${sRange === k ? 'on' : ''}`} aria-pressed={sRange === k} onClick={() => setSp(k === 'day' ? {} : { ky: k }, { replace: true })}>{l}</button>
-              ))}
-            </div>
-            <div className="row between" style={{ marginTop: -6 }}>
-              <button className="icon-btn" aria-label="Kỳ trước" onClick={() => setSp({ ky: sRange, off: String(sOff - 1) }, { replace: true })}><Icon name="back" size={20} sw={2} /></button>
-              <span className="strong">{sBase[4]}</span>
-              <button className="icon-btn" aria-label="Kỳ sau" disabled={sOff >= 0} style={sOff >= 0 ? { opacity: 0.3 } : undefined} onClick={() => setSp({ ky: sRange, off: String(sOff + 1) }, { replace: true })}><Icon name="chev" size={20} sw={2} /></button>
-            </div>
-          </>
-        )}
-        {canManage && <div className="chips">
-          {pinned && <button type="button" className="chip on" aria-pressed>{dmy(pinned)}</button>}
-          {([['today', 'Hôm nay'], ['yesterday', 'Hôm qua'], ['month', 'Tháng này'], ['all', 'Tất cả']] as [Range, string][])
-            .map(([k, l]) => <button key={k} type="button" className={`chip ${range === k ? 'on' : ''}`} aria-pressed={range === k} onClick={() => pick(k)}>{l}</button>)}
-        </div>}
+        <div className="chips fit4" style={canManage ? undefined : { gridTemplateColumns: 'repeat(2, minmax(0, 1fr))' }}>
+          {([['day', 'Ngày'], ['week', 'Tuần'], ...(canManage ? [['month', 'Tháng'], ['all', 'Tất cả']] : [])] as [Range, string][]).map(([k, l]) => (
+            <button key={k} type="button" className={`chip ${range === k ? 'on' : ''}`} aria-pressed={range === k} onClick={() => go(k)}>{l}</button>
+          ))}
+        </div>
+        {range !== 'all' && <PeriodStep range={range} off={off} label={label} day={to} onOff={(o) => go(range, o)} onDay={(x) => go(range, offOf(range, x, today))} />}
         {canManage && range === 'all' && (
           <>
-            <DateRange from={cust ? cust.f : firstDay || today} to={cust ? cust.t : today} max={today}
-              onChange={(f, t) => setSp({ loc: 'tat-ca', tu: f, den: t }, { replace: true })} />
-            {cust && <button className="btn quiet sm" style={{ alignSelf: 'flex-start', marginTop: -6 }} onClick={() => setSp({ loc: 'tat-ca' }, { replace: true })}>Đặt lại: xem toàn bộ</button>}
+            <DateRange from={from || firstDay || today} to={to} max={today}
+              onChange={(f, t) => go('all', 0, { tu: f, den: t })} />
+            {cust && <button className="btn quiet sm" style={{ alignSelf: 'flex-start', marginTop: -6 }} onClick={() => go('all')}>Đặt lại: xem toàn bộ</button>}
           </>
         )}
         {!rows ? (
           <Loading />
         ) : rows.length === 0 && !only ? (
-          <Empty icon="cart" title={(canManage ? range === 'today' : sRange === 'day' && sOff === 0) ? 'Hôm nay chưa có đơn nào' : 'Không có đơn nào trong khoảng này'} text="Đơn ghi ở màn Bán sẽ hiện ở đây.">
-            <Link to="/ban" className="btn">Ghi đơn</Link>
+          <Empty icon="cart" title={range === 'day' ? (off === 0 ? 'Hôm nay chưa có đơn nào' : `Ngày ${ddmm(to)} không có đơn nào`) : 'Không có đơn nào trong khoảng này'}
+            text={near ? `Ngày bán gần nhất trước đó là ${weekdayLabel(near.d)}, có ${near.n} đơn.` : 'Đơn ghi ở màn Bán sẽ hiện ở đây.'}>
+            {near && <button type="button" className={off === 0 ? 'btn secondary' : 'btn'} onClick={() => go('day', offOf('day', near.d, today))}>Xem ngày {ddmm(near.d)}</button>}
+            {(off === 0 || !near) && <Link to="/ban" className="btn">Ghi đơn</Link>}
           </Empty>
         ) : (
           <>
             <section className="card" style={{ display: 'flex', flexDirection: 'row', alignItems: 'stretch', gap: 14 }}>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 2, minWidth: 0, flex: 1, opacity: only ? 0.45 : 1 }}>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 2, minWidth: 0, flex: only ? '0 0 auto' : 1, opacity: only ? 0.45 : 1 }}>
                 <span className="small strong muted">{sum.orders} đơn · {sum.parts} phần</span>
-                <span style={{ fontSize: 26, fontWeight: 700 }} className="num">{vnd(sum.revenue)}</span>
+                <span style={{ fontSize: sum.revenue >= 1000000 ? 20 : 26, lineHeight: '34px', fontWeight: 700, whiteSpace: 'nowrap' }} className="num">{vnd(sum.revenue)}</span>
               </div>
               {unpaid && !only && <span aria-hidden style={{ width: 1, alignSelf: 'stretch', background: 'var(--border)' }} />}
               {unpaid && (
                 <div className={only ? 'unpaid-on' : ''} style={{ display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: 2, flex: 1, minWidth: 0,
-                  ...(only ? { margin: '-16px -16px -16px 0', padding: '16px 16px 16px 14px', borderRadius: '0 var(--radius-lg) var(--radius-lg) 0' } : {}) }}>
-                  <span className="row between" style={{ gap: 8, alignItems: 'baseline' }}>
+                  ...(only ? { margin: '-16px -16px -16px 0', padding: '16px 14px 16px 12px', borderRadius: '0 var(--radius-lg) var(--radius-lg) 0' } : {}) }}>
+                  <span className="row between" style={{ gap: 6, alignItems: 'baseline' }}>
                     <span className={`small strong ${only ? '' : 'muted'}`} style={{ whiteSpace: 'nowrap', color: only ? 'var(--warn)' : undefined }}>{unpaid.n > 0 ? `Chưa nhận · ${unpaid.n} đơn` : 'Chưa nhận'}</span>
                     {(unpaid.n > 0 || only) && (
                       <button type="button" aria-pressed={only} className="small strong" style={{ border: 0, background: 'transparent', padding: 0, cursor: 'pointer', whiteSpace: 'nowrap', color: only ? 'var(--warn)' : 'var(--ink-brand)' }}
-                        onClick={() => setOnly((v) => !v)}>{only ? 'Bỏ lọc' : 'Lọc'}</button>
+                        onClick={() => go(range, off, cust ? { tu: from!, den: to } : {}, !only)}>{only ? 'Bỏ lọc' : 'Lọc'}</button>
                     )}
                   </span>
                   <span style={{ fontSize: 18, fontWeight: 700, color: unpaid.vnd > 0 ? 'var(--warn)' : 'var(--ink-muted)' }} className="num">{vnd(unpaid.vnd)}</span>
@@ -239,14 +235,14 @@ export default function Invoices() {
               const on = o.is_gift ? 'gift' : o.payment_method;
               return (
                 <div key={o.id} style={{ display: 'contents' }}>
-                  {head && range !== 'today' && range !== 'yesterday' && range !== 'day' && (
+                  {head && range !== 'day' && (
                     <div className="row between small strong" style={{ padding: '4px 4px 0' }}>
                       <span>{o.business_date === today ? 'Hôm nay' : weekdayLabel(o.business_date).split(',')[0]}, {dmy(o.business_date)}</span>
                       {dd && <span className="num" style={{ color: 'var(--ink-brand)' }}>{dd.orders} đơn · {vnd(dd.revenue)}</span>}
                     </div>
                   )}
                   <article className="inv" style={sel && !movable(o) ? { opacity: 0.5 } : sel?.has(o.id) ? { outline: '2px solid var(--brand)' } : undefined}>
-                    <Link to={`/bao-cao/don/${o.id}`} className="inv-top" aria-label={sel ? `${sel.has(o.id) ? 'Bỏ chọn' : 'Chọn'} đơn số ${o.seq_in_day}` : `Đơn số ${o.seq_in_day} lúc ${timeHM(o.placed_at)}, ${vnd(o.total_vnd)}. Mở chi tiết`}
+                    <Link to={`/bao-cao/don/${o.id}?from=ds`} className="inv-top" aria-label={sel ? `${sel.has(o.id) ? 'Bỏ chọn' : 'Chọn'} đơn số ${o.seq_in_day}` : `Đơn số ${o.seq_in_day} lúc ${timeHM(o.placed_at)}, ${vnd(o.total_vnd)}. Mở chi tiết`}
                       aria-pressed={sel ? sel.has(o.id) : undefined}
                       onClick={sel ? (e) => { e.preventDefault(); toggle(o); } : undefined}>
                       <span className="row between">
@@ -266,13 +262,15 @@ export default function Invoices() {
                               {buffetSummary(Object.fromEntries(l.order_line_items.map((x: any) => [x.ingredient_id, Number(x.qty)])), (id) => catalog?.ingredientById[id])} · {vnd(l.unit_price_vnd)}
                             </span>
                           )}
-                          {l.discount_qty > 0 && (
+                          {showLineDisc(o, o.order_lines) && l.discount_qty > 0 && (
                             <span className="line-disc" style={{ marginTop: -4 }}><span>{lineDisc(o, l)}</span><span>− {vnd(l.discount_qty * l.discount_unit_vnd)}</span></span>
                           )}
                         </span>
                       ))}
+                      {o.discount_vnd > 0 && savedDiscRows(o, o.order_lines).map((r) => (
+                        <span key={r.label} className="line-disc"><span>{r.label}</span><span>− {vnd(r.vnd)}</span></span>
+                      ))}
                       <span className="row" style={{ justifyContent: 'flex-end', gap: 8, alignItems: 'baseline' }}>
-                        {o.discount_vnd > 0 && <span className="xs muted num">đã giảm {vnd(o.discount_vnd)}</span>}
                         <span className="small muted">Tổng cộng</span>
                         <span className="num" style={{ fontSize: 20, fontWeight: 700, color: 'var(--ink-brand)' }}>{vnd(o.total_vnd)}</span>
                       </span>

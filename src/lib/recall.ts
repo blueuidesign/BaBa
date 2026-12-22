@@ -14,7 +14,7 @@ export type PhotoDaySum = { date: string; done_at: string | null; by: string | n
 export async function fetchPhotoDays(outletId: string, from: string, to: string): Promise<{ until: string; days: PhotoDaySum[] }> {
   const { data, error } = await supabase.rpc('fn_photo_days', { p_outlet: outletId, p_from: from, p_to: to });
   if (error) throw error;
-  return { until: (data as any)?.until || '07:15', days: ((data as any)?.days || []).map((d: any) => ({ ...d, count: Number(d.count) })) };
+  return { until: (data as any)?.until || '08:00', days: ((data as any)?.days || []).map((d: any) => ({ ...d, count: Number(d.count) })) };
 }
 
 /** Ngày cách d một số ngày (chuỗi YYYY-MM-DD). */

@@ -18,7 +18,7 @@ export default function NotifyRules() {
   const rules: Rule[] = a ? [
     { at: hm(a.checkin_deadline), what: 'Chưa ai chấm công đầu ngày', staff: true, owner: true },
     { at: 'Ngay', what: 'Chấm vào trễ', staff: false, owner: true },
-    { at: a.photo_until ? hm(a.photo_until) : '07:15', what: 'Chưa chụp ảnh cơ sở, hoặc chụp trễ', staff: false, owner: true },
+    { at: a.photo_until ? hm(a.photo_until) : '08:00', what: 'Chưa chụp ảnh cơ sở, hoặc chụp trễ', staff: false, owner: true },
     { at: 'Ngay', what: 'Chấm vào quá sớm, quá muộn, chấm ra sau hạn (chờ duyệt)', staff: false, owner: true },
     { at: 'Ngay', what: 'Két đầu ngày không đủ', staff: false, owner: true },
     { at: 'Ngay', what: 'Bếp gửi phiếu giao', staff: true, owner: true },
@@ -38,7 +38,8 @@ export default function NotifyRules() {
     { at: 'Ngay', what: 'Nguyên liệu lệch vượt mức lúc cân cuối ngày', staff: false, owner: true },
     { at: 'Ngay', what: 'Bếp nhắc nhận hàng, bếp hủy phiếu', staff: true, owner: true },
     { at: 'Ngay', what: 'Chủ sửa giờ công (chỉ người được sửa)', staff: true, owner: false },
-    { at: 'Ngay', what: 'Chi nhánh đã nhận phiếu (báo bếp)', staff: true, owner: true }
+    { at: 'Ngay', what: 'Chi nhánh đã nhận phiếu (báo bếp)', staff: true, owner: true },
+    { at: 'Hẹn', what: 'Lịch nhắc theo thứ (việc có giờ), gửi người đã chấm công', staff: true, owner: false }
   ];
   const dot = (on: boolean) => <span style={{ color: on ? 'var(--ink-brand)' : 'transparent', fontSize: 14 }}>●</span>;
   const table = (rows: Rule[]) => (

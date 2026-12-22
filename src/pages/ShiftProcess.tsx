@@ -8,7 +8,8 @@ import { fetchOutletPhotos } from '../lib/shopPhotos';
 import { fetchTransfers, waitingToReceive } from '../lib/transfers';
 import { fetchCashHandovers, isWaiting } from '../lib/cash';
 import { todaySteps, type TodayStep } from '../lib/today';
-import { QUY_TRINH_CA, blockEnd, currentBlock, type QtMark } from '../data/quyTrinhCa';
+import { fetchReminders, mergeReminders, weekdayOf } from '../lib/reminders';
+import { QUY_TRINH_CA, blockEnd, currentBlock, nowLineAfter, type QtMark } from '../data/quyTrinhCa';
 import { Header, Loading } from '../components/ui';
 
 const vnHM = (ts: string) => new Date(Date.parse(ts) + 7 * 3600000).toISOString().slice(11, 16);
@@ -22,7 +23,7 @@ export default function ShiftProcess() {
   const { outlet, profile } = useApp();
   const today = vnToday();
   const { data, loading } = useLoad(async (oid) => {
-    const [att, st, pending, cashOpen, photos, transfers, ends, copied, handovers] = await Promise.all([
+    const [att, st, pending, cashOpen, photos, transfers, ends, copied, handovers, reminders] = await Promise.all([
       fetchAttendance(oid, today, today).catch(() => null),
       fetchAttSettings(oid),
       fetchPendingDay(oid).catch(() => null),
@@ -32,6 +33,7 @@ export default function ShiftProcess() {
       supabase.from('day_ends').select('id').eq('outlet_id', oid).eq('business_date', today).eq('status', 'active').limit(1),
       supabase.from('day_end_copies').select('at').eq('outlet_id', oid).eq('business_date', today).order('at').limit(1),
       fetchCashHandovers(oid, today).catch(() => []),
+      fetchReminders().catch(() => []),
     ]);
     const me = (att || []).find((r) => r.user_id === profile?.id && !!r.in_id) || (att || []).find((r) => !!r.in_id) || null;
     const hb = handovers.filter((h) => h.business_date === today && h.state !== 'cancelled' && h.declared_vnd > 0);
@@ -47,7 +49,7 @@ export default function ShiftProcess() {
         received: transfers.filter((t) => t.direction === 'in' && t.kind === 'deliver' && (t.state === 'received' || t.state === 'disputed') && !!t.received_at && vnDate(t.received_at) === today).map((t) => ({ code: t.code, at: t.received_at! })),
       },
     });
-    return { steps, me, cash, nowHM, photos };
+    return { steps, me, cash, nowHM, photos, photoUntil: st.photo_until || '08:00', reminders: reminders.filter((r) => r.outlet_ids.includes(oid)) };
   }, []);
 
   if (!outlet) return null;
@@ -73,10 +75,10 @@ export default function ShiftProcess() {
     return { done: s.state === 'done', info, s };
   };
 
-  const blocks = QUY_TRINH_CA.blocks;
+  const blocks = mergeReminders(QUY_TRINH_CA.blocks, data.reminders, weekdayOf(today));
   const cur = currentBlock(blocks, nowHM);
-  // Vạch Bây giờ nằm sau khung đang diễn ra; giờ bán thì sau cả khung "Khi vắng khách"
-  const lineAfter = cur >= 0 && !blocks[cur + 1]?.at ? cur + 1 : cur;
+  const curAt = cur >= 0 ? blocks[cur].at! : '';
+  const lineAfter = nowLineAfter(blocks, nowHM);
 
   const Mark = ({ done, late, skip }: { done: boolean; late: boolean; skip?: boolean }) => skip
     ? <span style={{ width: 18, height: 18, flexShrink: 0 }} />
@@ -102,29 +104,31 @@ export default function ShiftProcess() {
             <span className="row xs" style={{ gap: 6 }}><Mark done={false} late={false} />chưa làm</span>
             <span className="row xs" style={{ gap: 6 }}><Mark done={false} late />quá giờ</span>
           </div>
-          <span className="xs muted">Chỉ đánh dấu việc bắt buộc làm trên app. Việc khác chỉ để nhắc.</span>
+          <span className="xs muted">Chỉ đánh dấu việc bắt buộc làm trên app. Việc khác chỉ để nhắc. Nhắc việc của thứ khác thì in mờ.</span>
         </section>
 
         <section className="card" style={{ padding: '8px 12px' }}>
           {lineAfter === -1 && nowLine}
           {blocks.map((b, i) => {
             const end = blockEnd(blocks, i);
-            const isCur = i === cur;
-            const past = cur > i && !!b.at;
+            const isCur = !!b.at && b.at === curAt && !b.remind;
+            const past = !!b.at && !b.remind && b.at < curAt;
             return (
               <div key={i}>
-                <div style={{ display: 'flex', gap: 10, padding: '10px 0', borderTop: i ? '1px solid var(--border)' : undefined }}>
+                <div style={{ display: 'flex', gap: 10, padding: '10px 0', borderTop: i ? '1px solid var(--border)' : undefined, opacity: b.off ? 0.55 : 1 }}>
                   <div className="small strong num" style={{ width: 44, flexShrink: 0, color: isCur ? 'var(--ink-brand)' : past ? 'var(--ink-muted)' : undefined }}>{b.at ? b.at.replace(/^0/, '') : 'Vắng'}</div>
                   <div className="grow" style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
                     <div className="row" style={{ gap: 8 }}>
                       <span className="strong" style={past ? { color: 'var(--ink-muted)' } : undefined}>{b.title}</span>
                       {isCur && <span className="badge" style={{ background: 'var(--brand)', color: '#fff' }}>Đang diễn ra</span>}
+                      {b.tag && <span className="badge ok">{b.tag}</span>}
                     </div>
                     {b.items.map((it, k) => {
-                      if (it.note) return <span key={k} className="xs muted" style={{ paddingLeft: 26 }}>{it.text}</span>;
+                      if (it.note) return <span key={k} className="xs muted" style={{ paddingLeft: 26 }}>{it.text.replace('{photo_until}', data.photoUntil.replace(/^0/, ''))}</span>;
                       if (it.mark) {
                         const m = markOf(it.mark);
-                        const late = !m.done && !m.skip && !!end && nowHM > end;
+                        const due = it.mark === 'photo' ? data.photoUntil : end;
+                        const late = !m.done && !m.skip && !!due && nowHM > due;
                         const go = !m.done && !m.skip && m.s?.state === 'now' && m.s.to;
                         return (
                           <div key={k} className="row" style={{ gap: 8, alignItems: 'flex-start' }}>

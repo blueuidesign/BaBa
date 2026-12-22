@@ -34,7 +34,12 @@ Bản thiết kế gốc là artifact Design `5a78cd59-3e4a-4a15-b6be-f7d2cb82e6
 | CC04–CC07 | Bảng công tháng, ảnh từng ngày (đã có chặn chấm công khi hôm trước chưa ghi cuối ngày, CC02; chưa làm: sửa công, xuất file, xóa ảnh quá 45 ngày) | `/bang-cong` | `src/pages/Timesheet.tsx` |
 | BK13, BK14, BK15, CN15 | Báo cáo cuối ngày: chủ đổi chi nhánh, đổi ngày, sao chép; ngày chưa có báo cáo; danh sách theo ngày; nhân viên xem lại (có chủ cho sửa trong 3 ngày, danh sách bản cũ BK17, CN16; chưa làm: thông báo BK16; báo cáo ngày của bếp BK20) | `/bao-cao-ngay` | `src/pages/DayReports.tsx`, `src/lib/dayReport.ts` |
 | X01–X05 | Giảm giá: 5% · 10% · Theo tiền (19/11) | sheet trong Ghi đơn, thẻ trong Sửa đơn | `src/components/DiscountPicker.tsx`, `src/lib/discount.ts` |
+| TC01–TC05, TC08 | Khách đưa card: Số card ở màn Giảm giá, Rà soát, Sửa đơn, Chi tiết đơn, Hóa đơn (22/12, 0189) | sheet trong Ghi đơn, thẻ trong Sửa đơn | `src/components/DiscountPicker.tsx`, `src/lib/discount.ts`, `src/lib/cardOff.ts` |
+| TC06 | Giảm giá trong kỳ (mở từ tab Báo cáo) | `/bao-cao/giam-gia?tu=&den=` | `src/pages/DiscountReport.tsx`, `src/lib/discountReport.ts` |
+| TC07 | Thiết lập: Chương trình card | `/thiet-lap` | `src/pages/Settings.tsx` |
 | X06–X08 | Sửa đơn: Ngày bán, Đổi ngày | `/bao-cao/don/:id/sua` | `src/pages/OrderEdit.tsx`, `src/components/MoveDateSheet.tsx` |
+| BT01–BT02 | Báo cáo tháng: thẻ Đơn chưa thanh toán (22/12) | `/bao-cao?ky=month` | `src/components/UnpaidOrders.tsx`, `src/pages/Revenue.tsx` |
+| HD01–HD04 | Hóa đơn theo Ngày, Tuần, Tháng, Tất cả (22/12) | `/hoa-don?ky=&off=&chua-nhan=1` | `src/pages/DayOrders.tsx`, `src/lib/invoicePeriod.ts`, `src/components/PeriodStep.tsx` |
 | X09–X10 | Hóa đơn: Chọn nhiều đơn, đổi ngày | `/hoa-don` | `src/pages/DayOrders.tsx`, `src/components/MoveDateSheet.tsx` |
 | A03 | Chọn / tạo cơ sở | `/co-so` | `src/pages/Outlets.tsx` |
 | A04, S02 | Trang chủ, trang chủ trống đầu ngày | `/` | `src/pages/Home.tsx` |
@@ -122,6 +127,7 @@ Dùng chung: `src/lib/app.tsx` (phiên, cơ sở, danh mục, hàng đợi, `bum
 
 ## 6. Câu hỏi cần hỏi Hà
 
+- **Card trừ 2.000 đ (việc 12, 22/12).** Tùng chốt: giảm cho cả đơn, ghi số card, dùng được cùng lúc với giảm giá khác. Còn hỏi Hà: trừ xong có thu lại card không?
 - **Lần chủ tự giao Gò Dầu 12/12 10:50 (0173).** Ghi đưa chủ 387.000, để lại két 0; lúc đó app tính trong hộp 339.000 (két đầu 200.000 − chi 40.000 + bán tiền mặt 179.000). Số thật Hà cầm về là bao nhiêu? Có số thì chủ sửa ở Tiền mặt → Lịch sử → bấm dòng đó → Sửa. Claude không tự sửa.
 - **Bàn giao Phan Văn Hớn 12/12 18:31 (0171).** Loan đưa 385.600, Hà đưa lại 200.000. Lẽ ra trong két là 316.000 (296.000 đếm lúc 11:23 + 20.000 đơn #10 ghi lúc 16:31), tức Loan đưa nhiều hơn 69.600, gần bằng 70.000 chi trong ca. Hà gõ số chưa trừ khoản chi, hay 70.000 đó không chi từ két?
 - Ngoài đơn, Hà có cần ghi nấu và nhập hàng khi mất mạng không, hay lúc đó thường đang ở nhà có wifi?

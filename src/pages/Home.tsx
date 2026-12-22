@@ -17,6 +17,8 @@ import { fetchOutletPhotos } from '../lib/shopPhotos';
 import { ddmm, timeHM, uuid, vnd, vnToday, weekdayLabel } from '../lib/format';
 import CashGiveInbox from '../components/CashGiveInbox';
 import CashWaiting from '../components/CashWaiting';
+import ReminderCard from '../components/ReminderCard';
+import { fetchReminders, remindersOn, weekdayOf } from '../lib/reminders';
 import { fetchKet } from '../lib/ket';
 import { BellLink, Icon, Loading, Nav, Header } from '../components/ui';
 
@@ -43,7 +45,7 @@ export default function Home() {
   const { data, loading, reload } = useLoad(async (oid) => {
     // Bước Báo cáo cuối ngày xong khi đã bấm Sao chép báo cáo (0123, Tùng 09/12 16:36)
     const copiedP = supabase.from('day_end_copies').select('at').eq('outlet_id', oid).eq('business_date', today).order('at').limit(1);
-    const [sales, stock, recent, closes, cashOpen, handovers, att, attSt, pendingDay, grants, transfers, kitchen, kstock, photos, attn, soak, states] = await Promise.all([
+    const [sales, stock, recent, closes, cashOpen, handovers, att, attSt, pendingDay, grants, transfers, kitchen, kstock, photos, attn, soak, states, reminders] = await Promise.all([
       fetchDaySales(oid, today),
       fetchStock(oid),
       supabase
@@ -74,7 +76,9 @@ export default function Home() {
       fetchAttention().then((x) => ({ ...x, items: attentionIn(x.items, viewIds) })).catch(() => null),
       // Bếp (0136, KH08): bước Ngâm hạt và thẻ Kho theo loại. Lỗi thì coi như chưa có.
       outlet?.model === 'KITCHEN' ? fetchPrep(oid).catch(() => null) : Promise.resolve(null),
-      outlet?.model === 'KITCHEN' ? fetchKitchenStates(oid).catch(() => null) : Promise.resolve(null)
+      outlet?.model === 'KITCHEN' ? fetchKitchenStates(oid).catch(() => null) : Promise.resolve(null),
+      // Lịch nhắc theo thứ (0190). Lỗi thì coi như không có, Trang chủ vẫn chạy.
+      outlet?.model !== 'KITCHEN' ? fetchReminders().catch(() => []) : Promise.resolve([])
     ]);
     // Két còn (TM20, TM21): chỉ chi nhánh
     const ket = outlet?.model !== 'KITCHEN' ? await fetchKet(oid, today).catch(() => null) : null;
@@ -92,7 +96,7 @@ export default function Home() {
       cashWaiting: { count: waiting.length, total: waiting.reduce((a, h) => a + h.declared_vnd, 0), rows: waiting },
       // 0154: giao nhiều lần trong ngày được
       cashToday: handovers.filter((h) => h.outlet_id === oid && h.business_date === today && h.state !== 'cancelled' && h.declared_vnd > 0),
-      sales, stock, recent: recent.data || [], soak, states,
+      sales, stock, recent: recent.data || [], soak, states, reminders,
       ended: (closes.data || [])[0]?.business_date === today, endedAt: (closes.data || [])[0]?.business_date === today ? ((closes.data || [])[0] as any).created_at as string : null, lastEnd: lastEnd,
       cashOpen: (cashOpen.data || [])[0]?.amount_vnd as number | undefined,
       reportCopiedAt: (((await copiedP).data || [])[0] as { at: string } | undefined)?.at || null
@@ -210,13 +214,15 @@ export default function Home() {
           );
         })()}
 
+        {/* Nhắc việc theo thứ (HN06, HN07; Tùng duyệt 22/12): chỉ để đọc, hôm nào không có thì ẩn */}
+        {outlet.model !== 'KITCHEN' && <ReminderCard list={remindersOn(data.reminders, outlet.id, weekdayOf(today))} wd={weekdayOf(today)} />}
+
         {data.att && outlet.model !== 'KITCHEN' && (() => {
           // Thẻ Hôm nay (thiết kế CN01): các việc trong ngày theo thứ tự, việc tới lượt có nút bấm
           const nowHM = data.att.st.server_now || new Date(Date.now() + 7 * 3600000).toISOString().slice(11, 16); // giờ máy chủ, dạng HH:MM
           const steps = todaySteps({ me: data.att.me, st: data.att.st, pending: data.att.pending, cashOpen: data.cashOpen ?? null, ended: data.ended, endedAt: data.endedAt, reportCopiedAt: data.reportCopiedAt, reportTo: `/bao-cao-ngay?o=${outlet.id}&d=${today}`, nowHM, photosDone: data.att.photosDone, photosCount: data.att.photosCount, other: data.att.other,
             receive: { waiting: data.toReceive.map((t) => ({ id: t.id, code: t.code, from: t.from_name })), received: data.receivedToday.map((t) => ({ code: t.code, at: t.received_at! })) },
-            handover: (() => { const hb = data.cashToday; return hb.length ? { give: hb.reduce((a, h) => a + (h.handback ? h.box_vnd : h.declared_vnd), 0), keep: hb.reduce((a, h) => a + h.keep_vnd, 0), waiting: hb.some(isWaiting) } : null; })(),
-            syrupMl: (() => { const sid = catalog?.ingredients.find((i) => i.code === 'syrup')?.id; return sid ? Number(data.stock.find((r) => r.ingredient_id === sid)?.qty_on_hand ?? 0) : null; })() });
+            handover: (() => { const hb = data.cashToday; return hb.length ? { give: hb.reduce((a, h) => a + (h.handback ? h.box_vnd : h.declared_vnd), 0), keep: hb.reduce((a, h) => a + h.keep_vnd, 0), waiting: hb.some(isWaiting) } : null; })() });
           // Tùng 11/12 16:39: thẻ luôn hiện kể cả khi mọi bước đã xong, các bước có dấu ✓
           return (
             <section className="card tight">
@@ -225,17 +231,7 @@ export default function Home() {
                 <div className="h2 grow">Hôm nay</div>
                 <Link to="/quy-trinh" className="small strong" style={{ color: 'var(--ink-brand)', textDecoration: 'none', display: 'flex', alignItems: 'center', gap: 2 }}>Xem quy trình<Icon name="chev" size={16} /></Link>
               </div>
-              {steps.map((x, i) => x.state === 'optional' ? (
-                <Link key={x.key} to={x.to || '/'} className="list-row" style={{ textDecoration: 'none', color: 'inherit' }}>
-                  <span className="ico-box" style={{ fontWeight: 700, fontSize: 14 }}>·</span>
-                  <span className="grow" style={{ display: 'flex', flexDirection: 'column' }}>
-                    <span className="strong">{x.title}</span>
-                    <span className="small muted">{x.sub}</span>
-                  </span>
-                  {x.right && <span className="small strong num" style={{ color: 'var(--ink-brand)', whiteSpace: 'nowrap' }}>{x.right}</span>}
-                  <Icon name="chev" size={18} style={{ color: 'var(--ink-muted)' }} />
-                </Link>
-              ) : x.state === 'done' && x.detail ? (
+              {steps.map((x, i) => x.state === 'done' && x.detail ? (
                 // Bước đã xong xem lại được: cả dòng bấm được (Tùng 15/12 11:36, HN03)
                 <Link key={x.key} to={x.detail} className="list-row" style={{ textDecoration: 'none', color: 'inherit' }}>
                   <span className="ico-box" style={{ fontWeight: 700, fontSize: 14, background: 'var(--brand)', color: '#fff' }}>✓</span>
@@ -260,7 +256,7 @@ export default function Home() {
         })()}
 
         {/* Tùng 11/12 11:13: bỏ Tiền đầu ngày ở Trang chủ, két đầu ngày chỉ ghi ở bước Ghi đầu ngày */}
-        {/* Nấu nước đường (0120, Tùng 09/12 15:57): chi nhánh và bếp ghi số ml nấu ra */}
+        {/* Nấu nước đường (0120, Tùng 09/12 15:57): bếp ghi số ml nấu ra; chi nhánh vào từ Tài khoản (Tùng 22/12) */}
         {outlet.model === 'KITCHEN' && <section className="card tight"><Task icon="blender" title="Nấu nước đường" sub="Gõ số ml syrup nấu ra, kho tự trừ đường thốt nốt và hoa nhài" to="/nuoc-duong" /></section>}
 
         {/* Tiền mặt (TM20, TM21; Tùng 11/12 11:13–11:37): một lối vào chung cho chủ và nhân viên */}
