@@ -26,11 +26,11 @@ function More({ n, w, open, onClick }: { n: number; w: string; open: boolean; on
     </button>
   );
 }
-function Row({ to, a, note, b, sub, low, red }: { to?: string | null; a: string; note?: string | null; b: string; sub?: ReactNode; low?: boolean; red?: boolean }) {
+function Row({ to, a, note, b, sub, low, red, bold }: { bold?: boolean; to?: string | null; a: string; note?: string | null; b: string; sub?: ReactNode; low?: boolean; red?: boolean }) {
   const body = (
     <>
       <span style={{ display: 'flex', flexDirection: 'column', minWidth: 0 }}>
-        <span style={low ? warn : undefined}>{a}{note && <span className="small muted" style={{ fontWeight: 400 }}> {note}</span>}</span>
+        <span style={low ? warn : undefined}>{bold ? <strong>{a}</strong> : a}{note && <span className="small muted" style={{ fontWeight: 400 }}> {note}</span>}</span>
         {sub && <span className="xs muted">{sub}</span>}
       </span>
       <span className="row" style={{ gap: 4, flexShrink: 0 }}>
@@ -179,7 +179,7 @@ export default function Stock() {
       const label = (id: string) => items.find((i) => i.ready_id === id || i.frozen_id === id);
       const lots = (l: LotItem[], frozen: boolean) => l.map((it) => { const i = label(it.ingredient_id); return (
         <Link key={it.ingredient_id} to={`/kho/${it.ingredient_id}`} style={{ ...plain, borderTop: line, padding: '8px 0', display: 'block' }}>
-          <span className="row between"><span>{i?.name || it.name}{!frozen && i?.ready_label && <span className="small muted"> {i.ready_label}</span>}</span><strong className="num" style={it.qty < 0 ? { color: 'var(--danger)' } : undefined}>{g(it.qty)} g</strong></span>
+          <span className="row between"><span><strong>{i?.name || it.name}</strong>{!frozen && i?.ready_label && <span className="small muted"> {i.ready_label}</span>}</span><strong className="num" style={it.qty < 0 ? { color: 'var(--danger)' } : undefined}>{g(it.qty)} g</strong></span>
           {it.lots.map((x) => { const ok = lotFresh(x, k!.today); return (
             <span key={x.date} className="row between small" style={{ padding: '3px 0 0 10px' }}><span className="muted">{frozen ? 'Cấp đông' : 'Làm'} {ddmm(x.date)}</span><span className="row" style={{ gap: 6 }}><span className="num">{g(x.qty)} g</span>{!frozen && <span className={`badge ${ok ? 'ok' : 'danger'}`}>{ok ? 'Còn hạn' : 'Hết hạn'}</span>}</span></span>); })}
           {it.qty < 0 && <span className="xs" style={{ color: 'var(--danger)', display: 'block' }}>Đã giao nhiều hơn số đã ghi làm xong. Kiểm lại Mẻ nấu.</span>}
@@ -198,7 +198,7 @@ export default function Stock() {
               : (
                 <>
                   <span className="xs muted" style={{ padding: '10px 0 8px' }}>Xay được ngay, để ngăn mát. Cạnh tên là loại đó đã được làm gì.{w ? ` Kiểm ${w}.` : ''}</span>
-                  {rows.filter((i) => !onlyFrozen.includes(i)).sort(byReady).map((i) => <Row key={i.ingredient_id} to={i.ready_id ? `/kho/${i.ready_id}` : `/kho/${i.ingredient_id}`} a={i.name} note={i.ready_label} b={Math.abs(i.ready!) < 0.5 ? 'hết' : `${g(i.ready!)} g`} red={i.ready! < -0.5} low={i.low} sub={coverText(i)} />)}
+                  {rows.filter((i) => !onlyFrozen.includes(i)).sort(byReady).map((i) => <Row key={i.ingredient_id} to={i.ready_id ? `/kho/${i.ready_id}` : `/kho/${i.ingredient_id}`} bold a={i.name} note={i.ready_label} b={Math.abs(i.ready!) < 0.5 ? 'hết' : `${g(i.ready!)} g`} red={i.ready! < -0.5} low={i.low} sub={coverText(i)} />)}
                   {onlyFrozen.length > 0 && <span className="xs muted" style={{ borderTop: line, padding: '8px 0 4px' }}>Hết phần sẵn dùng nhưng còn cấp đông: {onlyFrozen.map((i) => i.name).join(', ')}.</span>}
                 </>
               ))}
@@ -207,7 +207,7 @@ export default function Stock() {
               : fr.length ? (
                 <>
                   <span className="xs muted" style={{ padding: '10px 0 8px' }}>Để ngăn đá, rã đông rồi mới xay.{w ? ` Kiểm ${w}.` : ''}</span>
-                  {fr.map((i) => <Row key={i.ingredient_id} to={i.ready_id ? `/kho/${i.ready_id}` : null} a={i.name} note={i.ready_label} b={`${g(i.frozen)} g`} />)}
+                  {fr.map((i) => <Row key={i.ingredient_id} to={i.ready_id ? `/kho/${i.ready_id}` : null} bold a={i.name} note={i.ready_label} b={`${g(i.frozen)} g`} />)}
                 </>
               ) : none('Chưa có hàng cấp đông', 'Số cấp đông lấy ở lần Kiểm nguyên liệu tồn gần nhất.'))}
           </section>

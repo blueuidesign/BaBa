@@ -10,6 +10,7 @@ Sổ ghi thông tin gốc, theo quy tắc trong `CLAUDE.md` (Tùng 07/12/2026): 
 
 | Ngày | Ai | Nội dung |
 | --- | --- | --- |
+| 22/12/2026 22:19 | Tùng | "Trong tab Đã c.biến,  tên hạt cần viết đậm. vd: Hạt điều đã nhâm thì chữ Hạt điều cần viết đậm (vẫn giữ màu như hiện tại)" | Đã sửa, cả Sẵn dùng và Cấp đông, chi nhánh và bếp |
 | 22/12/2026 22:17 | Tùng | "trong kiểm nguyên liệu tồn, không có chuyện sẵn dùng trả về bếp test gì nhé. Lô nấu hết hạn bán hôm nay chỉ càn một câu "Lô nấu dd/mm hết hạn bán hôm nay" với chữ màu vàng cam, và chỉ hiện sau khi đã nhập số. Hiẹn tại reset để không cảnh báo về lô nấu 11/12 nữa nhé." "Màn hình tồn kho, tab Gốc và Đã chế biến có 2 tab con bên trong, chỉ hiện tên tab (không cần hiện thông tin phụ như số gram hay có N loại cùng với tên tab nhé)" | Đã sửa: câu nhắc màu cam, chỉ hiện khi đã nhập số sẵn dùng và đúng ngày lô hết hạn, nên lô cũ không nhắc nữa; tab con chỉ còn tên. Bỏ tự trả về bếp nằm ở 0195 (việc 17) |
 | 22/12/2026 22:17 | Tùng | Chọn "Ẩn đi" cho câu hỏi ẩn mặt hàng "Nắp nhựa" khỏi danh sách kho | 0197 |
 | 22/12/2026 22:11 | Tùng | "tại sao trong màn hình tồn kho, Chưa chế biến lại không có các loại hàng gốc của đậu, bắp, mè đen, hạt điều.... hay là do chưa có tồn kho nên không hiện dòng đó? nhưng đậu phộng vẫn hiện mà" | Đúng là loại không có hàng gốc bị ẩn ở chi nhánh; đậu phộng luôn hiện vì mua đã rang sẵn, dùng ngay. Đã sửa: hiện đủ mọi loại, loại hết ghi "hết", loại đang có đứng trước |
