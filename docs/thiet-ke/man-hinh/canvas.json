@@ -3026,28 +3026,28 @@
    "y": 86804,
    "w": 390,
    "h": 844,
-   "title": "TC01 · Rà soát đơn có công tắc Khách đưa card (chờ duyệt)"
+   "title": "TC01 · Màn Giảm giá có thêm lựa chọn Khách đưa card (chờ duyệt)"
   },
   "TC02.dc.html": {
    "x": 470,
    "y": 86804,
    "w": 390,
    "h": 844,
-   "title": "TC02 · Bật card: trừ 2.000 đ vào tổng đơn (chờ duyệt)"
+   "title": "TC02 · Chọn Khách đưa card: trừ 2.000 đ cho cả đơn (chờ duyệt)"
   },
   "TC03.dc.html": {
    "x": 940,
    "y": 86804,
    "w": 390,
    "h": 844,
-   "title": "TC03 · Đơn có Buffet và cốc giấy cũng trừ một lần (chờ duyệt)"
+   "title": "TC03 · Màn Ghi đơn hiện Khách đưa card, chạm để sửa (chờ duyệt)"
   },
   "TC04.dc.html": {
    "x": 1410,
    "y": 86804,
    "w": 390,
    "h": 844,
-   "title": "TC04 · Đơn đang giảm 10% thì không trừ thêm card (chờ duyệt)"
+   "title": "TC04 · Rà soát đơn: xem lại, chạm để sửa giảm giá (chờ duyệt)"
   },
   "TC05.dc.html": {
    "x": 1880,

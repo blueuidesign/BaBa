@@ -10,6 +10,7 @@ Sổ ghi thông tin gốc, theo quy tắc trong `CLAUDE.md` (Tùng 07/12/2026): 
 
 | Ngày | Ai | Nội dung |
 | --- | --- | --- |
+| 22/12/2026 10:35 | Tùng | "tôi nghĩ nên đưa vào màn hình giảm giá, còn rà soát đơn chỉ là check lại và có thể sửa" | Đã sửa thiết kế TC01–TC07: Khách đưa card là một lựa chọn trong màn Giảm giá, Rà soát đơn chỉ hiện lại và có nút sửa; chờ duyệt phần còn lại, chưa code |
 | 22/12/2026 10:32 | Tùng | "khách đưa card là giảm cho đơn, không cần ghi giảm cho phần" | Đã sửa thiết kế TC01–TC07: công tắc Khách đưa card, trừ 2.000 đ một lần vào tổng đơn, không hiện giảm từng món; chờ duyệt phần còn lại, chưa code |
 | 22/12/2026 10:06, 10:19 | Hà (qua Tùng), Tùng | Hà nhắn: "Anh ơi, chương trình cho card mới á, là tất cả các vị khi mà khách quay lại cầm card ra đều trừ 2000 nha, nên là setup app giúp em". Tùng: làm trước việc 12, "cần thiết kế trước" | Đã thiết kế TC01–TC07 (giả định C1–C7), chờ duyệt, chưa code |
 | 21/12/2026 09:49 | Tùng | "ở màn hình bán hàng, chỗ chữ bên trên tổng tiền, chỉ ghi 1 chai 1 cốc giấy là ok rồi, bỏ chữ "trong đơn" đi nhé" | Đã làm: dòng trên tổng tiền màn Ghi đơn chỉ còn số chai, cốc (vd "1 chai · 1 cốc giấy"); đơn có giảm giá vẫn thêm "· thu" để biết tổng là số sau giảm |
