@@ -3160,6 +3160,69 @@
    "w": 390,
    "h": 844,
    "title": "HD04 · Hóa đơn tháng: chỉ đơn chưa nhận tiền"
+  },
+  "CX01.dc.html": {
+   "x": 0,
+   "y": 85300,
+   "w": 390,
+   "h": 844,
+   "title": "CX01 · Sửa khoản chi: thêm nút Chuyển cơ sở (đã làm, 0191)"
+  },
+  "CX02.dc.html": {
+   "x": 940,
+   "y": 85300,
+   "w": 390,
+   "h": 844,
+   "title": "CX02 · Xác nhận chuyển: chi phí đổi, két giữ nguyên (đã làm, 0191)"
+  },
+  "CX03.dc.html": {
+   "x": 1880,
+   "y": 85300,
+   "w": 390,
+   "h": 844,
+   "title": "CX03 · Chi phí Phan Văn Hớn sau khi chuyển (đã làm, 0191)"
+  },
+  "CX04.dc.html": {
+   "x": 2350,
+   "y": 85300,
+   "w": 390,
+   "h": 844,
+   "title": "CX04 · Chi phí Bếp chính 01 sau khi chuyển (đã làm, 0191)"
+  },
+  "CX05.dc.html": {
+   "x": 2820,
+   "y": 85300,
+   "w": 390,
+   "h": 844,
+   "title": "CX05 · Khoản có cộng kho: hàng đi cùng tiền (số tồn ví dụ) (đã làm, 0191)"
+  },
+  "CX06.dc.html": {
+   "x": 3290,
+   "y": 85300,
+   "w": 390,
+   "h": 844,
+   "title": "CX06 · Kho không đủ hàng: vẫn chuyển, tồn thành âm (đã làm, 0191)"
+  },
+  "CX07.dc.html": {
+   "x": 3760,
+   "y": 85300,
+   "w": 390,
+   "h": 844,
+   "title": "CX07 · Kiểm tiền Phan Văn Hớn: khoản chi cho bếp vẫn trừ két (đã làm, 0191)"
+  },
+  "CX08.dc.html": {
+   "x": 470,
+   "y": 85300,
+   "w": 390,
+   "h": 844,
+   "title": "CX08 · Chọn cơ sở nhận: bếp hoặc chi nhánh khác (đã làm, 0191)"
+  },
+  "CX09.dc.html": {
+   "x": 1410,
+   "y": 85300,
+   "w": 390,
+   "h": 844,
+   "title": "CX09 · Xác nhận chuyển sang chi nhánh khác: chọn két đã trả tiền (đã làm, 0191)"
   }
  },
  "order": [
@@ -3592,7 +3655,16 @@
   "HD01.dc.html",
   "HD02.dc.html",
   "HD03.dc.html",
-  "HD04.dc.html"
+  "HD04.dc.html",
+  "CX01.dc.html",
+  "CX02.dc.html",
+  "CX03.dc.html",
+  "CX04.dc.html",
+  "CX05.dc.html",
+  "CX06.dc.html",
+  "CX07.dc.html",
+  "CX08.dc.html",
+  "CX09.dc.html"
  ],
  "notes": {
   "row0": {
@@ -4203,6 +4275,13 @@
    "text": "BT01–BT02, HD01–HD04 · CHỜ DUYỆT 22/12: báo cáo tháng hiện Đơn chưa thanh toán; Hóa đơn lùi, tới từng ngày, tuần, tháng (việc 10, 11 Hà nhắn)",
    "kind": "title1",
    "maxW": 2740
+  },
+  "row_cx": {
+   "x": 0,
+   "y": 85060,
+   "text": "CX01–CX09 · ĐÃ LÀM 22/12 (0191): chuyển khoản chi sang cơ sở khác (bếp hoặc chi nhánh), chọn đúng két đã trả tiền (việc 9 Hà nhắn)",
+   "kind": "title1",
+   "maxW": 4150
   }
  },
  "designSystems": [

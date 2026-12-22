@@ -37,6 +37,7 @@ Bản thiết kế gốc là artifact Design `5a78cd59-3e4a-4a15-b6be-f7d2cb82e6
 | TC01–TC05, TC08 | Khách đưa card: Số card ở màn Giảm giá, Rà soát, Sửa đơn, Chi tiết đơn, Hóa đơn (22/12, 0189) | sheet trong Ghi đơn, thẻ trong Sửa đơn | `src/components/DiscountPicker.tsx`, `src/lib/discount.ts`, `src/lib/cardOff.ts` |
 | TC06 | Giảm giá trong kỳ (mở từ tab Báo cáo) | `/bao-cao/giam-gia?tu=&den=` | `src/pages/DiscountReport.tsx`, `src/lib/discountReport.ts` |
 | TC07 | Thiết lập: Chương trình card | `/thiet-lap` | `src/pages/Settings.tsx` |
+| CX01–CX09 | Chuyển khoản chi sang cơ sở khác (22/12, 0191) | nút trong Sửa khoản chi ở `/chi-phi` | `src/components/MoveExpense.tsx`, `src/lib/moveExpense.ts`, `src/components/ExpenseSheet.tsx`, `src/pages/Expenses.tsx`, `src/pages/DayEnd.tsx` |
 | X06–X08 | Sửa đơn: Ngày bán, Đổi ngày | `/bao-cao/don/:id/sua` | `src/pages/OrderEdit.tsx`, `src/components/MoveDateSheet.tsx` |
 | BT01–BT02 | Báo cáo tháng: thẻ Đơn chưa thanh toán (22/12) | `/bao-cao?ky=month` | `src/components/UnpaidOrders.tsx`, `src/pages/Revenue.tsx` |
 | HD01–HD04 | Hóa đơn theo Ngày, Tuần, Tháng, Tất cả (22/12) | `/hoa-don?ky=&off=&chua-nhan=1` | `src/pages/DayOrders.tsx`, `src/lib/invoicePeriod.ts`, `src/components/PeriodStep.tsx` |
@@ -127,6 +128,7 @@ Dùng chung: `src/lib/app.tsx` (phiên, cơ sở, danh mục, hàng đợi, `bum
 
 ## 6. Câu hỏi cần hỏi Hà
 
+- **Dây gai buộc card 60.000 đ, Phan Văn Hớn (việc 9, 22/12).** Loan ghi 21/12 là Tiền két, Hà hủy 16:46 với lý do "Trùng"; còn khoản cùng tên ngày 18/12 Hà ghi, Không lấy từ két. Loan có lấy 60.000 đ từ két ngày 21/12 không, và để trả cho lần mua nào? Hiện sổ két ngày 21/12 thiếu 60.300 đ. Chưa sửa dữ liệu.
 - **Card trừ 2.000 đ (việc 12, 22/12).** Tùng chốt: giảm cho cả đơn, ghi số card, dùng được cùng lúc với giảm giá khác. Còn hỏi Hà: trừ xong có thu lại card không?
 - **Lần chủ tự giao Gò Dầu 12/12 10:50 (0173).** Ghi đưa chủ 387.000, để lại két 0; lúc đó app tính trong hộp 339.000 (két đầu 200.000 − chi 40.000 + bán tiền mặt 179.000). Số thật Hà cầm về là bao nhiêu? Có số thì chủ sửa ở Tiền mặt → Lịch sử → bấm dòng đó → Sửa. Claude không tự sửa.
 - **Bàn giao Phan Văn Hớn 12/12 18:31 (0171).** Loan đưa 385.600, Hà đưa lại 200.000. Lẽ ra trong két là 316.000 (296.000 đếm lúc 11:23 + 20.000 đơn #10 ghi lúc 16:31), tức Loan đưa nhiều hơn 69.600, gần bằng 70.000 chi trong ca. Hà gõ số chưa trừ khoản chi, hay 70.000 đó không chi từ két?

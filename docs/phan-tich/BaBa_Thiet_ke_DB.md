@@ -614,6 +614,8 @@ Tiền lệch = `cash_counted − cash_open + transfer_counted − expected_cash
 | `orders` | `card_count`, `card_unit_vnd` | số card khách đưa và tiền trừ mỗi card lúc bán. `discount_vnd` là tổng giảm, đã gồm tiền card | 0189 |
 | `order_lines` | `card_vnd` | phần tiền card chia cho dòng theo giá trị, để lãi theo món đúng | 0189 |
 | `org_cash_settings` | `card_off_vnd`, `card_off_enabled` | tiền trừ mỗi card (2.000) và cờ bật tắt; app đọc bằng `fn_card_off(outlet)` | 0189 |
+| `expenses` | `till_outlet_id` | két đã trả tiền; null = két của chính `outlet_id`. `outlet_id` là chi phí của ai. `_shift_expense` lọc theo `coalesce(till_outlet_id, outlet_id)` | 0191 |
+| `expenses` | `moved_from_id`, `moved_by`, `moved_at`, `moved_to_outlet_id` | khoản mới trỏ về khoản gốc, người và giờ chuyển; khoản cũ (đã hủy) ghi nơi chuyển đến. Đọc tên cơ sở bằng cột tính sẵn `expense_move` | 0191 |
 | `order_lines` | `unit_cost_vnd` | giá vốn chuẩn một phần, trigger `trg_order_line_cost` chụp lúc ghi đơn | 0051 |
 | `products` | `cost_syrup_ml` | số ml syrup của một phần đường thường (30; Matcha, Cacao 40) | 0051 |
 | `ingredients` | `piece_g` | số gam một quả, để nhập hoa quả theo quả | 0031 |

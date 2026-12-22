@@ -1,5 +1,6 @@
 import { partsText, partFromDb } from '../components/DamageStep';
 import { supabase, errorText } from './supabase';
+import type { ExpenseMove } from './moveExpense';
 import { fetchCashRecord, type CashRecord } from './cashRecord';
 import { fetchAttendance, fetchAttSettings, type AttRow, type AttSettings } from './attendance';
 
@@ -19,6 +20,7 @@ export type Detail = {
   source?: string; category?: string; item?: string | null; qty?: number | null; qty_unit?: string | null; ingredient?: string | null;
   cash_source?: string | null; in_till?: boolean; period_from?: string | null; period_to?: string | null; purchase_id?: string | null;
   reversal_of?: string | null; replaces?: string | null; replaced_by?: string | null;
+  move?: ExpenseMove | null; moved_from_id?: string | null; moved_into?: string | null;
   // purchase
   supplier?: string | null; edit_of?: string | null; edited_into?: string | null; receipt_url?: string | null;
   // waste, purchase, count, cook

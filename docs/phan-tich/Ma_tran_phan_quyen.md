@@ -37,6 +37,7 @@ Bảng này ghi **app đang làm gì** (đọc từ hàm `fn_*` bản mới nh�
 | Chủ nhận tiền, đổi thành chưa nhận | ✓ | ✓ | – | `fn_confirm_cash_handover`, `fn_unreceive_cash_handover` | |
 | Ghi chi phí | ✓ | ✓ | ✓ | `fn_post_expense_v2` | 0055 |
 | Sửa, hủy chi phí | ✓ | ✓ | ✓ khoản mình ghi, ngày chi trong 7 ngày | `fn_edit_expense`, `fn_reverse_expense` | 0153, Tùng 11/12 10:06. Khoản mua nguyên liệu: hủy luôn phiếu nhập kèm |
+| Chuyển khoản chi sang cơ sở khác | ✓ | ✓ khi là chủ cả hai nơi | – | `fn_move_expense`, `fn_expense_move_info` | 0191, Tùng 22/12 14:04. Khoản lấy từ két cơ sở khác: phải là chủ cả nơi đó mới sửa, hủy được |
 
 ## Chấm công và lương
 
