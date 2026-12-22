@@ -3026,21 +3026,21 @@
    "y": 86804,
    "w": 390,
    "h": 844,
-   "title": "TC01 · Rà soát đơn có dòng Khách đưa card, bấm + là trừ (chờ duyệt)"
+   "title": "TC01 · Rà soát đơn có công tắc Khách đưa card (chờ duyệt)"
   },
   "TC02.dc.html": {
    "x": 470,
    "y": 86804,
    "w": 390,
    "h": 844,
-   "title": "TC02 · Khách đưa 1 card, trừ 2.000 đ cho một phần (chờ duyệt)"
+   "title": "TC02 · Bật card: trừ 2.000 đ vào tổng đơn (chờ duyệt)"
   },
   "TC03.dc.html": {
    "x": 940,
    "y": 86804,
    "w": 390,
    "h": 844,
-   "title": "TC03 · 2 card cho 2 phần, có Buffet và cốc giấy (chờ duyệt)"
+   "title": "TC03 · Đơn có Buffet và cốc giấy cũng trừ một lần (chờ duyệt)"
   },
   "TC04.dc.html": {
    "x": 1410,
@@ -3054,7 +3054,7 @@
    "y": 86804,
    "w": 390,
    "h": 844,
-   "title": "TC05 · Chi tiết đơn ghi rõ Khách đưa 1 card (chờ duyệt)"
+   "title": "TC05 · Chi tiết đơn ghi Khách đưa card (chờ duyệt)"
   },
   "TC06.dc.html": {
    "x": 2350,
@@ -3068,7 +3068,7 @@
    "y": 86804,
    "w": 390,
    "h": 844,
-   "title": "TC07 · Thiết lập: bật tắt, số tiền mỗi card (chờ duyệt)"
+   "title": "TC07 · Thiết lập: bật tắt, số tiền trừ mỗi đơn (chờ duyệt)"
   }
  },
  "order": [

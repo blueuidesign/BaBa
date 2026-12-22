@@ -122,7 +122,7 @@ Dùng chung: `src/lib/app.tsx` (phiên, cơ sở, danh mục, hàng đợi, `bum
 
 ## 6. Câu hỏi cần hỏi Hà
 
-- **Card trừ 2.000 đ (việc 12, 22/12).** Khách đưa 1 card mà mua 3 chai thì trừ 2.000 hay 6.000? Buffet có được trừ không? Khách đang được giảm 10% đưa thêm card thì có trừ thêm không? Trừ xong Hà có thu lại card không?
+- **Card trừ 2.000 đ (việc 12, 22/12).** Tùng chốt: giảm cho cả đơn. Còn hỏi: khách đang được giảm 10% đưa thêm card thì có trừ thêm không? Trừ xong Hà có thu lại card không?
 - **Lần chủ tự giao Gò Dầu 12/12 10:50 (0173).** Ghi đưa chủ 387.000, để lại két 0; lúc đó app tính trong hộp 339.000 (két đầu 200.000 − chi 40.000 + bán tiền mặt 179.000). Số thật Hà cầm về là bao nhiêu? Có số thì chủ sửa ở Tiền mặt → Lịch sử → bấm dòng đó → Sửa. Claude không tự sửa.
 - **Bàn giao Phan Văn Hớn 12/12 18:31 (0171).** Loan đưa 385.600, Hà đưa lại 200.000. Lẽ ra trong két là 316.000 (296.000 đếm lúc 11:23 + 20.000 đơn #10 ghi lúc 16:31), tức Loan đưa nhiều hơn 69.600, gần bằng 70.000 chi trong ca. Hà gõ số chưa trừ khoản chi, hay 70.000 đó không chi từ két?
 - Ngoài đơn, Hà có cần ghi nấu và nhập hàng khi mất mạng không, hay lúc đó thường đang ở nhà có wifi?
