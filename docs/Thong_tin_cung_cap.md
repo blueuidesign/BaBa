@@ -10,6 +10,7 @@ Sổ ghi thông tin gốc, theo quy tắc trong `CLAUDE.md` (Tùng 07/12/2026): 
 
 | Ngày | Ai | Nội dung |
 | --- | --- | --- |
+| 22/12/2026 10:54 | Tùng | Trả lời U1–U3 (việc 10, 11): "1. đúng. 2. đúng 3. đánh dấu sau thì vẫn cập nhật thông tin vào ngày bán thôi. Nhưng vẫn phân biệt được tiền lúc kiểm kê và tiền sau đó thu thêm như hiện tại đang làm. việc đánh dấu sau như vậy thì việc kiểm kê tiền và chuyển sang ngày hôm sau đang có vẻ hơi lằng nhằng phức tạp, nhờ bạn đề xuất phương án dễ dàng làm việc" | U1, U2 duyệt. U3: đơn giữ ngày bán; đang đề xuất cách tính két |
 | 22/12/2026 10:19 | Tùng | "Những việc nên làm trước là: 9, 17, 10, 11, 12, 14, 15. Tuy nhiên cần thiết kế trước" | Việc 10, 11: đã thiết kế BT01–BT02, HD01–HD04, chờ duyệt, chưa code |
 | 22/12/2026 10:06 | Hà (Tùng chuyển) | Việc 10: "Chỗ tổng tháng a hiển thị giúp em các đơn chưa thanh toán trong tháng với nha." Việc 11: "Chỗ này cho e sang qua các ngày khác nha (màn hình danh sách hoá đơn)." | Đã thiết kế, chờ duyệt |
 | 21/12/2026 09:49 | Tùng | "ở màn hình bán hàng, chỗ chữ bên trên tổng tiền, chỉ ghi 1 chai 1 cốc giấy là ok rồi, bỏ chữ "trong đơn" đi nhé" | Đã làm: dòng trên tổng tiền màn Ghi đơn chỉ còn số chai, cốc (vd "1 chai · 1 cốc giấy"); đơn có giảm giá vẫn thêm "· thu" để biết tổng là số sau giảm |
