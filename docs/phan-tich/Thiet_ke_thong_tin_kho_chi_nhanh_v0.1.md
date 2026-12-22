@@ -1,15 +1,19 @@
-# Thông tin kho ở chi nhánh, số chai và ly, Tồn kho 5 tab · v0.1 · 22/12/2026
+# Thông tin kho ở chi nhánh, số chai và ly, Tồn kho 5 tab · v0.2 · 22/12/2026
 
-**Trạng thái:** chờ Tùng duyệt, chưa code. Việc 16 trên bảng Việc Hà nhắn. Màn TK07–TK16, thay TK01–TK05 (11/12).
+**Trạng thái:** chờ Tùng duyệt, chưa code. Việc 16 trên bảng Việc Hà nhắn. Màn TK07, TK09–TK18 (bản 2 theo góp ý Tùng 22/12 14:44; bỏ TK08), thay TK01–TK05 (11/12).
 
 ## Nguồn
 - Hà: "Với app chưa hiển thị số chai/ số ly giấy. Vì mình cũng cần quản lý kho chai & ly".
 - Tùng 22/12 14:20: chi nhánh có mục Thông tin kho cuối Trang chủ như bếp, bấm vào ra Tồn kho, nhập hàng; đủ nguyên liệu các trạng thái, vật tư, loại đã chia theo ly; Tổng quan đầy đủ hết; Tồn kho ở bếp gọn tab lại, gộp Sẵn dùng và Cấp đông thành một tab có hai tab nhỏ, chia theo ly để riêng.
 
 ## Thiết kế
-- **Trang chủ chi nhánh (TK07, TK08):** thẻ Thông tin kho dưới cùng. Chai và ly hiện số lớn, rồi loại sắp thiếu, sẵn dùng, gốc, vật tư.
-- **Nhập số đang có (TK09):** đếm chai, ly, vật tư lần đầu. Loại chưa đếm để trống, nhập sau.
-- **Tồn kho (TK10–TK16):** chi nhánh và bếp dùng chung 5 tab: Tổng quan · Gốc (Chưa chế biến, Sơ chế) · Sẵn dùng (Tươi, Cấp đông) · Theo ly · Vật tư. Trước đây bếp có 6 tab, thêm Theo ly là 7.
+- **Trang chủ chi nhánh (TK07):** thẻ Thông tin kho dưới cùng, ngắn như ở bếp chính: loại sắp thiếu, số loại hàng khô và vật tư, tổng sẵn dùng, cấp đông, theo ly. Không có ô chai, ly riêng.
+- **Chai, ly giấy** là hai dòng thường trong Vật tư, cùng kiểu với mọi loại khác.
+- **Tổng quan (TK10, TK17 khi mở hết):** danh sách trên 6 dòng chỉ hiện 5 dòng đầu, loại sắp thiếu đứng trước; bấm "Hiện thêm N nguyên liệu", "Hiện thêm N loại vật tư" thì mở tại chỗ, có "Thu gọn".
+- **Nhập số đang có (TK18 → TK09):** nút nằm ở tab Vật tư khi chưa có số đầu. Đếm một lần; loại chưa đếm để trống, nhập sau.
+- **Tồn kho (TK10–TK18):** chi nhánh và bếp dùng chung 5 tab: Tổng quan · Gốc (Chưa chế biến, Sơ chế) · Sẵn dùng (Tươi, Cấp đông) · Theo ly · Vật tư. Trước đây bếp có 6 tab, thêm Theo ly là 7.
+- **Bỏ Hủy hàng hỏng, Nhà cung cấp khỏi màn Tồn kho.** Cả hai vẫn ở Tài khoản; Hủy hàng hỏng còn là một bước của Ghi cuối ngày. Sổ sữa lẻ giữ lại vì đây là lối vào duy nhất.
+- **Đủ loại (đối chiếu danh mục đang dùng 22/12):** 11 hạt, củ quả; 6 loại bột, đường, syrup; 24 vật tư (10 đồ đựng, tem, túi; 14 card, gồm Card mới). Đá có trong danh mục nhưng chi nhánh và bếp chưa từng ghi số nên không hiện.
 - Đang giao và tổng cấp đông trước hiện lặp ở nhiều tab của bếp, nay chỉ nằm ở Tổng quan.
 
 ## Dữ kiện đã tra (database 22/12/2026)

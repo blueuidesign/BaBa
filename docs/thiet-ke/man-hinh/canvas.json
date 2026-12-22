@@ -3229,62 +3229,55 @@
    "y": 92391,
    "w": 390,
    "h": 844,
-   "title": "TK07 · Trang chủ chi nhánh: thẻ Thông tin kho, chưa nhập số chai, ly"
-  },
-  "TK08.dc.html": {
-   "x": 470,
-   "y": 92391,
-   "w": 390,
-   "h": 844,
-   "title": "TK08 · Trang chủ chi nhánh: thẻ Thông tin kho, đã nhập số"
+   "title": "TK07 · Trang chủ chi nhánh: thẻ Thông tin kho, gọn như bếp chính"
   },
   "TK09.dc.html": {
-   "x": 940,
+   "x": 2820,
    "y": 92391,
    "w": 390,
    "h": 1073,
    "title": "TK09 · Nhập số chai, ly, vật tư đang có (lần đầu)"
   },
   "TK10.dc.html": {
-   "x": 1410,
+   "x": 470,
    "y": 92391,
    "w": 390,
-   "h": 2019,
-   "title": "TK10 · Tồn kho chi nhánh: Tổng quan"
+   "h": 1704,
+   "title": "TK10 · Tồn kho chi nhánh: Tổng quan, danh sách dài thu gọn"
   },
   "TK11.dc.html": {
-   "x": 1880,
+   "x": 940,
    "y": 92391,
    "w": 390,
    "h": 844,
    "title": "TK11 · Tồn kho chi nhánh: Sẵn dùng, hai tab nhỏ Tươi và Cấp đông"
   },
   "TK12.dc.html": {
-   "x": 2350,
+   "x": 1410,
    "y": 92391,
    "w": 390,
    "h": 844,
    "title": "TK12 · Tồn kho chi nhánh: Theo ly"
   },
   "TK13.dc.html": {
-   "x": 2820,
+   "x": 1880,
    "y": 92391,
    "w": 390,
-   "h": 1063,
+   "h": 1135,
    "title": "TK13 · Tồn kho chi nhánh: Vật tư"
   },
   "TK14.dc.html": {
    "x": 3290,
    "y": 92391,
    "w": 390,
-   "h": 1199,
+   "h": 1568,
    "title": "TK14 · Tồn kho bếp: 5 tab, Tổng quan"
   },
   "TK15.dc.html": {
    "x": 3760,
    "y": 92391,
    "w": 390,
-   "h": 907,
+   "h": 1183,
    "title": "TK15 · Tồn kho bếp: Gốc, hai tab nhỏ Chưa chế biến và Sơ chế"
   },
   "TK16.dc.html": {
@@ -3293,6 +3286,20 @@
    "w": 390,
    "h": 844,
    "title": "TK16 · Tồn kho bếp: Sẵn dùng, tab nhỏ Cấp đông"
+  },
+  "TK18.dc.html": {
+   "x": 2350,
+   "y": 92391,
+   "w": 390,
+   "h": 1314,
+   "title": "TK18 · Tồn kho chi nhánh: Vật tư, chưa nhập số đang có"
+  },
+  "TK17.dc.html": {
+   "x": 4700,
+   "y": 92391,
+   "w": 390,
+   "h": 2793,
+   "title": "TK17 · Tồn kho chi nhánh: Tổng quan, đã bấm Hiện thêm"
   }
  },
  "order": [
@@ -3736,7 +3743,6 @@
   "CX08.dc.html",
   "CX09.dc.html",
   "TK07.dc.html",
-  "TK08.dc.html",
   "TK09.dc.html",
   "TK10.dc.html",
   "TK11.dc.html",
@@ -3744,7 +3750,9 @@
   "TK13.dc.html",
   "TK14.dc.html",
   "TK15.dc.html",
-  "TK16.dc.html"
+  "TK16.dc.html",
+  "TK17.dc.html",
+  "TK18.dc.html"
  ],
  "notes": {
   "row0": {
@@ -4366,7 +4374,7 @@
   "row_thong_tin_kho": {
    "x": 0,
    "y": 92091,
-   "text": "TK07–TK16 · CHỜ DUYỆT 22/12: Thông tin kho ở Trang chủ chi nhánh, số chai và ly, Tồn kho 5 tab cho chi nhánh và bếp (việc 16 Hà nhắn; thay TK01–TK05)",
+   "text": "TK07, TK09–TK18 · CHỜ DUYỆT 22/12 (bản 2, theo góp ý Tùng 14:44): Thông tin kho ở Trang chủ chi nhánh gọn như bếp, Tồn kho 5 tab, danh sách dài thu gọn (việc 16 Hà nhắn; thay TK01–TK05)",
    "kind": "title1",
    "maxW": 4620
   }
