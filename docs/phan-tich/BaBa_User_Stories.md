@@ -355,6 +355,7 @@ Phiên bản 1.2 · 19/11/2026 · Thêm B-3 (giảm giá), B-4 (đổi ngày bá
 - Bước 5 Xác nhận chỉ xem lại 4 mục, mỗi mục có Sửa; không nhập gì.
 - Lưu: chai hủy trừ theo công thức; hàng hỏng trừ đúng lượng ghi, tiền theo giá chuẩn (vật tư chưa có giá chuẩn thì theo bao bì chuẩn), vào mục Hao hụt. Sửa, hoàn tác cuối ngày thì sửa, hoàn tác cả hàng hỏng.
 - Phiếu hàng hỏng hiện ở màn Hủy nguyên liệu với nhãn "Ghi cuối ngày", sửa và hoàn tác ở Ghi cuối ngày.
+- **Lưu tạm (22/12, LT01–LT04):** nhập tới đâu máy giữ tới đó ở mọi bước; tắt app mở lại làm tiếp được, tới hết ngày. Chỉ khi bấm lưu thành công thì mới vào cơ sở dữ liệu. Trang chủ ghi "Nhập dở, chưa gửi".
 
 ### E-1 Đếm chai còn, chai tặng, chai hủy
 **Mô tả.** Là người đứng bán, tôi muốn nhập số chai còn thật trên quầy cuối ngày, để tìm ra đơn quên ghi và chuyển tồn sang ngày mai.

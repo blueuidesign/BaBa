@@ -10,6 +10,9 @@ Sổ ghi thông tin gốc, theo quy tắc trong `CLAUDE.md` (Tùng 07/12/2026): 
 
 | Ngày | Ai | Nội dung |
 | --- | --- | --- |
+| 22/12/2026 20:51 | Tùng | "nhớ việc lưu tạm là app dụng cho tất cả các step của ghi cuối ngày nhé, giừo thì code đi" | Duyệt LT01–LT04. Đã code: lưu tạm trên máy ở mọi bước, kèm sửa thanh nút kẹt và app tự tải lại lúc đang nhập (việc 8 Hà nhắn). Việc 17 (giờ đong 10:20) còn chờ duyệt 5 quy tắc |
+| 22/12/2026 14:47 | Tùng | "ít nhất nên có chức năng cho người nhập đến đâu thì lưu tạm vào trình duyệt đến đấy, để mở lại không bị mất, nhưng chưa lưu vào cơ sở dữ liệu cho đến khi người dùng bấm nút lưu thành công, và dữ liệu tạm đó cũng chỉ cho dùng trong ngày" | Như dòng trên |
+| 22/12/2026 10:06 | Hà (Tùng chuyển) | "App nó bị lỗi như này. Chỗ cân này giúp em ra 1 bảng nhập tồn cuối ngày riêng. Hay gộp chung nhiều mục, thường lỗi mục nào thì phải set app nhập lại từ đầu." (ảnh: thanh Đối chiếu nằm giữa danh sách cân) | Lưu tạm và mở thẳng phần cân như dòng 20:51. Chưa tách bảng cân thành lần lưu riêng: dùng thử, Hà vẫn thấy bất tiện thì làm tiếp |
 | 22/12/2026 14:23 | Tùng | Chọn "Đưa lên ngay" trên thẻ hỏi đưa chức năng chuyển khoản chi lên app chính thức | Đã chạy `0191` trên production (chi từ két 80 ngày, két 48 ngày trước và sau giống hệt), merge PR 274 |
 | 22/12/2026 14:04 | Tùng | "sau đó code đi, các quyết định khác tôi duyệt hết" (C1–C6 chuyển khoản chi sang cơ sở khác) | Đã code: `0191`, PR 274 |
 | 22/12/2026 14:04 | Tùng | "nhớ là không đủ số gram vẫn cho chuyển và thành âm nhé" (chuyển khoản chi có cộng kho sang cơ sở khác) | Đã làm trong `0191`: thiếu hàng vẫn chuyển, màn xác nhận báo trước tồn sẽ âm bao nhiêu |

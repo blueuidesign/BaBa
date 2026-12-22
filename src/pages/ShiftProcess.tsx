@@ -7,6 +7,7 @@ import { fetchAttendance, fetchAttSettings, fetchPendingDay } from '../lib/atten
 import { fetchOutletPhotos } from '../lib/shopPhotos';
 import { fetchTransfers, waitingToReceive } from '../lib/transfers';
 import { fetchCashHandovers, isWaiting } from '../lib/cash';
+import { draftKey, readDraft } from '../lib/dayDraft';
 import { todaySteps, type TodayStep } from '../lib/today';
 import { fetchReminders, mergeReminders, weekdayOf } from '../lib/reminders';
 import { QUY_TRINH_CA, blockEnd, currentBlock, nowLineAfter, type QtMark } from '../data/quyTrinhCa';
@@ -40,6 +41,7 @@ export default function ShiftProcess() {
     const cash = ((cashOpen.data || [])[0] as { amount_vnd: number } | undefined)?.amount_vnd ?? null;
     const nowHM = st.server_now || vnHM(new Date().toISOString());
     const steps = todaySteps({
+      draftAt: profile ? readDraft(draftKey(profile.id, oid, today), today)?.at : null, pendingDraftAt: profile && pending ? readDraft(draftKey(profile.id, oid, pending), today)?.at : null, 
       me, st, pending, cashOpen: cash, ended: (ends.data || []).length > 0, nowHM,
       reportCopiedAt: ((copied.data || [])[0] as { at: string } | undefined)?.at || null,
       photosDone: !!photos?.done_at,

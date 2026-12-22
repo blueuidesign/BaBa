@@ -17,13 +17,14 @@ const hm = (ts: string) => new Date(Date.parse(ts) + 7 * 3600000).toISOString().
  * Thứ tự (Tùng 08/12 16:16): ghi cuối ngày hôm trước xong mới chấm công hôm nay.
  */
 export function todaySteps(a: { me: AttRow | null; st: AttSettings; pending: string | null; cashOpen: number | null; ended: boolean; reportCopiedAt?: string | null; reportTo?: string; nowHM: string; photosDone?: boolean; photosCount?: number; handover?: { give: number; keep: number; waiting: boolean } | null; receive?: ReceiveInfo;
+  /** Đang nhập dở Ghi cuối ngày trên máy này (LT03): giờ lưu tạm của hôm nay và của ngày ghi bù */ draftAt?: string | null; pendingDraftAt?: string | null;
   /** Giờ lưu bản ghi cuối ngày hôm nay (để dòng phụ ghi "Đã ghi lúc …") */ endedAt?: string | null;
   /** Tùng 10/12 10:59: người đang xem không phải người chấm công hôm nay (mỗi cơ sở một người chấm, 0123); me là dòng của người đã chấm */ other?: boolean }): TodayStep[] {
   const { me, st, pending, cashOpen, ended, nowHM } = a;
   const photosDone = !!a.photosDone;
   const steps: TodayStep[] = [];
   const blocked = !me && !!pending;
-  if (blocked) steps.push({ key: 'pending', title: `Ghi cuối ngày ${ddmm(pending!)}`, sub: `Ngày ${ddmm(pending!)} chưa ghi nên hôm nay chưa chấm công được`, state: 'now', to: `/cuoi-ngay?ngay=${pending}`, action: 'Ghi bù', late: true });
+  if (blocked) steps.push({ key: 'pending', title: `Ghi cuối ngày ${ddmm(pending!)}`, sub: a.pendingDraftAt ? `Nhập dở lúc ${hm(a.pendingDraftAt)}, chưa gửi` : `Ngày ${ddmm(pending!)} chưa ghi nên hôm nay chưa chấm công được`, state: 'now', to: `/cuoi-ngay?ngay=${pending}`, action: a.pendingDraftAt ? 'Làm tiếp' : 'Ghi bù', late: true });
 
   // Ghi đầu ngày chỉ còn chấm công và tiền két (Tùng 09/12 15:25); ảnh cơ sở là bước riêng
   const startDone = !!me && cashOpen != null;
@@ -68,13 +69,13 @@ export function todaySteps(a: { me: AttRow | null; st: AttSettings; pending: str
   // Ghi cuối ngày: mốc day_end_target (10:30), app cho làm từ day_end_open (08:00); ghi sớm hơn mốc thì báo chủ ở Cần xử lý (0167)
   const endOpen = st.day_end_open || '10:40', target = st.day_end_target || '10:30';
   steps.push({
-    key: 'end', title: 'Ghi cuối ngày', to: '/cuoi-ngay', action: 'Ghi cuối ngày',
+    key: 'end', title: 'Ghi cuối ngày', to: '/cuoi-ngay', action: a.draftAt ? 'Làm tiếp' : 'Ghi cuối ngày',
     // Tùng 11/12 16:39: chỉ cần Ghi đầu ngày và tới giờ mở, không chờ Chụp ảnh (thay quy tắc 10/12 10:52)
     state: ended ? 'done' : startDone && nowHM >= endOpen ? 'now' : 'todo',
     // Đã ghi thì cả dòng bấm được, mở màn tổng hợp để xem lại; chủ và nhân viên đều xem (Tùng 18/12 09:01, 09:07, HN04)
     detail: ended ? '/cuoi-ngay' : undefined,
     late: !!me && !ended && nowHM > st.day_end_deadline,
-    sub: ended ? `Đã ghi${a.endedAt ? ` lúc ${hm(a.endedAt)}` : ''} · bấm để xem lại` : nowHM >= target ? `Đến giờ ghi (${target}): cân nguyên liệu, đếm tiền cuối ca` : `Ghi lúc ${target} (mở từ ${endOpen}, ghi trước ${target} thì báo chủ)`
+    sub: ended ? `Đã ghi${a.endedAt ? ` lúc ${hm(a.endedAt)}` : ''} · bấm để xem lại` : a.draftAt ? `Nhập dở lúc ${hm(a.draftAt)}, chưa gửi` : nowHM >= target ? `Đến giờ ghi (${target}): cân nguyên liệu, đếm tiền cuối ca` : `Ghi lúc ${target} (mở từ ${endOpen}, ghi trước ${target} thì báo chủ)`
   });
 
   // Chấm công cuối ngày (Tùng 11/12 15:14): mở từ checkout_open (08:00) nhưng ghi giờ kết thúc ca work_end (11:00); chấm trước giờ đó thì chờ chủ duyệt.
