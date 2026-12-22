@@ -10,7 +10,7 @@ export const STATE_LABEL: Record<WeighState, string> = { goc: 'Gốc', ngam: 'Đ
 /** Nhãn phần trong đối chiếu, gồm cả phần đong theo ly. */
 export const PART_LABEL: Record<string, string> = { ...STATE_LABEL, ly_tuoi: 'Theo ly · tươi', ly_dong: 'Theo ly · cấp đông', het: 'Hết' };
 
-/** returns: lô đã nấu mới nhất đã hết hạn bán hôm nay, phần sẵn dùng vừa cân sẽ trả về bếp lúc lưu (0104). */
+/** returns: lô đã nấu mới nhất đã hết hạn bán hôm nay, phần sẵn dùng vừa cân sẽ trả về bếp lúc lưu (0104). Từ 0195 luôn false trừ khi bật auto_return_expired. */
 export type WeighItem = {
   ingredient_id: string; name: string; unit: string; grp?: string; states?: WeighState[]; ready_label?: string | null; ratio?: number; required?: boolean;
   cooked_on?: string | null; sell_until?: string | null; kitchen?: string | null; returns?: boolean;
