@@ -51,3 +51,6 @@ export const afterTime = (x: AfterItem) => (x.at ? hm(x.at) : '');
 /** Mọi khoản sau khi đếm đều là bán mới (dùng chữ "Bán thêm sau khi đếm" ở bản sao chép, K7) */
 export const onlyNewSales = (a: AfterCount) => a.items.length > 0 && a.items.every((x) => x.kind === 'new');
 export const handoverHM = (a: AfterCount) => (a.handover_at ? hm(a.handover_at) : null);
+
+/** Tiền lẽ ra đang có trong két lúc bàn giao = đếm được + thay đổi sau khi đếm − đã giao sau đó; cùng cách tính v_avail của fn_declare_cash_handover (0171) */
+export const boxNow = (counted: number, delta: number, given: number) => Math.max(0, counted + delta - given);

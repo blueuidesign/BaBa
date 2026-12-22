@@ -2,15 +2,16 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { errorText, supabase } from '../lib/supabase';
 import { timeHM, uuid, vnd } from '../lib/format';
+import { afterLabel, boxNow, type AfterItem } from '../lib/afterCount';
 import { MoneyInput, confirmDialog, useToast } from './ui';
 
-/** counted: số đếm lúc ghi cuối ngày hôm nay (null = chưa ghi); after: đã giao sau lúc ghi cuối ngày */
-export type BoxInfo = { counted: number | null; at: string | null; after: number; by?: string | null };
+/** counted: số đếm lúc ghi cuối ngày hôm nay (null = chưa ghi); after: đã giao sau lúc ghi cuối ngày; delta, items: tiền mặt thay đổi sau lúc đếm (0171) */
+export type BoxInfo = { counted: number | null; at: string | null; after: number; by?: string | null; delta: number; items: AfterItem[] };
 
 /**
  * Bàn giao tiền (thiết kế BG02, BG03, GH04; Tùng 11/12 10:35, 10:42).
  * Mặc định nhân viên đưa chủ toàn bộ tiền mặt, chủ đưa lại 200.000 (cash_keep_default) làm két ngày mai; app tự tính chủ giữ lại.
- * Đã ghi cuối ngày: điền sẵn số đếm được (trừ các lần đã giao sau đó), sửa được; nhiều hơn số đó thì cảnh báo, vẫn ghi, hiện ở Cần xử lý (Tùng 10:44). Chưa ghi: nhân viên tự đếm, gõ số; phần chủ giữ được trừ khi kiểm tiền.
+ * Đã ghi cuối ngày: điền sẵn số đếm được, cộng tiền mặt thu sau lúc đếm (Tùng 22/12 13:47), trừ các lần đã giao sau đó, sửa được; nhiều hơn số đó thì cảnh báo, vẫn ghi, hiện ở Cần xử lý (Tùng 10:44). Chưa ghi: nhân viên tự đếm, gõ số; phần chủ giữ được trừ khi kiểm tiền.
  * Chủ đứng bán tự bàn giao: ghi đã nhận ngay, không cần xác nhận.
  */
 export default function CashGiveForm({ outletId, box, keepDefault, canManage, onDone, back }: {
@@ -19,7 +20,7 @@ export default function CashGiveForm({ outletId, box, keepDefault, canManage, on
   const nav = useNavigate();
   const toast = useToast();
   const shift = box.counted == null;
-  const inBox = shift ? 0 : Math.max(0, (box.counted || 0) - box.after);
+  const inBox = shift ? 0 : boxNow(box.counted || 0, box.delta, box.after);
   const [give, setGive] = useState<string>(shift || !inBox ? '' : String(inBox));
   const [keep, setKeep] = useState<string>(String(keepDefault));
   const [busy, setBusy] = useState(false);
@@ -51,8 +52,13 @@ export default function CashGiveForm({ outletId, box, keepDefault, canManage, on
           <div className="xs" style={{ background: '#fff4e0', color: '#7a4a12', borderRadius: 10, padding: '8px 10px' }}>Hôm nay chưa ghi cuối ngày nên app chưa biết trong hộp có bao nhiêu. Đếm tiền rồi gõ số đưa chủ. Lúc ghi cuối ngày, lần bàn giao này tự hiện ở bước Kiểm tiền.</div>
         ) : (
           <>
-            <div className="row between"><span className="strong">Tiền mặt đếm được lúc ghi cuối ngày</span><span className="num strong">{vnd(inBox)}</span></div>
-            <span className="xs muted">Ghi cuối ngày{box.at ? ` ${timeHM(box.at)}` : ''}{box.by ? ` · ${box.by}` : ''}{box.after ? ` · đã giao sau đó ${vnd(box.after)}` : ''}</span>
+            <div className="row between"><span className="strong">Tiền mặt đang có trong két</span><span className="num strong">{vnd(inBox)}</span></div>
+            <div className="row between small"><span className="muted">Đếm được lúc ghi cuối ngày{box.at ? ` ${timeHM(box.at)}` : ''}{box.by ? ` · ${box.by}` : ''}</span><span className="num">{vnd(box.counted)}</span></div>
+            {box.items.map((x, i) => (
+              <div key={i} className="row between small"><span className="muted">{afterLabel(x)}{x.at ? ` · ${timeHM(x.at)}` : ''}</span><span className="num" style={{ whiteSpace: 'nowrap' }}>{x.amount_vnd > 0 ? '+' : '−'}{vnd(Math.abs(x.amount_vnd))}</span></div>
+            ))}
+            {box.after > 0 && <div className="row between small"><span className="muted">Đã giao sau lúc ghi cuối ngày</span><span className="num">−{vnd(box.after)}</span></div>}
+            {box.items.length > 0 && <span className="xs muted">Tiền mặt ghi sau lúc đếm được cộng vào đây. Đếm lại trước khi đưa chủ.</span>}
           </>
         )}
         {/* GH04 (Tùng 11/12 09:46): chủ tự giao cho chính mình thì không cần xác nhận */}

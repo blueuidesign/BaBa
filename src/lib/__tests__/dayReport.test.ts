@@ -1,3 +1,4 @@
+import { boxNow } from '../afterCount';
 import { describe, expect, it } from 'vitest';
 import { cashDiff, handoverLine, moneyBlock, pendingSteps, reportText, snapDiff, transferDiff, withLive, type DayReport } from '../dayReport';
 
@@ -102,6 +103,13 @@ describe('báo cáo cuối ngày', () => {
     const e0 = withLive(snap, { ...live, fix: { ...live.fix, cash_taken_vnd: 0, edits: [] } });
     expect(e0.cash_taken_vnd).toBe(387000);
     expect(reportText({ ...rep, end: e0, taken: [] }, 'Gò Dầu', () => 'x', () => 'Hà')).not.toContain('đã sửa');
+  });
+  it('Bàn giao điền sẵn cả tiền thu sau lúc đếm (Tùng 22/12 13:47)', () => {
+    expect(boxNow(387000, 15000, 0)).toBe(402000); // Gò Dầu 21/12: đếm 11:02, đơn #10 bán 11:06
+    expect(boxNow(275000, 25000, 0)).toBe(300000); // Gò Dầu 22/12
+    expect(boxNow(387000, 15000, 187000)).toBe(215000); // đã giao một phần sau lúc đếm
+    expect(boxNow(100000, -20000, 0)).toBe(80000); // hủy đơn tiền mặt sau lúc đếm
+    expect(boxNow(100000, 0, 150000)).toBe(0);
   });
   it('ngày nghỉ bán không có mục Chưa làm', () => {
     expect(pendingSteps({ ...rep, end: null, att: [], sales: { bottles: 0, revenue_vnd: 0, orders_count: 0 } })).toEqual([]);
