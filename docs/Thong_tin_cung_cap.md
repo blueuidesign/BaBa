@@ -10,6 +10,7 @@ Sổ ghi thông tin gốc, theo quy tắc trong `CLAUDE.md` (Tùng 07/12/2026): 
 
 | Ngày | Ai | Nội dung |
 | --- | --- | --- |
+| 22/12/2026 22:08 | Tùng | Trả lời câu nắp nhựa của ly mua riêng hay đi kèm: "nắp là đi kèm ly nhé." | Giữ như đang chạy: bán ly chỉ trừ Ly giấy 360 ml, không trừ nắp riêng; đã gỡ câu hỏi khỏi danh sách hỏi Hà. Mặt hàng "Nắp nhựa" còn trong danh sách kho, đang hỏi Tùng có ẩn không |
 | 22/12/2026 21:24 | Tùng | "bạn cứ làm đi, không cần tôi mở app cho phép" (chạy 0193 lên production) | Đang chạy, công cụ database vẫn hỏi xác nhận riêng |
 | 22/12/2026 21:23 | Tùng | "caí gạch phân chia hãy làm nhạt màu hơn" (gạch giữa hai nhóm ở thẻ Hôm nay) | Đã đổi sang màu gạch thường của app, mảnh 1 px, PR 279 |
 | 22/12/2026 21:13 | Tùng (việc 16) | "1. 570. 2. Bắp là luộc. 3. Tôi không nhớ nữa. Có một luồng khác vừa làm phần lưu tạm cho ghi cuối ngày, bạn kiểm tra xem có bị ảnh hưởng gì không, sau đó code. Ngoài ra updat artifact để trong đó dễ thấy được một loại nguyên liệu thì cần sơ chế gì và sẵn dùng là gì. Thêm cột nếu cần" (1: dây buộc gai 570 đ/m, mỗi lần 0,6 m = 342 đ; 3: câu "màn kiểm nguyên liệu tồn đang kiểm cả…" bị cắt, bỏ qua). Đang code, PR 278 | Đã code ở 0194, PR 278 |
