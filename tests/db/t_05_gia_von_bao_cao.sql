@@ -8,8 +8,8 @@ begin
   perform t.eq((d->>'ingredients')::int + (d->>'syrup')::int + (d->>'packaging')::int, (d->>'total')::int, 'giá vốn = nguyên liệu + syrup + bao bì');
   perform t.eq((d->>'total')::int, fn_unit_cost(md, 'chai', vn_today()), 'hai hàm giá vốn cho cùng một số');
   perform t.eq((d->>'ingredients')::int, 3720, 'Mầm Đỏ: 60 g đậu đỏ × 62 đ');
-  perform t.eq((d->>'packaging')::int, 3177, 'bao bì chai từ 17/11 không gồm túi (0068: túi tính theo đơn)');
-  perform t.eq((fn_unit_cost_detail(md, 'coc', vn_today())->>'packaging')::int, 1949, 'bao bì cốc từ 17/11 không gồm bịch');
+  perform t.eq((d->>'packaging')::int, 3212, 'bao bì chai: một card 220, dây 0,6 m 342 (0194), không gồm túi (0068)');
+  perform t.eq((fn_unit_cost_detail(md, 'coc', vn_today())->>'packaging')::int, 2511, 'bao bì cốc: thêm một card, 0,6 m dây (0194), không gồm bịch');
   perform t.eq((fn_unit_cost_detail(md, 'coc', date '2026-11-16')->>'packaging')::int, 2299, 'bao bì cốc trước 17/11 giữ nguyên');
   perform t.ok(fn_unit_cost_sugar(tmc, 'chai', vn_today(), 'less') < fn_unit_cost(tmc, 'chai', vn_today()), 'ít đường thì giá vốn thấp hơn');
   perform t.eq((fn_unit_cost_detail(md, 'chai', date '2026-11-16')->>'packaging')::int, 3177, 'giá vốn có phiên bản: trước 17/11 chưa tính túi');

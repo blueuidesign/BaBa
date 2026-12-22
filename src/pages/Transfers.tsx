@@ -102,7 +102,7 @@ export function TransferList() {
  */
 type Tab = 'cooked' | 'soaked' | 'frozen' | 'cups' | 'raw' | 'additive' | 'packaging';
 // 0181 (PG01, PG02, Tùng 17/12 09:41): thêm Đã ngâm (chi nhánh tự nấu tiếp) và Theo ly (phần bếp đã đong đủ cho từng ly)
-const TABS: [Tab, string][] = [['raw', 'Gốc'], ['soaked', 'Đã ngâm'], ['cooked', 'Đã nấu'], ['frozen', 'Cấp đông'], ['cups', 'Theo ly'], ['additive', 'Bột, syrup'], ['packaging', 'Vật tư']];
+const TABS: [Tab, string][] = [['raw', 'Gốc'], ['soaked', 'Sơ chế'], ['cooked', 'Sẵn dùng'], ['frozen', 'Cấp đông'], ['cups', 'Theo ly'], ['additive', 'Bột, syrup'], ['packaging', 'Vật tư']];
 const CUP_LINES: [string, string][] = [['xanh', 'Mầm Xanh'], ['sang', 'Mầm Sáng'], ['lanh', 'Mầm Lành'], ['tre', 'Mầm Trẻ']];
 
 /** Lập phiếu giao tay (thiết kế BC08): một phiếu chứa được mọi loại hàng. Gửi là kho nơi gửi trừ ngay. */
@@ -161,7 +161,7 @@ export function TransferNew() {
           const same = lines.find((l) => l.ingredient_id === e.ingredient_id && l.cooked_on === e.cooked_on);
           if (same) same.qty += e.qty; else lines = [...lines, e];
         }
-        const label = Object.entries(cups).filter(([, c]) => c.fresh + c.frozen > 0).map(([pid, c]) => `${cupProducts.find((p) => p.id === pid)?.short_name || ''} ${[c.fresh ? `${c.fresh} tươi` : '', c.frozen ? `${c.frozen} cấp đông` : ''].filter(Boolean).join(' + ')}`).join(', ');
+        const label = Object.entries(cups).filter(([, c]) => c.fresh + c.frozen > 0).map(([pid, c]) => `${cupProducts.find((p) => p.id === pid)?.short_name || ''} ${[c.fresh ? `${c.fresh} sẵn dùng` : '', c.frozen ? `${c.frozen} cấp đông` : ''].filter(Boolean).join(' + ')}`).join(', ');
         n2 = [note.trim(), `Theo ly: ${label}`].filter(Boolean).join(' · ').slice(0, 200);
       }
       const r = await rpcTransfer('fn_send_transfer', { from_outlet: outlet!.id, to_outlet: dest, client_id: clientId, note: n2, lines });
@@ -198,7 +198,7 @@ export function TransferNew() {
             </div>
             {cur === 'cups' ? (
               <>
-                <span className="xs muted">Phần bếp đã đong đủ cho từng ly. Chỉ ghi món, số ly, tươi hay cấp đông. Gửi xong kho bếp trừ từng nguyên liệu theo công thức; chi nhánh nhận thì kho cộng đúng các số đó. Ly tươi tính là nấu hôm nay.</span>
+                <span className="xs muted">Phần bếp đã đong đủ cho từng ly. Chỉ ghi món, số ly, sẵn dùng hay cấp đông. Gửi xong kho bếp trừ từng nguyên liệu theo công thức; chi nhánh nhận thì kho cộng đúng các số đó. Ly sẵn dùng tính là làm hôm nay.</span>
                 {CUP_LINES.map(([id, name]) => { const ps = cupProducts.filter((p) => p.line === id); if (!ps.length) return null; return (
                   <section key={id} className="card tight">
                     <div className="h2" style={{ padding: '12px 0 2px' }}>{name}</div>
@@ -208,7 +208,7 @@ export function TransferNew() {
                           <span className="strong small">{p.short_name}</span>
                           <span className="xs muted">1 ly = {p.recipe.map((r) => `${r.qty} g ${ingName(r.ingredient_id)}`).join(' · ')}</span>
                         </span>
-                        <label className="xs muted" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center' }}>Tươi
+                        <label className="xs muted" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center' }}>Sẵn dùng
                           <input className="input sm num" inputMode="numeric" style={{ width: 56, textAlign: 'center' }} value={c.fresh || ''} placeholder="0" onChange={(e) => { setCups({ ...cups, [p.id]: { ...c, fresh: Number(e.target.value.replace(/\D/g, '')) || 0 } }); setErr(null); }} /></label>
                         <label className="xs muted" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center' }}>Cấp đông
                           <input className="input sm num" inputMode="numeric" style={{ width: 56, textAlign: 'center' }} value={c.frozen || ''} placeholder="0" onChange={(e) => { setCups({ ...cups, [p.id]: { ...c, frozen: Number(e.target.value.replace(/\D/g, '')) || 0 } }); setErr(null); }} /></label>
@@ -240,9 +240,9 @@ export function TransferNew() {
                   </div>
                 );
               })}
-              {!rows.length && <span className="small muted" style={{ display: 'block', padding: '12px 0' }}>{cur === 'cooked' ? 'Kho chưa có đồ đã nấu nào. Đồ đã nấu có sau khi ghi Mẻ nấu.' : cur === 'frozen' ? 'Kho cấp đông đang trống. Đồ cấp đông có khi bếp nhận hàng chi nhánh trả về vì hết hạn.' : 'Không có mặt hàng nào ở nhóm này.'}</span>}
+              {!rows.length && <span className="small muted" style={{ display: 'block', padding: '12px 0' }}>{cur === 'cooked' ? 'Kho chưa có hàng sẵn dùng. Hàng có sau khi ghi xong ở Chế biến.' : cur === 'frozen' ? 'Kho cấp đông đang trống. Đồ cấp đông có khi bếp nhận hàng chi nhánh trả về vì hết hạn.' : 'Không có mặt hàng nào ở nhóm này.'}</span>}
             </section>
-            <span className="small muted">{cur === 'frozen' ? 'Lấy từ kho cấp đông của bếp. Chi nhánh nhận thì vào đồ đã nấu như thường, hạn bán là ngày nhận; hết hạn thì tự trả về bếp lúc ghi cuối ngày.' : cur === 'packaging' ? 'Vật tư giao số lượng lớn. Chi nhánh xác nhận khi nhận, rồi kiểm kho vào cuối tháng.' : cur === 'cooked' ? 'Tab Đã nấu dùng khi giao bù ngoài kế hoạch. Giao theo kế hoạch thì lập ở màn Chia hàng.' : cur === 'soaked' ? 'Hạt đã ngâm, chưa nấu, chưa rang: chi nhánh tự nấu tiếp. Ghi số gam cân được lúc giao.' : 'Gửi xong thì kho nơi gửi trừ ngay. Hàng vào kho nơi nhận khi bên đó bấm xác nhận.'}</span>
+            <span className="small muted">{cur === 'frozen' ? 'Lấy từ kho cấp đông của bếp. Chi nhánh nhận thì vào đồ đã nấu như thường, hạn bán là ngày nhận; hết hạn thì tự trả về bếp lúc ghi cuối ngày.' : cur === 'packaging' ? 'Vật tư giao số lượng lớn. Chi nhánh xác nhận khi nhận, rồi kiểm kho vào cuối tháng.' : cur === 'cooked' ? 'Tab Sẵn dùng để giao bù ngoài kế hoạch. Giao theo kế hoạch thì lập ở màn Chia hàng.' : cur === 'soaked' ? 'Hạt đã ngâm, chưa nấu, chưa rang: chi nhánh tự nấu tiếp. Ghi số gam cân được lúc giao.' : 'Gửi xong thì kho nơi gửi trừ ngay. Hàng vào kho nơi nhận khi bên đó bấm xác nhận.'}</span>
             </>)}
           </>
         )}

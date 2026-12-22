@@ -119,7 +119,8 @@ export default function Settings() {
 
             <section className="card tight">
               <div className="strong" style={{ padding: '12px 0 2px' }}>Đối chiếu</div>
-              {row('kitchen.diff_pct', 'Ngưỡng lệch', String(s.kitchen.diff_pct), `${s.kitchen.diff_pct}%`, 'Cân cuối ngày: trên lượng dùng trong ngày. Nấu nước đường: trên lượng dùng từ lần nấu trước')}
+              {s.kitchen.weigh_every_days != null && row('kitchen.weigh_every_days', 'Kiểm nguyên liệu tồn', String(s.kitchen.weigh_every_days), s.kitchen.weigh_every_days === 1 ? 'mỗi ngày' : `${s.kitchen.weigh_every_days} ngày một lần`, 'Ít nhất bấy nhiêu ngày kiểm một lần. Ngày không bắt buộc vẫn kiểm được')}
+              {row('kitchen.diff_pct', 'Ngưỡng lệch', String(s.kitchen.diff_pct), `${s.kitchen.diff_pct}%`, 'Kiểm nguyên liệu tồn: trên lượng dùng từ lần kiểm trước. Nấu nước đường: trên lượng dùng từ lần nấu trước')}
               {row('kitchen.diff_min_g', 'Mức gam tối thiểu', String(s.kitchen.diff_min_g), `${s.kitchen.diff_min_g} g`, 'Lệch dưới mức này thì cho qua')}
               {/* Đếm nước đường còn dư khi nấu (0138, 0141, 0193; Tùng 10/12 10:38, 13:48): chai đầy 360 ml = 400 g, vỏ 19,9 g */}
               {row('kitchen.syrup_bottle_ml', 'Một chai nước đường', String(s.kitchen.syrup_bottle_ml ?? 360), `${(s.kitchen.syrup_bottle_ml ?? 360).toLocaleString('vi-VN')} ml`, 'Chai nguyên tính bằng số này')}

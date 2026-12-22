@@ -21,7 +21,7 @@ function useBack() {
   return () => (loc.key !== 'default' ? nav(-1) : nav('/lich-su'));
 }
 
-const PHOTO_NAME: Record<string, string> = { quay: 'Ảnh quầy', bang_hieu: 'Ảnh bảng hiệu', card: 'Ảnh card xanh, card trắng' };
+const PHOTO_NAME: Record<string, string> = { quay: 'Ảnh quầy', bang_hieu: 'Ảnh bảng hiệu', card: 'Ảnh card' };
 
 /** Chọn lý do (LS04): gợi ý sẵn hoặc Khác thì gõ. Trả lý do đã chọn qua onChange. */
 export function ReasonPick({ value, onChange, options = REASONS }: { value: string; onChange: (v: string) => void; options?: string[] }) {

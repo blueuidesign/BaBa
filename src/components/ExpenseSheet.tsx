@@ -374,7 +374,7 @@ export default function ExpenseSheet({
                     <span className="input-wrap"><input value={newName} onChange={(e) => setNewName(e.target.value)} placeholder="Tên món, vd: hạt bí" maxLength={60} style={{ textAlign: 'left', fontSize: 16 }} aria-label="Tên món mới" /></span>
                     <div className="row" style={{ gap: 6 }}>
                       <span className="xs muted">Đơn vị</span>
-                      {['g', 'ml', 'cai'].map((u) => (
+                      {['g', 'ml', 'cai', 'm'].map((u) => (
                         <button key={u} type="button" className={`chip ${newUnit === u ? 'on' : ''}`} style={{ minHeight: 32, fontSize: 13 }} onClick={() => setNewUnit(u)}>{unitLabel(u)}</button>
                       ))}
                     </div>
