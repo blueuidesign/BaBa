@@ -40,6 +40,7 @@ Dựng một database trống từ **toàn bộ** file trong `supabase/migration
 | `t_76_gio_may_chu.sql` | 0170: mốc giờ chấm công trả thêm `server_ms` để màn chấm công hiện đồng hồ theo máy chủ |
 | `t_90_lich_nhac.sql` | 0190: lịch nhắc chỉ chủ (mọi chi nhánh được nhắc) và admin đặt, sửa, ngừng; nhắc đúng thứ, đúng giờ, đúng người đã chấm công, một lần mỗi ngày; hạn chụp ảnh 08:00 |
 | `t_91_chuyen_chi_phi.sql` | 0191: chuyển khoản chi sang bếp, sang chi nhánh khác; két đã trả giữ nguyên hoặc đổi theo lựa chọn; hàng đi cùng tiền, thiếu thì tồn âm; nhân viên và chủ một nơi bị chặn; gửi lại không trùng; sửa, hủy khoản đã chuyển đúng két |
+| `t_92_tat_lnb_phieu_huy.sql` | 0192: Mầm Lành Nhẹ Bụng ngừng bán, tắt mọi menu; phiếu hủy có cột giữ số cũ |
 | `t_87_cham_ra_khong_anh.sql` | 0187: "Ảnh khi chấm công cuối ngày" chỉ admin đổi được (0 là không chụp); chủ cơ sở, nhân viên bị chặn; chủ vẫn sửa mốc giờ khác |
 | `t_86_gop_mon_dong_gia.sql` | 0185: Mầm Sáng Trí Tuệ gộp vào Mầm Lành Trí Tuệ, món không gộp vào chính nó; giá, công thức đã đóng vẫn dùng được ở ngày bán cuối; Lãi gộp theo món vẫn có chi phí một chai cho món đã đóng (hook `after_0185.sql` mở lại cho kiểm thử cũ) |
 | `t_89_dau_ngay_chi_tiet_uoc_luong.sql` | 0186: Ghi đầu ngày lưu các dòng tạo ra số ước lượng két (`cash_opens.expected_detail`); không gửi hoặc sai dạng thì để trống |
