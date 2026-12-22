@@ -3020,6 +3020,55 @@
    "w": 390,
    "h": 844,
    "title": "BF10 · Gõ quá 200 g: báo đỏ, chặn lưu tới khi sửa; bấm Xong thì về số cũ (chờ làm)"
+  },
+  "CX01.dc.html": {
+   "x": 0,
+   "y": 85300,
+   "w": 390,
+   "h": 844,
+   "title": "CX01 · Sửa khoản chi: thêm nút Chuyển sang bếp (chờ duyệt)"
+  },
+  "CX02.dc.html": {
+   "x": 470,
+   "y": 85300,
+   "w": 390,
+   "h": 844,
+   "title": "CX02 · Xác nhận chuyển: chi phí đổi, két giữ nguyên (chờ duyệt)"
+  },
+  "CX03.dc.html": {
+   "x": 940,
+   "y": 85300,
+   "w": 390,
+   "h": 844,
+   "title": "CX03 · Chi phí Phan Văn Hớn sau khi chuyển (chờ duyệt)"
+  },
+  "CX04.dc.html": {
+   "x": 1410,
+   "y": 85300,
+   "w": 390,
+   "h": 844,
+   "title": "CX04 · Chi phí Bếp chính 01 sau khi chuyển (chờ duyệt)"
+  },
+  "CX05.dc.html": {
+   "x": 1880,
+   "y": 85300,
+   "w": 390,
+   "h": 844,
+   "title": "CX05 · Khoản có cộng kho: hàng đi cùng tiền (số tồn ví dụ) (chờ duyệt)"
+  },
+  "CX06.dc.html": {
+   "x": 2350,
+   "y": 85300,
+   "w": 390,
+   "h": 844,
+   "title": "CX06 · Kho chi nhánh không đủ hàng: chưa cho chuyển (chờ duyệt)"
+  },
+  "CX07.dc.html": {
+   "x": 2820,
+   "y": 85300,
+   "w": 390,
+   "h": 844,
+   "title": "CX07 · Kiểm tiền: khoản chi cho bếp vẫn trừ két (chờ duyệt)"
   }
  },
  "order": [
@@ -3432,7 +3481,14 @@
   "DT03.dc.html",
   "AC01.dc.html",
   "AC02.dc.html",
-  "AC03.dc.html"
+  "AC03.dc.html",
+  "CX01.dc.html",
+  "CX02.dc.html",
+  "CX03.dc.html",
+  "CX04.dc.html",
+  "CX05.dc.html",
+  "CX06.dc.html",
+  "CX07.dc.html"
  ],
  "notes": {
   "row0": {
@@ -4020,6 +4076,13 @@
    "x": 0,
    "y": 83680,
    "text": "HN03, DT01–DT03, AC01–AC03 · ĐÃ DUYỆT 15/12 (0178): xem lại Dán tem, Chụp ảnh cơ sở, xem ngày cũ",
+   "kind": "title1",
+   "maxW": 3210
+  },
+  "row_cx": {
+   "x": 0,
+   "y": 85060,
+   "text": "CX01–CX07 · CHỜ DUYỆT 22/12: chuyển khoản chi giữa chi nhánh và bếp, tiền két chi nhánh giữ nguyên (việc 9 Hà nhắn)",
    "kind": "title1",
    "maxW": 3210
   }
