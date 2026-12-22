@@ -57,7 +57,7 @@ Bảng này ghi **app đang làm gì** (đọc từ hàm `fn_*` bản mới nh�
 | Hủy hàng hỏng (màn riêng), ghi bù 7 ngày | ✓ | ✓ | ✓ | `fn_post_ingredient_waste` | 0153, Tùng 11/12 10:04 |
 | Hoàn tác phiếu hủy hàng | ✓ | ✓ | ✓ phiếu mình ghi, trong 7 ngày | `fn_reverse_ingredient_waste` | 0153: trước đây nhân viên hoàn tác được phiếu của bất kỳ ai |
 | Thẻ kho | ✓ | ✓ | – | `fn_stock_card` | |
-| Nấu nước đường | ✓ | ✓ | ✓ | `fn_post_syrup` | |
+| Nấu nước đường: lên, bỏ kế hoạch, ghi Đã nấu | ✓ | ✓ | ✓ | `fn_save_syrup_plan`, `fn_cancel_syrup_plan`, `fn_finish_syrup_cook` | |
 | Hoàn tác mẻ nước đường | ✓ | ✓ | – | `fn_reverse_syrup` | |
 | Xem lịch nhắc theo thứ | ✓ | ✓ | ✓ chi nhánh mình | `outlet_reminders` (RLS) | 0190 |
 | Thêm, sửa, ngừng nhắc việc | ✓ | ✓ khi quản lý mọi chi nhánh được nhắc | – | `fn_save_reminder`, `fn_cancel_reminder` | 0190, Tùng 22/12 |

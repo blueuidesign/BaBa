@@ -50,7 +50,7 @@ export const QUY_TRINH_CA: { title: string; blocks: QtBlock[] } = {
     ] },
     { title: 'Khi vắng khách', items: [
       { text: 'Phân hạt theo hộp 1 ly' },
-      { text: 'Nấu nước đường, gõ số ml nấu ra', app: true, to: '/nuoc-duong' },
+      { text: 'Nấu nước đường khi cần: lên kế hoạch, nấu xong ghi số ml và kiểm phần còn dư', app: true, to: '/nuoc-duong' },
     ] },
     { at: '10:00', title: 'Ngưng xay thêm sữa đóng chai', items: [
       { text: 'Điểm bán tới 11:00 thì 10:00 ngưng xay thêm' },

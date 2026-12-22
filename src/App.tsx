@@ -39,6 +39,7 @@ import Prep from './pages/Prep'
 import CashGivePage from './pages/CashGive';
 import KitchenStates from './pages/KitchenStates';
 import Syrup from './pages/Syrup';
+import SyrupHistory from './pages/SyrupHistory';
 import Reminders, { ReminderEdit } from './pages/Reminders';
 import Timesheet from './pages/Timesheet';
 import StaffMonth from './pages/StaffMonth';
@@ -157,6 +158,7 @@ export default function App() {
       <Route path="/giao-tien" element={<CashGivePage />} />
       <Route path="/bep/kho-theo-loai" element={<KitchenStates />} />
       <Route path="/nuoc-duong" element={<OutletAsk fn="/nuoc-duong"><Syrup /></OutletAsk>} />
+      <Route path="/nuoc-duong/lich-su" element={<SyrupHistory />} />
       <Route path="/bang-cong" element={<Timesheet />} />
       <Route path="/bang-cong/nguoi/:id" element={<StaffMonth />} />
       <Route path="/bao-cao-ngay" element={<DayReports />} />
