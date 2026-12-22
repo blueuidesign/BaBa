@@ -1,6 +1,6 @@
 # Tồn kho, Kiểm kho, Kiểm nguyên liệu tồn · v0.4 · 22/12/2026
 
-**Trạng thái:** D1–D7 Tùng đã trả lời 22/12 21:07; chờ duyệt bản sửa rồi code. Việc 16 trên bảng Việc Hà nhắn. Màn TK07, TK10–TK19 (Tồn kho), KO01–KO06 (Kiểm kho), KM01–KM06 (Kiểm nguyên liệu tồn). Bản trước: v0.2 (TK09 nay bỏ).
+**Trạng thái:** D1–D7 Tùng đã trả lời 22/12 21:07; Tùng cho code 21:13, đã code ở migration `0194` (PR 278). Việc 16 trên bảng Việc Hà nhắn. Màn TK07, TK10–TK19 (Tồn kho), KO01–KO06 (Kiểm kho), KM01–KM06 (Kiểm nguyên liệu tồn). Bản trước: v0.2 (TK09 nay bỏ).
 
 ## Tùng đã chốt
 - Có hai loại **Sẵn dùng** và **Cấp đông**, nằm trong nhóm **Đã chế biến** (viết tắt "Đã c.biến"). Bỏ chữ Tươi (22/12 20:46).
@@ -29,7 +29,7 @@
 | Thanh long đỏ | không có | đã gọt vỏ, dùng sống |
 | Đậu phộng, bột cacao, bột Matcha | không có | mua về dùng ngay |
 
-Nguồn: tab Tỷ lệ sơ chế của artifact giá vốn; Tùng 10/12 13:57, 14:46; 14/12 09:42, 10:19. Bắp: Hà nhắn 22/12 "hấp bí đỏ, bắp", còn Tùng 14/12 09:07 nói luộc; đang ghi luộc, chờ xác nhận. Khi code: `ready_label` trong database đang ghi đậu "đã nấu", bắp "đã nấu", sửa theo bảng này và thêm nhãn sơ chế.
+Nguồn: tab Tỷ lệ sơ chế của artifact giá vốn; Tùng 10/12 13:57, 14:46; 14/12 09:42, 10:19. Bắp: Hà nhắn 22/12 "hấp bí đỏ, bắp", còn Tùng 14/12 09:07 nói luộc; Tùng xác nhận **luộc** 22/12 21:13. Khi code: `ready_label` trong database đang ghi đậu "đã nấu", bắp "đã nấu", sửa theo bảng này và thêm nhãn sơ chế.
 
 ## Kiểm kho (KO)
 1. **KO01:** chủ cơ sở chọn "Có ghi Hao hụt" hoặc "Không ghi, kiểm lại từ đầu". Mỗi lựa chọn có ví dụ bằng số.
@@ -51,10 +51,10 @@ Nguồn: tab Tỷ lệ sơ chế của artifact giá vốn; Tùng 10/12 13:57, 1
 - **D3.** Một loại bỏ qua nhiều lần liên tiếp được; từ lần thứ hai ghi ngày cân gần nhất.
 - **D4.** Chỉ chủ cơ sở và admin chọn không ghi Hao hụt.
 - **D5.** Chai và ly đều trừ 0,6 m dây và 1 card.
-- **D6.** Tạm lấy dây 344 đ/m, Card mới 220 đ, **xem lại sau**. Dữ liệu tìm thêm: bảng giá 13/11 ghi 57.000 đ / 100 m (570 đ/m, 342 đ mỗi phần). Đã ghi cả hai vào artifact giá vốn, tab Bảng giá.
+- **D6.** Dây **570 đ/m** (Tùng 21:13; bảng giá 13/11 ghi 57.000 đ / 100 m), mỗi phần 0,6 m = 342 đ. Card mới 220 đ là tạm, xem lại sau.
 - **D7.** Kế hoạch giao mặc định 2 ngày.
 
-Câu của Tùng "Ngoài ra màn kiểm nguyên liệu tồn đang kiểm cả" bị cắt giữa chừng, chờ hỏi lại.
+Câu của Tùng "Ngoài ra màn kiểm nguyên liệu tồn đang kiểm cả" bị cắt giữa chừng; Tùng 21:13: không nhớ nữa, bỏ qua.
 
 ## Ảnh hưởng tới chức năng khác
 | Chức năng | Hiện nay | Phải sửa |
@@ -68,7 +68,7 @@ Câu của Tùng "Ngoài ra màn kiểm nguyên liệu tồn đang kiểm cả" 
 | Bán, hủy chai trừ card, dây | Chai trừ card xanh theo vị và 1 dây; ly trừ card trắng | Chai và ly đều trừ 1 Card mới và 0,6 m dây (`_parts_stock_need`) |
 | Hủy, sửa đơn cũ | Đảo đúng dòng sổ đã ghi | Không phải sửa: đơn cũ trả về card và dây cũ, không lẫn số mới |
 | Nhập hàng, Chi phí, Phiếu giao, Hủy hàng hỏng, mức tối thiểu | Đơn vị chỉ có g, ml, cái | Thêm mét. Dây gai là mặt hàng mới tính mét, mặt hàng cũ tính cái ngừng dùng; mức tối thiểu 150 cái thành 90 m |
-| Giá vốn | Bao bì chai gồm card 242 đ, dây 285 đ; bao bì ly chưa có card, dây | Theo D6: bao bì chai 3.177 thành 3.076 đ, bao bì ly 1.949 thành 2.375 đ, từ ngày lên production, không tính lại đơn cũ |
+| Giá vốn | Bao bì chai gồm card 242 đ, dây 285 đ; bao bì ly chưa có card, dây | Theo D6: bao bì chai 3.177 thành 3.212 đ, bao bì ly 1.949 thành 2.511 đ, từ ngày lên production, không tính lại đơn cũ |
 | Chụp ảnh cơ sở, Lịch sử bản ghi | Ghi "Card xanh và card trắng" | Đổi thành "Card" |
 | Tên gọi | "Tươi" ở cân cuối ngày, phiếu giao; "Sẵn dùng" ở nhập hàng, hủy hàng, chế biến | Dùng chung bộ tên mới; mã trong database giữ nguyên |
 | Lưu tạm Ghi cuối ngày (việc 8) | Lưu số cân | Lưu cả dấu Bỏ qua |

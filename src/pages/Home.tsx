@@ -259,7 +259,7 @@ export default function Home() {
                   {x.state === 'now' && x.to && <Link to={x.to} className="btn" style={{ minHeight: 36, padding: '0 12px', fontSize: 14, textDecoration: 'none', whiteSpace: 'nowrap' }}>{x.action}</Link>}
                 </div>
               ))}
-              <div className="h2" style={{ textTransform: 'none', padding: '14px 0 2px', borderTop: '2px solid var(--border-strong)' }}>Không bắt buộc</div>
+              <div className="h2" style={{ textTransform: 'none', padding: '14px 0 2px', borderTop: '1px solid var(--border)' }}>Không bắt buộc</div>
               {optionalSteps({ syrupPlan: data.syrupPlan }).map((x) => (
                 <div key={x.key} className="list-row">
                   <span className="ico-box"><Icon name={x.icon} size={20} /></span>

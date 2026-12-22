@@ -509,13 +509,3 @@ revoke all on function public.fn_weigh_schedule(uuid, date) from public, anon;
 revoke all on function public.fn_count_preview(jsonb) from public, anon;
 revoke all on function public.fn_stock_overview(uuid) from public, anon;
 grant execute on function public.fn_weigh_schedule(uuid, date), public.fn_count_preview(jsonb), public.fn_stock_overview(uuid) to authenticated;
-
--- Các hàm này ghép nhiều hàm nhỏ nên Postgres ước tính chi phí rất cao và bật biên dịch JIT, mất 0,6–2,5 giây trong khi phần tính chỉ vài chục mili giây.
-do $$
-declare f regprocedure;
-begin
-  for f in select p.oid::regprocedure from pg_proc p where p.pronamespace = 'public'::regnamespace
-            and p.proname in ('fn_day_end_weigh_check', 'fn_day_end_weigh_items', 'fn_post_day_end', 'fn_stock_overview', 'fn_post_count', 'fn_count_preview') loop
-    execute format('alter function %s set jit = off', f);
-  end loop;
-end $$;
