@@ -300,7 +300,7 @@ export function WeighList({ items, input, setInput, boxes, cfg = SYRUP_DEFAULT, 
           <span style={{ display: 'flex', flexDirection: 'column', minWidth: 0 }}>
             <span className="strong">{it.name}</span>
             {summary && <span className="xs muted">{summary}</span>}
-            {expiry && <span className="xs" style={{ color: 'var(--warn)' }}>{expiry}</span>}
+            {expiry && <span className="xs strong" style={{ color: '#C2570C' }}>{expiry}</span>}
           </span>
           <span className="row" style={{ gap: 8, flexShrink: 0 }}>
             {net == null && !w.empty && canSkip && <button type="button" className="btn secondary" style={mini} onClick={(e) => { e.stopPropagation(); skip(it); }}>Bỏ qua</button>}
