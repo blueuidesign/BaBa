@@ -10,7 +10,8 @@ Sổ ghi thông tin gốc, theo quy tắc trong `CLAUDE.md` (Tùng 07/12/2026): 
 
 | Ngày | Ai | Nội dung |
 | --- | --- | --- |
-| 22/12/2026 10:19 | Tùng | "Những việc nên làm trước là: 9, 17, 10, 11, 12, 14, 15. Tuy nhiên cần thiết kế trước" | Việc 9: đã thiết kế CX01–CX07, chờ duyệt C1–C6 (`docs/phan-tich/Thiet_ke_chuyen_chi_phi_sang_bep_v0.1.md`), chưa code |
+| 22/12/2026 10:28 | Tùng | "hiện tại có chức năng chuyển chi phí cho cơ sở khác chưa? ngoài chuyển cho bếp còn có thể chuyển cho cơ sở khác" | Hiện chưa có. Đã mở rộng thiết kế: chuyển giữa Phan Văn Hớn, Gò Dầu, Bếp chính 01 (`docs/phan-tich/Thiet_ke_chuyen_chi_phi_sang_co_so_khac_v0.2.md`, CX01–CX09), chờ duyệt C1–C6, chưa code |
+| 22/12/2026 10:19 | Tùng | "Những việc nên làm trước là: 9, 17, 10, 11, 12, 14, 15. Tuy nhiên cần thiết kế trước" | Việc 9: đã thiết kế, xem dòng 10:28, chưa code |
 | 22/12/2026 10:06 | Hà (Tùng chuyển) | "Thêm giúp e chức năng đổi chi phí này sang bếp chính nha." (ảnh: Dây gai buộc card 60.000 đ, Tiền két, Phan Văn Hớn 21/12) | Như dòng trên |
 | 21/12/2026 09:49 | Tùng | "ở màn hình bán hàng, chỗ chữ bên trên tổng tiền, chỉ ghi 1 chai 1 cốc giấy là ok rồi, bỏ chữ "trong đơn" đi nhé" | Đã làm: dòng trên tổng tiền màn Ghi đơn chỉ còn số chai, cốc (vd "1 chai · 1 cốc giấy"); đơn có giảm giá vẫn thêm "· thu" để biết tổng là số sau giảm |
 | 21/12/2026 11:14, 11:20 | Tùng | "Ghi cuối ngày: ở tab Huỷ hàng hỏng, cần có chọn loại hộp giống như là kiểm tồn nguyên liệu nhé. Thử nghĩ xem làm thế nào cho tiện nhé, design trước." Sau thiết kế HH11–HH15 và giả định H1–H5 (hộp ở tab Đã nấu, Khô; vật tư, ml như cũ; số hủy = tổng cân − hộp × số hộp; lưu chi tiết từng lần cân; cả màn Hủy hàng hỏng riêng ở chi nhánh, bếp gõ gam; nhẹ hơn hộp thì chặn): "tốt, nhớ là màn hình xem lại lịch sử ghi cuối ngày (mở ra từ thẻ hôm nay hoặc lịch sử bản ghi) cũng cần có nhé." Đã làm: 0188 `waste_record_parts`, `DamageStep` cân theo hộp, Xác nhận, xem lại, Phiếu đã ghi hiện hộp. |

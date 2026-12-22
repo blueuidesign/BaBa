@@ -3026,49 +3026,63 @@
    "y": 85300,
    "w": 390,
    "h": 844,
-   "title": "CX01 · Sửa khoản chi: thêm nút Chuyển sang bếp (chờ duyệt)"
+   "title": "CX01 · Sửa khoản chi: thêm nút Chuyển cơ sở (chờ duyệt)"
   },
   "CX02.dc.html": {
-   "x": 470,
+   "x": 940,
    "y": 85300,
    "w": 390,
    "h": 844,
    "title": "CX02 · Xác nhận chuyển: chi phí đổi, két giữ nguyên (chờ duyệt)"
   },
   "CX03.dc.html": {
-   "x": 940,
+   "x": 1880,
    "y": 85300,
    "w": 390,
    "h": 844,
    "title": "CX03 · Chi phí Phan Văn Hớn sau khi chuyển (chờ duyệt)"
   },
   "CX04.dc.html": {
-   "x": 1410,
+   "x": 2350,
    "y": 85300,
    "w": 390,
    "h": 844,
    "title": "CX04 · Chi phí Bếp chính 01 sau khi chuyển (chờ duyệt)"
   },
   "CX05.dc.html": {
-   "x": 1880,
+   "x": 2820,
    "y": 85300,
    "w": 390,
    "h": 844,
    "title": "CX05 · Khoản có cộng kho: hàng đi cùng tiền (số tồn ví dụ) (chờ duyệt)"
   },
   "CX06.dc.html": {
-   "x": 2350,
+   "x": 3290,
    "y": 85300,
    "w": 390,
    "h": 844,
    "title": "CX06 · Kho chi nhánh không đủ hàng: chưa cho chuyển (chờ duyệt)"
   },
   "CX07.dc.html": {
-   "x": 2820,
+   "x": 3760,
    "y": 85300,
    "w": 390,
    "h": 844,
-   "title": "CX07 · Kiểm tiền: khoản chi cho bếp vẫn trừ két (chờ duyệt)"
+   "title": "CX07 · Kiểm tiền Phan Văn Hớn: khoản chi cho bếp vẫn trừ két (chờ duyệt)"
+  },
+  "CX08.dc.html": {
+   "x": 470,
+   "y": 85300,
+   "w": 390,
+   "h": 844,
+   "title": "CX08 · Chọn cơ sở nhận: bếp hoặc chi nhánh khác (chờ duyệt)"
+  },
+  "CX09.dc.html": {
+   "x": 1410,
+   "y": 85300,
+   "w": 390,
+   "h": 844,
+   "title": "CX09 · Xác nhận chuyển sang chi nhánh khác: chọn két đã trả tiền (chờ duyệt)"
   }
  },
  "order": [
@@ -3488,7 +3502,9 @@
   "CX04.dc.html",
   "CX05.dc.html",
   "CX06.dc.html",
-  "CX07.dc.html"
+  "CX07.dc.html",
+  "CX08.dc.html",
+  "CX09.dc.html"
  ],
  "notes": {
   "row0": {
@@ -4082,9 +4098,9 @@
   "row_cx": {
    "x": 0,
    "y": 85060,
-   "text": "CX01–CX07 · CHỜ DUYỆT 22/12: chuyển khoản chi giữa chi nhánh và bếp, tiền két chi nhánh giữ nguyên (việc 9 Hà nhắn)",
+   "text": "CX01–CX09 · CHỜ DUYỆT 22/12: chuyển khoản chi sang cơ sở khác (bếp hoặc chi nhánh), chọn đúng két đã trả tiền (việc 9 Hà nhắn)",
    "kind": "title1",
-   "maxW": 3210
+   "maxW": 4150
   }
  },
  "designSystems": [
