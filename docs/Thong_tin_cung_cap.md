@@ -10,6 +10,8 @@ Sổ ghi thông tin gốc, theo quy tắc trong `CLAUDE.md` (Tùng 07/12/2026): 
 
 | Ngày | Ai | Nội dung |
 | --- | --- | --- |
+| 22/12/2026 10:38 | Tùng | "nếu giảm cho tất cả phần thì không nên hiện các phần ra luôn, mà có. một nút bấm vào mới hiện ra, như vậy cho màn hình đỡ rối" | Đã thiết kế: nút Xem từng phần ở màn Giảm giá (TC03, TC08), chưa code |
+| 22/12/2026 10:38 | Tùng | "sao khách đưa card không ghi là đưa bao nhiêu card. Có thể vừa đưa card vừa giảm giá khác nhé" | Đã thiết kế: ô Số card, cộng với giảm giá khác (TC01–TC05); cách hiểu mỗi card trừ 2.000 đ chờ Tùng xác nhận, chưa code |
 | 22/12/2026 10:35 | Tùng | "tôi nghĩ nên đưa vào màn hình giảm giá, còn rà soát đơn chỉ là check lại và có thể sửa" | Đã sửa thiết kế TC01–TC07: Khách đưa card là một lựa chọn trong màn Giảm giá, Rà soát đơn chỉ hiện lại và có nút sửa; chờ duyệt phần còn lại, chưa code |
 | 22/12/2026 10:32 | Tùng | "khách đưa card là giảm cho đơn, không cần ghi giảm cho phần" | Đã sửa thiết kế TC01–TC07: công tắc Khách đưa card, trừ 2.000 đ một lần vào tổng đơn, không hiện giảm từng món; chờ duyệt phần còn lại, chưa code |
 | 22/12/2026 10:06, 10:19 | Hà (qua Tùng), Tùng | Hà nhắn: "Anh ơi, chương trình cho card mới á, là tất cả các vị khi mà khách quay lại cầm card ra đều trừ 2000 nha, nên là setup app giúp em". Tùng: làm trước việc 12, "cần thiết kế trước" | Đã thiết kế TC01–TC07 (giả định C1–C7), chờ duyệt, chưa code |

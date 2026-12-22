@@ -3026,21 +3026,21 @@
    "y": 86804,
    "w": 390,
    "h": 844,
-   "title": "TC01 · Màn Giảm giá có thêm lựa chọn Khách đưa card (chờ duyệt)"
+   "title": "TC01 · Mở Giảm giá: ô Số card, chưa chọn gì (chờ duyệt)"
   },
   "TC02.dc.html": {
    "x": 470,
    "y": 86804,
    "w": 390,
    "h": 844,
-   "title": "TC02 · Chọn Khách đưa card: trừ 2.000 đ cho cả đơn (chờ duyệt)"
+   "title": "TC02 · Khách đưa 2 card: trừ 4.000 đ (chờ duyệt)"
   },
   "TC03.dc.html": {
    "x": 940,
    "y": 86804,
    "w": 390,
    "h": 844,
-   "title": "TC03 · Màn Ghi đơn hiện Khách đưa card, chạm để sửa (chờ duyệt)"
+   "title": "TC03 · Vừa 2 card vừa giảm 10% (chờ duyệt)"
   },
   "TC04.dc.html": {
    "x": 1410,
@@ -3054,22 +3054,22 @@
    "y": 86804,
    "w": 390,
    "h": 844,
-   "title": "TC05 · Chi tiết đơn ghi Khách đưa card (chờ duyệt)"
+   "title": "TC05 · Chi tiết đơn ghi số card và giảm giá khác (chờ duyệt)"
   },
   "TC06.dc.html": {
    "x": 2350,
    "y": 86804,
    "w": 390,
    "h": 844,
-   "title": "TC06 · Giảm giá trong kỳ, đếm riêng card (số mẫu) (chờ duyệt)"
+   "title": "TC06 · Giảm giá trong kỳ, đếm số card (số mẫu) (chờ duyệt)"
   },
   "TC07.dc.html": {
    "x": 2820,
    "y": 86804,
    "w": 390,
    "h": 844,
-   "title": "TC07 · Thiết lập: bật tắt, số tiền trừ mỗi đơn (chờ duyệt)"
-  }
+   "title": "TC07 · Thiết lập: bật tắt, số tiền trừ mỗi card (chờ duyệt)"
+  }, "TC08.dc.html": {"x": 3290, "y": 86804, "w": 390, "h": 844, "title": "TC08 · Bấm Xem từng phần thì hiện danh sách (chờ duyệt)"}
  },
  "order": [
   "Main.dc.html",
