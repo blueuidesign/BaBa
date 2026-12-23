@@ -165,7 +165,7 @@ export default function Stock() {
             ) : (
               <>
                 <span className="xs muted" style={{ padding: '10px 0 8px' }}>Mới làm một nửa, phải làm tiếp mới xay được.</span>
-                {prep.map((i) => <Row key={i.ingredient_id} to={i.soaked_id ? `/kho/${i.soaked_id}` : null} a={i.name} note={i.prep_label} b={Math.abs(i.soaked) < 0.5 ? 'hết' : `${g(i.soaked)} g`} red={i.soaked < -0.5} sub={i.prep_next} />)}
+                {prep.map((i) => <Row key={i.ingredient_id} to={i.soaked_id ? `/kho/${i.soaked_id}` : null} bold a={i.name} note={i.prep_label} b={Math.abs(i.soaked) < 0.5 ? 'hết' : `${g(i.soaked)} g`} red={i.soaked < -0.5} sub={i.prep_next} />)}
                 <span className="xs muted" style={{ borderTop: line, padding: '8px 0 4px' }}>{items.length - prep.length} loại còn lại không có bước sơ chế: làm một lần là sẵn dùng, hoặc dùng ngay.</span>
               </>
             )}

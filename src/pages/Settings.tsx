@@ -209,7 +209,7 @@ export default function Settings() {
                 return row(`cook_ratio:${c.id}`, c.name, String(c.cook_ratio), `1 g gốc ra ${c.cook_ratio.toLocaleString('vi-VN')} g sẵn dùng`, real ? `Tỷ lệ thật ${real.batches} mẻ: 100 g ${from} ra ${Math.round(real.ratio * 100)} g` : 'Chưa có mẻ cân trước, cân sau', 'num', true);
               })}
               {/* 0174 (Tùng 14/12): hàng tươi không qua bếp (thanh long…) cũng có tỷ lệ: ruột dùng được từ 1 g trái */}
-              {(s.fresh_items || []).map((c) => row(`cook_ratio:${c.id}`, c.name, String(c.cook_ratio), `1 g mua về ra ${c.cook_ratio.toLocaleString('vi-VN')} g dùng được`, 'Hàng tươi, không qua bếp', 'num', true))}
+              {(s.fresh_items || []).map((c) => row(`cook_ratio:${c.id}`, c.name, String(c.cook_ratio), `1 g mua về ra ${c.cook_ratio.toLocaleString('vi-VN')} g dùng được`, 'Mua về dùng ngay, không qua bếp', 'num', true))}
               <span className="xs muted" style={{ display: 'block', padding: '6px 0' }}>Chỉ admin sửa tỷ lệ. Tỷ lệ là gam sẵn dùng ra từ 1 g gốc lúc mua (Tùng 14/12), bước ngâm để 1. Công thức món ghi gam sẵn dùng, nên giá vốn = gam × giá gốc ÷ tỷ lệ; đồ đã nấu trong kho cũng tính giá như vậy. Kế hoạch giao tính gốc cần lấy = cần ÷ tỷ lệ; Mẻ nấu điền sẵn theo tỷ lệ, số cân sau để trống cho bếp cân thật. Đổi tỷ lệ chỉ áp cho đơn mới, đơn đã bán giữ giá vốn đã lưu.</span>
             </section>
 

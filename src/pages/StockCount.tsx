@@ -97,7 +97,7 @@ export default function StockCount() {
     setBusy(true); setErr(null);
     const { data: d, error: e } = await supabase.rpc('fn_count_preview', { p: { outlet_id: outlet!.id, ...p } });
     setBusy(false);
-    if (e) return setErr(`Chưa xem lại được: ${errorText(e)}. Số đã gõ vẫn còn, bấm lại.`);
+    if (e) return setErr(`Chưa xem lại được: ${errorText(e).replace(/\.$/, '')}. Số đã gõ vẫn còn, bấm lại.`);
     setPreview(((d as PreviewRow[]) || []).map((r) => ({ ...r, book: Number(r.book), actual: Number(r.actual), money: Number(r.money) })));
   }
   async function save() {
@@ -111,7 +111,7 @@ export default function StockCount() {
     const { error: e } = await supabase.rpc('fn_post_count', { p: { outlet_id: outlet!.id, client_id: clientId, mode, reason: r ? r.label : mode === 'reset' ? 'Kiểm lại từ đầu' : 'Khớp sổ', note: note.trim() || null,
       lines: p.lines.map((l) => ({ ...l, reason: r?.line || null })), weighs: p.weighs } });
     setBusy(false);
-    if (e) return setErr(`Chưa lưu được: ${errorText(e)}. Số đã gõ vẫn còn, kiểm tra mạng rồi bấm lại.`);
+    if (e) return setErr(`Chưa lưu được: ${errorText(e).replace(/\.$/, '')}. Số đã gõ vẫn còn, kiểm tra mạng rồi bấm lại.`);
     try { localStorage.removeItem(countDraftKey(outlet!.id)); } catch { /* bỏ qua */ }
     setLoadedFor(null);
     bump();

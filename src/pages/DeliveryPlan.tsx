@@ -186,7 +186,7 @@ export default function DeliveryPlan() {
           {fresh.length > 0 && (
             // Nguyên liệu tươi không nấu (Tùng 09/12 21:10): vẫn ra để bếp chuẩn bị; bếp chọn giao hoặc để chi nhánh tự dùng hàng có sẵn
             <section className="card" style={{ display: 'grid', gap: 6 }}>
-              <div className="row between"><span className="strong">Nguyên liệu tươi, không nấu</span><span className="xs muted">đã trừ phần chi nhánh còn</span></div>
+              <div className="row between"><span className="strong">Nguyên liệu dùng ngay, không nấu</span><span className="xs muted">đã trừ phần chi nhánh còn</span></div>
               {fresh.map((e) => {
                 const give = e.byOutlet.reduce((t, v, i) => t + (skip[`${outlets[i].id}:${e.ingredient_id}`] ? 0 : v), 0);
                 return (
@@ -383,7 +383,7 @@ function PlanExplain({ plan, cups, back }: { plan: import('../lib/deliveryPlan')
         })}
         {plan.extras.length > 0 && (
           <section className="card" style={{ display: 'grid', gap: 6 }}>
-            <span className="strong">Chuyển kho, không nấu (bột, nguyên liệu tươi)</span>
+            <span className="strong">Chuyển kho, không nấu (bột, nguyên liệu dùng ngay)</span>
             {plan.extras.map((e) => plan.outlets.map((o) => {
               const rows = o.products.map((p) => ({ p, it: p.extras.find((x) => x.ingredient_id === e.ingredient_id), n: cupsOf(plan, cups, o.id, p.product_id) })).filter((x) => x.it && x.n > 0);
               if (!rows.length) return null;
