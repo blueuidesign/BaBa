@@ -10,6 +10,7 @@ Sổ ghi thông tin gốc, theo quy tắc trong `CLAUDE.md` (Tùng 07/12/2026): 
 
 | Ngày | Ai | Nội dung |
 | --- | --- | --- |
+| 23/12/2026 09:25 | Tùng | "áp dụng cho cả tab gốc -> sơ chế nhé, và cấp đông." (tên hạt in đậm) | Đã sửa Sơ chế; Cấp đông đã đậm từ PR 286 |
 | 23/12/2026 09:22 | Tùng | "tôi dùng chức năng kiểm kho mà cứ nhận được thông báo: Chưa xem lại được, nguyên liệu cân không đúng. Tải lại trang rồi cân lại..Số đã gõ vẫn còn, bấm lại" | Đã sửa (0198): "Khoai lang mật (đã nấu)" còn sót sau khi ngừng Khoai lang mật, làm máy chủ từ chối cả phiếu |
 | 22/12/2026 22:19 | Tùng | "Trong tab Đã c.biến,  tên hạt cần viết đậm. vd: Hạt điều đã nhâm thì chữ Hạt điều cần viết đậm (vẫn giữ màu như hiện tại)" | Đã sửa, cả Sẵn dùng và Cấp đông, chi nhánh và bếp |
 | 22/12/2026 22:17 | Tùng | "trong kiểm nguyên liệu tồn, không có chuyện sẵn dùng trả về bếp test gì nhé. Lô nấu hết hạn bán hôm nay chỉ càn một câu "Lô nấu dd/mm hết hạn bán hôm nay" với chữ màu vàng cam, và chỉ hiện sau khi đã nhập số. Hiẹn tại reset để không cảnh báo về lô nấu 11/12 nữa nhé." "Màn hình tồn kho, tab Gốc và Đã chế biến có 2 tab con bên trong, chỉ hiện tên tab (không cần hiện thông tin phụ như số gram hay có N loại cùng với tên tab nhé)" | Đã sửa: câu nhắc màu cam, chỉ hiện khi đã nhập số sẵn dùng và đúng ngày lô hết hạn, nên lô cũ không nhắc nữa; tab con chỉ còn tên. Bỏ tự trả về bếp nằm ở 0195 (việc 17) |
