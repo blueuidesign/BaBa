@@ -10,6 +10,8 @@ Sổ ghi thông tin gốc, theo quy tắc trong `CLAUDE.md` (Tùng 07/12/2026): 
 
 | Ngày | Ai | Nội dung |
 | --- | --- | --- |
+| 23/12/2026 09:48 | Tùng | "sao lại có sự nhầm lẫn này được, đậu phộng mua loại đã rang sẵn, chính trong màn hình kho cũng thể hiện như vậy mà" | Đã sửa (0199): đậu phộng chỉ còn một sổ gốc; mua, giao, bán, hủy, kiểm đều vào sổ đó |
+| 23/12/2026 09:45 | Tùng | "đối với loại nguyên liệu không cần chế biến thì khi bán sẽ trừ thẳng từ nguyên liệu gốc phải không" | Đúng với bột, thanh long; riêng đậu phộng trước đó trừ nhầm "đậu phộng đã nấu", sửa ở 0199 |
 | 23/12/2026 09:25 | Tùng | "áp dụng cho cả tab gốc -> sơ chế nhé, và cấp đông." (tên hạt in đậm) | Đã sửa Sơ chế; Cấp đông đã đậm từ PR 286 |
 | 23/12/2026 09:22 | Tùng | "tôi dùng chức năng kiểm kho mà cứ nhận được thông báo: Chưa xem lại được, nguyên liệu cân không đúng. Tải lại trang rồi cân lại..Số đã gõ vẫn còn, bấm lại" | Đã sửa (0198): "Khoai lang mật (đã nấu)" còn sót sau khi ngừng Khoai lang mật, làm máy chủ từ chối cả phiếu |
 | 22/12/2026 22:19 | Tùng | "Trong tab Đã c.biến,  tên hạt cần viết đậm. vd: Hạt điều đã nhâm thì chữ Hạt điều cần viết đậm (vẫn giữ màu như hiện tại)" | Đã sửa, cả Sẵn dùng và Cấp đông, chi nhánh và bếp |
