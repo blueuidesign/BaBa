@@ -56,7 +56,7 @@ begin
         jsonb_build_object('product_id', prod, 'fresh', 1, 'frozen', 0));
   x := fn_day_end_weigh_check(jsonb_build_object('outlet_id', a, 'lines', lines, 'weighs', w))->0;
   perform t.eq((x->>'diff_qty')::numeric, 0::numeric, 'gốc + sẵn dùng + theo ly cộng về gam gốc, khớp');
-  perform t.ok(jsonb_array_length(x->'parts') = 3, 'đối chiếu trả phần theo từng trạng thái (gốc, sẵn dùng, ly tươi)');
+  perform t.ok(jsonb_array_length(x->'parts') = 2, 'đối chiếu trả phần theo từng trạng thái (gốc, sẵn dùng); 0207: ly có sổ riêng');
   perform t.throws(format($q$select fn_day_end_weigh_check(%L)$q$, jsonb_build_object('outlet_id', a, 'lines', lines, 'weighs',
     jsonb_build_array(jsonb_build_object('ingredient_id', raw, 'lines', jsonb_build_array(jsonb_build_object('state', 'san', 'tare', 110, 'n', 2, 'gross', 100)))))::text),
     'tổng cân nhẹ hơn bì thì báo lỗi', 'nhẹ hơn');

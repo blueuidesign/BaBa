@@ -49,5 +49,6 @@ export async function fetchStockValue(date: string, scope: string | null): Promi
     groups: (d.groups || []).map((g) => ({ ...g, vnd: N(g.vnd) })), items: (d.items || []).map((i) => ({ ...i, qty: N(i.qty), vnd: N(i.vnd) })) };
 }
 export const GROUP_LABEL: Record<string, string> = {
+  cup: 'Ly chia sẵn',
   packaging: 'Vật tư: chai, tem, card, ly, túi', raw: 'Hạt khô', frozen: 'Đồ cấp đông', additive: 'Bột, syrup', cooked: 'Đồ đã nấu'
 };

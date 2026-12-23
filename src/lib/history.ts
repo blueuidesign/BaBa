@@ -7,7 +7,7 @@ import { supabase } from './supabase';
  */
 export type HistoryKind =
   | 'order' | 'expense' | 'purchase' | 'waste' | 'count' | 'close' | 'cook' | 'batch' | 'label' | 'photo'
-  | 'cash_open' | 'attendance' | 'handover' | 'cash_give' | 'transfer' | 'thaw' | 'soak' | 'cook_batch';
+  | 'cash_open' | 'attendance' | 'handover' | 'cash_give' | 'transfer' | 'thaw' | 'freeze' | 'soak' | 'cook_batch';
 export type HistoryRow = {
   kind: HistoryKind; id: string; at: string | null; date: string; title: string; detail: string | null;
   amount: number | null; status: string; by: string | null;
@@ -76,7 +76,7 @@ const KHO_SUB = [
   { key: 'nhap', label: 'Nhập hàng', kinds: ['purchase'] as ViewKind[] },
   { key: 'huy', label: 'Hủy hàng', kinds: ['waste'] as ViewKind[] },
   { key: 'kiem', label: 'Kiểm kho', kinds: ['count'] as ViewKind[] },
-  { key: 'chuyen', label: 'Chuyển kho', kinds: ['transfer'] as ViewKind[] },
+  { key: 'chuyen', label: 'Chuyển kho', kinds: ['transfer', 'freeze'] as ViewKind[] },
   { key: 'duong', label: 'Nước đường', kinds: ['batch', 'cook'] as ViewKind[] }
 ];
 export function tabsFor(kitchen: boolean): Tab[] {

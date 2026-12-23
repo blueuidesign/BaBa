@@ -1,4 +1,4 @@
-import type { WeighInput } from './weigh';
+import type { CupCount, WeighInput } from './weigh';
 
 /** Kiểm kho (0194, thiết kế KO01–KO06). count: phần thiếu, thừa vào Hao hụt; reset: kiểm lại từ đầu, chỉ chủ cơ sở và admin. */
 export type CountMode = 'count' | 'reset';
@@ -11,7 +11,7 @@ export const COUNT_REASONS: { id: CountReason; label: string; line: 'shrink' | '
 ];
 
 /** Một dòng xem trước từ fn_count_preview. baseline: loại này đếm lần đầu, không tính thừa thiếu. */
-export type PreviewRow = { ingredient_id: string; name: string; unit: string; grp: string; book: number; actual: number; money: number; priced: boolean; baseline: boolean };
+export type PreviewRow = { ingredient_id: string; name: string; unit: string; grp: string; book: number; actual: number; money: number; priced: boolean; baseline: boolean; /** 0207: dòng ly chia sẵn */ product_id?: string | null; cup_state?: 'fresh' | 'frozen' | null };
 /** Chia các dòng xem trước: thiếu, thừa, đúng số, đếm lần đầu; loss = tiền ghi vào Hao hụt (âm là thừa nhiều hơn thiếu). */
 export function reviewOf(rows: PreviewRow[]) {
   const first = rows.filter((r) => r.baseline), rest = rows.filter((r) => !r.baseline);
@@ -64,7 +64,7 @@ export function packGroups<T extends { ingredient_id: string; name: string }>(ro
   return ['Chai', 'Card và dây', 'Ly và đồ kèm ly', 'Túi'].map((name, i) => ({ name, bottle: i === 0, rows: rows.filter((r) => of(r) === i) })).filter((x) => x.rows.length);
 }
 
-export type CountDraft = { date: string; mode: CountMode | null; vals: Record<string, string>; bottle: BottleParts; weigh: Record<string, WeighInput> };
+export type CountDraft = { date: string; mode: CountMode | null; vals: Record<string, string>; bottle: BottleParts; weigh: Record<string, WeighInput>; /** 0207: ly chia sẵn đã đếm. Bản cũ không có. */ cups?: Record<string, CupCount> };
 export const countDraftKey = (outletId: string) => `baba.count.draft2.${outletId}`;
 /** Số đang gõ dở trên máy; chỉ dùng trong ngày, vì hôm sau số trên sổ đã khác. */
 export function readCountDraft(outletId: string, today: string): CountDraft | null {
