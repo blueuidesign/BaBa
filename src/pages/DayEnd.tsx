@@ -18,10 +18,10 @@ import DamageStep, { damageCount, damageKey, damageReasonLabel, parseDamageKey, 
 import WhoFields from '../components/WhoFields';
 import WeighStep, { checkTotals } from '../components/WeighStep';
 import DayEndView, { weighRows, weighTotals } from '../components/DayEndView';
-import { PART_LABEL, cupIngredients, cupTotal, fetchWeighItems, fetchWeighSchedule, itemNet, returnSummary, type CupCount, type WeighCheck, type WeighInput } from '../lib/weigh';
+import { PART_LABEL, cupIngredients, cupTotal, fetchWeighItems, fetchWeighSchedule, itemNet, returnSummary, weighSig, type CupCount, type WeighCheck, type WeighInput } from '../lib/weigh';
 import { damageLines, damageTotal, defaultWho, usePeople, useWasteCosts } from '../lib/waste';
 import { DayEndParts, DraftLine } from '../components/DayEndDraft';
-import { PART_NAME, clearDraft, draftFits, draftKey, hasInput, missingParts, partOrder, purgeDrafts, readDraft, writeDraft, type DayDraftForm, type DayEndStep } from '../lib/dayDraft';
+import { PART_NAME, changeText, clearDraft, draftFits, draftKey, hasInput, lastMove, missingParts, partOrder, purgeDrafts, readDraft, snapChanges, writeDraft, type DayChange, type DayDraftForm, type DayEndStep, type DaySnap, type StockMove } from '../lib/dayDraft';
 import { holdReload } from '../lib/appUpdate';
 import { fetchLeftoverPrev, leftoverLines, LeftoverPrevCard, LeftoverTodayCard, unhandled, type LeftoverUse } from '../components/MilkLeftover';
 
@@ -112,20 +112,29 @@ export default function DayEnd() {
   const [saveFailed, setSaveFailed] = useState(false);
   const editBase = useRef<string | null>(null); // số ban đầu của bản đang sửa: chưa đổi gì thì chưa giữ bản tạm
   const wrote = useRef(false);
+  // Có gì đổi từ lúc nhập dở (LT05–LT06, Tùng 22/12 21:43): so số liệu đã thấy lúc nhập với số liệu mới tải
+  const base = useRef<DaySnap | null>(null);
+  const compare = useRef(false); // lần tải tới là lúc mở lại, phải so; các lần tải khác do chính người nhập gây ra
+  const [snapVer, setSnapVer] = useState(0);
+  const [changes, setChanges] = useState<DayChange[]>([]);
+  const [since, setSince] = useState<string | null>(null);
+  const [review, setReview] = useState<Step[]>([]); // phần cần xem lại vì số liệu đã đổi
+  const [dropped, setDropped] = useState(false); // số nhập dở bị bỏ vì ngày này đã có bản lưu khác
   // Mặt hàng đã nấu phải cân hôm nay; rỗng thì không có bước cân. Lỗi tải thì để rỗng, máy chủ vẫn chặn khi lưu thiếu số cân.
-  const weighLoad = useLoad((oid) => fetchWeighItems(oid, date).catch(() => []), [date, ver]);
-  const weighItems = weighLoad.data || [];
+  const weighLoad = useLoad(async (oid) => ({ key: `${oid}|${date}`, v: ver, items: await fetchWeighItems(oid, date).catch(() => []) }), [date, ver]);
+  const weighItems = weighLoad.data?.items || [];
   const prevLoad = useLoad((oid) => fetchLeftoverPrev(oid, date).catch(() => []), [date, ver]);
   const prevMilk = prevLoad.data || [];
   // 0194 (Tùng 22/12 20:46, 21:07): ít nhất 2 ngày kiểm một lần. Ngày không bắt buộc thì bỏ bước này, trừ khi bấm Kiểm luôn hôm nay.
   const sched = useLoad((oid) => fetchWeighSchedule(oid, date).catch(() => null), [date, ver]).data ?? null;
   const [weighOpt, setWeighOpt] = useState(false);
+  const [weighAt, setWeighAt] = useState<string | null>(null); // 0196: giờ đong
   const canWeigh = weighItems.length > 0;
   const needWeigh = canWeigh && (sched?.due !== false || weighOpt);
 
   const { data, loading } = useLoad(async (oid) => {
-    const [ex, sold, pays, open, dmg, shift, gives, hands, live, after, att, exps, tills] = await Promise.all([
-      (async () => { const sel = 'id,status,reversed_at,reversed_by,created_at,created_by,left_total,waste_total,weigh_skipped,cash_counted_vnd,transfer_counted_vnd,cash_open_vnd,expected_cash_vnd,expected_transfer_vnd,shift_expense_vnd,cash_given_vnd,cash_taken_vnd,cash_given_open_vnd,money_note,cash_diff_reason,day_end_lines(product_id,left_qty,waste_qty),day_end_leftovers(product_id,ml),day_end_leftover_uses!day_end_leftover_uses_day_end_id_fkey(product_id,action),' +
+    const [ex, sold, pays, open, dmg, shift, gives, hands, live, after, att, exps, tills, moves] = await Promise.all([
+      (async () => { const sel = 'id,status,reversed_at,reversed_by,created_at,created_by,left_total,waste_total,weigh_skipped,weighed_at,cash_counted_vnd,transfer_counted_vnd,cash_open_vnd,expected_cash_vnd,expected_transfer_vnd,shift_expense_vnd,cash_given_vnd,cash_taken_vnd,cash_given_open_vnd,money_note,cash_diff_reason,day_end_lines(product_id,left_qty,waste_qty),day_end_leftovers(product_id,ml),day_end_leftover_uses!day_end_leftover_uses_day_end_id_fkey(product_id,action),' +
         // Xem lại từng bước (Tùng 18/12, XL05–XL06): số cân, đối chiếu đúng như lúc lưu
         'day_end_weighs(ingredient_id,gross_qty,tare_qty,net_qty,expected_qty,diff_qty,used_qty,limit_qty,over,reason,note,estimated,since_date,ingredients(name,unit,grp,sort_order)),' +
         'day_end_weigh_parts(ingredient_id,state,box_label,tare_each,box_count,gross_qty,net_qty,raw_qty,product_id,cups)';
@@ -149,14 +158,16 @@ export default function DayEnd() {
       // 0177 (NT07): tên từng khoản từ két và không lấy từ két, để người đếm biết vì sao ra số đó
       supabase.from('expenses').select('item_name,amount_vnd,in_till,till_outlet_id').eq('outlet_id', oid).eq('spent_on', date).eq('status', 'active').order('created_at'),
       // 0191 (CX07): khoản lấy từ két này, gồm khoản đã chuyển chi phí sang cơ sở khác
-      fetchTillExpenses(oid, date)
+      fetchTillExpenses(oid, date),
+      // Phát sinh kho trong ngày ngoài bán hàng, để biết có gì đổi từ lúc nhập dở
+      supabase.from('stock_movements').select('created_at,ref_table,ingredient_id').eq('outlet_id', oid).eq('business_date', date).not('ref_table', 'in', '(orders,day_ends)').order('created_at', { ascending: false }).limit(300)
     ]);
     const ps = (pays.data || []) as any[];
     const sum = (m: string | null) => ps.filter((o) => (o.payment_method || null) === m).reduce((a, o) => a + o.total_vnd, 0);
     const soldMap = new Map<string, number>();
     ((sold.data || []) as any[]).forEach((r) => soldMap.set(r.product_id, (soldMap.get(r.product_id) || 0) + (r.qty || 0)));
     return {
-      key: `${oid}|${date}`, // dữ liệu của cơ sở, ngày nào: đổi ngày thì dữ liệu cũ còn nằm lại một lúc
+      v: ver, key: `${oid}|${date}`, // dữ liệu của cơ sở, ngày nào: đổi ngày thì dữ liệu cũ còn nằm lại một lúc
       // 0171: bản ghi đã lưu hiện kết quả lúc đếm; thay đổi sau khi đếm ở `after`
       after, outAt: att.map((a) => a.out_at).filter((x): x is string => !!x).sort()[0] || null,
       existing: ex.data ? (withLive(ex.data as any, live.get(`${oid}|${date}`)) as any) : null, sold: soldMap,
@@ -165,6 +176,7 @@ export default function DayEnd() {
           cooked: !!l.cooked, note: (l.note as string | null) || '',
           parts: ((w.waste_record_parts || []) as any[]).filter((x) => x.ingredient_id === l.ingredient_id && !!x.cooked === !!l.cooked).sort((a, b) => a.seq - b.seq).map(partFromDb) }))),
       damageVnd: ((dmg.data || []) as any[]).filter((w) => w.day_end_id === (ex.data as any)?.id).reduce((a, w) => a + (w.total_vnd || 0), 0),
+      moves: (moves.data || []) as StockMove[],
       damageWho: ((dmg.data || []) as any[]).find((w) => w.day_end_id === (ex.data as any)?.id) as { destroyed_by: string | null; responsible_id: string | null } | undefined,
       eCash: sum('cash'), eTransfer: sum('transfer'), unpaid: sum(null), nUnpaid: ps.filter((o) => !o.payment_method && o.total_vnd > 0).length,
       open: ((open.data || [])[0]?.amount_vnd as number | undefined) || 0,
@@ -192,7 +204,7 @@ export default function DayEnd() {
 
   // ===== Lưu tạm trên máy =====
   const dKey = me && outlet ? draftKey(me, outlet.id, date) : null;
-  const form: DayDraftForm = { waste, left, milk, uses, damage, who, weighIn, cups, weighCheck, weighSend, weighOpt, cash, cashReason, countDone, note };
+  const form: DayDraftForm = { waste, left, milk, uses, damage, who, weighIn, cups, weighCheck, weighSend, weighOpt, weighAt, cash, cashReason, countDone, note };
   const sig = JSON.stringify(form);
   // Đổi cơ sở, hoặc qua 0 giờ khi đang mở màn: số của ngày cũ không được dính sang ngày mới
   const lastKey = useRef(dKey);
@@ -205,22 +217,69 @@ export default function DayEnd() {
     if (d && draftFits(d, freshId)) {
       const f = d.form;
       setWaste(f.waste); setLeft(f.left); setMilk(f.milk); setUses(f.uses); setDamage(f.damage); setWho(f.who);
-      setWeighIn(f.weighIn); setCups(f.cups); setWeighCheck(f.weighCheck); setWeighSend(f.weighSend); setWeighOpt(!!f.weighOpt);
+      setWeighIn(f.weighIn); setCups(f.cups); setWeighCheck(f.weighCheck); setWeighSend(f.weighSend); setWeighOpt(!!f.weighOpt); setWeighAt(f.weighAt || (date === today && (Object.keys(f.weighIn).length || Object.keys(f.cups).length) ? d.at : null)); // bản tạm cũ chưa có giờ đong: lấy giờ lưu tạm
       setCash(f.cash); setCashMode('box'); setCashReason(f.cashReason); setCountDone(f.countDone); setNote(f.note);
+      base.current = d.snap || null; compare.current = true; setSince(d.at);
       setStep(d.step); setDone(d.done); setEditId(d.editId); setFillPast(true); setDraftAt(d.at); setParts(true);
       editBase.current = ''; wrote.current = true;
-    } else if (d) clearDraft(dKey); // ngày này đã có người lưu, hoặc bản đang sửa đã bị thay: bỏ bản tạm
+    } else if (d) { // ngày này đã có người lưu, hoặc bản đang sửa đã bị thay: bỏ bản tạm và nói rõ (LT06)
+      clearDraft(dKey);
+      if (freshId) setDropped(true); else setErr('Bản bạn đang sửa dở đã được hoàn tác, nên số sửa dở không dùng nữa. Ghi lại từ đầu cho ngày này.');
+    }
     setReadyKey(dKey);
   }, [dKey, freshId, readyKey]);
+  const snapNow = useMemo<DaySnap | null>(() => (data && outlet && data.key === `${outlet.id}|${date}` && weighLoad.data?.key === data.key && weighLoad.data.v === data.v ? {
+    sold: Object.fromEntries(data.sold), cash: data.eCash, transfer: data.eTransfer, unpaid: data.unpaid, open: data.open, expense: data.shift,
+    given: data.given.shift, taken: data.taken.total, mv: lastMove(data.moves), items: weighLoad.data.items.map((i) => i.ingredient_id)
+  } : null), [data, weighLoad.data, outlet?.id, date]);
+  useEffect(() => {
+    if (!snapNow || !data || readyKey !== dKey || saved) return;
+    if (base.current && (compare.current || changes.length)) {
+      const ch = snapChanges(base.current, snapNow, data.moves);
+      compare.current = false;
+      if (ch.length) {
+        const hit = new Set(ch.flatMap((c) => c.parts));
+        setChanges(ch); setParts(true);
+        // Chỉ nhắc xem lại phần đã có số; số cân phải Đối chiếu lại, tiền đã đếm phải xem lại rồi bấm Tiếp
+        const has: Partial<Record<Step, boolean>> = { 2: done.includes(2) || Object.keys(left).length > 0, 6: Object.keys(weighIn).length > 0 || Object.keys(cups).length > 0, 4: cash !== '' };
+        setReview(([2, 6, 4] as Step[]).filter((k) => hit.has(k) && has[k]));
+        if (hit.has(6)) setWeighSend(null);
+        if (hit.has(4) && cash !== '') setDone((d) => d.filter((k) => k !== 4));
+        return; // giữ số liệu cũ tới khi người nhập bấm Đã xem: đóng app lúc này thì mở lại vẫn báo
+      }
+      setChanges([]);
+    }
+    compare.current = false;
+    base.current = snapNow; setSnapVer((v) => v + 1);
+  }, [snapNow, readyKey]);
+  const seen = () => { if (changes.length && snapNow) { base.current = snapNow; setChanges([]); setSnapVer((v) => v + 1); } };
+  // Rời app một lúc rồi quay lại mà màn vẫn mở: tải lại để so như lúc mở từ bản lưu tạm
+  const typed = !saved && (hasInput(form, done) || !!editId);
+  useEffect(() => {
+    if (!typed) return;
+    let hid = 0;
+    const f = () => {
+      if (document.visibilityState === 'hidden') { hid = Date.now(); return; }
+      if (hid && Date.now() - hid >= 30_000) { compare.current = true; setSince(new Date(hid).toISOString()); setVer((v) => v + 1); }
+      hid = 0;
+    };
+    document.addEventListener('visibilitychange', f);
+    return () => document.removeEventListener('visibilitychange', f);
+  }, [typed]);
+  // Đang nhập mà ngày này đã được lưu ở máy khác: bỏ số nhập dở, hiện bản đã lưu kèm lời báo
+  useEffect(() => {
+    if (!dKey || readyKey !== dKey || !typed || busy || !freshId || freshId === editId) return;
+    clearDraft(dKey); wrote.current = false; setDraftAt(null); reset(); setDropped(true);
+  }, [freshId]);
   useEffect(() => {
     if (!dKey || readyKey !== dKey || saved) return;
     if (editId && editBase.current == null) { editBase.current = sig; return; }
     if (editId ? editBase.current !== sig : hasInput(form, done)) {
       const at = new Date().toISOString();
-      const ok = writeDraft(dKey, { v: 1, day: today, at, editId, step, done, form });
+      const ok = writeDraft(dKey, { v: 1, day: today, at, editId, step, done, form, snap: base.current });
       wrote.current = ok; setDraftAt(ok ? at : null); setDraftFail(!ok);
     } else if (wrote.current) { clearDraft(dKey); wrote.current = false; setDraftAt(null); }
-  }, [sig, step, done, editId, readyKey, dKey, saved]);
+  }, [sig, step, done, editId, readyKey, dKey, saved, snapVer]);
   // Đang nhập thì chưa tải bản app mới, rời màn này mới tải
   useEffect(() => holdReload(), []);
 
@@ -264,11 +323,12 @@ export default function DayEnd() {
 
   function reset() {
     setDone([]); setParts(false); setSaveFailed(false); editBase.current = null;
-    setWeighIn({}); setCups({}); setWeighCheck(null); setWeighSend(null); setWeighOpt(false); setDiffOpen(false); setStep(1); setWaste({}); setLeft({}); setDamage({}); setWho(null); setCash(''); setCashMode(null); setCashReason(''); setCountDone(false); setNote(''); setEditId(null); setErr(null); setRm(false); setTyping(false); setFillPast(false); setMilk({}); setUses({});
+    setChanges([]); setReview([]); setDropped(false);
+    setWeighIn({}); setCups({}); setWeighCheck(null); setWeighSend(null); setWeighOpt(false); setWeighAt(null); setDiffOpen(false); setStep(1); setWaste({}); setLeft({}); setDamage({}); setWho(null); setCash(''); setCashMode(null); setCashReason(''); setCountDone(false); setNote(''); setEditId(null); setErr(null); setRm(false); setTyping(false); setFillPast(false); setMilk({}); setUses({});
   }
   function go(d: string) {
     setReadyKey(null); // đọc lại bản tạm của ngày mới; bản tạm của ngày đang rời vẫn giữ
-    wrote.current = false; setDraftAt(null);
+    wrote.current = false; setDraftAt(null); base.current = null; compare.current = false;
     reset();
     setSaved(null);
     setView(null);
@@ -290,7 +350,7 @@ export default function DayEnd() {
   // Sửa: nạp bản đã lưu vào form; lưu thì DB đảo bản cũ và ghi bản mới
   function startEdit(ex: any) {
     // 0194: bản cũ có số cân thì khi sửa vẫn hiện bước kiểm, để không lặng lẽ bỏ mất số cân
-    if ((ex.day_end_weighs || []).length) setWeighOpt(true);
+    if ((ex.day_end_weighs || []).length) { setWeighOpt(true); setWeighAt(ex.weighed_at || (date === today ? ex.created_at : null)); } // sửa thì giữ giờ đong cũ, đổi được ở màn Đối chiếu
     const w: Record<string, number> = {}; const l: Record<string, number> = {};
     ((ex.day_end_lines || []) as any[]).forEach((x) => { if (x.waste_qty > 0) w[x.product_id] = x.waste_qty; if (x.left_qty > 0) l[x.product_id] = x.left_qty; });
     setWaste(w); setLeft(l);
@@ -327,7 +387,7 @@ export default function DayEnd() {
         ...(cash !== '' ? { cash_counted_vnd: cashBox } : {}), cash_diff_reason: bigDiff ? cashReason : '',
         money_note: note,
         damage: damageLines(damage), damage_by: whoNow.by, damage_resp: whoNow.resp,
-        weighs: needWeigh ? weighSend || [] : [],
+        weighs: needWeigh ? weighSend || [] : [], ...(needWeigh && weighAt ? { weighed_at: weighAt } : {}),
         leftovers: leftoverLines(milk),
         leftover_uses: Object.entries(uses).map(([product_id, action]) => ({ product_id, action }))
       }
@@ -408,6 +468,7 @@ export default function DayEnd() {
           {gone ? (
             <div className="alert warn small" role="status"><Icon name="warn" size={18} sw={2} /><span><b>Bản ghi này không còn hiệu lực.</b> Đã được sửa (thay bằng bản mới) hoặc hoàn tác{ex.reversed_at ? ` lúc ${timeHM(ex.reversed_at)} ${ddmm(String(ex.reversed_at).slice(0, 10))}` : ''}{ex.reversed_by ? ` bởi ${pName(ex.reversed_by) || '—'}` : ''}. Chỉ xem, số như lúc lưu.</span></div>
           ) : !fromHist && dateNav}
+          {dropped && <div className="alert warn small" role="alert"><Icon name="warn" size={18} sw={2} /><span><b>Ngày này đã được lưu trong lúc bạn nhập dở.</b> {byName || 'Người khác'} lưu lúc {timeHM(ex.created_at)}. Số nhập dở trên máy này không dùng nữa, dưới đây là bản đã lưu.</span></div>}
           <span className="xs muted">{byName ? `${byName} ghi` : 'Ghi'} lúc {timeHM(ex.created_at)}{ex.created_at.slice(0, 10) !== date ? ` ngày ${ddmm(ex.created_at.slice(0, 10))}` : ''}.{canEditEx ? ' Bấm Sửa để đổi số; bản cũ được giữ trong lịch sử.' : ''}</span>
           <button type="button" className="btn secondary block" style={{ gap: 8 }} onClick={() => { setView(0); window.scrollTo(0, 0); }}><Icon name="history" size={18} sw={2} /> Xem từng bước như lúc ghi</button>
           <section className="card">
@@ -546,7 +607,7 @@ export default function DayEnd() {
       </div>
     );
 
-  const finish = (k: Step, next: Step) => { setErr(null); setDone((d) => (d.includes(k) ? d : [...d, k])); setStep(next); };
+  const finish = (k: Step, next: Step) => { setErr(null); setDone((d) => (d.includes(k) ? d : [...d, k])); setReview((r) => r.filter((x) => x !== k)); setStep(next); };
   const draftLine = <DraftLine at={draftAt} failed={draftFail} onParts={() => { setErr(null); setParts(true); }} />;
 
   // Danh sách các phần (LT01): mở lại khi nhập dở, hoặc bấm "Các phần" ở mỗi bước
@@ -560,13 +621,14 @@ export default function DayEnd() {
       const v = k === 1 ? (nWaste ? `${nWaste} chai` : '') : k === 2 ? (nLeft ? `${nLeft} chai` : '') : k === 3 ? (nDamage ? damageLabel : '') : hasMoney ? vnd(cashBox) : '';
       return ok ? v || (k === 2 ? 'Không còn chai nào' : 'Không có') : v ? `${v}, chưa xong` : 'Chưa nhập';
     };
-    const rows = partOrder(needWeigh).map((k) => { const ok = !lack.includes(k); return { step: k, state: ok ? 'done' as const : k === now ? 'now' as const : 'todo' as const, text: text(k, ok) }; });
-    if (canWeigh && !needWeigh) rows.splice(3, 0, { step: 6, state: 'done', text: `Hôm nay không bắt buộc${sched ? `, lần tới ${ddmm(sched.next_date)}` : ''}. Bấm để kiểm luôn` });
-    const open = (k: Step) => { setErr(null); if (k === 6) setWeighOpt(true); setStep(k); setParts(false); };
+    const rows = partOrder(needWeigh).map((k) => { const ok = !lack.includes(k); return { step: k, state: ok ? 'done' as const : k === now ? 'now' as const : 'todo' as const, text: text(k, ok), review: review.includes(k) }; });
+    if (canWeigh && !needWeigh) rows.splice(3, 0, { step: 6, state: 'done', text: `Hôm nay không bắt buộc${sched ? `, lần tới ${ddmm(sched.next_date)}` : ''}. Bấm để kiểm luôn`, review: false });
+    const open = (k: Step) => { setErr(null); seen(); if (k === 6) setWeighOpt(true); setStep(k); setParts(false); };
+    const ingName = (id: string) => weighItems.find((i) => i.ingredient_id === id)?.name || ingById[id]?.name || 'mặt hàng khác';
     return (
       <>
-        <DayEndParts outletName={outlet.name} date={date} at={draftAt} editing={!!editId} rows={rows} onOpen={open}
-          onContinue={() => open(now && lack.includes(now) ? now : lack[0] ?? 5)}
+        <DayEndParts outletName={outlet.name} date={date} at={draftAt} editing={!!editId} rows={rows} changes={changes.map((c) => changeText(c, nameOf, ingName))} since={since} onOpen={open}
+          onContinue={() => open(now && lack.includes(now) ? now : lack[0] ?? review[0] ?? 5)}
           onRestart={async () => {
             if (editId) return quit();
             if (await confirmDialog({ title: 'Nhập lại từ đầu?', text: 'Mọi số đang lưu tạm trên máy này sẽ bị xóa.', ok: 'Xóa, nhập lại', cancel: 'Giữ lại', danger: true })) { reset(); setFillPast(true); }
@@ -681,11 +743,13 @@ export default function DayEnd() {
     );
   }
 
+  // 0196: giờ đong = lúc gõ số cân gần nhất. Ghi bù ngày cũ thì không xét giờ; đang sửa bản đã lưu thì giữ giờ cũ.
+  const touchWeigh = () => { if (date === today && !(editId && weighAt)) setWeighAt(new Date().toISOString()); };
   if (step === 6 && needWeigh)
     return (
-      <WeighStep top={draftLine} items={weighItems} input={weighIn} setInput={(v) => { setWeighIn(v); setWeighSend(null); }} cups={cups} setCups={(v) => { setCups(v); setWeighSend(null); }} products={products}
-        outletId={outlet!.id} date={date} schedule={sched}
-        onSkipAll={() => { setWeighOpt(false); setWeighIn({}); setCups({}); setWeighCheck(null); setWeighSend(null); setErr(null); setStep(done.includes(4) ? 5 : 4); }}
+      <WeighStep top={draftLine} items={weighItems} input={weighIn} setInput={(v) => { if (weighSig(weighItems, v) !== weighSig(weighItems, weighIn)) touchWeigh(); setWeighIn(v); setWeighSend(null); }} cups={cups} setCups={(v) => { touchWeigh(); setCups(v); setWeighSend(null); }} products={products}
+        outletId={outlet!.id} date={date} schedule={sched} weighAt={weighAt} setWeighAt={(v) => { setWeighAt(v); setWeighSend(null); }}
+        onSkipAll={() => { setWeighOpt(false); setWeighAt(null); setWeighIn({}); setCups({}); setWeighCheck(null); setWeighSend(null); setErr(null); setStep(done.includes(4) ? 5 : 4); }}
         lines={[...new Set([...Object.keys(waste), ...Object.keys(left)])].map((pid) => ({ product_id: pid, waste_qty: waste[pid] || 0, left_qty: left[pid] || 0 }))}
         sub={`Ghi cuối ngày · sau bước 3 · ${ddmm(date)}`} right={xBtn} onBack={() => setStep(3)} onNext={(c, ws) => { setWeighCheck(c); setWeighSend(ws); finish(6, done.includes(4) ? 5 : 4); }} />
     );
@@ -882,7 +946,7 @@ export default function DayEnd() {
               <div className="row" style={{ cursor: 'pointer' }} onClick={() => setDiffOpen(!diffOpen)}>
                 <span className="grow" style={{ display: 'flex', flexDirection: 'column' }}>
                   <span className="h2">Chênh lệch nguyên liệu</span>
-                  <span className="xs" style={{ color: t.over ? 'var(--danger)' : 'var(--ink-muted)', fontWeight: t.over ? 700 : 400 }}>{!weighCheck ? 'Chưa đối chiếu' : t.over ? `${t.over} loại vượt mức` : 'Không có loại nào vượt mức'}{weighCheck ? ` · ${cs.length - t.over} loại trong mức${cs.some((c) => c.estimated) ? ` · ${cs.filter((c) => c.estimated).length} loại ước tính` : ''}` : ''}</span>
+                  <span className="xs" style={{ color: t.over ? 'var(--danger)' : 'var(--ink-muted)', fontWeight: t.over ? 700 : 400 }}>{weighAt && weighCheck ? `Đong lúc ${timeHM(weighAt)} · ` : ''}{!weighCheck ? 'Chưa đối chiếu' : t.over ? `${t.over} loại vượt mức` : 'Không có loại nào vượt mức'}{weighCheck ? ` · ${cs.length - t.over} loại trong mức${cs.some((c) => c.estimated) ? ` · ${cs.filter((c) => c.estimated).length} loại ước tính` : ''}` : ''}</span>
                 </span>
                 <Icon name="chev" size={16} style={{ color: 'var(--ink-muted)', transform: diffOpen ? 'rotate(-90deg)' : 'rotate(90deg)' }} />
                 {editBtn(6)}

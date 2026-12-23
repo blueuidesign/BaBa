@@ -17,6 +17,8 @@ begin
   update ingredients set cooked_at_kitchen = (id = raw) where org_id = (f->>'org')::uuid;
   update outlets set sells_cooked = (id = a), kitchen_id = case when id = a then k end where org_id = (f->>'org')::uuid and model <> 'KITCHEN';
   cooked := _cooked_item(raw);
+  -- 0195: tự trả về bếp mặc định tắt (t_95); bật cờ để giữ kiểm thử phần lập phiếu
+  update org_kitchen_settings set auto_return_expired = true where org_id = (f->>'org')::uuid;
 
   perform t.login(st);
   -- Bếp giao 300 g đồ nấu cách đây 2 ngày: hôm nay là ngày bán cuối (cooked_sell_days mặc định 2)

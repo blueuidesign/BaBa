@@ -10,8 +10,12 @@ Sổ ghi thông tin gốc, theo quy tắc trong `CLAUDE.md` (Tùng 07/12/2026): 
 
 | Ngày | Ai | Nội dung |
 | --- | --- | --- |
+| 23/12/2026 10:26 | Tùng | "chạy tiếp" (0196 lên production sau khi hộp xác nhận hết giờ) | Đã chạy `0196`, PR 284 |
 | 23/12/2026 10:11 | Tùng | "duyệt, làm luôn" (thiết kế cộng card vào kho TC09–TC15, K1–K6) | Đã code, PR 289, migration 0200 |
+| 23/12/2026 10:09 | Tùng | "ok lên production đi, t duyệt" (mốc 10:20, không tự trả bếp, giờ đong, cảnh báo bản nhập dở) | `0195`, `0196`, PR 284 |
 | 23/12/2026 10:06 | Tùng | "sẽ cộng card vào kho nhé., nhưng có tuỳ chọn coh phép sửa lại số cộng nếu card bị rách hỏng. design trước" | Đã thiết kế TC09–TC15 (giả định K1–K6), Tùng duyệt 10:11 |
+| 23/12/2026 10:00 | Tùng (việc 16) | "tôi sẽ dùng chức nang kiểm kho để ghi vào kho. Nếu ko còn vấn đề gì thì đóng luồng này" | Tùng tự nhập tồn bằng Kiểm kho |
+| 23/12/2026 09:59 | Tùng (việc 16) | "kiểm sổ là sao? kiểm kho ở đây ý tôi là tôi muốn khởi tạo lại và nhập lại từ đầu ấy, tôi sẽ nhập thêm hàng nhé." | Số 0 ở phiếu kiểm sáng 23/12 là cố ý, không sửa |
 | 23/12/2026 09:48 | Tùng | "sao lại có sự nhầm lẫn này được, đậu phộng mua loại đã rang sẵn, chính trong màn hình kho cũng thể hiện như vậy mà" | Đã sửa (0199): đậu phộng chỉ còn một sổ gốc; mua, giao, bán, hủy, kiểm đều vào sổ đó |
 | 23/12/2026 09:45 | Tùng | "đối với loại nguyên liệu không cần chế biến thì khi bán sẽ trừ thẳng từ nguyên liệu gốc phải không" | Đúng với bột, thanh long; riêng đậu phộng trước đó trừ nhầm "đậu phộng đã nấu", sửa ở 0199 |
 | 23/12/2026 09:25 | Tùng | "áp dụng cho cả tab gốc -> sơ chế nhé, và cấp đông." (tên hạt in đậm) | Đã sửa Sơ chế; Cấp đông đã đậm từ PR 286 |
@@ -21,6 +25,9 @@ Sổ ghi thông tin gốc, theo quy tắc trong `CLAUDE.md` (Tùng 07/12/2026): 
 | 22/12/2026 22:17 | Tùng | Chọn "Ẩn đi" cho câu hỏi ẩn mặt hàng "Nắp nhựa" khỏi danh sách kho | 0197 |
 | 22/12/2026 22:11 | Tùng | "tại sao trong màn hình tồn kho, Chưa chế biến lại không có các loại hàng gốc của đậu, bắp, mè đen, hạt điều.... hay là do chưa có tồn kho nên không hiện dòng đó? nhưng đậu phộng vẫn hiện mà" | Đúng là loại không có hàng gốc bị ẩn ở chi nhánh; đậu phộng luôn hiện vì mua đã rang sẵn, dùng ngay. Đã sửa: hiện đủ mọi loại, loại hết ghi "hết", loại đang có đứng trước |
 | 22/12/2026 22:08 | Tùng | Trả lời câu nắp nhựa của ly mua riêng hay đi kèm: "nắp là đi kèm ly nhé." | Giữ như đang chạy: bán ly chỉ trừ Ly giấy 360 ml, không trừ nắp riêng; đã gỡ câu hỏi khỏi danh sách hỏi Hà. Mặt hàng "Nắp nhựa" ẩn ở 0197 |
+| 22/12/2026 21:46 | Tùng | "ok đồng ý" (nhớ giờ đong: cân một lần từ 10:20, đơn bán sau giờ cân tự trừ khỏi số mang sang ngày mai, không cân lại) | Duyệt quy tắc 2 của việc 17. `0196`, PR 284 |
+| 22/12/2026 21:43 | Tùng | "Khi tiếp tục từ dữ liệu lưu tạm mà có thay đổi gì khác thì phải cảnh báo choh người dùng việc đó trước khi tiếp tục" | Đã code: LT05–LT06, chỉ sửa phía app |
+| 22/12/2026 21:39 | Tùng | "1.Ok. 2. Là gì vậy? 3. Không tự trả về bếp đâu. Thêm tính năng trả về bếp vào todo list. 4. Tạm thời cứ âm như vậy, sẽ kiểm kho lại sau. 5. Tạm thời vẫn để do app và đang thử nghiệm làm default, có thể chọn lý do khác." (trả lời 5 quy tắc đong tồn từ 10:20, việc 17 Hà nhắn) | 1 và 3 đã làm ở `0195`: mốc Ghi cuối ngày 10:20 mọi chi nhánh, bỏ tự lập phiếu trả hàng quá hạn; "Trả hàng về bếp" là việc 20 trên bảng. 4 và 5 giữ như cũ. 2 (giờ đong) đã giải thích lại, Tùng đồng ý 21:46 |
 | 22/12/2026 21:24 | Tùng | "bạn cứ làm đi, không cần tôi mở app cho phép" (chạy 0193 lên production) | Đang chạy, công cụ database vẫn hỏi xác nhận riêng |
 | 22/12/2026 21:23 | Tùng | "caí gạch phân chia hãy làm nhạt màu hơn" (gạch giữa hai nhóm ở thẻ Hôm nay) | Đã đổi sang màu gạch thường của app, mảnh 1 px, PR 279 |
 | 22/12/2026 21:13 | Tùng (việc 16) | "1. 570. 2. Bắp là luộc. 3. Tôi không nhớ nữa. Có một luồng khác vừa làm phần lưu tạm cho ghi cuối ngày, bạn kiểm tra xem có bị ảnh hưởng gì không, sau đó code. Ngoài ra updat artifact để trong đó dễ thấy được một loại nguyên liệu thì cần sơ chế gì và sẵn dùng là gì. Thêm cột nếu cần" (1: dây buộc gai 570 đ/m, mỗi lần 0,6 m = 342 đ; 3: câu "màn kiểm nguyên liệu tồn đang kiểm cả…" bị cắt, bỏ qua). Đang code, PR 278 | Đã code ở 0194, PR 278 |

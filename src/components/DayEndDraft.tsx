@@ -17,12 +17,14 @@ export function DraftLine({ at, failed, onParts }: { at: string | null; failed: 
 }
 
 /** Danh sách các phần của Ghi cuối ngày (LT01): mở lại khi đang nhập dở, chạm phần nào mở phần đó. */
-export function DayEndParts({ outletName, date, at, editing, rows, onOpen, onContinue, onRestart }: {
+export function DayEndParts({ outletName, date, at, editing, rows, changes, since, onOpen, onContinue, onRestart }: {
   outletName: string; date: string; at: string | null; editing: boolean;
-  rows: { step: DayEndStep; state: 'done' | 'now' | 'todo'; text: string }[];
+  rows: { step: DayEndStep; state: 'done' | 'now' | 'todo'; text: string; review?: boolean }[];
+  /** Những gì đổi từ lúc nhập dở (LT05, Tùng 22/12 21:43); since: giờ nhập dở */ changes: string[]; since: string | null;
   onOpen: (s: DayEndStep) => void; onContinue: () => void; onRestart: () => void;
 }) {
   useEffect(() => { window.scrollTo(0, 0); }, []);
+  const warn = changes.length > 0;
   const dot = (s: 'done' | 'now' | 'todo'): ReactNode => (
     <span style={{ width: 26, height: 26, borderRadius: 13, flexShrink: 0, display: 'grid', placeItems: 'center',
       ...(s === 'done' ? { background: 'var(--brand)', color: '#fff' } : { border: s === 'now' ? '2px solid var(--brand)' : '1.5px solid var(--border)' }) }}>
@@ -36,14 +38,22 @@ export function DayEndParts({ outletName, date, at, editing, rows, onOpen, onCon
       <main className="main with-bar">
         {at && (
           <div className="alert warn small" role="status"><Icon name="phone" size={20} />
-            <span><b>{editing ? 'Bạn đang sửa dở.' : 'Bạn đang nhập dở.'}</b> Số nhập tới {timeHM(at)} vẫn còn trên máy này, chưa gửi đi. Hết hôm nay sẽ tự xóa.</span></div>
+            <span><b>{editing ? 'Bạn đang sửa dở.' : 'Bạn đang nhập dở.'}</b> Số nhập tới {timeHM(warn && since ? since : at)} vẫn còn trên máy này, chưa gửi đi. Hết hôm nay sẽ tự xóa.</span></div>
+        )}
+        {warn && (
+          <section className="card" role="alert" style={{ borderColor: 'var(--danger)' }}>
+            <div className="row" style={{ gap: 8, color: 'var(--danger)' }}><Icon name="warn" size={20} sw={2} /><span className="strong">Có thay đổi từ lúc bạn nhập dở{since ? ` (${timeHM(since)})` : ''}</span></div>
+            <ul style={{ margin: 0, paddingLeft: 20, display: 'grid', gap: 6 }}>{changes.map((c) => <li key={c} className="small">{c}</li>)}</ul>
+            <span className="small muted">Số bạn đã nhập vẫn giữ nguyên. Xem lại phần có chữ “Cần xem lại” trước khi lưu.</span>
+          </section>
         )}
         <section className="card tight">
           {rows.map((r, i) => (
             <button type="button" key={r.step} className="row" onClick={() => onOpen(r.step)}
-              style={{ width: '100%', gap: 12, minHeight: 60, padding: 0, border: 0, borderTop: i ? '1px solid var(--border)' : 0, background: 'none', color: 'inherit', font: 'inherit', textAlign: 'left', cursor: 'pointer' }}>
+              style={{ width: '100%', gap: 12, minHeight: 60, padding: '8px 0', border: 0, borderTop: i ? '1px solid var(--border)' : 0, background: 'none', color: 'inherit', font: 'inherit', textAlign: 'left', cursor: 'pointer' }}>
               {dot(r.state)}
               <span className="grow" style={{ display: 'flex', flexDirection: 'column' }}><span className="strong">{PART_NAME[r.step]}</span><span className="small muted">{r.text}</span></span>
+              {r.review && <span className="small strong" style={{ color: 'var(--danger)', whiteSpace: 'nowrap', flex: 'none' }}>Cần xem lại</span>}
               <Icon name="chev" size={18} style={{ color: 'var(--ink-muted)' }} />
             </button>
           ))}
@@ -53,7 +63,7 @@ export function DayEndParts({ outletName, date, at, editing, rows, onOpen, onCon
       <div className="bar">
         <div className="row" style={{ gap: 8 }}>
           {at && <button type="button" className="btn secondary lg" style={{ flex: 1, whiteSpace: 'nowrap', padding: '0 8px' }} onClick={onRestart}>{editing ? 'Bỏ sửa' : 'Nhập lại từ đầu'}</button>}
-          <button type="button" className="btn lg" style={{ flex: 1 }} onClick={onContinue}>Làm tiếp</button>
+          <button type="button" className="btn lg" style={{ flex: 1 }} onClick={onContinue}>{warn ? 'Đã xem, làm tiếp' : 'Làm tiếp'}</button>
         </div>
       </div>
     </div>

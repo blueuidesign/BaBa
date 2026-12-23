@@ -15,9 +15,11 @@ export type DayDraftForm = {
   weighIn: Record<string, WeighInput>; cups: Record<string, CupCount>; weighCheck: WeighCheck[] | null; weighSend: unknown[] | null;
   /** 0194: ngày không bắt buộc mà người ghi chọn Kiểm luôn hôm nay. Bản tạm cũ không có. */
   weighOpt?: boolean;
+  /** 0196: giờ đong (lúc gõ số cân cuối cùng, hoặc giờ người ghi tự chọn). Bản tạm cũ không có. */
+  weighAt?: string | null;
   cash: string; cashReason: string; countDone: boolean; note: string;
 };
-export type DayDraft = { v: 1; day: string; at: string; editId: string | null; step: DayEndStep; done: DayEndStep[]; form: DayDraftForm };
+export type DayDraft = { v: 1; day: string; at: string; editId: string | null; step: DayEndStep; done: DayEndStep[]; form: DayDraftForm; /** Số liệu người nhập đã thấy lúc nhập dở; bản tạm cũ chưa có */ snap?: DaySnap | null };
 
 const PREFIX = 'baba.cuoi-ngay.nhap:';
 export const draftKey = (user: string, outlet: string, date: string) => `${PREFIX}${user}:${outlet}:${date}`;
@@ -63,3 +65,64 @@ export const PART_NAME: Record<DayEndStep, string> = { 1: 'Chai hủy', 2: 'Chai
 /** Phần chưa làm xong. Phần cân chỉ xong khi đã bấm Đối chiếu (weighSend có dữ liệu). */
 export const missingParts = (done: DayEndStep[], weighed: boolean, needWeigh: boolean): DayEndStep[] =>
   partOrder(needWeigh).filter((k) => (k === 6 ? !weighed : !done.includes(k)));
+
+// ===== Có gì đổi từ lúc nhập dở (Tùng 22/12 21:43): báo trước khi cho làm tiếp =====
+/** Số liệu của ngày đang ghi mà các phần dựa vào. mv: giờ (máy chủ) của phát sinh kho gần nhất ngoài bán hàng. */
+export type DaySnap = {
+  sold: Record<string, number>; cash: number; transfer: number; unpaid: number; open: number; expense: number; given: number; taken: number;
+  mv: string; items: string[];
+};
+export type StockMove = { created_at: string; ref_table: string | null; ingredient_id: string };
+export type DayChange =
+  | { kind: 'sold'; add: Record<string, number>; parts: DayEndStep[] }
+  | { kind: 'money'; label: string; from: number; to: number; parts: DayEndStep[] }
+  | { kind: 'stock'; label: string; ids: string[]; parts: DayEndStep[] }
+  | { kind: 'items'; more: string[]; less: string[]; parts: DayEndStep[] };
+
+const MOVE_LABEL: Record<string, string> = {
+  stock_transfers: 'Nhận, giao hàng', purchases: 'Nhập hàng', waste_records: 'Hủy hàng', stock_counts: 'Kiểm kho', thaws: 'Rã đông',
+  cook_batches: 'Nấu', soak_batches: 'Ngâm, luộc', production_batches: 'Nấu nước đường'
+};
+export const lastMove = (moves: StockMove[]) => moves.reduce((a, m) => (m.created_at > a ? m.created_at : a), '');
+
+export function snapChanges(was: DaySnap, now: DaySnap, moves: StockMove[]): DayChange[] {
+  const out: DayChange[] = [];
+  const add: Record<string, number> = {};
+  for (const id of new Set([...Object.keys(was.sold), ...Object.keys(now.sold)])) {
+    const d = (now.sold[id] || 0) - (was.sold[id] || 0);
+    if (d) add[id] = d;
+  }
+  if (some(add)) out.push({ kind: 'sold', add, parts: [2, 6] });
+  const money = (label: string, from: number, to: number, parts: DayEndStep[]) => { if (from !== to) out.push({ kind: 'money', label, from, to, parts }); };
+  money('Tiền mặt bán hàng', was.cash, now.cash, [4]);
+  money('Chuyển khoản', was.transfer, now.transfer, []);
+  money('Đơn chưa ghi cách nhận tiền', was.unpaid, now.unpaid, []);
+  money('Két đầu ca', was.open, now.open, [4]);
+  money('Chi từ két', was.expense, now.expense, [4]);
+  money('Chủ giao tiền mặt', was.given, now.given, [4]);
+  money('Đã giao tiền cho chủ', was.taken, now.taken, [4]);
+  const by = new Map<string, Set<string>>();
+  for (const m of moves) if (m.created_at > was.mv) {
+    const l = MOVE_LABEL[m.ref_table || ''] || 'Thay đổi kho khác';
+    by.set(l, (by.get(l) || new Set()).add(m.ingredient_id));
+  }
+  for (const [label, ids] of by) out.push({ kind: 'stock', label, ids: [...ids], parts: [6] });
+  // Danh sách rỗng là không có bước cân hoặc tải lỗi: không so
+  if (was.items.length && now.items.length) {
+    const more = now.items.filter((i) => !was.items.includes(i)), less = was.items.filter((i) => !now.items.includes(i));
+    if (more.length || less.length) out.push({ kind: 'items', more, less, parts: [6] });
+  }
+  return out;
+}
+
+const list = (xs: string[]) => (xs.length > 4 ? `${xs.slice(0, 3).join(', ')} và ${xs.length - 3} loại nữa` : xs.join(', '));
+const dong = (n: number) => `${n.toLocaleString('vi-VN')} đ`;
+/** Một dòng dễ đọc cho mỗi thay đổi. */
+export function changeText(c: DayChange, product: (id: string) => string, ingredient: (id: string) => string): string {
+  if (c.kind === 'money') return `${c.label}: ${dong(c.from)}, nay là ${dong(c.to)}`;
+  if (c.kind === 'stock') return `${c.label}: ${list(c.ids.map(ingredient))}`;
+  if (c.kind === 'items') return [c.more.length ? `Danh sách cân thêm ${list(c.more.map(ingredient))}` : '', c.less.length ? `Danh sách cân bớt ${list(c.less.map(ingredient))}` : ''].filter(Boolean).join('. ');
+  const part = (sign: 1 | -1) => list(Object.entries(c.add).filter(([, n]) => n * sign > 0).map(([id, n]) => `${Math.abs(n)} ${product(id)}`));
+  const up = part(1), down = part(-1);
+  return [up ? `Bán thêm ${up}` : '', down ? `Đơn hủy hoặc sửa, bớt ${down}` : ''].filter(Boolean).join('. ');
+}

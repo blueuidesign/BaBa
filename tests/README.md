@@ -68,6 +68,8 @@ Dựng một database trống từ **toàn bộ** file trong `supabase/migration
 | `t_59_gio_mo_cham_ra_cuoi_ngay.sql` | Chấm ra chưa tới giờ mở thì bị chặn; ghi cuối ngày hôm nay chưa tới giờ mở thì bị chặn; app nhận giờ mở (0137). `after_0137.sql` đặt giờ mở 00:00 cho kiểm thử khác không phụ thuộc giờ chạy |
 | `t_60_nuoc_duong_dem_chai.sql` | Bước cân cuối ngày không còn nước đường; app cũ vẫn gửi thì bỏ qua (0138, 0193) |
 | `t_93_nau_kiem_nuoc_duong.sql` | Nấu nước đường: kế hoạch không đụng kho, lần đầu lấy mốc, lệch trên 10% không chặn mà vào Cần xử lý và Hao hụt, sổ không đủ thì không tính lệch, hoàn tác từ lần mới nhất, bếp tính theo lượng đã giao, bước cân bỏ 4 loại (0193) |
+| `t_95_khong_tu_tra_bep.sql` | 0195: ghi cuối ngày không tự lập phiếu trả hàng quá hạn, hàng ở lại chi nhánh đúng số cân; vẫn lập phiếu gửi về bếp bằng tay được |
+| `t_96_gio_dong.sql` | 0196: đơn bán sau giờ đong không tính vào lệch, trừ khỏi số vừa đong; đơn trước giờ đong ghi hoặc hủy muộn chỉ sửa lệch ngày đó; sửa báo cáo ra cùng một tồn; app cũ không gửi giờ thì tính như trước |
 | `t_61_xem_nhu_nguoi_khac.sql` | Chỉ tài khoản trong `view_as_admins` xem như người khác được, admin khác và nhân viên bị chặn, mỗi lần xem ghi `view_as_logs` (0139) |
 | `t_62_chi_trong_ca.sql` | Chi trong ca chỉ tính khoản chi người chấm công ghi hôm đó, chụp vào `day_ends.shift_expense_vnd`, két khớp khi đã trừ (0141); 0168: khoản ghi sau lúc chấm ra không tính |
 | `t_63_phieu_dat_lai_ton.sql` | Phiếu đặt lại tồn (`stock_counts.kind = reset`) vẫn chỉnh sổ nhưng không vào lệch kho, hao hụt; kiểm kho thật vẫn vào (0142) |
