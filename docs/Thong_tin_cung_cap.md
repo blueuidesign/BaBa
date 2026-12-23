@@ -10,6 +10,7 @@ Sổ ghi thông tin gốc, theo quy tắc trong `CLAUDE.md` (Tùng 07/12/2026): 
 
 | Ngày | Ai | Nội dung |
 | --- | --- | --- |
+| 23/12/2026 10:22 | Tùng (việc 23 trên bảng Việc Hà nhắn, gán Quan trọng) | "Phiếu giao từ bếp đến chi nhánh cần sủa lại, cần có chọn Đã chia theo ly nhé. ngoài ra có thể giao vật tư nữa. Design đi nhé." | Đã thiết kế PG03–PG11 (`docs/phan-tich/Thiet_ke_phieu_giao_theo_ly_v0.1.md`), chờ duyệt P1–P4, chưa code |
 | 23/12/2026 10:11 | Tùng | "duyệt, làm luôn" (thiết kế cộng card vào kho TC09–TC15, K1–K6) | Đã code, PR 289, migration 0200 |
 | 23/12/2026 10:06 | Tùng | "sẽ cộng card vào kho nhé., nhưng có tuỳ chọn coh phép sửa lại số cộng nếu card bị rách hỏng. design trước" | Đã thiết kế TC09–TC15 (giả định K1–K6), Tùng duyệt 10:11 |
 | 23/12/2026 09:48 | Tùng | "sao lại có sự nhầm lẫn này được, đậu phộng mua loại đã rang sẵn, chính trong màn hình kho cũng thể hiện như vậy mà" | Đã sửa (0199): đậu phộng chỉ còn một sổ gốc; mua, giao, bán, hủy, kiểm đều vào sổ đó |
