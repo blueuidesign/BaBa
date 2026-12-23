@@ -7,8 +7,8 @@ import { Empty, Icon, Loading } from '../components/ui';
 
 const PAGE = 40;
 const lineText = (ls: any[] | undefined) => (ls || []).map((l) => `${l.qty} ${l.name}${l.container === 'coc' ? ' (cốc)' : ''}`).join(' · ') || 'không có món';
-/** Phần giảm của bản trước, sau khi sửa: tổng giảm và số card (0189; bản ghi cũ chưa có số card) */
-const discOf = (o: any) => (o.discount_vnd > 0 ? ` · giảm ${vnd(o.discount_vnd)}${o.card_count ? ` (${o.card_count} card)` : ''}` : '');
+/** Phần giảm của bản trước, sau khi sửa: tổng giảm, số card (0189) và số card cộng kho khi có card hỏng (0200); bản ghi cũ chưa có */
+const discOf = (o: any) => (o.discount_vnd > 0 ? ` · giảm ${vnd(o.discount_vnd)}${o.card_count ? ` (${o.card_count} card${o.card_returned != null && o.card_returned < o.card_count ? `, cộng kho ${o.card_returned}` : ''})` : ''}` : '');
 const pay = (m: string | null | undefined) => (m === 'cash' ? 'tiền mặt' : m === 'transfer' ? 'chuyển khoản' : 'chưa ghi');
 
 /** Màn riêng cũ: giờ gộp vào Lịch sử bản ghi (bộ lọc "Sửa, hủy đơn"). Giữ đường dẫn cũ cho ai đã lưu. */
@@ -27,7 +27,7 @@ export function OrderChangesList() {
   async function load(offset: number) {
     if (!outlet) return;
     let q = supabase.from('v_order_changes').select('*').eq('outlet_id', outlet.id).order('at', { ascending: false }).range(offset, offset + PAGE - 1);
-    if (!all) q = q.in('action', ['cancel', 'edit']);
+    if (!all) q = q.in('action', ['cancel', 'edit', 'card']);
     const { data } = await q;
     const got = data || [];
     setRows((r) => (offset === 0 ? got : [...(r || []), ...got]));
@@ -63,7 +63,7 @@ export function OrderChangesList() {
                 {rows.map((r) => {
                   const o = r.old_row || {}; const n = r.new_row || {};
                   const who = names[r.actor_id] || 'Không rõ';
-                  const title = r.action === 'cancel' ? `Hủy đơn số ${o.seq_in_day ?? r.seq_in_day}` : r.action === 'edit' ? `Sửa đơn số ${o.seq_in_day} thành đơn số ${n.seq_in_day}` : `Đơn số ${r.seq_in_day}: đổi thông tin`;
+                  const title = r.action === 'cancel' ? `Hủy đơn số ${o.seq_in_day ?? r.seq_in_day}` : r.action === 'edit' ? `Sửa đơn số ${o.seq_in_day} thành đơn số ${n.seq_in_day}` : r.action === 'card' ? `Đơn số ${r.seq_in_day}: sửa số card cộng kho` : `Đơn số ${r.seq_in_day}: đổi thông tin`;
                   return (
                     <Link key={r.id} to={`/bao-cao/don/${r.order_id}`} className="list-row" style={{ alignItems: 'flex-start', padding: '12px 0', textDecoration: 'none', color: 'inherit' }}>
                       <span className={`ico-box ${r.action === 'cancel' ? 'danger' : ''}`}><Icon name={r.action === 'cancel' ? 'trash' : 'history'} size={20} /></span>
@@ -77,6 +77,7 @@ export function OrderChangesList() {
                             <span className="small"><span className="muted">Sau:</span> {lineText(n.lines)}{discOf(n)} · {vnd(n.total_vnd || 0)}</span>
                           </>
                         )}
+                        {r.action === 'card' && <span className="small">Khách đưa {n.card_count} card. Cộng vào kho: {o.card_returned} → {n.card_returned}.</span>}
                         {r.action === 'set_info' && (
                           <span className="small">
                             {o.payment_method !== n.payment_method ? `Nhận tiền: ${pay(o.payment_method)} → ${pay(n.payment_method)}. ` : ''}

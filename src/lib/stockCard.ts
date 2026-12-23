@@ -2,7 +2,7 @@ import { supabase } from './supabase';
 
 /** Thẻ kho một mặt hàng trong một ngày (thiết kế BK06, migration 0113). */
 export type StockCard = {
-  name: string; unit: string; date: string; unit_cost: number | null; start: number; end: number;
+  name: string; unit: string; date: string; unit_cost: number | null; cards?: { given: number; returned: number } | null; start: number; end: number;
   day: { reason: string; ref: string | null; qty: number; refs: number }[];
   weigh: null | { gross: number; tare: number; net: number; expected: number; diff: number; used: number; limit: number; over: boolean; reason: string | null; note: string | null; at: string; by: string | null; vnd: number | null; book: number };
   since: null | { from: string; lots: { code: string; date: string; qty: number }[]; by_reason: Record<string, number>; returns: { code: string; date: string; qty: number }[] };
@@ -31,6 +31,7 @@ export function moveLabel(reason: string, ref: string | null, refs = 0): string 
     case 'transfer_in': return 'Nhận hàng';
     case 'transfer_out': return 'Chuyển đi';
     case 'transfer_adjust': return 'Chỉnh khi chốt khối lượng phiếu';
+    case 'card_return': return refs ? `Khách trả card · ${refs} đơn` : 'Khách trả card';
     case 'purchase': return 'Nhập hàng';
     case 'batch_in': return 'Nấu ra';
     case 'batch_use': return 'Lấy đi nấu';

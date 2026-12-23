@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from 'react';
 import { vnd } from '../lib/format';
 import {
-  AMOUNT_STEP, ORDER_QUICK, PCTS, PER_PART_QUICK, allocate, cardOff, discError, discTotal, grossOf, maxPerPart, partsOf, totalDiscError, unitsOf,
+  AMOUNT_STEP, ORDER_QUICK, PCTS, PER_PART_QUICK, allocate, cardBack, cardOff, discError, discTotal, grossOf, maxPerPart, partsOf, totalDiscError, unitsOf,
   type CardDisc, type Disc, type DiscLine
 } from '../lib/discount';
 import { Icon } from './ui';
@@ -10,8 +10,9 @@ export type DiscRow = DiscLine & { key: string; name: string; icon?: ReactNode }
 
 /** Bộ chọn giảm giá dùng chung cho màn Ghi đơn (sheet) và Sửa đơn (thiết kế X01–X04).
  *  Trên cùng: Số card khách đưa (thiết kế TC01–TC08), cộng với Giảm giá khác bên dưới; card = null thì ẩn.
+ *  Dưới Số card: số card cộng lại vào kho, bớt được khi card rách, hỏng (thiết kế TC09, TC10).
  *  Hàng đầu (tô kín): 10% · 5% · Theo tiền, bấm lại lần nữa để bỏ chọn. Hai hàng phụ kiểu viền. Theo tiền: Mỗi phần (bước 1.000 đ) hoặc Tổng đơn (gõ số). */
-export default function DiscountPicker({ rows, disc, setDisc, card, setCards }: { rows: DiscRow[]; disc: Disc; setDisc: (d: Disc) => void; card: CardDisc | null; setCards: (n: number) => void }) {
+export default function DiscountPicker({ rows, disc, setDisc, card, setCards, setBroken }: { rows: DiscRow[]; disc: Disc; setDisc: (d: Disc) => void; card: CardDisc | null; setCards: (n: number) => void; setBroken: (n: number) => void }) {
   const [showRows, setShowRows] = useState(false);
   const gross = grossOf(rows);
   const parts = partsOf(rows);
@@ -28,6 +29,7 @@ export default function DiscountPicker({ rows, disc, setDisc, card, setCards }: 
   const pctSel = disc?.kind === 'pct' ? disc.pct : null;
   const cardErr = !err && card ? totalDiscError(rows, disc, card) : null;
   const cardFull = !!card && (err ? 0 : discTotal(rows, disc)) + cardOff(card) + card.unit > gross;
+  const broken = card ? card.count - cardBack(card) : 0;
   const listOpen = someN != null || showRows;
 
   return (
@@ -36,19 +38,40 @@ export default function DiscountPicker({ rows, disc, setDisc, card, setCards }: 
         <>
           <span className="h2" style={{ margin: 0 }}>Khách đưa card</span>
           <div className={`card-off ${card.count ? 'on' : ''}`}>
-            <span className="card-ico" aria-hidden>
-              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><rect x="6" y="7" width="12" height="14" rx="2" /><path d="M12 10.2V7c0-2 1-4 3-4M9.5 14h5M9.5 17h3" /></svg>
-            </span>
-            <span className="grow">
-              <span className="strong" style={{ display: 'block' }}>Số card</span>
-              {card.count ? <span className="small strong num" style={{ color: 'var(--ink-brand)' }}>− {vnd(cardOff(card))}</span> : <span className="xs muted">{vnd(card.unit)} mỗi card</span>}
-            </span>
-            <span className="stepper">
-              <button type="button" aria-label="Bớt một card" disabled={!card.count} onClick={() => setCards(card.count - 1)}><Icon name="minus" size={20} sw={2.4} /></button>
-              <span className="val" aria-live="polite">{card.count}</span>
-              <button type="button" className="plus" aria-label="Thêm một card" disabled={cardFull} onClick={() => setCards(card.count + 1)}><Icon name="plus" size={20} sw={2.4} /></button>
-            </span>
+            <div className="row" style={{ gap: 10 }}>
+              <span className="card-ico" aria-hidden>
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><rect x="6" y="7" width="12" height="14" rx="2" /><path d="M12 10.2V7c0-2 1-4 3-4M9.5 14h5M9.5 17h3" /></svg>
+              </span>
+              <span className="grow">
+                <span className="strong" style={{ display: 'block' }}>Số card</span>
+                {card.count ? <span className="small strong num" style={{ color: 'var(--ink-brand)' }}>− {vnd(cardOff(card))}</span> : <span className="xs muted">{vnd(card.unit)} mỗi card</span>}
+              </span>
+              <span className="stepper">
+                <button type="button" aria-label="Bớt một card" disabled={!card.count} onClick={() => setCards(card.count - 1)}><Icon name="minus" size={20} sw={2.4} /></button>
+                <span className="val" aria-live="polite">{card.count}</span>
+                <button type="button" className="plus" aria-label="Thêm một card" disabled={cardFull} onClick={() => setCards(card.count + 1)}><Icon name="plus" size={20} sw={2.4} /></button>
+              </span>
+            </div>
+            {card.count > 0 && (broken === 0 ? (
+              <div className="row between card-back">
+                <span className="small">Cộng lại vào kho <span className="strong num">{card.count} card</span></span>
+                <button type="button" onClick={() => setBroken(1)}>Có card hỏng?</button>
+              </div>
+            ) : (
+              <div className="row card-back" style={{ gap: 10 }}>
+                <span className="grow">
+                  <span className="small strong" style={{ display: 'block' }}>Cộng lại vào kho</span>
+                  <span className="xs strong" style={{ color: 'var(--warn)' }}>{broken} card rách, hỏng</span>
+                </span>
+                <span className="stepper">
+                  <button type="button" aria-label="Bớt một card cộng vào kho" disabled={broken >= card.count} onClick={() => setBroken(broken + 1)}><Icon name="minus" size={20} sw={2.4} /></button>
+                  <span className="val" aria-live="polite">{cardBack(card)}</span>
+                  <button type="button" className="plus" aria-label="Thêm một card cộng vào kho" onClick={() => setBroken(broken - 1)}><Icon name="plus" size={20} sw={2.4} /></button>
+                </span>
+              </div>
+            ))}
           </div>
+          {broken > 0 && <p className="xs muted" style={{ margin: 0 }}>Khách vẫn được giảm đủ {vnd(cardOff(card))}. Card rách, hỏng chỉ không cộng vào kho.</p>}
           {cardErr && (
             <p role="alert" className="small strong" style={{ margin: 0, display: 'flex', gap: 6, color: 'var(--danger)' }}>
               <Icon name="warn" size={18} /> <span>{cardErr}</span>

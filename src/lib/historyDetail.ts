@@ -67,6 +67,7 @@ export function moveText(reason: string): string {
   switch (reason) {
     case 'purchase': return 'Cộng vào kho';
     case 'reversal': return 'Hoàn tác';
+    case 'card_return': return 'Khách trả card';
     case 'waste': return 'Trừ vì hủy';
     case 'count_adjust': return 'Chỉnh theo số đếm';
     case 'count_reset': return 'Lấy số mới, không ghi Hao hụt';
