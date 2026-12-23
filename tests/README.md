@@ -70,6 +70,7 @@ Dựng một database trống từ **toàn bộ** file trong `supabase/migration
 | `t_93_nau_kiem_nuoc_duong.sql` | Nấu nước đường: kế hoạch không đụng kho, lần đầu lấy mốc, lệch trên 10% không chặn mà vào Cần xử lý và Hao hụt, sổ không đủ thì không tính lệch, hoàn tác từ lần mới nhất, bếp tính theo lượng đã giao, bước cân bỏ 4 loại (0193) |
 | `t_95_khong_tu_tra_bep.sql` | 0195: ghi cuối ngày không tự lập phiếu trả hàng quá hạn, hàng ở lại chi nhánh đúng số cân; vẫn lập phiếu gửi về bếp bằng tay được |
 | `t_96_gio_dong.sql` | 0196: đơn bán sau giờ đong không tính vào lệch, trừ khỏi số vừa đong; đơn trước giờ đong ghi hoặc hủy muộn chỉ sửa lệch ngày đó; sửa báo cáo ra cùng một tồn; app cũ không gửi giờ thì tính như trước |
+| `t_202_an_phieu_tra_cu.sql` | 0202: phiếu chuyển kho ẩn không hiện ở danh sách, lịch sử; mở thẳng vẫn xem được; kho không đổi |
 | `t_101_bu_tien_thieu.sql` | 0201: nhân viên bù tiền thiếu: số đếm giữ nguyên, tiền bù ghi riêng; bù đủ không bắt lý do, không vào Cần xử lý; bù một phần thì phần còn thiếu phải có lý do; chặn bù quá số thiếu; bàn giao tính cả tiền bù |
 | `t_61_xem_nhu_nguoi_khac.sql` | Chỉ tài khoản trong `view_as_admins` xem như người khác được, admin khác và nhân viên bị chặn, mỗi lần xem ghi `view_as_logs` (0139) |
 | `t_62_chi_trong_ca.sql` | Chi trong ca chỉ tính khoản chi người chấm công ghi hôm đó, chụp vào `day_ends.shift_expense_vnd`, két khớp khi đã trừ (0141); 0168: khoản ghi sau lúc chấm ra không tính |
