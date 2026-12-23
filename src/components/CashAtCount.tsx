@@ -11,7 +11,8 @@ import { afterLabel, afterTag, afterTime, handoverHM, type AfterCount } from '..
 export function AfterCountPart({ a, date, outAt, onRecount }: { a: AfterCount; date: string; outAt: string | null; onRecount?: () => void }) {
   const hm = handoverHM(a);
   const settled = !!hm && a.pending_vnd === 0;
-  const counted = a.counted_vnd ?? 0;
+  // 0201: tiền nhân viên bù nằm trong két cùng số đếm được
+  const counted = (a.counted_vnd ?? 0) + (a.topup_vnd ?? 0);
   const label = (t: string) => <span className="xs strong muted" style={{ letterSpacing: '.3px' }}>{t}</span>;
   const unpaid = a.unpaid_now.n > 0 && (
     <Link to={`/hoa-don?d=${date}&chua-nhan=1`} className="row between small" style={{ color: 'var(--warn)', minHeight: 40, textDecoration: 'none' }}>
@@ -38,7 +39,7 @@ export function AfterCountPart({ a, date, outAt, onRecount }: { a: AfterCount; d
       })}
       {!settled && (<>
         <div className="row between small" style={{ borderTop: '1px dashed var(--border)', paddingTop: 4, marginTop: 2 }}><b>Trong két bây giờ lẽ ra</b><b className="num">{vnd(counted + a.delta_vnd)}</b></div>
-        <span className="xs muted">{vnd(counted).replace(' đ', '')} đếm được {a.delta_vnd >= 0 ? '+' : '−'} {vnd(Math.abs(a.delta_vnd)).replace(' đ', '')} sau khi đếm</span>
+        <span className="xs muted">{vnd(counted).replace(' đ', '')} {a.topup_vnd ? 'sau khi bù' : 'đếm được'} {a.delta_vnd >= 0 ? '+' : '−'} {vnd(Math.abs(a.delta_vnd)).replace(' đ', '')} sau khi đếm</span>
         <div className="xs" style={{ marginTop: 8, background: '#f2f2f2', borderRadius: 10, padding: '8px 10px' }}>
           Khoản này vẫn tính vào tiền két. Nó được kiểm ở lần bàn giao tiền tới, hoặc chuyển vào két đầu ngày mai nếu chưa bàn giao.
         </div>

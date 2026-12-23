@@ -111,6 +111,16 @@ describe('báo cáo cuối ngày', () => {
     expect(boxNow(100000, -20000, 0)).toBe(80000); // hủy đơn tiền mặt sau lúc đếm
     expect(boxNow(100000, 0, 150000)).toBe(0);
   });
+  it('0201: nhân viên bù tiền thiếu: bản sao chép ghi cả số thiếu và số bù (Tùng 23/12 10:04)', () => {
+    // Gò Dầu 22/12: lẽ ra 282.000, đếm 275.000
+    const e = { ...end, cash_open_vnd: 200000, expected_cash_vnd: 82000, shift_expense_vnd: 0, cash_counted_vnd: 275000, cash_topup_vnd: 7000 };
+    expect(cashDiff(e)).toBe(-7000);
+    const t = reportText({ ...rep, end: e }, 'Gò Dầu', () => 'x', () => 'Hà');
+    expect(t).toContain('275.000 → THIẾU 7.000');
+    expect(t).toContain('Nhân viên bù: +7.000');
+    expect(t).toContain('Trong hộp sau khi bù: 282.000');
+    expect(reportText({ ...rep, end: { ...e, cash_topup_vnd: 0 } }, 'Gò Dầu', () => 'x', () => 'Hà')).not.toContain('bù');
+  });
   it('ngày nghỉ bán không có mục Chưa làm', () => {
     expect(pendingSteps({ ...rep, end: null, att: [], sales: { bottles: 0, revenue_vnd: 0, orders_count: 0 } })).toEqual([]);
   });

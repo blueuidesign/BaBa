@@ -13,6 +13,8 @@ import { fetchAttSettings, hoursLabel } from '../lib/attendance';
 import { giverLabel, isWaiting } from '../lib/cash';
 import { AfterCountPart, UnpaidAtCount } from '../components/CashAtCount';
 import { CashFixPart, FixedVnd } from '../components/CashFix';
+import { TopupRows } from '../components/CashTopup';
+import { topupTail } from '../lib/topup';
 import { cashDiff, fetchDayReport, moneyBlock, fetchMonthSummaries, localDate, localHM, pendingSteps, reportText } from '../lib/dayReport';
 
 const shiftDay = (d: string, n: number) => { const t = new Date(`${d}T00:00:00Z`); t.setUTCDate(t.getUTCDate() + n); return t.toISOString().slice(0, 10); };
@@ -29,7 +31,7 @@ const Row = ({ a, b, total, sub, ind, top }: { a: React.ReactNode; b: React.Reac
 const Sec = ({ t, children }: { t: string; children: React.ReactNode }) => (
   <div style={{ marginTop: 10 }}><div className="xs strong muted" style={{ letterSpacing: 0.4 }}>{t}</div>{children}</div>
 );
-const diffLabel = (d: number | null) => (d == null ? <span className="muted">chưa đếm</span> : d === 0 ? <span style={ok}>khớp</span> : <span style={bad}>{d < 0 ? `thiếu ${vnd(-d)}` : `thừa ${vnd(d)}`}</span>);
+const diffLabel = (d: number | null, topup?: number | null) => (d == null ? <span className="muted">chưa đếm</span> : d === 0 ? <span style={ok}>khớp</span> : <span style={bad}>{d < 0 ? `thiếu ${vnd(-d)}${topupTail(d, topup)}` : `thừa ${vnd(d)}`}</span>);
 
 /**
  * Báo cáo cuối ngày (thiết kế BK13, BK14, BK15, CN15; Tùng 08/12/2026 15:13): mở là thấy báo cáo hôm nay của cơ sở đang chọn,
@@ -131,7 +133,7 @@ export default function DayReports() {
                 {r.end ? (
                   <div className="row" style={{ gap: 6, flexWrap: 'wrap' }}>
                     <span className="chip" style={lateEnd(r.end.created_at, date) ? bad : ok}>Nộp {localHM(r.end.created_at)}{localDate(r.end.created_at) !== date ? ` ngày ${ddmm(localDate(r.end.created_at))}` : ''} · {lateEnd(r.end.created_at, date) ? 'trễ hạn' : 'đúng hạn'}</span>
-                    <span className="chip">Két {diffLabel(cashDiff(r.end))}</span>
+                    <span className="chip">Két {diffLabel(cashDiff(r.end), r.end.cash_topup_vnd)}</span>
                     {r.handover && isWaiting(r.handover) && <Link to="/tien-mat" className="chip" style={warn}>Tiền mặt chờ nhận</Link>}
                   </div>
                 ) : (
@@ -157,6 +159,7 @@ export default function DayReports() {
                       <div style={{ paddingLeft: 12 }}><Row a="= Lẽ ra trong hộp" b={vnd(m.total)} /></div>
                       <Row top a={<>Đếm được{e && e.cash_counted_vnd != null ? <span className="muted"> (lúc {localHM(e.created_at)})</span> : null}</>} b={e && e.cash_counted_vnd != null ? vnd(e.cash_counted_vnd) : <span style={bad}>chưa đếm</span>} />
                       {e && e.cash_counted_vnd != null && <div style={{ textAlign: 'right', textTransform: 'uppercase' }}>{diffLabel(cashDiff(e))}</div>}
+                      {e && e.cash_counted_vnd != null && <TopupRows small counted={e.cash_counted_vnd} topup={e.cash_topup_vnd} />}
                       {e?.cash_diff_reason && <div className="small muted">Lý do lệch{e.fix ? ' lúc đếm' : ''}: {e.cash_diff_reason}</div>}
                       {e && <CashFixPart e={e} outletId={cur.id} date={date} canManage={canManage} onSaved={() => { setVer((v) => v + 1); bump(); }} />}
                       {/* 0171 (BL05–BL09, Tùng 12/12 20:25–20:38): số trên là lúc đếm; khoản đổi sau khi đếm tách riêng */}
@@ -232,7 +235,7 @@ export default function DayReports() {
                       <div className="row between"><span className="strong">{name}</span>
                         <span className="small" style={s.ended_at ? (localDate(s.ended_at) !== d ? bad : ok) : overdue ? bad : undefined}>{s.ended_at ? `${localDate(s.ended_at) !== d ? `ghi bù ${ddmm(localDate(s.ended_at))} ` : ''}${localHM(s.ended_at)}` : overdue ? 'chưa ghi cuối ngày' : 'chưa ghi'}</span></div>
                       <span className="xs muted" style={{ display: 'block' }}>
-                        {vnd(s.revenue)} · két {s.ended_at ? diffLabel(s.cashDiff) : '–'} · tiền mặt {s.handover ? <span style={isWaiting(s.handover) ? warn : s.handover.state === 'short' ? bad : undefined}>{s.handover.declared_vnd === 0 ? 'chưa giao' : isWaiting(s.handover) ? `chờ nhận ${vnd(s.handover.declared_vnd)}` : s.handover.state === 'short' ? 'nhận thiếu' : 'đã nhận'}</span> : 'chưa báo giao'}
+                        {vnd(s.revenue)} · két {s.ended_at ? diffLabel(s.cashDiff, s.topup) : '–'} · tiền mặt {s.handover ? <span style={isWaiting(s.handover) ? warn : s.handover.state === 'short' ? bad : undefined}>{s.handover.declared_vnd === 0 ? 'chưa giao' : isWaiting(s.handover) ? `chờ nhận ${vnd(s.handover.declared_vnd)}` : s.handover.state === 'short' ? 'nhận thiếu' : 'đã nhận'}</span> : 'chưa báo giao'}
                         {!s.attended && ' · không chấm công'}
                       </span>
                     </button>

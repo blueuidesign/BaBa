@@ -10,6 +10,9 @@ Sổ ghi thông tin gốc, theo quy tắc trong `CLAUDE.md` (Tùng 07/12/2026): 
 
 | Ngày | Ai | Nội dung |
 | --- | --- | --- |
+| 23/12/2026 10:26 | Tùng (việc 22) | "tốt rồi , làm đi nhé" (thiết kế bù tiền thiếu BU01–BU07, quy tắc B1–B6) | Đã code, migration 0201 |
+| 23/12/2026 10:13 | Tùng (việc 22) | "dù bù tiền vẫn cho chọn nhanh lý do" | Đã làm: bù đủ vẫn có hàng chọn nhanh lý do, bỏ trống cũng lưu được |
+| 23/12/2026 10:04 | Tùng (việc 22) | "phần kiểm tiền trong ghi cuối ngày, phần đếm tiền mặt trong hộp hãy bỏ các tuỳ chọn cộng nhanh đi nhé. Ngoài ra khi kiểm thấy thiếu tiền thì có tuỳ chọn cho nhân viên bù lại tiền đó. Ví dụ thỉnh thoảng có thiếu 7k thì nhân viên có thể đánh dấu là bù vào nhé. Design trước" | Thiết kế BU01–BU07, Tùng duyệt 10:26 |
 | 23/12/2026 10:26 | Tùng | "chạy tiếp" (0196 lên production sau khi hộp xác nhận hết giờ) | Đã chạy `0196`, PR 284 |
 | 23/12/2026 10:11 | Tùng | "duyệt, làm luôn" (thiết kế cộng card vào kho TC09–TC15, K1–K6) | Đã code, PR 289, migration 0200 |
 | 23/12/2026 10:09 | Tùng | "ok lên production đi, t duyệt" (mốc 10:20, không tự trả bếp, giờ đong, cảnh báo bản nhập dở) | `0195`, `0196`, PR 284 |

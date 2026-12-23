@@ -353,6 +353,7 @@ export function StartView({ data, date }: { data: StartDetail; date: string }) {
             {detail && detail.prev != null ? (
               <div style={{ background: 'var(--bg-000)', borderRadius: 10, padding: '8px 12px', display: 'grid', gap: 4 }}>
                 <div className="row between small"><span>Lần đếm cuối ngày gần nhất{detail.date ? ` (${ddmm(detail.date)})` : ''}</span><span className="num">{vnd(detail.prev)}</span></div>
+                {!!detail.topup && <div className="row between small"><span>Nhân viên bù tiền thiếu</span><span className="num">+ {vnd(detail.topup)}</span></div>}
                 {!!detail.changed && <div className="row between small"><span>Tiền mặt ghi sau lúc đếm</span><span className="num">{detail.changed > 0 ? '+' : '−'} {vnd(Math.abs(detail.changed))}</span></div>}
                 {!!detail.after && <div className="row between small"><span>Đã giao chủ sau lúc đếm</span><span className="num">− {vnd(detail.after)}</span></div>}
                 {!!detail.given && <div className="row between small"><span>Chủ giao tiền mặt hôm nay</span><span className="num">+ {vnd(detail.given)}</span></div>}

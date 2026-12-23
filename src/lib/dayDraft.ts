@@ -1,5 +1,6 @@
 import type { Damage } from '../components/DamageStep';
 import type { LeftoverUse } from '../components/MilkLeftover';
+import type { TopupWay } from './topup';
 import type { CupCount, WeighCheck, WeighInput } from './weigh';
 
 /**
@@ -17,6 +18,7 @@ export type DayDraftForm = {
   weighOpt?: boolean;
   /** 0196: giờ đong (lúc gõ số cân cuối cùng, hoặc giờ người ghi tự chọn). Bản tạm cũ không có. */
   weighAt?: string | null;
+  /** 0201: cách xử lý tiền thiếu và số bù. Bản tạm cũ không có. */ way?: TopupWay; topupRaw?: string | null;
   cash: string; cashReason: string; countDone: boolean; note: string;
 };
 export type DayDraft = { v: 1; day: string; at: string; editId: string | null; step: DayEndStep; done: DayEndStep[]; form: DayDraftForm; /** Số liệu người nhập đã thấy lúc nhập dở; bản tạm cũ chưa có */ snap?: DaySnap | null };
