@@ -1,4 +1,4 @@
-# Rà soát: ghi vào app muộn hơn lúc việc xảy ra · v0.1 · 23/12/2026 · CHỜ DUYỆT
+# Rà soát: ghi vào app muộn hơn lúc việc xảy ra · v0.1 · 23/12/2026 · việc 1–5 ĐÃ DUYỆT 23/12 22:28, thiết kế ở Thiet_ke_ghi_muon_don_giao_tien_v0.1.md
 
 Tùng 23/12 17:00 (việc 24): "nghĩ lại một lượt xem còn trường hợp nào tương tự như vậy không?"
 

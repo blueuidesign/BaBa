@@ -10,6 +10,7 @@ Sổ ghi thông tin gốc, theo quy tắc trong `CLAUDE.md` (Tùng 07/12/2026): 
 
 | Ngày | Ai | Nội dung |
 | --- | --- | --- |
+| 23/12/2026 22:28 | Tùng (việc 24) | "ok áp dụng cho cả 5 trường hợp trên" (câu hỏi "trước hay sau khi đếm két?" cho: đánh dấu tiền mặt đơn khách đã trả; ghi bù đơn bán; sửa, hủy đơn, đổi tiền mặt sang chuyển khoản; ghi bù lần đưa tiền cho chủ; ghi bù lần chủ đưa tiền cho chi nhánh) | Đã thiết kế SD15–SD26, chờ duyệt |
 | 23/12/2026 17:15 | Tùng (việc 24) | "xong thì đẩy lên app" | Cho phép merge PR 296, chạy 0206 trên production, bật cờ `late_ask_on` |
 | 23/12/2026 17:00 | Tùng (việc 24) | "câu hỏi chỉ hiện khi phát hiện là ghi chi sau khi đếm thôi phải không? nghĩ lại một lượt xem còn trường hợp nào tương tự như vậy không? sau khi đếm két, sau khi giao tiền, sau khi báo cáo cuói ngày mà còn các trường hợp ghi chi phí, hay bán hàng hay gì khác nữa. VÌ gần đây có quá nhiều bug thế này rồi. ngoài ra hãy code chức năng này đi nhé" (duyệt SD01–SD14, chủ trả lại tiền bù dư bằng tiền mặt của quỹ) | Xong: 0206, PR 296. Câu hỏi chỉ hiện khi két ngày đó đã đếm. Kết quả rà các trường hợp tương tự: `docs/phan-tich/Ra_soat_ghi_muon_v0.1.md`, chờ Tùng duyệt |
 | 23/12/2026 16:52 | Tùng (việc 24) | "đồng ý với đề xuất của bạn, design nhé" (nhân viên tự chọn Trước khi đếm, chủ nhận thông báo; bù dư thì tự lấy lại từ két nếu chưa bàn giao, đã bàn giao thì chủ trả; két thành thừa thì cảnh báo và ghi lý do) | Đã vẽ thêm SD09–SD14, chưa code |
