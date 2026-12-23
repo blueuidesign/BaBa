@@ -14,7 +14,8 @@ import { giverLabel, isWaiting } from '../lib/cash';
 import { AfterCountPart, UnpaidAtCount } from '../components/CashAtCount';
 import { CashFixPart, FixedVnd } from '../components/CashFix';
 import { TopupRows } from '../components/CashTopup';
-import { topupTail } from '../lib/topup';
+import { laterTopupFor, topupTail } from '../lib/topup';
+import HandoverShort from '../components/HandoverShort';
 import { cashDiff, fetchDayReport, moneyBlock, fetchMonthSummaries, localDate, localHM, pendingSteps, reportText } from '../lib/dayReport';
 
 const shiftDay = (d: string, n: number) => { const t = new Date(`${d}T00:00:00Z`); t.setUTCDate(t.getUTCDate() + n); return t.toISOString().slice(0, 10); };
@@ -133,7 +134,7 @@ export default function DayReports() {
                 {r.end ? (
                   <div className="row" style={{ gap: 6, flexWrap: 'wrap' }}>
                     <span className="chip" style={lateEnd(r.end.created_at, date) ? bad : ok}>Nộp {localHM(r.end.created_at)}{localDate(r.end.created_at) !== date ? ` ngày ${ddmm(localDate(r.end.created_at))}` : ''} · {lateEnd(r.end.created_at, date) ? 'trễ hạn' : 'đúng hạn'}</span>
-                    <span className="chip">Két {diffLabel(cashDiff(r.end), r.end.cash_topup_vnd)}</span>
+                    <span className="chip">Két {diffLabel(cashDiff(r.end), (r.end.cash_topup_vnd || 0) + laterTopupFor(cashDiff(r.end), r.end.cash_topup_vnd, r.laterBu || []))}</span>
                     {r.handover && isWaiting(r.handover) && <Link to="/tien-mat" className="chip" style={warn}>Tiền mặt chờ nhận</Link>}
                   </div>
                 ) : (
@@ -160,6 +161,9 @@ export default function DayReports() {
                       <Row top a={<>Đếm được{e && e.cash_counted_vnd != null ? <span className="muted"> (lúc {localHM(e.created_at)})</span> : null}</>} b={e && e.cash_counted_vnd != null ? vnd(e.cash_counted_vnd) : <span style={bad}>chưa đếm</span>} />
                       {e && e.cash_counted_vnd != null && <div style={{ textAlign: 'right', textTransform: 'uppercase' }}>{diffLabel(cashDiff(e))}</div>}
                       {e && e.cash_counted_vnd != null && <TopupRows small counted={e.cash_counted_vnd} topup={e.cash_topup_vnd} />}
+                      {/* 0205 (BU13): bù lúc bàn giao, ghi rõ bù lúc nào */}
+                      {e && (r.laterBu || []).map((h) => <Row key={h.id} a={<>+ Nhân viên bù <span className="muted">(lúc bàn giao {localHM(h.created_at)})</span></>} b={vnd(h.topup_vnd || 0)} />)}
+                      <HandoverShort rows={r.taken} />
                       {e?.cash_diff_reason && <div className="small muted">Lý do lệch{e.fix ? ' lúc đếm' : ''}: {e.cash_diff_reason}</div>}
                       {e && <CashFixPart e={e} outletId={cur.id} date={date} canManage={canManage} onSaved={() => { setVer((v) => v + 1); bump(); }} />}
                       {/* 0171 (BL05–BL09, Tùng 12/12 20:25–20:38): số trên là lúc đếm; khoản đổi sau khi đếm tách riêng */}

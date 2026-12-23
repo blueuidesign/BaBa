@@ -1,4 +1,4 @@
-import { topupTail } from '../lib/topup';
+import { laterTopupFor, laterTopups, topupTail } from '../lib/topup';
 import { cashDiff, fetchCashLive, withLive } from '../lib/dayReport';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
@@ -102,6 +102,7 @@ export default function Home() {
       att: att && attSt ? { me: att.find((r) => r.user_id === profile?.id && !!r.in_id) || att.find((r) => !!r.in_id) || null, other: !att.some((r) => r.user_id === profile?.id && !!r.in_id) && att.some((r) => !!r.in_id), st: attSt, pending: pendingDay, photosDone: !!photos?.done_at, photosCount: Object.keys(photos?.photos || {}).filter((k) => k !== 'card').length } : null,
       ket,
       cashWaiting: { count: waiting.length, total: waiting.reduce((a, h) => a + h.declared_vnd, 0), rows: waiting },
+      handovers,
       // 0154: giao nhiều lần trong ngày được
       cashToday: handovers.filter((h) => h.outlet_id === oid && h.business_date === today && h.state !== 'cancelled' && h.declared_vnd > 0),
       sales, stock, recent: recent.data || [], soak, states, reminders, syrupPlan, stockView,
@@ -305,7 +306,7 @@ export default function Home() {
               </div>
               <div className="row between small"><span>Hủy</span><strong style={{ color: e.waste_total ? 'var(--danger)' : undefined }}>{e.waste_total} chai</strong></div>
               <div className="row between small"><span>Tồn sang ngày mai</span><strong>{e.left_total} chai</strong></div>
-              <div className="row between small"><span>Kiểm tiền</span><strong className="num" style={{ color: counted && diff ? 'var(--danger)' : undefined }}>{!counted ? 'không kiểm' : diff === 0 ? 'khớp với đơn' : `lệch ${diff > 0 ? '+ ' : '− '}${vnd(Math.abs(diff))}${topupTail(diff, e.cash_topup_vnd)}`}</strong></div>
+              <div className="row between small"><span>Kiểm tiền</span><strong className="num" style={{ color: counted && diff ? 'var(--danger)' : undefined }}>{!counted ? 'không kiểm' : diff === 0 ? 'khớp với đơn' : `lệch ${diff > 0 ? '+ ' : '− '}${vnd(Math.abs(diff))}${topupTail(diff, (e.cash_topup_vnd || 0) + laterTopupFor(diff, e.cash_topup_vnd, laterTopups(data.handovers, outlet.id, e.business_date)))}`}</strong></div>
               <span className="xs muted">Bấm để xem chi tiết và các ngày trước.</span>
             </Link>
           );

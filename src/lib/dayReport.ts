@@ -3,6 +3,7 @@ import { fetchAttendance, type AttRow } from './attendance';
 import { fetchCashGives, givenSplit, type CashGive } from './cashGive';
 import { fetchCashHandovers, STATE_LABEL, receivedOf, takenOf, giverLabel, type CashHandover } from './cash';
 import { fetchTillExpenses, tillExpenseName } from './moveExpense';
+import { handShortText, laterTopupFor, laterTopups } from './topup';
 import { fetchAfterCount, onlyNewSales, type AfterCount } from './afterCount';
 
 /** Báo cáo cuối ngày của một cơ sở trong một ngày (thiết kế BK13–BK15, CN13, CN15): gom từ bản ghi cuối ngày, đơn bán, chấm công, bàn giao tiền. */
@@ -30,6 +31,7 @@ export type DayReport = {
   handover: CashHandover | null;
   /** Giao chủ trong ca (0154): từng lần, dùng cho dòng con của báo cáo */
   taken: CashHandover[];
+  /** 0205: các lần bù ở lần bàn giao sau khi ghi cuối ngày */ laterBu?: CashHandover[];
   damageVnd: number; damageCount: number;
   /** Chi trong ngày (Tùng 09/12 17:04): các khoản chi ghi ngày này, không tính khoản đã hoàn tác */
   expenses: { name: string; amount: number }[];
@@ -83,6 +85,7 @@ export async function fetchDayReport(outletId: string, date: string): Promise<Da
     // Lần giao sau khi ghi cuối ngày (0154: lần giao giữa ca nằm ở mục Giao chủ trong ca)
     handover: hand.find((h) => h.state !== 'cancelled' && !h.in_shift) || null,
     taken: takenOf(hand, outletId, date, op?.created_at || null).rows,
+    laterBu: laterTopups(hand, outletId, date),
     damageVnd: ((dmg.data || []) as { total_vnd: number }[]).reduce((a, r) => a + r.total_vnd, 0),
     damageCount: (dmg.data || []).length,
     expenses: ((exps.data || []) as ExpRow[]).map(expOf),
@@ -225,6 +228,7 @@ export function reportText(r: DayReport, outletName: string, productName: (id: s
   if (m.spent) L.push(`${k()} Chi từ két: −${money(m.spent)}`);
   L.push(`${k()} Bán tiền mặt: +${money(m.cash)}`);
   if (m.taken || fixed('cash_taken_vnd')) L.push(`${k()} Giao chủ trong ca: −${money(m.taken)}${r.taken.length > 1 ? ` (${r.taken.map((h) => `${hm(h.created_at)} ${money(h.declared_vnd)}`).join(', ')})` : ''}${fixed('cash_taken_vnd')}`);
+  for (const h of r.taken) { const t = handShortText(h); if (t) L.push(`Lúc bàn giao ${hm(h.created_at)} ${t}`); }
   L.push(`${k()} Lẽ ra trong hộp: ${money(m.total)}`);
   const e = r.end;
   if (!e || e.cash_counted_vnd == null) L.push(`${k()} Đếm được: chưa đếm`);
@@ -232,6 +236,8 @@ export function reportText(r: DayReport, outletName: string, productName: (id: s
     const d = cashDiff(e) ?? 0;
     L.push(`${k()} Đếm được (${hm(e.created_at)}): ${money(e.cash_counted_vnd)} → ${diffText(d).toUpperCase()}`);
     if (e.cash_topup_vnd) L.push(`${k()} Nhân viên bù: +${money(e.cash_topup_vnd)}`, `${k()} Trong hộp sau khi bù: ${money(e.cash_counted_vnd + e.cash_topup_vnd)}`);
+    // 0205: bù lúc bàn giao, ghi rõ giờ
+    for (const h of r.laterBu || []) L.push(`${k()} Nhân viên bù lúc bàn giao ${hm(h.created_at)}: +${money(h.topup_vnd)}`);
     if (fixChanged(e)) {
       const d0 = snapDiff(e);
       if (d0 != null && d0 !== d) L.push(`Trước khi sửa: ${diffText(d0).toUpperCase()}`);
@@ -290,6 +296,8 @@ export async function fetchMonthSummaries(outletIds: string[], from: string, to:
   const map = new Map<string, DaySummary>();
   const get = (o: string, d: string) => { const k = key(o, d); if (!map.has(k)) map.set(k, { outletId: o, date: d, ended_at: null, revenue: 0, cashDiff: null, counted: false, handover: null, attended: false }); return map.get(k)!; };
   for (const e of (ends.data || []) as any[]) { const s = get(e.outlet_id, e.business_date); s.ended_at = e.created_at; s.counted = e.cash_counted_vnd != null; s.topup = e.cash_topup_vnd || 0; s.cashDiff = cashDiff(withLive(e, live.get(key(e.outlet_id, e.business_date)))); }
+  // 0205: tiền bù lúc bàn giao tính cho số thiếu lúc kiểm tiền
+  for (const s of map.values()) s.topup = (s.topup || 0) + laterTopupFor(s.cashDiff, s.topup, laterTopups(hands, s.outletId, s.date));
   for (const v of (sales.data || []) as any[]) get(v.outlet_id, v.business_date).revenue = v.revenue_vnd || 0;
   for (const h of hands) if (h.state !== 'cancelled' && outletIds.includes(h.outlet_id)) get(h.outlet_id, h.business_date).handover = h;
   for (const k of atts.flat()) { const [o, d] = k.split('|'); get(o, d).attended = true; }
@@ -317,8 +325,9 @@ export async function fetchMyReports(outletId: string, userId: string, from: str
   const rev = new Map(((sales.data || []) as { business_date: string; revenue_vnd: number }[]).map((v) => [v.business_date, v.revenue_vnd || 0]));
   const rows: MyReportRow[] = ((ends.data || []) as any[]).map((e) => {
     const ws = ((weighs.data || []) as { day_end_id: string; over: boolean }[]).filter((w) => w.day_end_id === e.id);
+    const cd = cashDiff(withLive(e, live.get(`${outletId}|${e.business_date}`)));
     return { date: e.business_date, ended_at: e.created_at, late: localDate(e.created_at) > e.business_date || localHM(e.created_at) > deadline,
-      revenue: rev.get(e.business_date) || 0, cashDiff: cashDiff(withLive(e, live.get(`${outletId}|${e.business_date}`))), topup: e.cash_topup_vnd || 0, counted: e.cash_counted_vnd != null, over: ws.filter((w) => w.over).length, weighed: ws.length > 0,
+      revenue: rev.get(e.business_date) || 0, cashDiff: cd, topup: (e.cash_topup_vnd || 0) + laterTopupFor(cd, e.cash_topup_vnd, laterTopups(hands, outletId, e.business_date)), counted: e.cash_counted_vnd != null, over: ws.filter((w) => w.over).length, weighed: ws.length > 0,
       handover: hands.find((h) => h.business_date === e.business_date && h.state !== 'cancelled') || null };
   }).sort((a, b) => (a.date < b.date ? 1 : -1));
   const myDays = new Set(atts.filter((r) => r.user_id === userId).map((r) => r.business_date));

@@ -74,6 +74,7 @@ Dựng một database trống từ **toàn bộ** file trong `supabase/migration
 | `t_204_quy_chu_co_so.sql` | 0204: quỹ chủ cơ sở: ba nguồn tiền, bàn giao, chuyển khoản, nộp rút, kiểm lệch, ghi bù, sửa khoản cũ sau lần kiểm không trừ hai lần, sửa lần kiểm, phân quyền, cờ tắt thì như cũ |
 | `t_203_vi_sao_lech.sql` | 0203: vì sao lệch, các dòng cộng lại ra đúng Lẽ ra còn, đơn sau giờ cân ở phần mang sang, nhân viên không xem |
 | `t_101_bu_tien_thieu.sql` | 0201: nhân viên bù tiền thiếu: số đếm giữ nguyên, tiền bù ghi riêng; bù đủ không bắt lý do, không vào Cần xử lý; bù một phần thì phần còn thiếu phải có lý do; chặn bù quá số thiếu; bàn giao tính cả tiền bù |
+| `t_205_bu_tien_ban_giao.sql` | 0205: bù tiền lúc bàn giao, trước và sau khi ghi cuối ngày: chặn bù quá số thiếu; thiếu thêm mà không bù phải có lý do và vào Cần xử lý; bù nhiều lần; hủy lần giao thì khoản bù hủy theo; ghi lại cuối ngày không đòi bù lần nữa; app cũ gửi `give_vnd` như trước |
 | `t_61_xem_nhu_nguoi_khac.sql` | Chỉ tài khoản trong `view_as_admins` xem như người khác được, admin khác và nhân viên bị chặn, mỗi lần xem ghi `view_as_logs` (0139) |
 | `t_62_chi_trong_ca.sql` | Chi trong ca chỉ tính khoản chi người chấm công ghi hôm đó, chụp vào `day_ends.shift_expense_vnd`, két khớp khi đã trừ (0141); 0168: khoản ghi sau lúc chấm ra không tính |
 | `t_63_phieu_dat_lai_ton.sql` | Phiếu đặt lại tồn (`stock_counts.kind = reset`) vẫn chỉnh sổ nhưng không vào lệch kho, hao hụt; kiểm kho thật vẫn vào (0142) |
