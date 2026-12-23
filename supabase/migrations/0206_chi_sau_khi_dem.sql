@@ -126,27 +126,28 @@ select pg_temp.patch('_cash_fix',
 
 -- ===== Sau khi đếm: từng khoản chi, từng lần chủ giao có giờ =====
 select pg_temp.patch('_cash_after_count',
-  'select d.created_at as t,', 'select d.id, d.created_at as t,',
+  'select d.created_at as t,', 'select d.id, d.created_at as t, d.created_at >= timestamptz ''2026-12-23 13:00+07'' as fresh,',
   '- coalesce(d.shift_expense_vnd, 0) - coalesce(d.cash_taken_vnd, 0) + fx.fo + fx.fg - fx.ft as box_at,',
   '- coalesce(d.shift_expense_vnd, 0) - coalesce(d.cash_taken_vnd, 0) + fx.fo + fx.fg - fx.ft - public._late_exp(d.id) as box_at,',
   'as cash_given_vnd, d.shift_expense_vnd,', 'as cash_given_vnd, coalesce(d.shift_expense_vnd, 0) + public._late_exp(d.id) as shift_expense_vnd,',
   '  live as (select public._cash_live(p_outlet, p_date) as l),',
-  E'  -- Khoản chi từ két ghi sau khi đếm, và khoản có lúc đếm mà sau đó sửa, hủy (0206)
+  E'  -- Khoản chi từ két ghi sau khi đếm, và khoản có lúc đếm mà sau đó sửa, hủy (0206).
+  -- fresh: lần đếm trước 23/12 13:00 giữ cách cũ (T6), vì số chụp ngày cũ từng được tính bù nên có thể đã gồm khoản ghi sau khi đếm
   ex as (
     select e.*, r.created_at as gone_at from de join expenses e on e.spent_on = p_date
       and ((e.outlet_id = p_outlet and e.till_outlet_id is null) or e.till_outlet_id = p_outlet) and e.status <> ''reversal'' and public.in_till(e)
       left join lateral (select r.created_at from expenses r where r.reversal_of = e.id and r.status = ''reversal'' order by r.created_at limit 1) r on true),
   timed as (
     select ''expense'' as kind, ex.created_at as at, coalesce(ex.item_name, ''Khoản chi'') as name, -ex.amount_vnd as amount, ''shift_expense_vnd'' as k
-      from ex, de where ex.status = ''active'' and ex.created_at > de.t and ex.before_count is not true
+      from ex, de where ex.status = ''active'' and ex.created_at > de.t and (ex.before_count = false or (ex.before_count is null and de.fresh))
     union all
     select ''expense_off'', ex.gone_at, coalesce(ex.item_name, ''Khoản chi''), ex.amount_vnd, ''shift_expense_vnd''
-      from ex, de where ex.status = ''reversed'' and ex.created_at <= de.t and ex.gone_at > de.t
+      from ex, de where de.fresh and ex.status = ''reversed'' and ex.created_at <= de.t and ex.gone_at > de.t
        and not exists (select 1 from ex m where m.moved_from_id = ex.id)
     union all
     select ''other:cash_given_vnd'', g.created_at, null, s.effective_vnd, ''cash_given_vnd''
       from cash_gives g, de, lateral public._cash_give_state(g.id) s
-     where g.outlet_id = p_outlet and g.business_date = p_date and g.created_at > de.t and s.effective_vnd <> 0
+     where de.fresh and g.outlet_id = p_outlet and g.business_date = p_date and g.created_at > de.t and s.effective_vnd <> 0
     union all
     select ''topup_back'', r.created_at, public._person_label(r.created_by), -r.amount_vnd, null
       from cash_topup_returns r, de where r.outlet_id = p_outlet and r.business_date = p_date and r.source = ''till'' and r.created_at > de.t),

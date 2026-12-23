@@ -172,6 +172,15 @@ begin
     perform t.dung('S8');
   exception when sqlstate 'P0099' then null; end;
 
+  -- Ngày cũ (T6): số chụp từng được tính bù nên đã gồm khoản ghi sau khi đếm (Gò Dầu 09/12); không tách thành dòng riêng
+  begin
+    perform t.login(s); r := t.chi(a, 10000); d := t.ngay(a, 50000, 0, null);
+    update day_ends set created_at = '2026-12-09 12:43+07' where id = d;
+    perform t.eq((select shift_expense_vnd from day_ends where id = d), 10000, 'số chụp đã gồm khoản chi');
+    perform t.eq(jsonb_array_length(_cash_after_count(a, vn_today())->'items'), 0, 'ngày cũ giữ nguyên');
+    perform t.dung('ngay cu');
+  exception when sqlstate 'P0099' then null; end;
+
   -- Chủ giao sau khi đếm có giờ
   begin
     perform t.login(s); d := t.ngay(a, 60000, 0, null); perform t.login(ow);
