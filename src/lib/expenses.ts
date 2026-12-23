@@ -42,6 +42,12 @@ export type ExpenseRow = {
   cash_source?: 'till' | 'outside' | null;
   /** 0177: khoản này có đang trừ két không (cột tính sẵn in_till, khoản cũ theo cách tính cũ) */
   in_till?: boolean;
+  /** 0204: trả bằng tiền mặt hay tài khoản của quỹ chủ cơ sở; null = từ két, hoặc khoản ghi trước khi có quỹ */
+  fund_place?: 'cash' | 'bank' | null;
+  /** 0204: ghi bù khoản có trước lần kiểm quỹ, không trừ quỹ thêm */
+  fund_skip?: boolean;
+  /** Két của cơ sở nào đã trả, khi khác cơ sở ghi chi phí (0191, 0204) */
+  till_outlet_id?: string | null;
   /** 0191: chuyển từ đâu, sang đâu, két cơ sở nào đã trả (cột tính sẵn expense_move); null = chưa chuyển lần nào */
   move?: ExpenseMove | null;
 };

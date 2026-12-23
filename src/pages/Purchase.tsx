@@ -33,7 +33,8 @@ export default function Purchase() {
   const [busy, setBusy] = useState(false);
   // 0177 (Tùng 14/12 10:48, NT05): nguồn tiền chung cho cả phiếu; sửa phiếu thì điền sẵn nguồn đang lưu
   const src = useCashSource(outlet?.id);
-  const [wasSrc, setWasSrc] = useState<CashSource | null>(null);
+  // Chọn nguồn tiền xong thì tắt câu báo chưa chọn
+  useEffect(() => { setErr(null); }, [src.choice, src.till]);
   const [lastSaved, setLastSaved] = useState<{ sig: string; at: number } | null>(() => JSON.parse(sessionStorage.getItem('kho-baba-last-purchase') || 'null'));
 
   // Nhập đồ đã nấu (Tùng 09/12 20:18): hiếm dùng, để đưa vào kho đồ đã nấu từ trước. Hạn bán = ngày nấu + số ngày bán đồ nấu ở Thiết lập
@@ -49,13 +50,13 @@ export default function Purchase() {
   useEffect(() => {
     if (!editId || loaded === editId) return;
     (async () => {
-      const { data } = await supabase.from('purchases').select('id,business_date,supplier_id,note,status,cash_source,purchase_lines(ingredient_id,qty,unit_cost_vnd,expires_at)').eq('id', editId).maybeSingle();
+      const { data } = await supabase.from('purchases').select('id,business_date,supplier_id,note,status,cash_source,fund_place,fund_skip,till_outlet_id,purchase_lines(ingredient_id,qty,unit_cost_vnd,expires_at)').eq('id', editId).maybeSingle();
       if (!data) return setErr('Không tìm thấy phiếu nhập này.');
       // Phiếu cũ chưa có nguồn tiền: lấy theo khoản chi của phiếu (cách tính cũ)
       const was = ((data as any).cash_source as CashSource | null)
         ?? await supabase.from('expenses').select('in_till').eq('purchase_id', editId).eq('status', 'active').limit(1).maybeSingle()
           .then(({ data: e }) => (e ? ((e as any).in_till ? 'till' : 'outside') as CashSource : null));
-      if (was) { setWasSrc(was); src.setValue(was); }
+      if (was) src.load({ cash_source: was, fund_place: (data as any).fund_place, fund_skip: (data as any).fund_skip, till_outlet_id: (data as any).till_outlet_id });
       if (data.status !== 'posted') setErr('Phiếu này đã được hủy hoặc đã sửa, không sửa tiếp được.');
       setSupplier(data.supplier_id || '');
       setDate(data.business_date);
@@ -117,6 +118,8 @@ export default function Purchase() {
     const valid = lines.filter((l) => l.ingredient_id && Number(l.qty) > 0);
     if (!valid.length) return setErr('Thêm ít nhất một vật tư có số lượng.');
     if (mismatched.length) return setErr(`${mismatched.map((l) => catalog!.ingredientById[l.ingredient_id]?.name).join(', ')} không có loại ${kindLabel.toLowerCase()}. Chỉ các loại hạt, đậu mới nhập được vào kho ${kindLabel.toLowerCase()}. Sửa hoặc bỏ dòng đó rồi lưu.`);
+    // Phiếu có tiền thì phải biết tiền lấy từ đâu; phiếu không ghi tiền thì bỏ qua
+    if (total > 0 && src.problem) return setErr(src.problem);
     // Nhập thẳng hàng trung gian (Tùng 09/12 20:18; 10/12 09:38): hiếm dùng, phải xác nhận
     if (kind !== 'dry' && !(await confirmDialog({
       title: `Chắc chắn nhập vào kho ${kindLabel.toLowerCase()}?`, tone: 'warn', ok: 'Đúng, nhập vào kho', cancel: 'Xem lại',
@@ -275,8 +278,8 @@ export default function Purchase() {
         </section>
         {src.on && (
           <section className="card">
-            <CashSourceField value={src.value} onChange={src.setValue} owner={src.owner} was={wasSrc} amount={total || undefined} date={date}
-              note={src.value === 'till' ? 'Trừ vào tiền két. Hiện ở Kiểm tiền cuối ngày. Dùng chung cho cả phiếu.' : undefined} />
+            <CashSourceField src={src} outletName={outlet.name} amount={total || undefined} date={date}
+              note={src.fund ? 'Dùng chung cho cả phiếu.' : src.value === 'till' ? 'Trừ vào tiền két. Hiện ở Kiểm tiền cuối ngày. Dùng chung cho cả phiếu.' : undefined} />
           </section>
         )}
       </main>

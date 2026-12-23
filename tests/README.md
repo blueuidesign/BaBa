@@ -71,6 +71,7 @@ Dựng một database trống từ **toàn bộ** file trong `supabase/migration
 | `t_95_khong_tu_tra_bep.sql` | 0195: ghi cuối ngày không tự lập phiếu trả hàng quá hạn, hàng ở lại chi nhánh đúng số cân; vẫn lập phiếu gửi về bếp bằng tay được |
 | `t_96_gio_dong.sql` | 0196: đơn bán sau giờ đong không tính vào lệch, trừ khỏi số vừa đong; đơn trước giờ đong ghi hoặc hủy muộn chỉ sửa lệch ngày đó; sửa báo cáo ra cùng một tồn; app cũ không gửi giờ thì tính như trước |
 | `t_202_an_phieu_tra_cu.sql` | 0202: phiếu chuyển kho ẩn không hiện ở danh sách, lịch sử; mở thẳng vẫn xem được; kho không đổi |
+| `t_204_quy_chu_co_so.sql` | 0204: quỹ chủ cơ sở: ba nguồn tiền, bàn giao, chuyển khoản, nộp rút, kiểm lệch, ghi bù, sửa khoản cũ sau lần kiểm không trừ hai lần, sửa lần kiểm, phân quyền, cờ tắt thì như cũ |
 | `t_203_vi_sao_lech.sql` | 0203: vì sao lệch, các dòng cộng lại ra đúng Lẽ ra còn, đơn sau giờ cân ở phần mang sang, nhân viên không xem |
 | `t_101_bu_tien_thieu.sql` | 0201: nhân viên bù tiền thiếu: số đếm giữ nguyên, tiền bù ghi riêng; bù đủ không bắt lý do, không vào Cần xử lý; bù một phần thì phần còn thiếu phải có lý do; chặn bù quá số thiếu; bàn giao tính cả tiền bù |
 | `t_61_xem_nhu_nguoi_khac.sql` | Chỉ tài khoản trong `view_as_admins` xem như người khác được, admin khác và nhân viên bị chặn, mỗi lần xem ghi `view_as_logs` (0139) |

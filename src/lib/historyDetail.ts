@@ -18,7 +18,7 @@ export type Detail = {
   total?: number | null; note?: string | null; reason?: string | null; reversed?: Reversed; moves: Move[];
   // expense
   source?: string; category?: string; item?: string | null; qty?: number | null; qty_unit?: string | null; ingredient?: string | null;
-  cash_source?: string | null; in_till?: boolean; period_from?: string | null; period_to?: string | null; purchase_id?: string | null;
+  cash_source?: string | null; fund_place?: string | null; fund_skip?: boolean | null; in_till?: boolean; period_from?: string | null; period_to?: string | null; purchase_id?: string | null;
   reversal_of?: string | null; replaces?: string | null; replaced_by?: string | null;
   move?: ExpenseMove | null; moved_from_id?: string | null; moved_into?: string | null;
   // purchase
@@ -81,8 +81,6 @@ export function moveText(reason: string): string {
     default: return reason;
   }
 }
-
-export const CASH_SOURCE: Record<string, string> = { till: 'Tiền két', outside: 'Không lấy từ két' };
 
 /**
  * Ghi đầu ngày của một ngày (L1: như lúc nhân viên thao tác): chấm công + tiền két đầu ca.
