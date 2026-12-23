@@ -64,7 +64,9 @@ begin
   select id into frozen from ingredients where frozen_of = cooked;
   perform t.ok(frozen is not null, 'bếp nhận đồ trả về: app tạo mặt hàng cấp đông');
   perform t.eq((select coalesce(sum(qty_delta), 0) from stock_movements where outlet_id = k and ingredient_id = frozen), 100::numeric, 'kho bếp cộng 100 g vào cấp đông');
-  perform t.eq((select coalesce(sum(qty_delta), 0) from stock_movements where outlet_id = k and ingredient_id = cooked), -300::numeric, 'đồ đã nấu của bếp không được cộng lại');
+  perform t.eq((select coalesce(sum(qty_delta), 0) from stock_movements where outlet_id = k and ingredient_id = cooked), 0::numeric, 'đồ đã nấu của bếp không được cộng lại');
+  -- 0207: bếp không có đồ đã nấu nên lúc giao trừ lùi vào hàng gốc
+  perform t.eq((select round(sum(qty_delta) * _yield(raw)) from stock_movements where outlet_id = k and ingredient_id = raw), -300::numeric, 'giao 300 g khi kho đã nấu trống: trừ hàng gốc theo tỷ lệ');
   perform t.login(ow);
   perform fn_resolve_transfer_line(jsonb_build_object('line_id', (select id from stock_transfer_lines where transfer_id = ret), 'chosen', 'receiver'));
   perform t.eq((select coalesce(sum(qty_delta), 0) from stock_movements where outlet_id = k and ingredient_id = frozen), 95::numeric, 'chốt số bếp cân: phần chỉnh vào hàng cấp đông');
