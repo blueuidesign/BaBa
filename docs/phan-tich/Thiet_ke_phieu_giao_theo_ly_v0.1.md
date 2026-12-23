@@ -25,9 +25,9 @@ Yêu cầu (Tùng 23/12 10:22): "Phiếu giao từ bếp đến chi nhánh cần
 ## Chờ Tùng duyệt
 
 - **P1.** Phiếu lưu riêng món nào, mấy ly, sẵn dùng hay cấp đông. Sổ kho vẫn trừ và cộng theo gam như hiện nay.
-- **P2.** Chi nhánh bấm nhận thì tab Theo ly cộng ngay số ly đó. Hiện nay phải chờ tới lần kiểm nguyên liệu kế tiếp.
-- **P3.** Chi nhánh đếm ra số ly khác thì chờ chủ chốt, giống dòng cân lại hiện nay. Ly thiếu quy ra gam theo công thức.
-- **P4.** Ngày làm điền sẵn hôm nay cho cả nhóm, có nút Đổi. Hiện nay đồ đã nấu phải chọn ngày từng dòng; ly thì luôn tính là hôm nay, không đổi được.
+- **P2 (Tùng duyệt 23/12 11:25).** Chi nhánh bấm nhận thì tab Theo ly cộng ngay số ly đó. Hiện nay phải chờ tới lần kiểm nguyên liệu kế tiếp.
+- **P3 (Tùng duyệt 23/12 11:25).** Chi nhánh đếm ra số ly khác thì chờ chủ chốt, giống dòng cân lại hiện nay. Ly thiếu quy ra gam theo công thức.
+- **P4.** Ngày làm điền sẵn hôm nay cho cả nhóm, có nút Đổi. Hiện nay đồ đã nấu phải chọn ngày từng dòng; ly thì luôn tính là hôm nay, không đổi được. Cách khác, Claude khuyên dùng: để trống, bắt bấm Hôm nay, Hôm qua hoặc ngày khác, để không sai hạn bán vì quên đổi.
 
 ## Lỗi sửa kèm khi code
 

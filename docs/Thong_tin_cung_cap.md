@@ -10,6 +10,7 @@ Sổ ghi thông tin gốc, theo quy tắc trong `CLAUDE.md` (Tùng 07/12/2026): 
 
 | Ngày | Ai | Nội dung |
 | --- | --- | --- |
+| 23/12/2026 11:25 | Tùng (việc 23, trả lời P1–P4) | "tôi chưa hiểu 1. 2. OK 3. OK 4. chưa hiểu" | Duyệt P2, P3. Đã giải thích lại P1, P4 (P4 có hai cách: điền sẵn hôm nay, hoặc bắt chọn ngày), chờ trả lời |
 | 23/12/2026 10:22 | Tùng (việc 23 trên bảng Việc Hà nhắn, gán Quan trọng) | "Phiếu giao từ bếp đến chi nhánh cần sủa lại, cần có chọn Đã chia theo ly nhé. ngoài ra có thể giao vật tư nữa. Design đi nhé." | Đã thiết kế PG03–PG11 (`docs/phan-tich/Thiet_ke_phieu_giao_theo_ly_v0.1.md`), chờ duyệt P1–P4, chưa code |
 | 23/12/2026 10:11 | Tùng | "duyệt, làm luôn" (thiết kế cộng card vào kho TC09–TC15, K1–K6) | Đã code, PR 289, migration 0200 |
 | 23/12/2026 10:06 | Tùng | "sẽ cộng card vào kho nhé., nhưng có tuỳ chọn coh phép sửa lại số cộng nếu card bị rách hỏng. design trước" | Đã thiết kế TC09–TC15 (giả định K1–K6), Tùng duyệt 10:11 |
