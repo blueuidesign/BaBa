@@ -153,14 +153,14 @@ export function StockCheckReport() {
                 <tbody>
                   {shownRows.map((r) => { const pc = pctOfUse(r.diff, r.used); const c = r.over ? { color: 'var(--danger)', fontWeight: 600 } : undefined; return (
                     <tr key={r.ingredient_id} style={{ borderTop: '1px solid var(--border)' }}>
-                      <td style={{ padding: '6px 6px 6px 0', whiteSpace: 'normal' }}>{r.name}{r.reason && <span className="xs muted" style={{ display: 'block' }}>{r.by}: {r.reason}</span>}</td>
+                      <td style={{ padding: '6px 6px 6px 0', whiteSpace: 'normal' }}><Link to={`/bao-cao/doi-chieu-kho/${r.ingredient_id}?o=${oid}&d=${date}`} className="strong" style={{ color: 'var(--ink-brand)', textDecoration: 'none', display: 'inline-block', padding: '4px 0' }}>{r.name} ›</Link>{r.reason && <span className="xs muted" style={{ display: 'block' }}>{r.by}: {r.reason}</span>}</td>
                       <td className="num" style={{ textAlign: 'right', paddingLeft: 6 }}>{g(r.expected)}</td><td className="num" style={{ textAlign: 'right', paddingLeft: 6 }}>{g(r.net)}</td>
                       <td className="num" style={{ textAlign: 'right', paddingLeft: 6, ...c }}>{r.diff ? `${r.diff > 0 ? '+' : '−'}${g(Math.abs(r.diff))} g` : '0'}</td>
                       <td className="num" style={{ textAlign: 'right', paddingLeft: 6, ...c }}>{r.diff && pc != null ? `${pc.toLocaleString('vi-VN')}%` : ''}</td>
                     </tr>); })}
                 </tbody>
               </table>
-              <span className="xs muted" style={{ display: 'block', marginTop: 6 }}>% tính trên lượng dùng trong ngày. Lẽ ra còn đã trừ phần nằm trong chai tồn. Nước đường, đường thốt nốt, hoa nhài kiểm ở mỗi lần nấu nước đường nên không có dòng.</span>
+              <span className="xs muted" style={{ display: 'block', marginTop: 6 }}>Bấm tên nguyên liệu để xem vì sao lệch. % tính trên lượng dùng trong ngày. Lẽ ra còn đã trừ phần nằm trong chai tồn. Nước đường, đường thốt nốt, hoa nhài kiểm ở mỗi lần nấu nước đường nên không có dòng.</span>
             </section>
             <section className="card">
               <div className="strong" style={{ marginBottom: 4 }}>Tiền của phần lệch</div>
