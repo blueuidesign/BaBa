@@ -104,6 +104,7 @@ function Detail({ r, onChanged }: { r: CashRecord; onChanged: (msg: string) => v
         </div>
         {line('Loại', typeLabel(r))}
         {r.kind === 'handover' ? (<>
+          {!!r.topup_vnd && <>{line('Đếm được', vnd(r.short_counted_vnd))}{line('Nhân viên bù', `+ ${vnd(r.topup_vnd)}`)}</>}
           {line('Đưa chủ', <span style={cancelled ? { textDecoration: 'line-through' } : undefined}>{vnd(r.box_vnd)}</span>)}
           {line('Để lại két', <span style={cancelled ? { textDecoration: 'line-through' } : undefined}>{vnd(r.keep_vnd)}</span>)}
           {line('Chủ giữ', <span style={cancelled ? { textDecoration: 'line-through' } : undefined}>{vnd(r.declared_vnd)}</span>, true)}

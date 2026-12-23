@@ -34,7 +34,7 @@ export default function CashReceiveOther() {
     if (k === 'bg') {
       const h = (await fetchCashHandovers(null, vnToday(-60))).find((x) => x.id === id);
       return h ? { outlet: h.outlet_name, who: h.created_by_name || 'Nhân viên', at: h.created_at, expect: h.declared_vnd, open: isWaiting(h),
-        rows: h.handback ? [['Nhân viên đưa bạn', h.box_vnd], ['Bạn đưa lại làm két', h.keep_vnd]] as [string, number][] : [] } : null;
+        rows: h.handback ? [...(h.topup_vnd ? [['Nhân viên đếm được', h.counted_vnd], ['Nhân viên bù tiền thiếu', h.topup_vnd]] : []), ['Nhân viên đưa bạn', h.box_vnd], ['Bạn đưa lại làm két', h.keep_vnd]] as [string, number][] : [] } : null;
     }
     const g = (await fetchCashGives(oid, vnToday(-7), vnToday())).find((x) => x.id === id);
     return g ? { outlet: g.outlet, who: g.by || 'Chủ', at: g.created_at, expect: g.amount_vnd, open: g.state === 'pending', rows: [] as [string, number][] } : null;

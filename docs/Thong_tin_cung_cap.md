@@ -10,7 +10,8 @@ Sổ ghi thông tin gốc, theo quy tắc trong `CLAUDE.md` (Tùng 07/12/2026): 
 
 | Ngày | Ai | Nội dung |
 | --- | --- | --- |
-| 23/12/2026 11:28 | Tùng (việc 22) | "liệu có thể cho nhân viên bù tiền ở màn bàn giao nữa được không? Nếu đã ghi bù tiền ở màn kiểm tiền thì màn bàn giao hiện ra bù tiền, còn nếu không thì có thể bù tiền ở màn bàn giao. Thiết kế nhé" | Đã thiết kế BU08–BU13, quy tắc G1–G6, chờ duyệt, chưa code |
+| 23/12/2026 14:11 | Tùng (việc 22) | "ok rồi, code đi" (duyệt BU08–BU13 và quy tắc G1–G6) | Đã code: 0205, PR 294 |
+| 23/12/2026 11:28 | Tùng (việc 22) | "liệu có thể cho nhân viên bù tiền ở màn bàn giao nữa được không? Nếu đã ghi bù tiền ở màn kiểm tiền thì màn bàn giao hiện ra bù tiền, còn nếu không thì có thể bù tiền ở màn bàn giao. Thiết kế nhé" | Đã thiết kế BU08–BU13, quy tắc G1–G6; Tùng duyệt 14:11 |
 | 23/12/2026 10:48 | Tùng | "tiếp" (sau khi xong 7 phiếu) | Hiểu là làm phần còn lại của việc 17: ở Đối chiếu kho bấm một nguyên liệu xem vì sao lệch (DG04, `0203`) |
 | 23/12/2026 10:40 | Tùng | "7 phiếu cũ kia huỷ đi nhé, không cần hiện luôn" (7 phiếu trả về bếp app tự lập 10–22/12) | `0202`: hủy, ẩn, không cộng lại kho vì sáng nay đã kiểm lại từ đầu |
 | 23/12/2026 10:26 | Tùng (việc 22) | "tốt rồi , làm đi nhé" (thiết kế bù tiền thiếu BU01–BU07, quy tắc B1–B6) | Đã code, migration 0201 |

@@ -358,6 +358,7 @@ Phiên bản 1.2 · 19/11/2026 · Thêm B-3 (giảm giá), B-4 (đổi ngày bá
 - Phiếu hàng hỏng hiện ở màn Hủy nguyên liệu với nhãn "Ghi cuối ngày", sửa và hoàn tác ở Ghi cuối ngày.
 - **Kiểm nguyên liệu tồn (0194, KM01–KM06):** ít nhất 2 ngày một lần (đổi ở Thiết lập). Ngày không bắt buộc vẫn kiểm được, rồi lịch dời theo; không kiểm thì không chỉnh sổ. Từng loại bấm Bỏ qua được: app ước tính như hôm qua, lệch vẫn hiện ở Đối chiếu và chủ thấy. Lượng đã dùng tính từ lần cân thật gần nhất.
 - **Bù tiền thiếu (0201, BU01–BU07):** Kiểm tiền thiếu quá mức bỏ qua thì chọn Bù tiền vào hộp hoặc Không bù, ghi lý do. Số đếm giữ nguyên, tiền bù ghi riêng và nằm trong két; bù đủ thì lý do không bắt buộc, còn thiếu thì phải có lý do.
+- **Bù tiền lúc bàn giao (0205, BU08–BU13):** màn Bàn giao so số đếm được với lẽ ra trong két. Đã bù ở Kiểm tiền thì chỉ hiện lại; còn thiếu thì chọn Bù tiền cho đủ hoặc Không bù, kể cả khi chưa ghi cuối ngày. Tiền bù cộng vào tiền đưa chủ và hủy theo lần bàn giao.
 - **Giờ đong (0196, DG01–DG02):** màn Đối chiếu ghi "Đong lúc …", bấm Đổi giờ được. Đơn bán sau giờ đó không tính là lệch, app tự trừ vào số vừa đong.
 - **Lưu tạm (22/12, LT01–LT04):** nhập tới đâu máy giữ tới đó ở mọi bước; tắt app mở lại làm tiếp được, tới hết ngày. Chỉ khi bấm lưu thành công thì mới vào cơ sở dữ liệu. Trang chủ ghi "Nhập dở, chưa gửi". Làm tiếp mà đơn, tiền, kho đã khác lúc nhập dở thì app liệt kê thay đổi và phần cần xem lại trước (LT05); người khác đã lưu ngày đó thì báo rõ (LT06).
 

@@ -9,6 +9,7 @@ export type CashHandover = {
   box_vnd: number; keep_vnd: number; declared_vnd: number; self_received: boolean; note: string | null;
   /** 0154: giao trước khi ghi cuối ngày (giữa ca); ghi ở bước Kiểm tiền vì quên ghi */ in_shift?: boolean; recorded_late?: boolean;
   /** 0155: ghi từ bước Bàn giao tiền: box_vnd = nhân viên đưa chủ, keep_vnd = chủ đưa lại, declared_vnd = chủ giữ */ handback?: boolean; box_avail_vnd?: number | null;
+  /** 0205: đếm được, tiền nhân viên bù (box_vnd = hai số cộng lại), lẽ ra trong két, lý do thiếu; null ở lần giao cũ */ counted_vnd?: number | null; topup_vnd?: number; expected_vnd?: number | null; short_reason?: string | null;
   created_by: string | null; created_by_name: string | null; created_at: string;
   state: CashState; can_manage: boolean; events: CashEvent[];
   /** 0173: bản sửa của lần giao nào (bản cũ hủy, giữ giờ gốc) */ edit_of?: string | null;
@@ -34,7 +35,7 @@ export const giverLabel = (h: CashHandover) => (h.self_received ? `${h.created_b
 
 /** Chủ còn phải bấm nhận: nhân viên đã báo giao, hoặc chủ vừa đổi thành chưa nhận. */
 /** Bàn giao tiền (0155): "Đưa chủ X, chủ đưa lại Y"; lần giao thường trả null */
-export const handbackText = (h: CashHandover) => (h.handback ? `Đưa chủ ${vnd(h.box_vnd)}${h.keep_vnd ? `, chủ đưa lại ${vnd(h.keep_vnd)}` : ''}` : null);
+export const handbackText = (h: CashHandover) => (h.handback ? `Đưa chủ ${vnd(h.box_vnd)}${h.topup_vnd ? ` (gồm bù ${vnd(h.topup_vnd)})` : ''}${h.keep_vnd ? `, chủ đưa lại ${vnd(h.keep_vnd)}` : ''}` : null);
 
 export const isWaiting = (h: CashHandover) => h.state === 'pending' || h.state === 'unreceived';
 

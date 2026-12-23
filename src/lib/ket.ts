@@ -10,7 +10,7 @@ import { afterLabel, fetchAfterCount } from './afterCount';
  * Đây là số app tính từ các bản ghi, không phải số đếm thật.
  */
 export type KetLine = { label: string; sign: '' | '+' | '−'; vnd: number; sub?: string };
-export type Ket = { outletId: string; total: number; ended: boolean; lines: KetLine[]; note: string };
+export type Ket = { outletId: string; total: number; ended: boolean; lines: KetLine[]; note: string; /** Đã ghi két đầu ca (chưa ghi thì chưa đủ căn cứ để nói đủ, thiếu) */ opened: boolean };
 
 const hm = (iso: string) => new Date(iso).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'Asia/Ho_Chi_Minh' });
 
@@ -48,6 +48,8 @@ export async function fetchKet(oid: string, date: string): Promise<Ket> {
     }
     for (const h of mine.filter((x) => !x.in_shift).sort((a, b) => a.created_at.localeCompare(b.created_at))) {
       if (h.handback) {
+        // 0205: tiền bù lúc bàn giao bỏ vào rồi đưa chủ luôn
+        if (h.topup_vnd) { lines.push({ label: 'Nhân viên bù lúc bàn giao', sign: '+', vnd: h.topup_vnd }); total += h.topup_vnd; }
         lines.push({ label: 'Nhân viên đưa chủ', sign: '−', vnd: h.box_vnd ?? h.declared_vnd, sub: `Bàn giao ${hm(h.created_at)}` });
         if (h.keep_vnd) lines.push({ label: 'Chủ đưa lại làm két', sign: '+', vnd: h.keep_vnd });
         total += -(h.box_vnd ?? h.declared_vnd) + (h.keep_vnd || 0);
@@ -61,7 +63,7 @@ export async function fetchKet(oid: string, date: string): Promise<Ket> {
       lines.push({ label: 'Chủ giao tiền mặt', sign: '+', vnd: g.effective_vnd, sub: `${g.by || 'Chủ'} · ${hm(g.created_at)}` });
       total += g.effective_vnd;
     }
-    return { outletId: oid, total, ended: true, lines, note: 'Tính từ số đếm lúc ghi cuối ngày, các khoản tiền mặt ghi sau lúc đếm và các lần giao sau đó.' };
+    return { outletId: oid, total, ended: true, opened: !!o, lines, note: 'Tính từ số đếm lúc ghi cuối ngày, các khoản tiền mặt ghi sau lúc đếm và các lần giao sau đó.' };
   }
 
   const ps = (pays.data || []) as { total_vnd: number; payment_method: string | null }[];
@@ -78,5 +80,5 @@ export async function fetchKet(oid: string, date: string): Promise<Ket> {
     ...(taken.total ? [{ label: 'Giao chủ trong ca', sign: '−' as const, vnd: taken.total }] : [])
   ];
   const total = (o?.amount_vnd || 0) + given.shift - spent + cash - taken.total;
-  return { outletId: oid, total, ended: false, lines, note: 'Đây là số app tính từ các bản ghi, chưa phải số đếm thật. Muốn đối chiếu thì đếm lúc Ghi cuối ngày, bước Kiểm tiền.' };
+  return { outletId: oid, total, ended: false, opened: !!o, lines, note: 'Đây là số app tính từ các bản ghi, chưa phải số đếm thật. Muốn đối chiếu thì đếm lúc Ghi cuối ngày, bước Kiểm tiền.' };
 }

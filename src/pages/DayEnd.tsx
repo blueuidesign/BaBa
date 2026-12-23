@@ -2,7 +2,8 @@ import { diffText, fetchCashLive, snapDiff, withLive } from '../lib/dayReport';
 import { fetchAfterCount } from '../lib/afterCount';
 import { fetchTillExpenses, tillExpenseName } from '../lib/moveExpense';
 import CashTopup, { TopupRows } from '../components/CashTopup';
-import { topupProblem, topupState, topupTail, type TopupWay } from '../lib/topup';
+import { CASH_REASONS, laterTopupFor, laterTopups, topupProblem, topupState, topupTail, type TopupWay } from '../lib/topup';
+import HandoverShort from '../components/HandoverShort';
 import { AfterCountPart, UnpaidAtCount } from '../components/CashAtCount';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
@@ -33,7 +34,6 @@ function diffWord(d: number, ignore: number) {
   return `${d < 0 ? 'THIẾU' : 'THỪA'} ${vnd(Math.abs(d))}${Math.abs(d) <= ignore ? ' · bỏ qua' : ''}`;
 }
 // Lý do lệch tiền mặt (thiết kế KT01, Tùng 10/12 19:59: lệch quá mức bỏ qua thì bắt buộc chọn)
-const CASH_REASONS = ['Thối nhầm', 'Rơi, mất tiền', 'Không rõ', 'Khác'];
 type Step = DayEndStep; // 6: Cân nguyên liệu và Đối chiếu (0099), chỉ ở chi nhánh dùng bếp, nằm giữa bước 3 và 4
 type Saved = { id: string; waste: number; left: number; diff: number | null; topup: number; at: string; damage: number };
 
@@ -193,7 +193,9 @@ export default function DayEnd() {
       // 0148: tiền chủ giao, phần nằm trong két đầu ca và phần trong ca
       given: givenSplit(gives, oid, date, ((open.data || [])[0]?.created_at as string | undefined) || null),
       // 0154: giao chủ trong ca (sau lúc đếm két đầu ca, trước khi ghi cuối ngày)
-      taken: takenOf(hands, oid, date, ((open.data || [])[0]?.created_at as string | undefined) || null)
+      taken: takenOf(hands, oid, date, ((open.data || [])[0]?.created_at as string | undefined) || null),
+      // 0205: bù ở lần bàn giao sau khi ghi cuối ngày
+      laterBu: laterTopups(hands, oid, date)
     };
   }, [ver, date]);
   // Tồn kho hiện tại để bước Hàng hỏng hiện "tồn … g"
@@ -315,8 +317,10 @@ export default function DayEnd() {
   const taken = data?.taken.total || 0;
   const expectedBox = open + givenShift - (data?.shift || 0) + (data?.eCash || 0) - taken;
   const diff = hasMoney ? cashBox - expectedBox : null;
-  const bigDiff = diff != null && Math.abs(diff) > ignoreVnd;
-  const tu = topupState(diff, ignoreVnd, way, topupRaw);
+  // 0205: sửa bản đã ghi mà lần bàn giao sau đó đã bù thì chỉ hỏi phần chưa bù
+  const bgBu = laterTopupFor(diff, 0, data?.laterBu || []);
+  const bigDiff = diff != null && Math.abs(diff + bgBu) > ignoreVnd;
+  const tu = topupState(diff == null ? null : diff + bgBu, ignoreVnd, way, topupRaw);
   const money = (v: number) => (v < 0 ? `− ${vnd(-v)}` : v > 0 ? `+ ${vnd(v)}` : vnd(0));
 
   async function quit() {
@@ -392,7 +396,7 @@ export default function DayEnd() {
       p: {
         outlet_id: outlet!.id, client_id: uuid(), business_date: date,
         lines: [...ids].map((pid) => ({ product_id: pid, waste_qty: waste[pid] || 0, left_qty: left[pid] || 0 })),
-        ...(cash !== '' ? { cash_counted_vnd: cashBox, cash_topup_vnd: tu.topup } : {}), cash_diff_reason: bigDiff ? cashReason : '',
+        ...(cash !== '' ? { cash_counted_vnd: cashBox, cash_topup_vnd: tu.topup } : {}), cash_diff_reason: bigDiff || bgBu ? cashReason : '',
         money_note: note,
         damage: damageLines(damage), damage_by: whoNow.by, damage_resp: whoNow.resp,
         weighs: needWeigh ? weighSend || [] : [], ...(needWeigh && weighAt ? { weighed_at: weighAt } : {}),
@@ -552,6 +556,7 @@ export default function DayEnd() {
                 <div className="row between small"><span>Đếm được</span><span className="num">{vnd(ex.cash_counted_vnd || 0)}</span></div>
                 <div className="row between small"><b>Kết quả lúc đếm</b><strong className="num" style={{ color: Math.abs(exDiff) > ignoreVnd ? 'var(--danger)' : exDiff ? 'var(--warn)' : 'var(--ink-brand)' }}>{diffWord(exDiff, ignoreVnd)}</strong></div>
                 <TopupRows small counted={ex.cash_counted_vnd || 0} topup={ex.cash_topup_vnd} />
+                <HandoverShort rows={[...(data?.taken.rows || []), ...(data?.laterBu || [])]} />
                 {ex.cash_diff_reason && <span className="xs muted">Lý do lệch: {ex.cash_diff_reason}</span>}
                 {/* 0173: chủ đã sửa lịch sử tiền mặt sau lúc đếm, số trên đã thay */}
                 {ex.fix && (() => { const d0 = snapDiff(ex); return d0 != null && d0 !== exDiff ? <span className="xs muted">Chủ đã sửa lịch sử tiền mặt sau lúc đếm · trước khi sửa {diffText(d0)}</span> : null; })()}
@@ -801,6 +806,8 @@ export default function DayEnd() {
               <div className="row between" style={{ borderTop: '1px solid var(--border)', paddingTop: 6 }}><strong>Lẽ ra trong hộp</strong><strong className="num">{vnd(expectedBox)}</strong></div>
               <div className="row between"><strong>Đếm được</strong><strong className="num">{vnd(cashBox)}</strong></div>
               {!tu.over && <TopupRows counted={cashBox} topup={tu.topup} label="Bạn bù vào" />}
+              {/* BU12 (0205): thiếu đã bù lúc bàn giao thì chỉ nhắc, không bù lại */}
+              <HandoverShort rows={[...(data?.taken.rows || []), ...(data?.laterBu || [])]} tail="Không cần bù lại." />
               {!!data?.exps.length && (
                 <div className="xs muted" style={{ borderTop: '1px solid var(--border)', paddingTop: 6, lineHeight: '17px' }}>
                   {data.exps.some((x) => x.in_till) && <div>Chi từ két: {data.exps.filter((x) => x.in_till).map((x) => `${x.item_name || 'Khoản chi'} ${vnd(x.amount_vnd)}`).join(', ')}</div>}
