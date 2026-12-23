@@ -6,6 +6,7 @@ import { useLoad } from '../lib/data';
 import { timeHM, vnd, vnToday } from '../lib/format';
 import { pctOf, savedDiscRows, showLineDisc } from '../lib/discount';
 import { BuffetTag, buffetSummary } from '../components/BuffetSheet';
+import CardReturned from '../components/CardReturned';
 import { usePeople } from '../lib/waste';
 import { Header, Icon, Loading, Nav, confirmDialog, reasonDialog, useToast } from '../components/ui';
 
@@ -22,7 +23,7 @@ export default function OrderDetail() {
   const { data: o, loading } = useLoad(
     async () => {
       const { data } = await supabase.from('orders')
-        .select('id,outlet_id,seq_in_day,business_date,placed_at,created_at,created_by,reversal_of,reversal_reason,status,total_vnd,discount_vnd,discount_reason,discount_kind,discount_value,card_count,card_unit_vnd,is_gift,payment_method,customer_name,note,source,channel,order_lines(qty,product_id,container,sugar,unit_price_vnd,discount_qty,discount_unit_vnd,line_total_vnd,unit_cost_vnd,buffet_combo_id,order_line_items(ingredient_id,qty))')
+        .select('id,outlet_id,seq_in_day,business_date,placed_at,created_at,created_by,reversal_of,reversal_reason,status,total_vnd,discount_vnd,discount_reason,discount_kind,discount_value,card_count,card_unit_vnd,card_returned,is_gift,payment_method,customer_name,note,source,channel,order_lines(qty,product_id,container,sugar,unit_price_vnd,discount_qty,discount_unit_vnd,line_total_vnd,unit_cost_vnd,buffet_combo_id,order_line_items(ingredient_id,qty))')
         .eq('id', id).maybeSingle();
       if (!data) return null;
       // Lịch sử bản ghi (Tùng 21/12 10:43, L4): ai ghi, đơn hủy lúc nào, lý do gì
@@ -146,6 +147,10 @@ export default function OrderDetail() {
               )}
               <div className="row between" style={{ padding: '10px 0 12px' }}><span className="strong">Tổng tiền</span><span className="num strong">{vnd(o.total_vnd)}</span></div>
             </section>
+
+            {o.card_count > 0 && o.status !== 'reversal' && (
+              <CardReturned order={o} active={active} canManage={canManage} person={person} onSaved={() => { bump(); setVer((v) => v + 1); }} />
+            )}
 
             {active && (
               <section className="card">

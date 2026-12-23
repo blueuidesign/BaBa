@@ -5,7 +5,7 @@ import { supabase, errorText } from '../lib/supabase';
 import { useLoad } from '../lib/data';
 import { ddmm, timeHM, vnd, vnToday, weekdayLabel } from '../lib/format';
 import { Header, Icon, Loading, Nav, SugarLess, useToast } from '../components/ui';
-import { allocate, cardLabel, cardOff, discFromOrder, discLabel, discPayload, discTotal, lineLabel, otherDisc, totalDiscError, unitsOf, type Disc } from '../lib/discount';
+import { allocate, cardBack, cardLabel, cardOff, discFromOrder, discLabel, discPayload, discTotal, lineLabel, otherDisc, totalDiscError, unitsOf, type Disc } from '../lib/discount';
 import { useCardOff } from '../lib/cardOff';
 import DiscountPicker from '../components/DiscountPicker';
 import MoveDateSheet from '../components/MoveDateSheet';
@@ -24,7 +24,7 @@ export default function OrderEdit() {
   const from = src === 'home' || src === 'ds' ? `?from=${src}` : ''; // ds: mở từ danh sách Hóa đơn, sửa xong vẫn quay lại đúng kỳ
   const { data: o, loading } = useLoad(async () => {
     const { data } = await supabase.from('orders')
-      .select('id,seq_in_day,business_date,placed_at,status,total_vnd,discount_vnd,discount_reason,discount_kind,discount_value,card_count,card_unit_vnd,is_gift,payment_method,customer_name,order_lines(id,qty,product_id,container,sugar,unit_price_vnd,discount_qty,discount_unit_vnd,buffet_combo_id,order_line_items(ingredient_id,qty))')
+      .select('id,seq_in_day,business_date,placed_at,status,total_vnd,discount_vnd,discount_reason,discount_kind,discount_value,card_count,card_unit_vnd,card_returned,is_gift,payment_method,customer_name,order_lines(id,qty,product_id,container,sugar,unit_price_vnd,discount_qty,discount_unit_vnd,buffet_combo_id,order_line_items(ingredient_id,qty))')
       .eq('id', id).maybeSingle();
     return (data as any) || null;
   }, [id]);
@@ -33,7 +33,9 @@ export default function OrderEdit() {
   const [lines, setLines] = useState<Line[]>([]);
   // 'old' = đơn đang giảm một số tiền theo cách cũ (trước 16/11): giữ nguyên số đó cho tới khi chọn lại
   const [disc, setDisc] = useState<Disc | 'old'>(null);
-  const [cards, setCards] = useState(0); // số card khách đưa (0189)
+  const [cards, setCardN] = useState(0); // số card khách đưa (0189)
+  const [broken, setBroken] = useState(0); // trong đó rách, hỏng, không cộng lại vào kho (0200)
+  const setCards = (n: number) => { setCardN(n); setBroken((b) => Math.min(b, n)); };
   const [discOpen, setDiscOpen] = useState(false);
   const cardCfg = useCardOff(outlet?.id);
   const [moveOpen, setMoveOpen] = useState(false);
@@ -59,7 +61,8 @@ export default function OrderEdit() {
       return { pid: l.product_id, container, qty: l.qty, less: l.sugar === 'less', custom, was: l.unit_price_vnd };
     }));
     setDisc(discFromOrder(o, o.order_lines));
-    setCards(o.card_count || 0);
+    setCardN(o.card_count || 0);
+    setBroken((o.card_count || 0) - (o.card_returned || 0));
     setDiscOpen(o.discount_vnd > 0);
     setDiscWhy(o.discount_reason || '');
     setPay(o.is_gift ? 'gift' : o.payment_method || null);
@@ -81,7 +84,7 @@ export default function OrderEdit() {
   const us = unitsOf(dLines, dSel);
   // Đơn đang có card thì giữ số tiền mỗi card lúc bán (máy chủ cũng vậy); chưa có thì theo Thiết lập, chương trình tắt thì ẩn ô Số card
   const cardUnit = o?.card_count ? o.card_unit_vnd : cardCfg?.enabled ? cardCfg.vnd : 0;
-  const card = { count: isGift ? 0 : cards, unit: cardUnit };
+  const card = { count: isGift ? 0 : cards, unit: cardUnit, broken };
   const discErr = totalDiscError(dLines, dSel, card);
   const oldDisc = !isGift && disc === 'old' && o ? otherDisc(o) : 0;
   const otherOff = dSel ? (discErr ? 0 : discTotal(dLines, dSel)) : oldDisc;
@@ -118,7 +121,7 @@ export default function OrderEdit() {
       p: { lines: kept.map((l) => ({ product_id: l.pid, qty: l.qty, container: l.container, ...(l.less ? { sugar: 'less' } : {}),
         ...(l.custom ? { price: l.custom.price, ...(l.custom.combo ? { combo: l.custom.combo } : {}), custom: Object.entries(l.custom.items).filter(([, q]) => q > 0).map(([ingredient_id, qty]) => ({ ingredient_id, qty })) } : {}) })),
            ...(dSel ? { discount_vnd: 0, ...discPayload(dSel, parts, discWhy) } : { discount_vnd: oldDisc, discount_reason: discN > 0 ? discWhy.trim() || null : null }),
-           card_count: card.count,
+           card_count: card.count, card_returned: cardBack(card),
            is_gift: isGift, payment_method: isGift ? '' : pay || '', customer_name: cust.trim() },
       p_reason: why.trim() || null
     });
@@ -221,7 +224,7 @@ export default function OrderEdit() {
                   <DiscountPicker
                     rows={lines.map((l) => ({ key: l.custom?.key || l.pid + l.container + (l.less ? 'l' : ''), name: `${prod(l.pid)?.name || 'Món đã bỏ'}${l.container === 'coc' ? ' · cốc giấy' : ''}${l.less ? ' · ít đường' : ''}`,
                       price: lp(l), qty: l.qty }))}
-                    disc={dSel} setDisc={setDisc} card={cardUnit > 0 ? card : null} setCards={setCards} />
+                    disc={dSel} setDisc={setDisc} card={cardUnit > 0 ? card : null} setCards={setCards} setBroken={setBroken} />
                 )}
                 {discN > 0 && (
                   <>
@@ -231,6 +234,7 @@ export default function OrderEdit() {
                         <span>{dSel ? discLabel(dSel, discParts, parts) : 'Giảm theo cách cũ'}</span><span className="num">− {vnd(otherOff)}</span>
                       </div>}
                       {card.count > 0 && <div className="row between small" style={{ color: 'var(--ink-brand)' }}><span>{cardLabel(card.count)}</span><span className="num">− {vnd(cardOff(card))}</span></div>}
+                      {card.count > 0 && <div className="row between xs muted"><span>Cộng vào kho {cardBack(card)} card</span>{cardBack(card) < card.count && <span className="strong" style={{ color: 'var(--warn)' }}>{card.count - cardBack(card)} rách, hỏng</span>}</div>}
                     </div>
                     <label className="input-wrap"><input value={discWhy} onChange={(e) => setDiscWhy(e.target.value)} placeholder="Lý do giảm (không bắt buộc)" aria-label="Lý do giảm giá" maxLength={80} /></label>
                   </>
