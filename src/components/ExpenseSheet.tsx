@@ -9,7 +9,7 @@ import { addMonths } from '../lib/period';
 import { Icon, MoneyInput, NumberField, confirmDialog, reasonDialog } from './ui';
 import { fetchMoveInfo, type MoveInfo } from '../lib/moveExpense';
 import MoveExpense from './MoveExpense';
-import { CASH_SOURCE_NAME, CashSourceField, useCashSource, type CashSource } from './CashSource';
+import { CashSourceField, useCashSource, type SavedSource } from './CashSource';
 
 /**
  * Màn toàn màn hình thêm / sửa khoản chi (H02, H04, H07, H08, H09, W03, W04).
@@ -67,7 +67,8 @@ export default function ExpenseSheet({
   const [pFrom, setPFrom] = useState((existing?.period_from || existing?.spent_on || vnToday()).slice(0, 7));
   const [pTo, setPTo] = useState((existing?.period_to || addMonths((existing?.spent_on || vnToday()).slice(0, 7) + '-01', 2)).slice(0, 7));
   // 0177 (Tùng 14/12 10:48, NT01–NT04): một nguồn tiền chung cho cả lần lưu; sửa thì điền sẵn nguồn đang lưu (khoản cũ: theo cách tính cũ)
-  const exSrc: CashSource | null = existing ? (existing.cash_source ?? (existing.in_till ? 'till' : 'outside')) : null;
+  // 0204 (Tùng 23/12 10:35, QY11, QY13–QY15): có quỹ chủ cơ sở thì chủ chọn một trong ba nguồn
+  const exSrc: SavedSource | null = existing ? { cash_source: existing.cash_source ?? (existing.in_till ? 'till' : 'outside'), fund_place: existing.fund_place, till_outlet_id: existing.till_outlet_id, fund_skip: existing.fund_skip } : null;
   const src = useCashSource(outlet?.id, exSrc);
   // 0191 (Tùng 22/12 14:04, CX01): chủ của cả hai cơ sở chuyển được khoản ghi tay sang cơ sở cùng bếp
   const [moveInfo, setMoveInfo] = useState<MoveInfo | null>(null);
@@ -202,6 +203,7 @@ export default function ExpenseSheet({
   }
 
   async function save() {
+    if (src.problem) return setErr(src.problem);
     if (existing) {
       const it = await buildCurrent();
       if (!it) return;
@@ -249,7 +251,7 @@ export default function ExpenseSheet({
   function startMove() {
     // Chuyển bản đang lưu, nên sửa dở thì phải lưu trước, nếu không số vừa sửa sẽ mất
     if (Number(amount) !== existing!.amount_vnd || date !== existing!.spent_on || (finalCat && finalCat.id !== existing!.category_id) || (!stockMode && name.trim() !== (existing!.item_name || ''))
-      || (src.on && src.value !== exSrc)) return setErr('Bạn đang sửa dở khoản này. Bấm Lưu thay đổi trước, rồi mở lại để chuyển cơ sở.');
+      || src.changed) return setErr('Bạn đang sửa dở khoản này. Bấm Lưu thay đổi trước, rồi mở lại để chuyển cơ sở.');
     setErr(null);
     setMoving(true);
   }
@@ -496,9 +498,9 @@ export default function ExpenseSheet({
               </div>
             )}
             {src.on && (
-              <CashSourceField value={src.value} onChange={src.setValue} owner={src.owner}
+              <CashSourceField src={src} outletName={outlet.name} date={date}
                 note={items.length ? `Dùng chung cho cả ${items.length + (currentEmpty ? 0 : 1)} khoản lần này. Muốn tách nguồn thì lưu thành 2 lần.` : undefined}
-                was={exSrc} amount={Number(amount) || existing?.amount_vnd} date={date} />
+                amount={items.reduce((a, x) => a + x.amount, 0) + (Number(amount) || existing?.amount_vnd || 0)} />
             )}
             {existing && <p className="xs muted">Sửa không xóa khoản cũ. App hủy khoản cũ rồi ghi khoản mới, cả hai vẫn xem được trong Lịch sử.</p>}
           </>
@@ -509,7 +511,7 @@ export default function ExpenseSheet({
         {err && <span className="err">{err}</span>}
         {!fromPurchase && (
           <button className="btn lg block" disabled={busy} onClick={save}>
-            {busy ? 'Đang lưu…' : existing ? 'Lưu thay đổi' : (items.length ? `Lưu ${items.length + (currentEmpty ? 0 : 1)} khoản · ${vnd(items.reduce((a, x) => a + x.amount, 0) + Number(amount || 0))}` : 'Lưu khoản chi') + (src.on ? ` · ${CASH_SOURCE_NAME[src.value]}` : '')}
+            {busy ? 'Đang lưu…' : existing ? 'Lưu thay đổi' : (items.length ? `Lưu ${items.length + (currentEmpty ? 0 : 1)} khoản · ${vnd(items.reduce((a, x) => a + x.amount, 0) + Number(amount || 0))}` : 'Lưu khoản chi') + (src.label ? ` · ${src.label}` : '')}
           </button>
         )}
         {existing && (
