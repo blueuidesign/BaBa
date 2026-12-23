@@ -7,6 +7,7 @@ import { ddmm, timeHM, vnToday } from '../lib/format';
 import { Bottle, Header, Icon, Loading, Nav } from '../components/ui';
 import { fetchKitchenStock, lotFresh, type LotItem } from '../lib/kitchenStock';
 import { fetchTransfers, waitingToReceive } from '../lib/transfers';
+import { dueNotes, type Lot } from '../lib/dueStock';
 import { coverText, fetchStockOverview, lowFirst, supplyQty, supplyRows, withLow, type OverviewItem, type SupplyRow } from '../lib/stockOverview';
 
 const g = (n: number) => `${n < 0 ? '−' : ''}${Math.abs(Math.round(n)).toLocaleString('vi-VN')}`;
@@ -18,6 +19,9 @@ const KEYS = ['', 'goc', 'che-bien', 'ly', 'vat-tu'];
 /** Danh sách dài hơn 6 dòng thì hiện 5 dòng đầu (Tùng 22/12 14:44). */
 const cut = <T,>(l: T[], open: boolean) => (open || l.length <= 6 ? l : l.slice(0, 5));
 
+/** Hạn ghi ngay dưới tên, không chia nhóm (Tùng 23/12 16:39; 0207) */
+const Due = ({ lots, unit }: { lots: Lot[]; unit: string }) => <>{dueNotes(lots, unit, vnToday()).map((x) => <span key={x.text} className="xs" style={{ display: 'block', fontWeight: 600, lineHeight: '15px', color: x.color }}>{x.text}</span>)}</>;
+
 function More({ n, w, open, onClick }: { n: number; w: string; open: boolean; onClick: () => void }) {
   if (n <= 6) return null;
   return (
@@ -26,11 +30,12 @@ function More({ n, w, open, onClick }: { n: number; w: string; open: boolean; on
     </button>
   );
 }
-function Row({ to, a, note, b, sub, low, red, bold }: { bold?: boolean; to?: string | null; a: string; note?: string | null; b: string; sub?: ReactNode; low?: boolean; red?: boolean }) {
+function Row({ to, a, note, b, sub, low, red, bold, due }: { due?: ReactNode; bold?: boolean; to?: string | null; a: string; note?: string | null; b: string; sub?: ReactNode; low?: boolean; red?: boolean }) {
   const body = (
     <>
       <span style={{ display: 'flex', flexDirection: 'column', minWidth: 0 }}>
         <span style={low ? warn : undefined}>{bold ? <strong>{a}</strong> : a}{note && <span className="small muted" style={{ fontWeight: 400 }}> {note}</span>}</span>
+        {due}
         {sub && <span className="xs muted">{sub}</span>}
       </span>
       <span className="row" style={{ gap: 4, flexShrink: 0 }}>
@@ -65,12 +70,12 @@ function Supply({ t, rows, w, all }: { t: string; rows: SupplyRow[]; w?: string;
   );
 }
 /** Bảng nguyên liệu 4 cột; chữ nhỏ dưới số ghi loại đó đã được làm gì (Tùng 22/12 21:07). */
-function MainTable({ items, foot }: { items: OverviewItem[]; foot: string }) {
+function MainTable({ items, foot, kitchen }: { items: OverviewItem[]; foot: string; kitchen: boolean }) {
   const [open, setOpen] = useState(false);
   const all = lowFirst(items);
-  const cell = (v: number | null, id: string | null, w?: string | null) => {
+  const cell = (v: number | null, id: string | null, w?: string | null, base = '/kho') => {
     const t = v == null ? '' : <>{g(v)}{w && <span style={{ display: 'block', fontSize: 10.5, lineHeight: '13px', fontWeight: 400, color: 'var(--ink-muted)', whiteSpace: 'nowrap' }}>{w}</span>}</>;
-    return <td className="num" style={{ textAlign: 'right', padding: '8px 0 8px 4px', color: v == null || Math.round(v) === 0 ? 'var(--ink-muted)' : v < 0 ? 'var(--danger)' : 'var(--ink)', fontWeight: v ? 600 : 400 }}>{id && v != null ? <Link to={`/kho/${id}`} style={plain}>{t}</Link> : t}</td>;
+    return <td className="num" style={{ textAlign: 'right', padding: '8px 0 8px 4px', color: v == null || Math.round(v) === 0 ? 'var(--ink-muted)' : v < 0 ? 'var(--danger)' : 'var(--ink)', fontWeight: v ? 600 : 400 }}>{id && v != null ? <Link to={`${base}/${id}`} style={plain}>{t}</Link> : t}</td>;
   };
   return (
     <section className="card" style={{ gap: 0, paddingBottom: 6 }}>
@@ -79,10 +84,10 @@ function MainTable({ items, foot }: { items: OverviewItem[]; foot: string }) {
         <thead><tr className="muted">{['', 'Gốc', 'Sơ chế', 'Sẵn dùng', 'Cấp đông'].map((h, i) => <th key={h} style={{ fontWeight: 600, fontSize: 12, textAlign: i ? 'right' : 'left', padding: '0 0 6px 4px' }}>{h}</th>)}</tr></thead>
         <tbody>{cut(all, open).map((i) => (
           <tr key={i.ingredient_id} style={{ borderTop: line }}>
-            <td style={{ padding: '8px 0', ...(i.low ? warn : {}) }}><Link to={`/kho/${i.ingredient_id}`} style={plain}>{i.name}</Link></td>
+            <td style={{ padding: '8px 0', ...(i.low ? warn : {}) }}><Link to={`/kho/${i.ingredient_id}`} style={plain}>{i.name}</Link><Due lots={i.lots} unit={i.unit} /></td>
             {cell(i.dry, i.ingredient_id)}
             {cell(i.prep_label ? i.soaked : null, i.soaked_id, i.prep_label)}
-            {cell(i.ready, i.ready_id, i.ready_label)}
+            {cell(i.ready, i.ready_id, i.ready_label, kitchen ? undefined : '/kho/con')}
             {cell(i.has_ready ? i.frozen : null, i.frozen_id)}
           </tr>
         ))}</tbody>
@@ -121,13 +126,14 @@ export default function Stock() {
       <>
         <div className="row xs muted strong" style={{ gap: 10, paddingBottom: 6 }}><span className="grow">Món</span><span style={{ width: 62, textAlign: 'right', whiteSpace: 'nowrap' }}>Sẵn dùng</span><span style={{ width: 62, textAlign: 'right', whiteSpace: 'nowrap' }}>Cấp đông</span></div>
         {o.cups.map((c) => {
-          const p = catalog?.products.find((x) => x.id === c.product_id);
-          const n = (v: number) => <span className="num" style={{ width: 62, textAlign: 'right', fontWeight: v ? 700 : 400, color: v ? undefined : 'var(--ink-muted)' }}>{v}</span>;
+          const p = catalog?.allProducts.find((x) => x.id === c.product_id);
+          const n = (v: number) => <span className="num" style={{ width: 62, textAlign: 'right', fontWeight: v ? 700 : 400, color: v < 0 ? 'var(--danger)' : v ? undefined : 'var(--ink-muted)' }}>{v}</span>;
+          const to = c.fresh || !c.frozen ? c.fresh_id : c.frozen_id;
           return (
-            <div key={c.product_id} className="row" style={{ gap: 10, borderTop: line, padding: '9px 0' }}><Bottle color={p?.color ?? null} size={28} />
-              <span className="grow" style={{ display: 'flex', flexDirection: 'column', minWidth: 0 }}><span className="strong small">{p?.name || 'Món đã ngừng bán'}</span>
+            <Link key={c.product_id} to={`/kho/con/${to || c.frozen_id || c.fresh_id}`} className="row" style={{ ...plain, gap: 10, borderTop: line, padding: '9px 0' }}><Bottle color={p?.color ?? null} size={28} />
+              <span className="grow" style={{ display: 'flex', flexDirection: 'column', minWidth: 0 }}><span className="strong small">{c.name}</span><Due lots={c.lots} unit="ly" />
                 <span className="xs muted">1 ly = {(p?.recipe || []).map((r) => ({ r, i: items.find((x) => x.ingredient_id === r.ingredient_id) || other.find((x) => x.ingredient_id === r.ingredient_id) })).filter((x) => x.i).map((x) => `${g(x.r.qty)} g ${x.i!.name.toLowerCase()}`).join(' · ')}</span></span>
-              {n(c.fresh)}{n(c.frozen)}</div>
+              {n(c.fresh)}{n(c.frozen)}</Link>
           );
         })}
       </>
@@ -137,7 +143,7 @@ export default function Stock() {
       <>
         <Buy t="Nhập hàng" />
         {lows.length > 0 && <section className="card" style={{ gap: 4, background: 'var(--warn-bg)' }}><span style={warn}>{lows.length} loại sắp thiếu</span><span className="small">{lows.map((x) => x.name).join(', ')}</span></section>}
-        <MainTable items={items} foot={kitchen ? 'Số đỏ: đã giao đi mà chưa ghi mẻ nấu.' : w ? `Theo lần kiểm ${w}, đã trừ phần bán sau đó.` : 'Chi nhánh chưa kiểm lần nào nên số lấy theo sổ.'} />
+        <MainTable kitchen={kitchen} items={items} foot={kitchen ? 'Số đỏ: đã giao đi mà chưa ghi mẻ nấu.' : w ? `Theo lần kiểm ${w}, đã trừ phần bán sau đó.` : 'Chi nhánh chưa kiểm lần nào nên số lấy theo sổ.'} />
         <section className="card" style={{ gap: 0, paddingBottom: nCups ? 6 : undefined }}>
           <div className="row between" style={{ paddingBottom: nCups ? 8 : 0 }}><span className="strong">Đã chia theo ly</span>{nCups ? <strong className="num">{nCups} ly</strong> : <span className="small muted">chưa có</span>}</div>
           {nCups > 0 && cups}
@@ -198,7 +204,7 @@ export default function Stock() {
               : (
                 <>
                   <span className="xs muted" style={{ padding: '10px 0 8px' }}>Xay được ngay, để ngăn mát. Cạnh tên là loại đó đã được làm gì.{w ? ` Kiểm ${w}.` : ''}</span>
-                  {rows.filter((i) => !onlyFrozen.includes(i)).sort(byReady).map((i) => <Row key={i.ingredient_id} to={i.ready_id ? `/kho/${i.ready_id}` : `/kho/${i.ingredient_id}`} bold a={i.name} note={i.ready_label} b={Math.abs(i.ready!) < 0.5 ? 'hết' : `${g(i.ready!)} g`} red={i.ready! < -0.5} low={i.low} sub={coverText(i)} />)}
+                  {rows.filter((i) => !onlyFrozen.includes(i)).sort(byReady).map((i) => <Row key={i.ingredient_id} to={i.ready_id ? `/kho/con/${i.ready_id}` : `/kho/${i.ingredient_id}`} due={<Due lots={i.lots} unit={i.unit} />} bold a={i.name} note={i.ready_label} b={Math.abs(i.ready!) < 0.5 ? 'hết' : `${g(i.ready!)} g`} red={i.ready! < -0.5} low={i.low} sub={coverText(i)} />)}
                   {onlyFrozen.length > 0 && <span className="xs muted" style={{ borderTop: line, padding: '8px 0 4px' }}>Hết phần sẵn dùng nhưng còn cấp đông: {onlyFrozen.map((i) => i.name).join(', ')}.</span>}
                 </>
               ))}
@@ -220,10 +226,10 @@ export default function Stock() {
       <>
         <section className="card" style={{ gap: 0, paddingBottom: nCups ? 6 : undefined }}>
           <span style={{ display: 'flex', flexDirection: 'column', paddingBottom: nCups ? 10 : 0 }}><span className="strong">{nCups ? `${nCups} ly chia sẵn` : 'Chưa có ly chia sẵn'}</span>
-            <span className="xs muted">{nCups ? `Đếm ${w || ''}, đã trừ ly bán sau đó` : kitchen ? 'Bếp chưa ghi tồn theo ly. Ly giao cho chi nhánh lập ở Phiếu giao, tab Theo ly.' : 'Đếm ở bước Kiểm nguyên liệu tồn khi Ghi cuối ngày.'}</span></span>
+            <span className="xs muted">{nCups ? (kitchen ? 'Ly chi nhánh trả về' : 'Theo số bếp giao, đã trừ ly bán') : kitchen ? 'Bếp chia ly lúc lập Phiếu giao. Ly chi nhánh trả về thì hiện ở đây.' : 'Bếp giao theo ly, bấm nhận phiếu thì số ly hiện ở đây.'}</span></span>
           {nCups > 0 && cups}
         </section>
-        {nCups > 0 && <span className="xs muted">Mỗi ly là một phần đủ nguyên liệu cho một món, xay được ngay. Bán thì app trừ ly sẵn dùng trước, rồi tới ly cấp đông.</span>}
+        {nCups > 0 && <span className="xs muted">{kitchen ? 'Giao theo ly thì phiếu lấy phần ly này trước.' : 'Bán 1 ly thì trừ 1 ly, sẵn dùng trước, cấp đông sau. Hết ly mới trừ nguyên liệu để chung. Bấm một món để xem còn của ngày giao nào.'}</span>}
       </>
     );
     const unknown = pack.filter((x) => x.unknown).length;

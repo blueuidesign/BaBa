@@ -229,7 +229,7 @@ function DayView({ kind, date }: { kind: 'start' | 'out'; date: string }) {
 
 const FULL_TITLE: Record<DetailKind, string> = {
   expense: 'Chi phí', purchase: 'Phiếu nhập hàng', waste: 'Phiếu hủy hàng', count: 'Phiếu kiểm kho', batch: 'Nấu nước đường',
-  cook: 'Nấu (cách cũ)', soak: 'Mẻ ngâm, luộc', cook_batch: 'Mẻ nấu', thaw: 'Rã đông'
+  cook: 'Nấu (cách cũ)', soak: 'Mẻ ngâm, luộc', cook_batch: 'Mẻ nấu', thaw: 'Rã đông', freeze: 'Cất đông'
 };
 /** Các loại còn lại: đủ thông tin, dòng hàng, sổ kho, người ghi, lịch sử sửa, hủy (Tùng 21/12 10:43, 11:08) */
 function FullView({ kind, id }: { kind: DetailKind; id: string }) {

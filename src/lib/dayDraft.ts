@@ -1,7 +1,7 @@
 import type { Damage } from '../components/DamageStep';
 import type { LeftoverUse } from '../components/MilkLeftover';
 import type { TopupWay } from './topup';
-import type { CupCount, WeighCheck, WeighInput } from './weigh';
+import type { CupCheck, CupCount, WeighCheck, WeighInput } from './weigh';
 
 /**
  * Lưu tạm Ghi cuối ngày trên máy (việc 8 Hà nhắn; Tùng 22/12 14:47, 20:51; thiết kế LT01–LT04).
@@ -14,6 +14,7 @@ export type DayDraftForm = {
   waste: Record<string, number>; left: Record<string, number>; milk: Record<string, number>; uses: Record<string, LeftoverUse>;
   damage: Damage; who: { by: string | null; resp: string | null } | null;
   weighIn: Record<string, WeighInput>; cups: Record<string, CupCount>; weighCheck: WeighCheck[] | null; weighSend: unknown[] | null;
+  /** 0207: kết quả so ly với ly. Bản tạm cũ không có. */ cupCheck?: CupCheck[];
   /** 0194: ngày không bắt buộc mà người ghi chọn Kiểm luôn hôm nay. Bản tạm cũ không có. */
   weighOpt?: boolean;
   /** 0196: giờ đong (lúc gõ số cân cuối cùng, hoặc giờ người ghi tự chọn). Bản tạm cũ không có. */

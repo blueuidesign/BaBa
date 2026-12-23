@@ -64,7 +64,7 @@ export function Attention() {
     const st = { gap: 10, textDecoration: 'none', color: 'inherit', alignItems: 'flex-start', flex: 1, minWidth: 0 } as const;
     return (
       <div key={i.key || n} className="row" style={{ gap: 8, padding: '10px 0', borderBottom: n < list.length - 1 ? '1px solid var(--border)' : 0, alignItems: 'center', opacity: i.seen ? 0.7 : 1 }}>
-        {canManage || /^\/(giao-hang|tien-mat|nuoc-duong)/.test(i.link) ? <Link to={i.link} className="row" style={st}>{body}</Link> : <div className="row" style={st}>{body}</div>}
+        {canManage || /^\/(giao-hang|tien-mat|nuoc-duong|kho\/het-han|kho\/viec-nho)/.test(i.link) ? <Link to={i.link} className="row" style={st}>{body}</Link> : <div className="row" style={st}>{body}</div>}
         {can && i.key && <button type="button" className="btn secondary sm" style={{ flexShrink: 0, minHeight: 36, padding: '0 10px' }} disabled={busy === i.key} onClick={() => mark(i, !i.seen)}>{i.seen ? 'Bỏ đã xem' : 'Đã xem'}</button>}
       </div>
     );
@@ -153,9 +153,9 @@ export function StockCheckReport() {
                 <tbody>
                   {shownRows.map((r) => { const pc = pctOfUse(r.diff, r.used); const c = r.over ? { color: 'var(--danger)', fontWeight: 600 } : undefined; return (
                     <tr key={r.ingredient_id} style={{ borderTop: '1px solid var(--border)' }}>
-                      <td style={{ padding: '6px 6px 6px 0', whiteSpace: 'normal' }}><Link to={`/bao-cao/doi-chieu-kho/${r.ingredient_id}?o=${oid}&d=${date}`} className="strong" style={{ color: 'var(--ink-brand)', textDecoration: 'none', display: 'inline-block', padding: '4px 0' }}>{r.name} ›</Link>{r.reason && <span className="xs muted" style={{ display: 'block' }}>{r.by}: {r.reason}</span>}</td>
+                      <td style={{ padding: '6px 6px 6px 0', whiteSpace: 'normal' }}>{r.cup ? <span className="strong">{r.name} <span className="xs muted">ly chia sẵn</span></span> : <Link to={`/bao-cao/doi-chieu-kho/${r.ingredient_id}?o=${oid}&d=${date}`} className="strong" style={{ color: 'var(--ink-brand)', textDecoration: 'none', display: 'inline-block', padding: '4px 0' }}>{r.name} ›</Link>}{r.reason && <span className="xs muted" style={{ display: 'block' }}>{r.by}: {r.reason}</span>}</td>
                       <td className="num" style={{ textAlign: 'right', paddingLeft: 6 }}>{g(r.expected)}</td><td className="num" style={{ textAlign: 'right', paddingLeft: 6 }}>{g(r.net)}</td>
-                      <td className="num" style={{ textAlign: 'right', paddingLeft: 6, ...c }}>{r.diff ? `${r.diff > 0 ? '+' : '−'}${g(Math.abs(r.diff))} g` : '0'}</td>
+                      <td className="num" style={{ textAlign: 'right', paddingLeft: 6, ...c }}>{r.diff ? `${r.diff > 0 ? '+' : '−'}${g(Math.abs(r.diff))} ${r.cup ? 'ly' : 'g'}` : r.extra ? `dư ${r.extra} ly` : '0'}</td>
                       <td className="num" style={{ textAlign: 'right', paddingLeft: 6, ...c }}>{r.diff && pc != null ? `${pc.toLocaleString('vi-VN')}%` : ''}</td>
                     </tr>); })}
                 </tbody>
@@ -189,8 +189,8 @@ export function StockCheckReport() {
                 <thead><tr className="muted"><th style={{ textAlign: 'left', fontWeight: 600 }}>Mặt hàng</th><th style={{ textAlign: 'right', fontWeight: 600 }}>Đã dùng</th><th style={{ textAlign: 'right', fontWeight: 600 }}>Lệch dồn</th><th style={{ textAlign: 'right', fontWeight: 600 }}>%</th><th style={{ textAlign: 'right', fontWeight: 600 }}>Tiền</th><th style={{ textAlign: 'right', fontWeight: 600 }}>Vượt</th></tr></thead>
                 <tbody>{items.map((x) => { const pc = pctOfUse(x.diff, x.used); const bad = pc != null && pc > 5; return (
                   <tr key={x.ingredient_id} style={{ borderTop: '1px solid var(--border)' }}>
-                    <td style={{ padding: '6px 0' }}>{x.name}</td><td className="num" style={{ textAlign: 'right' }}>{g(x.used)} g</td>
-                    <td className="num" style={{ textAlign: 'right', color: bad ? 'var(--danger)' : undefined }}>{x.diff > 0 ? '+' : x.diff < 0 ? '−' : ''}{g(Math.abs(x.diff))} g</td>
+                    <td style={{ padding: '6px 0' }}>{x.name}</td><td className="num" style={{ textAlign: 'right' }}>{x.unit === 'ly' ? '' : `${g(x.used)} g`}</td>
+                    <td className="num" style={{ textAlign: 'right', color: bad ? 'var(--danger)' : undefined }}>{x.diff > 0 ? '+' : x.diff < 0 ? '−' : ''}{g(Math.abs(x.diff))} {x.unit === 'ly' ? 'ly' : 'g'}</td>
                     <td className="num" style={{ textAlign: 'right', color: bad ? 'var(--danger)' : undefined }}>{pc != null ? `${pc.toLocaleString('vi-VN')}%` : ''}</td>
                     <td className="num" style={{ textAlign: 'right' }}>{signed(x.money)}</td><td className="num" style={{ textAlign: 'right' }}>{x.overs}</td>
                   </tr>); })}</tbody>
@@ -236,12 +236,12 @@ export function ExpiryReport() {
               <div className="strong" style={{ padding: '12px 0 2px' }}>Đồ nấu tới hạn, quá hạn bán</div>
               {data.due.map((d) => (
                 <div key={d.outlet_id} className="row between" style={{ padding: '8px 0', borderBottom: '1px solid var(--border)' }}>
-                  <span style={{ display: 'flex', flexDirection: 'column' }}><span className="small strong">{d.name} · đồ nấu {ddmm(d.cooked_on)}</span><span className="xs muted">{d.items} loại · theo sổ còn {g(d.grams)} g</span></span>
+                  <span style={{ display: 'flex', flexDirection: 'column' }}><span className="small strong">{d.name} · đồ nấu {ddmm(d.cooked_on)}</span><span className="xs muted">{d.items} loại · theo sổ còn {d.cups ? `${d.cups} ly, tổng ` : ''}{g(d.grams)} g</span></span>
                   <span className="badge warn">{d.sell_until < today ? 'Quá hạn' : 'Cuối ngày'}</span>
                 </div>
               ))}
               {!data.due.length && <span className="small muted" style={{ display: 'block', padding: '8px 0' }}>Không chi nhánh nào có đồ nấu hết hạn bán hôm nay.</span>}
-              <span className="xs muted" style={{ display: 'block', padding: '6px 0' }}>App không tự trả về bếp. Muốn trả thì chi nhánh lập phiếu ở Giao hàng.</span>
+              <span className="xs muted" style={{ display: 'block', padding: '6px 0' }}>App không tự trả về bếp. Chủ chọn bán nốt, cấp đông hoặc mang về bếp ở Tồn kho của chi nhánh, mục Hàng sắp hết hạn.</span>
             </section>
             {data.frozen.map((k) => (
               <section key={k.outlet_id} className="card">

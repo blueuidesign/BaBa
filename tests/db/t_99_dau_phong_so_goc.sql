@@ -26,8 +26,9 @@ begin
   perform t.eq((select item_id from _weigh_ledger(a, p, 10)), p, 'cân thì chỉnh sổ gốc');
 
   perform t.login((f->>'admin')::uuid);
-  r := fn_transfer_cup_lines(jsonb_build_object('from_outlet', k, 'cups', jsonb_build_array(jsonb_build_object('product_id', nut, 'fresh', 2, 'frozen', 0))));
-  perform t.eq((select (e->>'qty')::numeric from jsonb_array_elements(r) e where (e->>'ingredient_id')::uuid = p), need * 2, 'phiếu giao theo ly giao đậu phộng gốc');
+  r := fn_send_transfer(jsonb_build_object('from_outlet', k, 'to_outlet', a, 'lines', jsonb_build_array(jsonb_build_object('product_id', nut, 'state', 'fresh', 'qty', 2, 'cooked_on', vn_today()))));
+  perform t.eq((select sum(qty) from stock_transfer_draws where transfer_id = (r->>'id')::uuid and item_id = p), round(need * 2 / _yield(p), 3), 'phiếu giao theo ly trừ đậu phộng gốc (0207)');
+  perform fn_cancel_transfer(jsonb_build_object('transfer_id', r->>'id', 'note', 'thử'));
   r := fn_delivery_plan(k);
   perform t.ok(exists (select 1 from jsonb_array_elements(r->'extras') e where (e->>'ingredient_id')::uuid = p), 'kế hoạch giao có đậu phộng ở phần không nấu');
   perform t.ok(not exists (select 1 from jsonb_array_elements(r->'ingredients') e where (e->>'raw_id')::uuid = p), 'không nằm ở phần cần nấu');

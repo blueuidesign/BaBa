@@ -17,6 +17,8 @@ import { partsText, type DamagePart } from './DamageStep';
 export type SavedWeigh = { ingredient_id: string; gross_qty: number | null; tare_qty: number | null; net_qty: number; expected_qty: number; diff_qty: number; used_qty: number; limit_qty: number; over: boolean; reason: string | null; note: string | null; estimated?: boolean; since_date?: string | null;
   ingredients: { name: string; unit: string; grp: string; sort_order: number | null } | null };
 export type SavedPart = { ingredient_id: string; state: string; box_label: string | null; tare_each: number; box_count: number; gross_qty: number; net_qty: number; raw_qty: number; product_id: string | null; cups: number | null };
+/** Ly chia sẵn đếm được cuối ngày (0207). Bản ghi trước 0207 nằm ở SavedPart, trạng thái ly_. */
+export type SavedCup = { product_id: string; fresh: number; frozen: number; left_qty: number; expected_qty: number; extra_qty: number; short_qty: number; reason: string | null };
 export type DamageRow = { ingredient_id: string; qty: number; reason: string | null; cooked: boolean; note: string; parts: DamagePart[] };
 
 export const VIEW_STEPS = ['Chai hủy', 'Chai tồn', 'Hàng hỏng', 'Nguyên liệu tồn', 'Đối chiếu', 'Kiểm tiền'] as const;
@@ -80,9 +82,9 @@ export default function DayEndView(p: Props) {
         </div>
         {step <= 1 && <BottlesView {...p} waste={step === 0} />}
         {step === 2 && <DamageView {...p} />}
-        {step === 3 && <WeighView skipped={!!ex.weigh_skipped} rows={rows} products={p.products} nameOf={p.nameOf} colorOf={p.colorOf} />}
+        {step === 3 && <WeighView skipped={!!ex.weigh_skipped} rows={rows} saved={ex.day_end_cups || []} products={p.products} nameOf={p.nameOf} colorOf={p.colorOf} />}
         {step === 4 && ex.weighed_at && rows.length > 0 && <span className="small muted">Đong lúc <b>{timeHM(ex.weighed_at)}</b>. Đơn bán sau giờ này trừ vào số đã đong, không tính vào lệch.</span>}
-        {step === 4 && <CheckView skipped={!!ex.weigh_skipped} rows={rows} />}
+        {step === 4 && <CheckView skipped={!!ex.weigh_skipped} rows={rows} saved={ex.day_end_cups || []} nameOf={p.nameOf} />}
         {step === 5 && <CashView {...p} />}
       </main>
       <div className="bar" style={{ bottom: 0, paddingBottom: 'calc(12px + var(--safe-b))' }}>
@@ -202,7 +204,7 @@ function DamageView(p: Props) {
   );
 }
 
-function WeighView({ skipped, rows, products, nameOf, colorOf }: { skipped: boolean; rows: WRow[]; products: Product[]; nameOf: (pid: string) => string; colorOf: (pid: string) => string | null }) {
+function WeighView({ skipped, rows, saved, products, nameOf, colorOf }: { skipped: boolean; rows: WRow[]; saved: SavedCup[]; products: Product[]; nameOf: (pid: string) => string; colorOf: (pid: string) => string | null }) {
   const [tab, setTab] = useState(0);
   const [open, setOpen] = useState<string | null>(null);
   if (!rows.length)
@@ -217,6 +219,7 @@ function WeighView({ skipped, rows, products, nameOf, colorOf }: { skipped: bool
     g.ings.push({ name: r.name.toLowerCase(), net: n0(c.net_qty) });
     cupMap.set(k, g);
   }));
+  for (const c of saved) for (const [kind, n] of [['ly_tuoi', c.fresh], ['ly_dong', c.frozen]] as [string, number][]) if (n || (kind === 'ly_tuoi' && !c.frozen)) cupMap.set(`${c.product_id}|${kind}`, { pid: c.product_id, kind, cups: n, ings: [] });
   const cupGroups = [...cupMap.values()];
   const nCups = cupGroups.reduce((a, g) => a + g.cups, 0);
   const group = (main: boolean, label: string) => {
@@ -283,7 +286,7 @@ function WeighView({ skipped, rows, products, nameOf, colorOf }: { skipped: bool
                   <span className={`badge ${g.kind === 'ly_dong' ? 'info' : 'ok'}`}>{g.kind === 'ly_dong' ? 'Cấp đông' : 'Sẵn dùng'}</span>
                   <strong className="num">{g.cups} ly</strong>
                 </div>
-                <span className="xs muted">= {g.ings.map((x) => `${f1(x.net)} g ${x.name}`).join(' · ')} (sẵn dùng)</span>
+                {g.ings.length > 0 && <span className="xs muted">= {g.ings.map((x) => `${f1(x.net)} g ${x.name}`).join(' · ')} (sẵn dùng)</span>}
               </div>
             );
           })}
@@ -293,7 +296,7 @@ function WeighView({ skipped, rows, products, nameOf, colorOf }: { skipped: bool
   );
 }
 
-function CheckView({ skipped, rows }: { skipped: boolean; rows: WRow[] }) {
+function CheckView({ skipped, rows, saved, nameOf }: { skipped: boolean; rows: WRow[]; saved: SavedCup[]; nameOf: (pid: string) => string }) {
   if (!rows.length) return <section className="card"><span className="small muted">{skipped ? 'Ngày này không kiểm nguyên liệu tồn nên không có đối chiếu.' : 'Ngày này không có bước cân nên không có đối chiếu.'}</span></section>;
   const shown = rows.filter((r) => r.over || n0(r.net_qty) || n0(r.expected_qty));
   const list = [...shown.filter((r) => r.over), ...shown.filter((r) => !r.over)];
@@ -306,6 +309,13 @@ function CheckView({ skipped, rows }: { skipped: boolean; rows: WRow[] }) {
         <span className="badge danger">{rows.filter((r) => r.over).length} vượt mức</span>
         {zero > 0 && <span className="badge muted">{zero} loại 0, lẽ ra 0</span>}
       </div>
+      {saved.length > 0 && (
+        <section className="card" style={{ gap: 0, paddingBottom: 6 }}><strong style={{ paddingBottom: 6 }}>Ly chia sẵn</strong>
+          {[...saved].sort((a, b) => b.short_qty - a.short_qty).map((c) => (
+            <div key={c.product_id} className="row between small" style={{ borderTop: '1px solid var(--border)', padding: '7px 0', gap: 8 }}><span style={{ display: 'flex', flexDirection: 'column' }}><b>{nameOf(c.product_id)}</b><span className="xs muted">Đếm được {c.fresh + c.frozen} ly{c.left_qty ? `, cộng ${c.left_qty} chai tồn` : ''} · lẽ ra còn {c.expected_qty} ly{c.reason ? ` · ${c.reason}` : ''}</span></span>
+              <strong style={{ whiteSpace: 'nowrap', color: c.short_qty ? 'var(--danger)' : c.extra_qty ? undefined : 'var(--ok)' }}>{c.short_qty ? `thiếu ${c.short_qty} ly` : c.extra_qty ? `dư ${c.extra_qty} ly` : 'khớp'}</strong></div>))}
+        </section>
+      )}
       {list.map((r) => {
         const ps = r.parts.filter((x) => x.state !== 'het');
         const d = n0(r.diff_qty);

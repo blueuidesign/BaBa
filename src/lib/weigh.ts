@@ -27,8 +27,21 @@ export type WeighInput = {
   /** Nước đường (0138): số chai nguyên; gross, n, more là các lần cân chai dở (vỏ lấy ở Thiết lập). */
   full?: string; gross?: string; tare?: string; n?: string; more?: WeighPart[];
 };
-/** Số ly đong sẵn của một món. */
-export type CupCount = { fresh: number; frozen: number };
+/** Số ly đếm được của một món. Có mặt trong danh sách nghĩa là đã đếm, kể cả 0/0 (0207). reason: vì sao thiếu ly. */
+export type CupCount = { fresh: number; frozen: number; reason?: string; note?: string };
+/** So ly với ly (0207, R3): thiếu là lệch, cần lý do; dư là chi nhánh tự chia thêm, app trừ gam. */
+export type CupCheck = { product_id: string; name: string; expected: number; fresh: number; frozen: number; left: number; extra: number; short: number; money: number; default_reason: string | null };
+/** damaged: số ly ghi hủy ở bước Hủy hàng hỏng mà máy chủ chưa biết, vì chưa lưu. */
+export async function checkCups(p: { outlet_id: string; business_date: string; lines: unknown[]; weighs: unknown[]; weighed_at?: string | null }, damaged: Record<string, number> = {}): Promise<CupCheck[]> {
+  const { data, error } = await supabase.rpc('fn_day_end_cup_check', { p });
+  if (error) throw error;
+  return ((data as CupCheck[]) || []).map((c) => withDamaged(c, damaged[c.product_id] || 0));
+}
+export function withDamaged(c: CupCheck, n: number): CupCheck {
+  if (!n) return c;
+  const unit = c.short ? c.money / c.short : 0, expected = c.expected - n, d = c.fresh + c.frozen + c.left - Math.max(expected, 0);
+  return { ...c, expected, extra: Math.max(d, 0), short: Math.max(-d, 0), money: Math.round(unit * Math.max(-d, 0)) };
+}
 /** Quy đổi nước đường (Tùng 10/12 10:38, 13:48): chai đầy 360 ml, nước đường trong chai cân 400 g (không tính vỏ), vỏ 19,9 g; nằm ở Thiết lập. */
 export type SyrupCfg = { bottle_ml: number; tare_g: number; net_g: number };
 export const SYRUP_DEFAULT: SyrupCfg = { bottle_ml: 360, tare_g: 19.9, net_g: 400 };
@@ -148,21 +161,14 @@ export function byState(w: WeighInput | undefined): [WeighState, number][] {
   for (const l of w?.lines || []) { const n = lineNet(l); if (n) m.set(l.state, (m.get(l.state) || 0) + n); }
   return [...m.entries()].map(([s, v]) => [s, r1(v)]);
 }
-/** Nguyên liệu nào có trong phần đong theo ly (theo công thức món). */
-export function cupIngredients(cups: Record<string, CupCount>, recipeOf: (pid: string) => { ingredient_id: string; qty: number }[]): Set<string> {
-  const s = new Set<string>();
-  for (const [pid, c] of Object.entries(cups)) if (c.fresh + c.frozen > 0) for (const r of recipeOf(pid)) s.add(r.ingredient_id);
-  return s;
-}
 export const cupTotal = (cups: Record<string, CupCount>) => Object.values(cups).reduce((a, c) => a + c.fresh + c.frozen, 0);
 
-type SendItem = { ingredient_id: string; empty?: boolean; skip?: boolean; lines?: { state: WeighState; box_id: string | null; box_label: string | null; tare: number; n: number; gross: number }[]; reason?: string; note?: string } | { product_id: string; fresh: number; frozen: number };
+type SendItem = { ingredient_id: string; empty?: boolean; skip?: boolean; lines?: { state: WeighState; box_id: string | null; box_label: string | null; tare: number; n: number; gross: number }[]; reason?: string; note?: string } | { product_id: string; fresh: number; frozen: number; reason?: string };
 /**
- * Dòng gửi máy chủ. Nguyên liệu bắt buộc (sổ khác 0 hoặc hôm nay có ghi) phải cân, bấm Hết, hoặc có trong phần đong theo ly.
+ * Dòng gửi máy chủ. Nguyên liệu bắt buộc (sổ khác 0 hoặc hôm nay có ghi) phải cân hoặc bấm Hết, kể cả khi nằm trong ly: ly có sổ riêng (0207).
  * Trả lỗi bằng lời khi còn dòng chưa cân hoặc nhập sai.
  */
-export function buildWeighs(items: WeighItem[], input: Record<string, WeighInput>, cups: Record<string, CupCount> = {}, cfg: SyrupCfg = SYRUP_DEFAULT,
-  covered: Set<string> = new Set()): { weighs: SendItem[]; error: string | null } {
+export function buildWeighs(items: WeighItem[], input: Record<string, WeighInput>, cups: Record<string, CupCount> = {}, cfg: SyrupCfg = SYRUP_DEFAULT): { weighs: SendItem[]; error: string | null } {
   const weighs: SendItem[] = [];
   for (const it of items) {
     const w = input[it.ingredient_id];
@@ -179,7 +185,7 @@ export function buildWeighs(items: WeighItem[], input: Record<string, WeighInput
     }
     const ls = w?.lines || [];
     if (!ls.length) {
-      if (it.required && !covered.has(it.ingredient_id)) return { weighs: [], error: `Chưa cân ${it.name}. Cân rồi nhập số, bấm Hết nếu đã dùng hết, hoặc bấm Bỏ qua để ước tính như hôm qua.` };
+      if (it.required) return { weighs: [], error: `Chưa cân ${it.name}. Cân rồi nhập số, bấm Hết nếu đã dùng hết, hoặc bấm Bỏ qua để ước tính như hôm qua.` };
       continue;
     }
     const bad = ls.findIndex((l) => lineNet(l) == null);
@@ -192,7 +198,7 @@ export function buildWeighs(items: WeighItem[], input: Record<string, WeighInput
       state: l.state, box_id: l.box && l.box !== 'bag' && l.box !== 'custom' ? l.box : null, box_label: l.boxLabel || null,
       tare: (l.tare || '').trim() === '' ? 0 : num(l.tare), n: l.n, gross: num(l.gross) })) });
   }
-  for (const [product_id, c] of Object.entries(cups)) if (c.fresh + c.frozen > 0) weighs.push({ product_id, fresh: c.fresh, frozen: c.frozen });
+  for (const [product_id, c] of Object.entries(cups)) weighs.push({ product_id, fresh: c.fresh, frozen: c.frozen });
   return { weighs, error: null };
 }
 /** Lệch ghi bằng lời: "thiếu 28 g", "thừa 40 g", "khớp". */

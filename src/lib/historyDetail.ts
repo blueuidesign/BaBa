@@ -8,8 +8,8 @@ import { fetchAttendance, fetchAttSettings, type AttRow, type AttSettings } from
  * Xem đầy đủ một bản ghi ở Lịch sử bản ghi (Tùng 21/12/2026 10:43, 11:08; thiết kế LX01–LX10).
  * Các loại không có màn riêng đọc qua fn_history_detail (0186, chỉ đọc, chỉ chủ cơ sở và admin).
  */
-export type DetailKind = 'expense' | 'purchase' | 'waste' | 'count' | 'batch' | 'cook' | 'soak' | 'cook_batch' | 'thaw';
-export const DETAIL_KINDS: DetailKind[] = ['expense', 'purchase', 'waste', 'count', 'batch', 'cook', 'soak', 'cook_batch', 'thaw'];
+export type DetailKind = 'expense' | 'purchase' | 'waste' | 'count' | 'batch' | 'cook' | 'soak' | 'cook_batch' | 'thaw' | 'freeze';
+export const DETAIL_KINDS: DetailKind[] = ['expense', 'purchase', 'waste', 'count', 'batch', 'cook', 'soak', 'cook_batch', 'thaw', 'freeze'];
 
 export type Reversed = { at: string | null; by: string | null; reason: string | null } | null;
 export type Move = { name: string; unit: string; reason: string; ref: string | null; qty: number; amount: number | null };
@@ -78,6 +78,8 @@ export function moveText(reason: string): string {
     case 'transfer_out': return 'Chuyển đi';
     case 'thaw_in': return 'Cộng đồ đã nấu';
     case 'thaw_out': return 'Trừ cấp đông';
+    case 'freeze_out': return 'Trừ sẵn dùng';
+    case 'freeze_in': return 'Cộng cấp đông';
     default: return reason;
   }
 }

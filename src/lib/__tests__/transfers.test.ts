@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildLines, lineDiff, qtyLabel, waitingToReceive, waitingToResolve, type Transfer, type TransferLine } from '../transfers';
+import { drawRows, lineDiff, sizeText, transferNotices, qtyLabel, waitingToReceive, waitingToResolve, type Transfer, type TransferLine } from '../transfers';
 
 const line = (o: Partial<TransferLine>) => ({ id: 'l', ingredient_id: 'i', name: 'Đậu đen', unit: 'g', qty: 590, cooked_on: null, reweighed: null, chosen: null, final_qty: 590, ...o }) as TransferLine;
 const tr = (o: Partial<Transfer>) => ({ id: 't', code: 'PG-0812-01', direction: 'in', state: 'sent', can_resolve: false, can_cancel: false, lines: [], events: [], ...o }) as Transfer;
@@ -21,27 +21,34 @@ describe('phiếu chuyển kho', () => {
     const list = [tr({ id: '1', state: 'disputed', can_resolve: true }), tr({ id: '2', state: 'disputed' })];
     expect(waitingToResolve(list).map((t) => t.id)).toEqual(['1']);
   });
-  it('gom dòng: bỏ dòng trống, nhận dấu phẩy thập phân, từ chối số âm và phiếu trống', () => {
-    expect(buildLines([{ ingredient_id: 'a', qty: '590' }, { ingredient_id: 'b', qty: '' }, { ingredient_id: 'c', qty: '12,5', cooked_on: '2026-12-08' }])).toEqual({
-      lines: [{ ingredient_id: 'a', qty: 590, cooked_on: null }, { ingredient_id: 'c', qty: 12.5, cooked_on: '2026-12-08' }], error: null });
-    expect(buildLines([{ ingredient_id: 'a', qty: '-5' }]).error).toContain('số dương');
-    expect(buildLines([{ ingredient_id: 'a', qty: '' }]).error).toContain('chưa có dòng');
+  it('cỡ phiếu: số ly và số loại', () => {
+    expect(sizeText([line({ product_id: 'p', unit: 'ly', final_qty: 5, qty: 5 }), line({}), line({})])).toBe('5 ly · 2 loại');
+  });
+  it('kho bếp đã trừ gì: gộp theo nguyên liệu, cần chỉ tính một lần mỗi dòng dù lấy từ hai kho', () => {
+    const d = (from: 'san' | 'goc', qty: number) => ({ raw_id: 'do', name: 'Đậu đỏ', unit: 'g', need: 100, qty, from, label: null });
+    const r = drawRows([line({ draws: [d('goc', 40), d('san', 30)] }), line({ draws: [d('goc', 100)] })]);
+    expect(r).toHaveLength(1);
+    expect(r[0].need).toBe(200);
+    expect(r[0].takes.map((t) => [t.from, t.qty])).toEqual([['san', 30], ['goc', 140]]);
   });
 });
 
-import { groupLines, stateLabel, totalGrams } from '../transfers';
+import { groupLines, pairCups, stateLabel, totalGrams } from '../transfers';
 import { returnSummary } from '../weigh';
 describe('phiếu theo thiết kế BC06, BC07', () => {
   const line = (o: Partial<TransferLine>) => ({ id: 'l', ingredient_id: 'i', name: 'Hạt điều', unit: 'g', grp: 'made', cooked: true, qty: 100, cooked_on: '2026-12-08', reweighed: null, chosen: null, final_qty: 100, ...o }) as TransferLine;
-  it('nhãn trạng thái: phiếu trả về vì hết hạn bếp đã nhận thì là Đã cấp đông', () => {
-    expect(stateLabel({ state: 'sent', kind: 'deliver', to_model: 'BRANCH' })).toBe('Chờ nhận');
-    expect(stateLabel({ state: 'disputed', kind: 'deliver', to_model: 'BRANCH' })).toBe('Chờ chốt');
-    expect(stateLabel({ state: 'received', kind: 'return_expired', to_model: 'KITCHEN' })).toBe('Đã cấp đông');
-    expect(stateLabel({ state: 'received', kind: 'return_other', to_model: 'KITCHEN' })).toBe('Đã nhận');
+  it('nhãn trạng thái', () => {
+    expect((['sent', 'disputed', 'received', 'cancelled'] as const).map((state) => stateLabel({ state }))).toEqual(['Chờ nhận', 'Chờ chốt', 'Đã nhận', 'Đã hủy']);
   });
-  it('gom dòng: đồ đã nấu theo ngày nấu kèm ngày bán cuối, rồi hạt gốc, bột, vật tư', () => {
-    const gs = groupLines([line({ grp: 'packaging', cooked: false, unit: 'cai', name: 'Chai' }), line({ grp: 'additive', cooked: false, name: 'Bột cacao' }), line({}), line({ grp: 'main', cooked: false, name: 'Hạt điều gốc' })], 2);
-    expect(gs.map((x) => x.title)).toEqual(['Đồ đã nấu · nấu 08/12 · bán đến hết 10/12', 'Hạt khô, nguyên liệu', 'Bột, syrup', 'Vật tư']);
+  it('gom dòng: ly, đã chế biến, gốc và bột, vật tư (PG04)', () => {
+    const gs = groupLines([line({ grp: 'packaging', state: 'goc', unit: 'cai' }), line({ grp: 'additive', state: 'goc' }), line({ state: 'dong' }), line({ state: 'ngam' }), line({ product_id: 'p', state: 'san' })]);
+    expect(gs.map((x) => [x.title, x.lines.length])).toEqual([['Đã chia theo ly', 1], ['Đã chế biến', 1], ['Gốc, bột, syrup', 2], ['Vật tư', 1]]);
+  });
+  it('ly sẵn dùng, cấp đông cùng món gộp một dòng, đứng trước hay sau đều được; đếm lệch thì tách', () => {
+    const f = line({ id: 'f', product_id: 'p', cup_state: 'fresh' }), z = line({ id: 'z', product_id: 'p', cup_state: 'frozen' });
+    expect(pairCups([f, z]).map((x) => [x.l.id, x.o?.id])).toEqual([['f', 'z']]);
+    expect(pairCups([z, f]).map((x) => [x.l.id, x.o?.id])).toEqual([['f', 'z']]);
+    expect(pairCups([f, { ...z, reweighed: 1 }]).map((x) => x.l.id)).toEqual(['f', 'z']);
   });
   it('tổng gam không cộng dòng tính bằng cái, dòng đã chốt lấy số chốt', () => {
     expect(totalGrams([line({}), line({ unit: 'cai', qty: 200 }), line({ chosen: 'receiver', final_qty: 95 })])).toBe(195);
@@ -60,5 +67,30 @@ describe('chọn hộp (CN10)', () => {
     expect(boxLabel(boxes, '')).toBe('Túi');
     expect(boxLabel(boxes, '110')).toBe('Hộp vuông lớn · 110 g');
     expect(boxLabel(boxes, '42')).toBe('Hộp 42 g');
+  });
+});
+
+describe('thẻ phiếu trên Trang chủ (PG20–PG22)', () => {
+  const o = { canManage: false, today: '2026-12-23' }, at = '2026-12-23T00:10:00Z';
+  const base = { kind: 'deliver', from_name: 'Bếp chính 01', from_model: 'KITCHEN', to_name: 'Gò Dầu', created_at: at, received_at: null, note: null } as Partial<Transfer>;
+  it('phiếu tới là việc phải làm, chữ khác nhau giữa nhân viên và chủ', () => {
+    const list = [tr({ ...base, id: 'a', lines: [line({ product_id: 'p', qty: 5, final_qty: 5 })] })];
+    expect(transferNotices(list, o).urgent[0]).toMatchObject({ title: 'Bếp giao hàng, chờ bạn nhận', sub: 'PG-0812-01 · Bếp chính 01 gửi 07:10', more: '5 ly', to: '/giao-hang/a', action: 'Nhận hàng' });
+    expect(transferNotices(list, { ...o, canManage: true }).urgent[0].title).toBe('Bếp giao hàng, chưa ai nhận');
+  });
+  it('bếp thấy phiếu trả về; bên gửi thấy phiếu chưa nhận và phiếu vừa nhận hôm nay', () => {
+    const back = tr({ ...base, kind: 'return_other', from_name: 'Gò Dầu', from_model: 'BRANCH' });
+    expect(transferNotices([back], o).urgent[0]).toMatchObject({ title: 'Gò Dầu trả hàng về', action: 'Nhận hàng trả' });
+    const out = { ...base, direction: 'out' } as Partial<Transfer>;
+    const r = transferNotices([tr({ ...out, id: '1' }), tr({ ...out, id: '2', state: 'received', received_at: at }), tr({ ...out, id: '3', state: 'received', received_at: '2026-12-22T00:10:00Z' }), tr({ ...out, id: '4', state: 'cancelled' })], o);
+    expect(r.urgent).toEqual([]);
+    expect(r.soft.map((x) => x.title)).toEqual(['Gò Dầu chưa nhận hàng', 'Gò Dầu đã nhận đủ']);
+  });
+  it('phiếu lệch chỉ nhắc người chốt được, ghi rõ hai con số', () => {
+    const l = line({ product_id: 'p', name: 'Mầm Đỏ Hồng Hào', unit: 'ly', qty: 5, reweighed: 4 });
+    const r = transferNotices([tr({ ...base, state: 'disputed', can_resolve: true, lines: [l] })], o).urgent;
+    expect(r).toHaveLength(1);
+    expect(r[0].sub).toContain('phiếu ghi 5 ly, nơi nhận đếm 4 ly');
+    expect(transferNotices([tr({ ...base, state: 'disputed', lines: [l] })], o).urgent).toEqual([]);
   });
 });
