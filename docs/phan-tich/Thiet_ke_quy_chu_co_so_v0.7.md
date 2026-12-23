@@ -1,4 +1,4 @@
-# Quỹ chủ cơ sở · v0.6 · 23/12/2026
+# Quỹ chủ cơ sở · v0.7 · 23/12/2026
 
 Trạng thái: TÙNG CHO LÀM 23/12 11:18. Nguồn: việc 21 trên bảng Việc Hà nhắn. Thay v0.5.
 Màn: QY01–QY16 ở `/mnt/project-files/thiet-ke/quy-chu-co-so-23-12/` và canvas thiết kế 1.1.
@@ -19,6 +19,8 @@ Màn: QY01–QY16 ở `/mnt/project-files/thiet-ke/quy-chu-co-so-23-12/` và can
 23/12/2026 11:18: "Khoản này có trước lần kiểm 22/12, quỹ không trừ thêm => cho tuỳ chọn này, mặc định là như vậy nhưng có thể thay đổi. Có chức năng cho sửa kiểm tiền quỹ. Các chức năng trong ghi tiền vào ra quỹ thì có đánh số 1, 2, 3, 4 Kiểm đếm quỹ thì màn hình nhập số tiền mặt và tài khoản trước rồi mới đến màn có hỏi 3 thứ : hôm nay đã nhận bàn giao chưa. Sau đó làm nhé, nhớ update design vào artifact design đó"
 
 Từ đó: app chỉ có **một quỹ chủ cơ sở**; quỹ chủ đầu tư chỉ là một nguồn khi nhập tiền; mọi tiền khách chuyển khoản vào một tài khoản chung; chủ ghi chi phí có ba nguồn; quỹ chung cho Bếp chính 01, Gò Dầu, Phan Văn Hớn và chỉ hiện ở Tiền mặt của Bếp chính 01. (Khi code, chép các lời này vào `docs/Thong_tin_cung_cap.md`.)
+
+23/12/2026 14:05: "nhưng mặc định khi chủ cơ sở ghi chi phí thì đã chọn sẵn là từ tài khoản rồi. Phần ghi Từ lần kiểm trước trong lúc kiểm đếm quỹ, phần nào không quan trọng nhất cho lần kiểm đếm này thì hãy để mặc định collapse và có thể expand được (vd: Tổng doanh thu thì phần chi tiết hãy mặc định collapse). Kiểm thiếu thì mặc định chọn Để đó, cần xem xét thêm nhé (sửa lại câu từ như vậy) Sau đó hãy code đi"
 
 ## Ý gốc
 Tiền nằm ở két chi nhánh hoặc ở quỹ chủ cơ sở. Mỗi khoản thu, chi chỉ làm đổi một chỗ, đúng lúc tiền thật đổi chỗ. Nhờ vậy số trên app đem so được với tiền đếm thật.
@@ -43,12 +45,12 @@ Quỹ tách **tiền mặt** và **tài khoản**. Nếu chỉ có một tổng,
 
 ## Đã duyệt
 - **Q1 (duyệt 10:47). Khoản chi của bếp chọn Từ két.** Bếp không có két riêng, nên phải chọn thêm két Gò Dầu hay Phan Văn Hớn đã trả. Két đó bị trừ, chi phí vẫn tính cho bếp (cột `till_outlet_id` từ 0191 đã có sẵn).
-- **Q2 (duyệt 10:47). Chưa chọn nguồn thì chưa lưu được.** Áp dụng cho chủ và admin, thay quyết định 14/12 chọn sẵn "Không lấy từ két". Chọn sẵn một nguồn thì dễ bấm Lưu nhầm, khi kiểm sẽ ra tiền mặt thiếu, tài khoản thừa. Phiếu nhập hàng dùng cùng quy tắc.
+- **Q2 (Tùng 14:05, thay câu trả lời 10:47). Chọn sẵn Tài khoản.** Chủ và admin ghi khoản chi mới, phiếu nhập mới thì app chọn sẵn Tài khoản (quỹ cơ sở), đổi được. Nút Lưu ghi rõ nguồn đang chọn để dễ thấy khi quên đổi. Sửa khoản cũ thì theo nguồn đang lưu.
 - **Nhân viên chỉ chi từ két (Tùng chốt 10:46, thay N1–N2 ngày 14/12).** Khoản chi và phiếu nhập do nhân viên ghi luôn trừ két chi nhánh, không có ô chọn. Bỏ lựa chọn "Không lấy từ két" của nhân viên; khoản trả bằng tiền khác thì chủ ghi. Từ 14/12 tới 23/12 nhân viên chưa dùng lựa chọn đó lần nào (4 khoản chi, 2 phiếu nhập đều từ két). Bếp chính 01 không có nhân viên.
 
 ## Quy tắc quỹ (đã duyệt)
-- **Q3 (duyệt 10:51). Lệch khi kiểm.** Chủ chọn để đó tìm thêm, hoặc sửa quỹ theo số đếm kèm lý do. App không tự sửa.
-- **Q4 (duyệt 11:18). Lần kiểm là mốc.** Sau khi khởi tạo, sau lần kiểm khớp, hoặc sau khi sửa quỹ theo số đếm, khoản ghi bù có ngày trước ngày mốc không đổi quỹ nữa, vì tiền đếm được đã phản ánh khoản đó. Khoản cùng ngày mà ghi sau lúc kiểm thì vẫn trừ, nên bước 1 nhắc ghi hết khoản chi trước khi đếm. Khoản ghi bù vẫn vào chi phí của ngày đó; lúc ghi app hỏi "Khoản này có trước lần kiểm quỹ", chọn sẵn Không trừ quỹ thêm, chủ đổi được sang Vẫn trừ quỹ (QY15). Chọn "Để đó, tìm thêm" thì không tạo mốc, ghi bù vẫn trừ quỹ.
+- **Q3 (duyệt 10:51). Lệch khi kiểm.** Chủ chọn để đó tìm thêm, hoặc sửa quỹ theo số đếm kèm lý do. App không tự sửa. Chọn sẵn "Để đó, cần xem xét thêm" (Tùng 14:05). Ở kết quả kiểm đếm, chi tiết của Tổng doanh thu và Tổng chi phí thu gọn sẵn, bấm mới mở.
+- **Q4 (duyệt 11:18). Lần kiểm là mốc.** Sau khi khởi tạo, sau lần kiểm khớp, hoặc sau khi sửa quỹ theo số đếm, khoản ghi bù có ngày trước ngày mốc không đổi quỹ nữa, vì tiền đếm được đã phản ánh khoản đó. Khoản cùng ngày mà ghi sau lúc kiểm thì vẫn trừ, nên bước 1 nhắc ghi hết khoản chi trước khi đếm. Khoản ghi bù vẫn vào chi phí của ngày đó; lúc ghi app hỏi "Khoản này có trước lần kiểm quỹ", chọn sẵn Không trừ quỹ thêm, chủ đổi được sang Vẫn trừ quỹ (QY15). Chọn "Để đó, cần xem xét thêm" thì không tạo mốc, ghi bù vẫn trừ quỹ.
 - **Sửa lần kiểm (Tùng 11:18, QY16).** Chủ, admin sửa số đếm của một lần kiểm hoặc lúc khởi tạo, bắt buộc lý do. Bản cũ giữ trong lịch sử, bản mới giữ giờ kiểm gốc; quỹ tính lại từ số đã sửa.
 - **Q5 (duyệt 10:51). Ai xem được.** Chủ của Bếp chính 01 và admin. Nhân viên không thấy quỹ.
 - **Q6 (duyệt 10:51). Không tính ngược.** Chỉ tính từ lúc khởi tạo.

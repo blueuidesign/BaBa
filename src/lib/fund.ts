@@ -132,7 +132,7 @@ export function historyDays(h: FundHistory, nameOf: (id: string) => string, filt
     const d = c.kind === 'init' ? null : countDiff(c.cash, c.bank, c.app_cash || 0, c.app_bank || 0);
     const res = !d ? 'Số lúc bắt đầu' : d.match ? 'Khớp' : `${diffText(d.cash, 'Tiền mặt')}${d.cash && d.bank ? ', ' : ''}${diffText(d.bank, 'Tài khoản')}`;
     put(dayOf(c.at), { key: `c-${c.id}`, at: c.at, title: c.kind === 'init' ? 'Khởi tạo quỹ' : 'Kiểm đếm quỹ', amount: c.cash + c.bank, vnd: null, group: 'count', to: `/tien-mat/quy/kiem/${c.id}`,
-      sub: `${timeHM(c.at)} · ${res}${c.action === 'adjust' ? ` · đã sửa quỹ: ${c.reason}` : c.action === 'keep' ? ' · để đó tìm thêm' : ''}${c.edited ? ' · đã sửa' : ''}${c.by ? ` · ${c.by}` : ''}` });
+      sub: `${timeHM(c.at)} · ${res}${c.action === 'adjust' ? ` · đã sửa quỹ: ${c.reason}` : c.action === 'keep' ? ' · để đó, cần xem xét thêm' : ''}${c.edited ? ' · đã sửa' : ''}${c.by ? ` · ${c.by}` : ''}` });
   }
   for (const x of h.cancelled || []) put(dayOf(x.at), { key: `x-${x.at}`, at: x.at, title: MOVE_NAME[x.kind], sub: `${timeHM(x.at)} · Đã hủy: ${x.reason || ''}`, vnd: null, amount: x.amount, skipped: true, group: x.kind === 'in' ? 'in' : x.kind === 'out' ? 'out' : 'move' });
   const bal = new Map(h.days.map((d) => [d.day, d]));

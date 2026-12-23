@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useApp } from '../lib/app';
 import { useLoad } from '../lib/data';
@@ -40,7 +40,8 @@ function Wizard({ kitchen, f: loaded }: { kitchen: string; f: Fund }) {
   const [step, setStep] = useState<1 | 2 | 3>(d0?.step === 3 ? 2 : d0?.step || 1);
   const [cash, setCash] = useState(d0?.cash || '');
   const [bank, setBank] = useState(d0?.bank || '');
-  const [action, setAction] = useState<'keep' | 'adjust' | null>(null);
+  // Lệch thì chọn sẵn Để đó: không đổi quỹ khi chưa rõ vì sao (Tùng 23/12 14:05)
+  const [action, setAction] = useState<'keep' | 'adjust'>('keep');
   const [reason, setReason] = useState('');
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
@@ -58,7 +59,6 @@ function Wizard({ kitchen, f: loaded }: { kitchen: string; f: Fund }) {
   }
   const diff = countDiff(Number(cash), Number(bank), f.cash, f.bank);
   async function save() {
-    if (!diff.match && !action) return setErr('Chọn để đó tìm thêm, hoặc sửa quỹ theo số đếm được.');
     if (!diff.match && action === 'adjust' && !reason.trim()) return setErr('Ghi lý do sửa quỹ. Không biết vì sao thì ghi "Không rõ".');
     setBusy(true); setErr(null);
     const e = await writeFund('fn_fund_count', { kitchen_id: kitchen, client_id: cid, cash_vnd: Number(cash), bank_vnd: Number(bank), app_cash_vnd: f.cash, app_bank_vnd: f.bank,
@@ -89,7 +89,7 @@ function Wizard({ kitchen, f: loaded }: { kitchen: string; f: Fund }) {
         {step === 3 && !diff.match && (
           <section className="card" style={{ gap: 10 }} role="radiogroup" aria-label="Xử lý khoản lệch">
             <strong>{[diffText(diff.cash, 'Tiền mặt'), diffText(diff.bank, diff.cash ? 'tài khoản' : 'Tài khoản')].filter(Boolean).join(', ')}. Làm gì tiếp?</strong>
-            <FundOption on={action === 'keep'} title="Để đó, tìm thêm" sub="Số trên app giữ nguyên. Lần kiểm sau vẫn thấy khoản lệch này." onPick={() => setAction('keep')} />
+            <FundOption on={action === 'keep'} title="Để đó, cần xem xét thêm" sub="Số trên app giữ nguyên. Lần kiểm sau vẫn thấy khoản lệch này." onPick={() => setAction('keep')} />
             <FundOption on={action === 'adjust'} title="Sửa quỹ theo số đếm được" sub="Quỹ đổi thành số vừa đếm, kèm lý do. Lần kiểm sau tính từ số này." onPick={() => setAction('adjust')}>
               <TextField label="Lý do" value={reason} onChange={setReason} placeholder="Vd: quên ghi khoản mua đá, hoặc Không rõ" />
             </FundOption>
@@ -150,6 +150,20 @@ function Verdict({ n }: { n: number }) {
   if (n === 0) return <b style={BRAND}>KHỚP</b>;
   return <b style={DANGER}>{n < 0 ? 'THIẾU' : 'THỪA'} {money(Math.abs(n))}</b>;
 }
+/** Dòng tổng bấm vào mới hiện chi tiết, để màn kết quả chỉ còn những số cần cho lần kiểm (Tùng 23/12 14:05) */
+function Fold({ label, value, children }: { label: string; value: string; children: ReactNode }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <div style={{ borderTop: '1px solid var(--border)', ...col(6) }}>
+      <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className="row between small"
+        style={{ border: 0, background: 'transparent', padding: 0, minHeight: 44, width: '100%', font: 'inherit', fontSize: 14, color: 'inherit', cursor: 'pointer' }}>
+        <span className="strong">{label}</span>
+        <span className="row strong num" style={{ gap: 4 }}>{value}<Icon name="chev" size={18} style={{ color: 'var(--ink-muted)', transform: open ? 'rotate(-90deg)' : 'rotate(90deg)' }} /></span>
+      </button>
+      {open && <div style={{ ...col(6), paddingBottom: 10 }}>{children}</div>}
+    </div>
+  );
+}
 function Result({ f, cash, bank }: { f: Fund; cash: number; bank: number }) {
   const d = countDiff(cash, bank, f.cash, f.bank), s = fundSums(f.lines), a = f.anchor;
   const rev = f.revenue.cash + f.revenue.bank + f.revenue.none;
@@ -183,15 +197,17 @@ function Result({ f, cash, bank }: { f: Fund; cash: number; bank: number }) {
         {plus('Giao tiền lẻ cho chi nhánh', s.give, '−')}
         {plus('Lấy ra khỏi quỹ', s.out, '−')}
         <Pair a="Quỹ trên app bây giờ" b={money(f.cash + f.bank)} strong style={ruled} />
-        <Pair a="Tổng doanh thu" b={money(rev)} strong style={{ ...ruled, marginTop: 6 }} />
+        <Fold label="Tổng doanh thu" value={money(rev)}>
         <Pair a={mute('Khách trả tiền mặt')} b={money(f.revenue.cash)} />
         <Pair a={mute('Khách chuyển khoản')} b={money(f.revenue.bank)} />
         {f.revenue.none > 0 && <Pair a={mute('Chưa ghi cách nhận tiền')} b={<span style={WARN}>{money(f.revenue.none)}</span>} />}
         <span className="xs muted">Tiền mặt khách trả chỉ vào quỹ khi chủ nhận bàn giao, nên doanh thu đã vào quỹ thường nhỏ hơn tổng doanh thu.</span>
-        <Pair a="Tổng chi phí" b={money(s.expense + f.till_expense.vnd + f.skipped.vnd)} strong style={{ ...ruled, marginTop: 6 }} />
+        </Fold>
+        <Fold label="Tổng chi phí" value={money(s.expense + f.till_expense.vnd + f.skipped.vnd)}>
         <Pair a={mute('Từ quỹ')} b={money(s.expense)} />
         <Pair a={mute('Từ két chi nhánh')} b={money(f.till_expense.vnd)} />
         {f.skipped.vnd > 0 && <Pair a={mute('Ghi bù, không trừ quỹ')} b={money(f.skipped.vnd)} />}
+        </Fold>
       </section>
     </>
   );
@@ -254,7 +270,7 @@ function EditForm({ c }: { c: FundCountDetail }) {
           <section className="card" style={{ gap: 10 }} role="radiogroup" aria-label="Xử lý khoản lệch">
             <strong>Vẫn còn lệch, quỹ tính theo số nào?</strong>
             <FundOption on={action === 'adjust'} title="Theo số đếm được" sub="Từ lần kiểm này, quỹ tính tiếp từ số đếm" onPick={() => setAction('adjust')} />
-            <FundOption on={action === 'keep'} title="Giữ số trên app" sub="Để đó tìm thêm, lần kiểm sau vẫn thấy khoản lệch" onPick={() => setAction('keep')} />
+            <FundOption on={action === 'keep'} title="Giữ số trên app" sub="Để đó, cần xem xét thêm. Lần kiểm sau vẫn thấy khoản lệch" onPick={() => setAction('keep')} />
           </section>
         )}
         {changed && !dead && (

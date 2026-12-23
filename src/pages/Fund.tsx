@@ -83,7 +83,7 @@ function FundBody({ f, kets }: { f: Fund; kets: ({ outletId: string; total: numb
         </Link>
         {f.last.id !== a.id && (
           <Link to={`/tien-mat/quy/kiem/${f.last.id}`} className="row between xs" style={{ textDecoration: 'none', color: 'var(--warn)', minHeight: 32 }}>
-            <span>Lần kiểm {atText(f.last.at)} còn lệch, đang để đó tìm thêm</span><b>Xem ›</b>
+            <span>Lần kiểm {atText(f.last.at)} còn lệch, cần xem xét thêm</span><b style={{ whiteSpace: 'nowrap' }}>Xem ›</b>
           </Link>
         )}
         <Link to="/tien-mat/quy/vi-sao" className="small strong" style={{ ...BRAND, textDecoration: 'none' }}>Vì sao ra số này ›</Link>
