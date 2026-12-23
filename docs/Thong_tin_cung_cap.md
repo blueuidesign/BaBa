@@ -10,6 +10,7 @@ Sổ ghi thông tin gốc, theo quy tắc trong `CLAUDE.md` (Tùng 07/12/2026): 
 
 | Ngày | Ai | Nội dung |
 | --- | --- | --- |
+| 23/12/2026 10:48 | Tùng | "tiếp" (sau khi xong 7 phiếu) | Hiểu là làm phần còn lại của việc 17: ở Đối chiếu kho bấm một nguyên liệu xem vì sao lệch (DG04, `0203`) |
 | 23/12/2026 10:40 | Tùng | "7 phiếu cũ kia huỷ đi nhé, không cần hiện luôn" (7 phiếu trả về bếp app tự lập 10–22/12) | `0202`: hủy, ẩn, không cộng lại kho vì sáng nay đã kiểm lại từ đầu |
 | 23/12/2026 10:26 | Tùng (việc 22) | "tốt rồi , làm đi nhé" (thiết kế bù tiền thiếu BU01–BU07, quy tắc B1–B6) | Đã code, migration 0201 |
 | 23/12/2026 10:13 | Tùng (việc 22) | "dù bù tiền vẫn cho chọn nhanh lý do" | Đã làm: bù đủ vẫn có hàng chọn nhanh lý do, bỏ trống cũng lưu được |

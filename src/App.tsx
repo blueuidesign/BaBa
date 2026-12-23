@@ -53,6 +53,7 @@ import PlanDetail from './pages/PlanDetail';
 import Settings from './pages/Settings';
 import NotifyRules from './pages/NotifyRules';
 import { Attention, ExpiryReport, StockCheckReport } from './pages/OwnerReports';
+import WeighTrace from './pages/WeighTrace';
 import { KitchenReport } from './pages/KitchenReports';
 import { ShrinkageReport, StockValueReport } from './pages/ShrinkageReports';
 import ChainOverview, { ChainHome } from './pages/ChainOverview';
@@ -183,6 +184,7 @@ export default function App() {
       <Route path="/tai-khoan" element={<Account />} />
       <Route path="/bao-cao/xuat" element={<Export />} />
       <Route path="/bao-cao/can-xu-ly" element={<BranchPick><Attention /></BranchPick>} />
+      <Route path="/bao-cao/doi-chieu-kho/:id" element={<WeighTrace />} />
       <Route path="/bao-cao/doi-chieu-kho" element={<BranchPick><StockCheckReport /></BranchPick>} />
       <Route path="/bao-cao/han-dung" element={<BranchPick><ExpiryReport /></BranchPick>} />
       <Route path="/bao-cao/bep" element={<KitchenReport />} />
