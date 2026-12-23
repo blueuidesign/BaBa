@@ -4,6 +4,7 @@ import { useApp } from '../lib/app';
 import { useLoad } from '../lib/data';
 import { ddmm, timeHM, vnd } from '../lib/format';
 import { Header, Loading, useToast } from '../components/ui';
+import GiftSetup from '../components/GiftSetup';
 import { fetchOrgSettings, saveBox, setOrgSetting, settingLabel, type Box } from '../lib/settings';
 
 const errMsg = (e: unknown) => (e as Error).message || 'lỗi không rõ';
@@ -139,6 +140,10 @@ export default function Settings() {
                 {row('cash.card_off_vnd', 'Số tiền trừ mỗi card', String(s.cash.card_off_vnd), vnd(s.cash.card_off_vnd), 'Đơn đã ghi giữ số cũ')}
                 <span className="xs muted" style={{ display: 'block', padding: '8px 0 10px' }}>Áp dụng cho mọi chi nhánh, mọi món kể cả Buffet. Dùng được cùng lúc với giảm giá khác.</span>
               </section>
+            )}
+
+            {s.cash.gift_from !== undefined && (
+              <GiftSetup outletId={outlet.id} from={s.cash.gift_from} to={s.cash.gift_to ?? null} canEdit={s.can_edit} onSaved={(m) => { toast.show(m); reload(); }} />
             )}
 
             <Link to="/thiet-lap/thong-bao" className="card list-row" style={{ textDecoration: 'none', color: 'inherit' }}><span className="grow small">Thông báo: ai nhận gì, lúc nào</span><span className="small strong" style={{ color: 'var(--ink-brand)' }}>Xem ›</span></Link>

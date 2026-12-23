@@ -10,6 +10,7 @@ Sổ ghi thông tin gốc, theo quy tắc trong `CLAUDE.md` (Tùng 07/12/2026): 
 
 | Ngày | Ai | Nội dung |
 | --- | --- | --- |
+| 23/12/2026 22:36 | Tùng (tặng quà) | "duyệt, làm đi" (thiết kế TQ01–TQ06, quy tắc Q1–Q6) | Đã code: 0208, PR 297 |
 | 23/12/2026 22:24 | Tùng (tặng quà) | "làm chương trình tặng quà cho mỗi đơn, mỗi đơn sẽ được một phần quà này. hiện ra ở màn review lại đơn trước khi lưu, ô nhỏ thôi, design trước, có hiện ảnh này nhưng nhỏ thôi, và trong báo cáo tháng hiện đã tặng bao nhiêu phần quà. Bắt dầu chạy chương trình từ mai, có thể thiết lập ngày kết thúc và ngày bắt đầu." (kèm ảnh túi quà) | Đã thiết kế TQ01–TQ06, giả định Q1–Q6 chờ duyệt, chưa code: `phan-tich/Thiet_ke_tang_qua_moi_don_v0.1.md` |
 | 23/12/2026 17:15 | Tùng (việc 23) | "xong thì đẩy lên app" | Cho phép chạy 0207 trên production và merge PR 290 khi kiểm thử xanh |
 | 23/12/2026 16:47 | Tùng (việc 23) | "code đi nhé" (sau khi xem lại màn PG03–PG22 v0.3) | Đã code: 0207, PR 290 |

@@ -80,7 +80,7 @@ export default function CostDetail() {
               <span className="num" style={{ fontSize: 26, fontWeight: 700 }}>{vnd(total)}</span>
               <div className="cd-sum">
                 <div><span className="xs muted">Giá vốn món</span><strong className="num">{vnd(d.mon)}</strong></div>
-                <div><span className="xs muted">Túi đựng</span><strong className="num">{vnd(d.bag)}</strong></div>
+                <div><span className="xs muted">Túi, quà tặng</span><strong className="num">{vnd(d.bag)}</strong></div>
               </div>
               <span className="xs muted">{d.parts} phần đã bán. Bằng đúng số "Giá vốn hàng đã bán" ở Báo cáo cùng kỳ.</span>
             </section>
@@ -131,7 +131,7 @@ export default function CostDetail() {
             <section className="card" style={{ gap: 8 }}>
               <span className="h2">Đối chiếu</span>
               <div className="pl-line"><span>Giá vốn món</span><span>{vnd(d.mon)}</span></div>
-              <div className="pl-line"><span>Túi đựng (tính theo đơn từ 17/11)</span><span>{vnd(d.bag)}</span></div>
+              <div className="pl-line"><span>Túi đựng, quà tặng (tính theo đơn)</span><span>{vnd(d.bag)}</span></div>
               <div className="pl-line" style={{ borderTop: '1px solid var(--border)', paddingTop: 6 }}><span className="strong">Giá vốn hàng đã bán</span><span>{vnd(total)}</span></div>
               {Math.abs(diff) >= 1 && (
                 <p className="xs muted" style={{ margin: 0 }}>
@@ -223,14 +223,14 @@ function BagCard({ d }: { d: CogsDetail }) {
   if (!d.bags.length) return null;
   return (
     <section className="card tight">
-      <div className="cd-gh"><span className="sw" style={{ width: 12, height: 12, borderRadius: 3, background: '#8a6a3a' }} /><span className="h2 grow" style={{ margin: 0 }}>Túi đựng · tính theo đơn</span><strong className="num">{vnd(d.bag)}</strong></div>
+      <div className="cd-gh"><span className="sw" style={{ width: 12, height: 12, borderRadius: 3, background: '#8a6a3a' }} /><span className="h2 grow" style={{ margin: 0 }}>Túi đựng, quà tặng · tính theo đơn</span><strong className="num">{vnd(d.bag)}</strong></div>
       {d.bags.map((b, i) => (
         <div key={i} className="list-row" style={{ minHeight: 48 }}>
           <span className="grow" style={{ display: 'flex', flexDirection: 'column' }}>
             <span>{b.name}</span>
             {d.bags.filter((x) => x.code === b.code).length > 1 && <span className="xs muted">{span(b.first, b.last)}</span>}
           </span>
-          <span className="xs muted">{num(b.qty)} túi × {price(b.price, 'cái')}</span>
+          <span className="xs muted">{num(b.qty)} cái × {price(b.price, 'cái')}</span>
           <span className="num strong" style={{ minWidth: 84, textAlign: 'right' }}>{vnd(b.amount)}</span>
         </div>
       ))}

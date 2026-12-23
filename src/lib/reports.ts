@@ -59,7 +59,7 @@ export function csvDownload(rows: (string | number | null | undefined)[][], file
 export async function exportOrders(outletId: string, from: string, to: string, product: (id: string) => { name: string } | undefined) {
   const { data, error } = await supabase
     .from('orders')
-    .select('business_date,seq_in_day,placed_at,status,is_gift,channel,total_vnd,discount_vnd,discount_reason,card_count,card_unit_vnd,card_returned,source,order_lines(product_id,qty,unit_price_vnd,line_total_vnd)')
+    .select('business_date,seq_in_day,placed_at,status,is_gift,channel,total_vnd,discount_vnd,discount_reason,card_count,card_unit_vnd,card_returned,gift_packs,source,order_lines(product_id,qty,unit_price_vnd,line_total_vnd)')
     .eq('outlet_id', outletId)
     .eq('status', 'active')
     .gte('business_date', from)
@@ -67,7 +67,7 @@ export async function exportOrders(outletId: string, from: string, to: string, p
     .order('placed_at');
   if (error) throw error;
   // Giảm giá và Thu của đơn chỉ ghi ở dòng đầu mỗi đơn, để cộng cột không bị tính trùng.
-  const rows: (string | number | null)[][] = [['Ngày', 'Đơn', 'Giờ', 'Trạng thái', 'Loại', 'Kênh', 'Món', 'Số chai', 'Đơn giá', 'Thành tiền', 'Giảm giá (cả đơn)', 'Thu của đơn', 'Lý do giảm', 'Nguồn', 'Số card', 'Trong đó giảm do card', 'Card cộng vào kho']];
+  const rows: (string | number | null)[][] = [['Ngày', 'Đơn', 'Giờ', 'Trạng thái', 'Loại', 'Kênh', 'Món', 'Số chai', 'Đơn giá', 'Thành tiền', 'Giảm giá (cả đơn)', 'Thu của đơn', 'Lý do giảm', 'Nguồn', 'Số card', 'Trong đó giảm do card', 'Card cộng vào kho', 'Phần quà tặng kèm']];
   (data || []).forEach((o: any) =>
     (o.order_lines || []).forEach((l: any, i: number) =>
       rows.push([
@@ -87,7 +87,8 @@ export async function exportOrders(outletId: string, from: string, to: string, p
         o.source === 'import' ? 'Knote' : 'App',
         i === 0 ? o.card_count || 0 : null,
         i === 0 ? (o.card_count || 0) * (o.card_unit_vnd || 0) : null,
-        i === 0 ? o.card_returned || 0 : null
+        i === 0 ? o.card_returned || 0 : null,
+        i === 0 ? o.gift_packs || 0 : null
       ])
     )
   );

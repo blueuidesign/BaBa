@@ -7,6 +7,8 @@ import { ddmm, timeHM, vnd, vnToday, weekdayLabel } from '../lib/format';
 import { Header, Icon, Loading, Nav, SugarLess, useToast } from '../components/ui';
 import { allocate, cardBack, cardLabel, cardOff, discFromOrder, discLabel, discPayload, discTotal, lineLabel, otherDisc, totalDiscError, unitsOf, type Disc } from '../lib/discount';
 import { useCardOff } from '../lib/cardOff';
+import { giftOn, useGiftProgram } from '../lib/giftPack';
+import { GiftPackBox } from '../components/GiftPack';
 import DiscountPicker from '../components/DiscountPicker';
 import MoveDateSheet from '../components/MoveDateSheet';
 import BuffetSheet, { BUFFET_PRICE, BuffetTag, buffetSummary, type BuffetPick } from '../components/BuffetSheet';
@@ -24,7 +26,7 @@ export default function OrderEdit() {
   const from = src === 'home' || src === 'ds' ? `?from=${src}` : ''; // ds: mở từ danh sách Hóa đơn, sửa xong vẫn quay lại đúng kỳ
   const { data: o, loading } = useLoad(async () => {
     const { data } = await supabase.from('orders')
-      .select('id,seq_in_day,business_date,placed_at,status,total_vnd,discount_vnd,discount_reason,discount_kind,discount_value,card_count,card_unit_vnd,card_returned,is_gift,payment_method,customer_name,order_lines(id,qty,product_id,container,sugar,unit_price_vnd,discount_qty,discount_unit_vnd,buffet_combo_id,order_line_items(ingredient_id,qty))')
+      .select('id,seq_in_day,business_date,placed_at,status,total_vnd,discount_vnd,discount_reason,discount_kind,discount_value,card_count,card_unit_vnd,card_returned,gift_packs,channel,is_gift,payment_method,customer_name,order_lines(id,qty,product_id,container,sugar,unit_price_vnd,discount_qty,discount_unit_vnd,buffet_combo_id,order_line_items(ingredient_id,qty))')
       .eq('id', id).maybeSingle();
     return (data as any) || null;
   }, [id]);
@@ -38,6 +40,8 @@ export default function OrderEdit() {
   const setCards = (n: number) => { setCardN(n); setBroken((b) => Math.min(b, n)); };
   const [discOpen, setDiscOpen] = useState(false);
   const cardCfg = useCardOff(outlet?.id);
+  const giftProgram = useGiftProgram(outlet?.id);
+  const [giftPack, setGiftPack] = useState(false); // tặng kèm một phần quà (0208)
   const [moveOpen, setMoveOpen] = useState(false);
   // Bảng chọn Buffet: idx = dòng đang sửa, -1 = thêm mới
   const [bf, setBf] = useState<{ pick: BuffetPick; idx: number } | null>(null);
@@ -67,6 +71,7 @@ export default function OrderEdit() {
     setDiscWhy(o.discount_reason || '');
     setPay(o.is_gift ? 'gift' : o.payment_method || null);
     setCust(o.customer_name || '');
+    setGiftPack(o.gift_packs === 1);
   }, [o]);
 
   if (!outlet) return null;
@@ -76,6 +81,8 @@ export default function OrderEdit() {
   const lp = (l: Line) => (l.custom ? l.custom.price : prod(l.pid)?.price || l.was || 0);
   const kept = lines.filter((l) => l.qty > 0);
   const isGift = pay === 'gift';
+  // Đơn từng thuộc chương trình vẫn sửa được số quà dù chương trình đã hết
+  const hasGiftPack = !!o && o.channel !== 'aggregate' && (o.gift_packs != null || giftOn(giftProgram, o.business_date));
   const gross = isGift ? 0 : kept.reduce((s, l) => s + l.qty * lp(l), 0);
   const parts = kept.reduce((s, l) => s + l.qty, 0);
   const dSel: Disc = isGift || disc === 'old' ? null : disc;
@@ -122,6 +129,7 @@ export default function OrderEdit() {
         ...(l.custom ? { price: l.custom.price, ...(l.custom.combo ? { combo: l.custom.combo } : {}), custom: Object.entries(l.custom.items).filter(([, q]) => q > 0).map(([ingredient_id, qty]) => ({ ingredient_id, qty })) } : {}) })),
            ...(dSel ? { discount_vnd: 0, ...discPayload(dSel, parts, discWhy) } : { discount_vnd: oldDisc, discount_reason: discN > 0 ? discWhy.trim() || null : null }),
            card_count: card.count, card_returned: cardBack(card),
+           ...(hasGiftPack ? { gift_packs: giftPack ? 1 : 0 } : {}),
            is_gift: isGift, payment_method: isGift ? '' : pay || '', customer_name: cust.trim() },
       p_reason: why.trim() || null
     });
@@ -185,6 +193,8 @@ export default function OrderEdit() {
                 <button type="button" className="btn secondary" style={{ minHeight: 44 }} disabled={!addPid} onClick={add}>Thêm</button>
               </div>
             </section>
+
+            {hasGiftPack && <GiftPackBox on={giftPack} onChange={setGiftPack} />}
 
             <section className="card">
               <div className="h2">Nhận tiền</div>

@@ -1,6 +1,6 @@
 # Tặng quà mỗi đơn · thiết kế v0.1 (23/12/2026)
 
-Trạng thái: **chờ Tùng duyệt, chưa code.** Màn TQ01–TQ06, canvas https://claude.ai/artifact/GDzCYTyrA1Zi2VkVFJDWYa. Số trên hình là số mẫu.
+Trạng thái: **Tùng duyệt 23/12/2026 22:36, đã code ở 0208 (PR 297).** Số phần quà mỗi chi nhánh và giá vốn một phần: Tùng chưa cho. Màn TQ01–TQ06, canvas https://claude.ai/artifact/GDzCYTyrA1Zi2VkVFJDWYa. Số trên hình là số mẫu.
 
 ## Yêu cầu gốc (Tùng, 23/12/2026 22:24)
 
@@ -17,7 +17,7 @@ Trạng thái: **chờ Tùng duyệt, chưa code.** Màn TQ01–TQ06, canvas htt
 | TQ05 | Thiết lập › Bếp và chi nhánh | Thẻ Tặng quà mỗi đơn: trạng thái, ngày bắt đầu, ngày kết thúc |
 | TQ06 | Sheet đặt ngày | Hai ngày, đều tính cả ngày đó; ngày kết thúc để trống được |
 
-## Giả định chờ duyệt
+## Quy tắc (đã duyệt)
 
 - **Q1 Kho.** Tạo mặt hàng vật tư "Phần quà" (cái). Mỗi đơn có quà trừ 1, hủy đơn thì cộng lại. Lý do: quy tắc Tùng 07/12 "không để trường hợp nào không trừ kho". Đã tra: kho chưa có mặt hàng quà nào, nên số phần quà đã làm và giá vốn một phần phải do Tùng cho. Giá vốn cộng vào giá vốn của đơn, như túi đựng. Chưa có hai số này thì vẫn chạy được: tồn âm, giá vốn 0 đ.
 - **Q2 Được tắt quà cho từng đơn.** Nhân viên gạt tắt khi hết quà hoặc khách không lấy. Báo cáo đếm phần quà thật sự đã tặng, không đếm số đơn.
