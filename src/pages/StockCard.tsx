@@ -40,7 +40,8 @@ export default function StockCard() {
               {row('Sổ đầu ngày', q(data.start, false), { strong: true })}
               {d.before.length ? d.before.map((x) => (
                 <div key={`${x.reason}${x.ref}`}>{row(moveLabel(x.reason, x.ref, x.refs), q(x.qty),
-                  { sub: x.reason === 'sale_packaging' ? <Link to={`/bao-cao/don?d=${date}`} style={{ color: 'var(--ink-brand)' }}>Xem đơn trong ngày ›</Link> : undefined })}</div>
+                  { sub: x.reason === 'sale_packaging' ? <Link to={`/bao-cao/don?d=${date}`} style={{ color: 'var(--ink-brand)' }}>Xem đơn trong ngày ›</Link>
+                    : x.reason === 'card_return' && data.cards ? `Khách đưa ${data.cards.given}${data.cards.given > data.cards.returned ? `, ${data.cards.given - data.cards.returned} card rách, hỏng không cộng` : ''}` : undefined })}</div>
               )) : row('Không có phát sinh', '')}
               {row('Sổ cuối ngày', q(d.book, false), { strong: true })}
               {w ? (
@@ -58,6 +59,7 @@ export default function StockCard() {
                 <div className="strong" style={{ marginBottom: 2 }}>Từ lúc nhận đến lúc trả</div>
                 {s.lots.map((l) => <div key={l.code}>{row(`Nhận ${ddmm(l.date)} · ${l.code}`, q(l.qty))}</div>)}
                 {s.by_reason.sale_packaging ? row(`Bán từ ${ddmm(s.from)}`, q(s.by_reason.sale_packaging)) : null}
+                {s.by_reason.card_return ? row('Khách trả card', q(s.by_reason.card_return)) : null}
                 {s.by_reason.waste ? row('Hủy', q(s.by_reason.waste)) : null}
                 {(s.by_reason.count_adjust || s.by_reason.transfer_adjust) ? row('Chênh lệch khi cân', q((s.by_reason.count_adjust || 0) + (s.by_reason.transfer_adjust || 0))) : null}
                 {s.by_reason.count_reset ? row('Kiểm lại từ đầu', q(s.by_reason.count_reset)) : null}

@@ -7,7 +7,7 @@ import { callOrQueue, enqueue, type QueuedCall } from '../lib/queue';
 import { errorText } from '../lib/supabase';
 import { ddmm, timeHM, uuid, vnd, vnToday } from '../lib/format';
 import { Bottle, Cup, Header, Icon, Loading, Nav, SugarLess, confirmDialog } from '../components/ui';
-import { allocate, cardLabel, cardOff, discChip, discLabel, discPayload, discTotal, lineLabel, totalDiscError, unitsOf, type Disc } from '../lib/discount';
+import { allocate, cardBack, cardLabel, cardOff, discChip, discLabel, discPayload, discTotal, lineLabel, totalDiscError, unitsOf, type Disc } from '../lib/discount';
 import { useCardOff } from '../lib/cardOff';
 import DiscountPicker from '../components/DiscountPicker';
 import BuffetSheet, { BUFFET_PRICE, BuffetTag, buffetSummary, type BuffetPick } from '../components/BuffetSheet';
@@ -32,7 +32,9 @@ export default function Order() {
   const [err, setErr] = useState<string | null>(null);
   const [stuck, setStuck] = useState<QueuedCall | null>(null);
   const [discount, setDiscount] = useState<Disc>(null);
-  const [cards, setCards] = useState(0); // số card khách đưa (0189)
+  const [cards, setCardN] = useState(0); // số card khách đưa (0189)
+  const [broken, setBroken] = useState(0); // trong đó rách, hỏng, không cộng lại vào kho (0200)
+  const setCards = (n: number) => { setCardN(n); setBroken((b) => Math.min(b, n)); };
   const cardCfg = useCardOff(outlet?.id);
   const [reason, setReason] = useState('');
   const [discOpen, setDiscOpen] = useState(false);
@@ -109,7 +111,7 @@ export default function Order() {
   const dSel = isGift ? null : discount;
   const ks = allocate(dLines, dSel);
   const us = unitsOf(dLines, dSel);
-  const card = { count: isGift || !cardCfg?.enabled ? 0 : cards, unit: cardCfg?.vnd || 0 };
+  const card = { count: isGift || !cardCfg?.enabled ? 0 : cards, unit: cardCfg?.vnd || 0, broken };
   const discErr = totalDiscError(dLines, dSel, card);
   const otherOff = discErr ? 0 : discTotal(dLines, dSel);
   const disc = discErr ? 0 : otherOff + cardOff(card); // tổng giảm: giảm giá khác + card
@@ -252,7 +254,7 @@ export default function Order() {
         outlet_id: outlet!.id, client_id: id, business_date: today, placed_at: new Date().toISOString(), lines,
         ...(isGift ? { is_gift: true, note: 'Tặng' } : pay ? { payment_method: pay } : {}),
         ...(cust.trim() ? { customer_name: cust.trim() } : {}),
-        ...(disc > 0 && !isGift ? { ...discPayload(discount, bottles, reason), ...(card.count ? { card_count: card.count, discount_reason: reason.trim() || null } : {}) } : {})
+        ...(disc > 0 && !isGift ? { ...discPayload(discount, bottles, reason), ...(card.count ? { card_count: card.count, card_returned: cardBack(card), discount_reason: reason.trim() || null } : {}) } : {})
       }
     };
   }
@@ -354,7 +356,7 @@ export default function Order() {
         <DiscountPicker
           rows={rows.map((r) => ({ key: r.key, name: `${rowName(r)}${r.less ? ' · ít đường' : ''}`, price: r.p.price, qty: r.qty,
             icon: r.container === 'coc' ? <Cup color={r.p.color} size={24} /> : <Bottle color={r.p.color} size={24} /> }))}
-          disc={discount} setDisc={setDiscount} card={cardCfg?.enabled ? card : null} setCards={setCards} />
+          disc={discount} setDisc={setDiscount} card={cardCfg?.enabled ? card : null} setCards={setCards} setBroken={setBroken} />
         {(discount || card.count > 0) && (
           <label className="input-wrap">
             <input value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Lý do (không bắt buộc), vd: khách quen" aria-label="Lý do giảm giá" maxLength={80} />
@@ -385,6 +387,10 @@ export default function Order() {
                 <div className="row between xs num muted"><span>Tạm tính</span><span>{vnd(gross)}</span></div>
                 {otherOff > 0 && <div className="row between xs num strong" style={{ color: 'var(--ink-brand)' }}><span>{discLabel(dSel, discParts, bottles)}</span><span>− {vnd(otherOff)}</span></div>}
                 {card.count > 0 && <div className="row between xs num strong" style={{ color: 'var(--ink-brand)' }}><span>{cardLabel(card.count)}</span><span>− {vnd(cardOff(card))}</span></div>}
+                {card.count > 0 && (
+                  <div className="row between xs num"><span className="muted">Cộng vào kho {cardBack(card)} card</span>
+                    {cardBack(card) < card.count && <span className="strong" style={{ color: 'var(--warn)' }}>{card.count - cardBack(card)} rách, hỏng</span>}</div>
+                )}
               </>
             )}
             <div style={{ height: 1, background: 'var(--border)' }} />

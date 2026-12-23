@@ -612,6 +612,7 @@ Tiền lệch = `cash_counted − cash_open + transfer_counted − expected_cash
 | `order_lines` | `discount_qty`, `discount_unit_vnd` | số phần của dòng được giảm và tiền giảm mỗi phần. `line_total_vnd` vẫn là tiền trước giảm | 0054 |
 | `orders` | `discount_kind`, `discount_value` | kiểu giảm: `pct` (giá trị 5 hoặc 10), `per_part` (số đồng mỗi phần), `order` (số đồng cho cả đơn). Null = không giảm, đơn chỉ có card, hoặc đơn trước 0063 (app suy 5%/10% từ dòng) | 0063 |
 | `orders` | `card_count`, `card_unit_vnd` | số card khách đưa và tiền trừ mỗi card lúc bán. `discount_vnd` là tổng giảm, đã gồm tiền card | 0189 |
+| `orders` | `card_returned` | số card cộng lại vào kho (0 đến `card_count`); phần còn lại là card rách, hỏng. Sổ kho ghi `stock_movements.reason = 'card_return'`, mặt hàng `card_moi`, `ref_table = 'orders'` | 0200 |
 | `order_lines` | `card_vnd` | phần tiền card chia cho dòng theo giá trị, để lãi theo món đúng | 0189 |
 | `org_cash_settings` | `card_off_vnd`, `card_off_enabled` | tiền trừ mỗi card (2.000) và cờ bật tắt; app đọc bằng `fn_card_off(outlet)` | 0189 |
 | `expenses` | `till_outlet_id` | két đã trả tiền; null = két của chính `outlet_id`. `outlet_id` là chi phí của ai. `_shift_expense` lọc theo `coalesce(till_outlet_id, outlet_id)` | 0191 |
@@ -635,7 +636,7 @@ Một ngoại lệ có chủ ý của nguyên tắc sổ cái nối thêm: `fn_s
 | `per_part` | bớt `discount_amount` đồng mỗi phần; cả đơn hoặc N phần giá cao nhất | không quá giá của món được giảm |
 | `order` | một khoản cho cả đơn. Mỗi phần chịu `floor(khoản × giá / tạm tính)`; phần lẻ vài đồng tính ở `orders.discount_vnd` | không quá tạm tính |
 
-**Card (0189).** `fn_post_order(p)` nhận thêm `card_count`; tiền card = `card_count` × `card_off_vnd`, cộng vào khoản giảm ở bảng trên. Tổng giảm lớn hơn tạm tính thì từ chối. Sửa đơn giữ mức tiền card của đơn cũ.
+**Card (0189).** `fn_post_order(p)` nhận thêm `card_count`; tiền card = `card_count` × `card_off_vnd`, cộng vào khoản giảm ở bảng trên. Tổng giảm lớn hơn tạm tính thì từ chối. Sửa đơn giữ mức tiền card của đơn cũ. Từ 0200 nhận thêm `card_returned` (không gửi = cộng đủ `card_count`). `fn_set_card_returned(p_order, p_returned)` sửa số cộng kho sau khi lưu: ghi thêm một dòng `card_return` chênh lệch và một dòng `audit_log` hành động `card`, không đổi tiền.
 
 Đơn tặng bỏ qua giảm giá. Đơn mà mọi dòng có số lượng ≤ 0 bị từ chối.
 

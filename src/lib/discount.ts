@@ -15,9 +15,12 @@ export type Disc =
   | { kind: 'order'; amount: number };
 export type DiscKind = 'pct' | 'per_part' | 'order';
 
-/** Card khách đưa (Tùng 22/12, 0189): trừ vào tổng đơn, cộng với giảm giá khác. unit = số tiền trừ mỗi card. */
-export type CardDisc = { count: number; unit: number };
+/** Card khách đưa (Tùng 22/12, 0189): trừ vào tổng đơn, cộng với giảm giá khác. unit = số tiền trừ mỗi card.
+ *  broken = số card rách, hỏng: vẫn giảm đủ tiền, chỉ không cộng lại vào kho (Tùng 23/12, 0200). */
+export type CardDisc = { count: number; unit: number; broken?: number };
 export const cardOff = (c: CardDisc) => c.count * c.unit;
+/** Số card cộng lại vào kho. */
+export const cardBack = (c: CardDisc) => c.count - Math.min(c.broken || 0, c.count);
 export const cardLabel = (n: number) => `Khách đưa ${n} card`;
 export const PER_PART_QUICK = [2000, 3000, 5000, 10000];
 export const ORDER_QUICK = [5000, 10000, 15000, 20000];

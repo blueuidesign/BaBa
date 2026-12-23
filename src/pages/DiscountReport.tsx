@@ -8,7 +8,7 @@ import { Header, Loading } from '../components/ui';
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 
-/** Giảm giá trong kỳ (thiết kế TC06; Tùng duyệt 22/12 10:44): card, giảm theo %, giảm theo tiền. Mở từ Báo cáo, ?tu=&den= (gồm cả ngày den). */
+/** Giảm giá trong kỳ (thiết kế TC06, TC14; Tùng duyệt 22/12 10:44, 23/12 10:11): card, giảm theo %, giảm theo tiền. Mở từ Báo cáo, ?tu=&den= (gồm cả ngày den). */
 export default function DiscountReport() {
   const { outlet } = useApp();
   const [sp] = useSearchParams();
@@ -17,7 +17,7 @@ export default function DiscountReport() {
   const { data: s, loading } = useLoad(async (oid) => {
     const rows: any[] = [];
     for (let off = 0; ; off += 1000) {
-      const { data, error } = await supabase.from('orders').select('discount_vnd,discount_kind,card_count,card_unit_vnd,order_lines(discount_qty)')
+      const { data, error } = await supabase.from('orders').select('discount_vnd,discount_kind,card_count,card_unit_vnd,card_returned,order_lines(discount_qty)')
         .eq('outlet_id', oid).eq('status', 'active').gt('discount_vnd', 0).gte('business_date', from).lte('business_date', to).order('id').range(off, off + 999);
       if (error) throw error;
       rows.push(...(data || []));
@@ -50,6 +50,14 @@ export default function DiscountReport() {
               {row('Giảm theo tiền', `${s.moneyOrders} đơn`, s.money)}
               <span className="xs muted" style={{ padding: '10px 0' }}>Đơn vừa có card vừa giảm cách khác thì tính ở cả hai dòng, mỗi dòng đúng phần tiền của nó. Đơn ghi trước 22/12/2026 không có số card.</span>
             </section>
+            {s.cards > 0 && (
+              <section className="card tight">
+                <div className="h2" style={{ padding: '12px 0 2px' }}>Card thu lại</div>
+                <div className="list-row"><span className="grow small strong">Khách đưa</span><span className="num strong">{s.cards} card</span></div>
+                <div className="list-row"><span className="grow small strong">Cộng vào kho</span><span className="num strong" style={{ color: 'var(--ink-brand)' }}>{s.back} card</span></div>
+                <div className="list-row"><span className="grow small strong">Rách, hỏng, không cộng</span><span className="num strong" style={{ color: s.cards > s.back ? 'var(--warn)' : undefined }}>{s.cards - s.back} card</span></div>
+              </section>
+            )}
           </>
         )}
       </main>

@@ -132,6 +132,7 @@ Phiên bản 1.2 · 19/11/2026 · Thêm B-3 (giảm giá), B-4 (đổi ngày bá
 - Khi chọn Theo tiền · Mỗi phần thì mỗi phần bớt một số tiền (nút +/− bước 1.000 đ, nút nhanh 2.000 · 3.000 · 5.000 · 10.000), cho tất cả phần hoặc một số phần.
 - Khi chọn Theo tiền · Tổng đơn thì gõ một khoản cho cả đơn (nút nhanh 5.000 · 10.000 · 15.000 · 20.000); app tự chia theo giá trị từng món để báo cáo lãi từng món đúng.
 - Khi khách đưa card thì gõ **Số card**, mỗi card trừ 2.000 đ vào tổng đơn (số tiền ở Thiết lập), dùng cùng lúc với giảm giá khác được (Hà, Tùng 22/12; TC01–TC08).
+- Card khách đưa tự cộng lại vào kho. Card rách, hỏng thì bớt số cộng, tiền giảm giữ nguyên; lưu rồi vẫn sửa được ở Chi tiết đơn (nhân viên: đơn hôm nay; chủ: 7 ngày). Hủy đơn hay đổi thành đơn tặng thì trừ lại (Tùng 23/12; TC09–TC15).
 - Khi giảm tất cả phần thì danh sách từng phần ẩn, bấm Xem từng phần mới hiện.
 - Báo cáo có Giảm giá trong kỳ: tiền giảm do card (số card, số đơn), theo %, theo tiền.
 - Màn rà soát, hóa đơn, chi tiết đơn ghi rõ kiểu giảm, ví dụ "Giảm 5.000 đ/phần · 5 phần", "Giảm 10.000 đ tổng đơn".

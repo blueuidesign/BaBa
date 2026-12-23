@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { allocate, discChip, discError, discFromOrder, discLabel, discPayload, discTotal, lineDiscs, pctOf, savedDiscRows, showLineDisc, totalDiscError, unitDisc, type Disc } from '../discount';
+import { allocate, cardBack, cardOff, discChip, discError, discFromOrder, discLabel, discPayload, discTotal, lineDiscs, pctOf, savedDiscRows, showLineDisc, totalDiscError, unitDisc, type Disc } from '../discount';
 import { sumDiscounts } from '../discountReport';
+import { cardFixes } from '../cardReturned';
 
 // App tính giảm giá để hiện trước khi lưu; máy chủ (fn_post_order) tính lại.
 // Các con số ở đây trùng với tests/db/t_01_ghi_don.sql và t_08_giam_theo_tien.sql để hai bên không lệch nhau.
@@ -108,6 +109,18 @@ describe('card khách đưa (0189)', () => {
     expect(discChip(null, 0, 2, 3)).toBe('Khách đưa 3 card');
     expect(discChip(d10, 2, 2, 0)).toBe('Giảm 10% · cả đơn');
   });
+  it('số card cộng vào kho: trừ card hỏng, không ảnh hưởng tiền giảm (0200)', () => {
+    expect(cardBack({ count: 3, unit: 2000 })).toBe(3);
+    expect(cardBack({ count: 3, unit: 2000, broken: 1 })).toBe(2);
+    expect(cardBack({ count: 1, unit: 2000, broken: 2 })).toBe(0); // bớt số card sau khi đã báo hỏng
+    expect(cardOff({ count: 3, unit: 2000, broken: 3 })).toBe(6000);
+  });
+  it('lần sửa số card cộng kho: bỏ dòng ghi cùng lúc với đơn (0200)', () => {
+    const at = '2026-12-23T00:40:00Z', later = '2026-12-23T02:15:00Z';
+    expect(cardFixes([{ qty_delta: 2, created_at: at, created_by: 'a' }], at)).toEqual([]);
+    expect(cardFixes([{ qty_delta: 2, created_at: at, created_by: 'a' }, { qty_delta: '-1', created_at: later, created_by: 'b' }], at)).toEqual([{ at: later, by: 'b', from: 2, to: 1 }]);
+    expect(cardFixes([{ qty_delta: 1, created_at: later, created_by: 'b' }], at)).toEqual([{ at: later, by: 'b', from: 0, to: 1 }]); // lúc đầu cả card đều hỏng
+  });
   it('đọc lại đơn đã lưu: tách tiền card khỏi giảm giá khác', () => {
     expect(discFromOrder(o, saved)).toEqual(d10);
     expect(savedDiscRows(o, saved)).toEqual([{ label: 'Giảm 10% · cả đơn', vnd: 4200 }, { label: 'Khách đưa 2 card', vnd: 4000 }]);
@@ -123,12 +136,12 @@ describe('card khách đưa (0189)', () => {
   });
   it('báo cáo giảm giá trong kỳ: đơn có cả hai loại chia đúng tiền', () => {
     const s = sumDiscounts([
-      { ...o },
-      { discount_vnd: 2000, discount_kind: null, card_count: 1, card_unit_vnd: 2000 },
+      { ...o, card_returned: 1 },
+      { discount_vnd: 2000, card_returned: 1, discount_kind: null, card_count: 1, card_unit_vnd: 2000 },
       { discount_vnd: 10000, discount_kind: 'order', card_count: 0, card_unit_vnd: 0 },
       { discount_vnd: 1500, discount_kind: null, card_count: 0, card_unit_vnd: 0, lines_pct: true }
     ]);
-    expect(s).toEqual({ total: 21700, cardOrders: 2, cards: 3, card: 6000, pctOrders: 2, pct: 5700, moneyOrders: 1, money: 10000 });
+    expect(s).toEqual({ total: 21700, cardOrders: 2, cards: 3, back: 2, card: 6000, pctOrders: 2, pct: 5700, moneyOrders: 1, money: 10000 });
     expect(s.card + s.pct + s.money).toBe(s.total);
   });
 });
