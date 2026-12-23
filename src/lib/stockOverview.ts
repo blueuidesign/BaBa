@@ -12,9 +12,9 @@ export type OverviewItem = {
   dry: number; soaked: number; ready: number | null; frozen: number;
   /** ratio: gam sẵn dùng ra từ 1 g gốc; total_raw, use_raw: tổng còn và dùng mỗi ngày, quy về gam gốc. */
   ratio: number; total_raw: number; use_raw: number; low: boolean;
-  /** 0206: phần sẵn dùng còn lại thuộc đợt giao nào (chỉ chi nhánh). */ lots: Lot[];
+  /** 0207: phần sẵn dùng còn lại thuộc đợt giao nào (chỉ chi nhánh). */ lots: Lot[];
 };
-/** Ly chia sẵn của một món (0206): sổ riêng, không cộng vào gam nguyên liệu. held: số chai tồn đang tính là làm từ ly. */
+/** Ly chia sẵn của một món (0207): sổ riêng, không cộng vào gam nguyên liệu. held: số chai tồn đang tính là làm từ ly. */
 export type CupStock = { product_id: string; name: string; fresh: number; frozen: number; held: number; fresh_id: string | null; frozen_id: string | null; lots: Lot[]; frozen_since: string | null };
 export type StockOverview = {
   kitchen: boolean; weighed: { date: string; at: string } | null; schedule: WeighSchedule | null;

@@ -10,7 +10,7 @@ import { supabase } from '../lib/supabase';
 import { ACTION_LABEL, DUE_COLOR, dueOf, dueText, fetchDueStock, fetchItemLots, fetchStockTasks, returnLink, rpcStock, taskTitle, type DueItem, type StockTask, type TaskAction } from '../lib/dueStock';
 
 /**
- * Hàng tươi sắp hết hạn (Tùng 23/12/2026 15:30, 16:39; thiết kế PG14–PG16; 0206).
+ * Hàng tươi sắp hết hạn (Tùng 23/12/2026 15:30, 16:39; thiết kế PG14–PG16; 0207).
  * Chủ chọn cách xử lý từng loại rồi gửi; nhân viên làm xong, xác nhận thì kho mới đổi (R4).
  */
 const errMsg = (e: unknown) => ((e as Error).message || 'lỗi không rõ').replace(/\.$/, '');

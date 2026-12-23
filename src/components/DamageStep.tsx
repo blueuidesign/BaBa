@@ -11,7 +11,7 @@ import { Icon } from './ui';
  * Đã nấu nhập gam đã nấu, kho trừ tạm 1 g nấu = 1 g gốc (0077). Lưu cùng bản cuối ngày (fn_post_day_end, khóa "damage").
  */
 /** 0136 (KH11): ở bếp có thêm soaked (đã ngâm), cookeditem (mặt hàng đã nấu, trừ thẳng kho đã nấu), frozen (cấp đông) */
-export type DamageKind = 'cooked' | 'raw' | 'pack' | 'soaked' | 'cookeditem' | 'frozen' | /** 0206: ly chia sẵn, tính theo ly */ 'cup';
+export type DamageKind = 'cooked' | 'raw' | 'pack' | 'soaked' | 'cookeditem' | 'frozen' | /** 0207: ly chia sẵn, tính theo ly */ 'cup';
 /** Một lần cân của dòng hủy (0188, HH11–HH15): hộp, khối lượng một hộp, số hộp, tổng cân cả hộp. box = id hộp, 'bag' (túi), 'custom' (tự gõ) hoặc '' (chưa chọn). */
 export type DamagePart = { box: string; boxLabel?: string; tare: string; n: number; gross: string };
 /** Dòng hủy. Có parts thì qty = cộng các lần cân hợp lệ (tổng cân − hộp × số hộp). */
@@ -285,7 +285,7 @@ export default function DamageStep({ ingredients, onHand, value, onChange, costs
   kitchen?: boolean;
   /** Có thì dòng gam cân theo hộp của chi nhánh (0188, H1, H4). Bếp chưa có danh sách hộp nên không truyền. */
   outletId?: string;
-  /** Ly chia sẵn đang có (0206): có thì thêm tab Theo ly */
+  /** Ly chia sẵn đang có (0207): có thì thêm tab Theo ly */
   cups?: CupStock[];
 }) {
   const [tab, setTab] = useState<DamageKind>(kitchen ? 'raw' : 'cooked');

@@ -1,6 +1,6 @@
 # Phiếu giao theo ly, tồn tươi theo ngày giao, phiếu trả về bếp · thiết kế v0.4
 
-23/12/2026 · việc 23 và việc 20 · màn PG03–PG22 · **đã code** (Tùng 16:47 "code đi nhé", 17:15 "xong thì đẩy lên app"), migration `0206`, PR 290 · thay bản v0.3
+23/12/2026 · việc 23 và việc 20 · màn PG03–PG22 · **đã code** (Tùng 16:47 "code đi nhé", 17:15 "xong thì đẩy lên app"), migration `0207`, PR 290 · thay bản v0.3
 
 Lời Tùng (10:22, 11:25, 15:30, 16:39 ngày 23/12) ghi nguyên văn ở `docs/Thong_tin_cung_cap.md`.
 
@@ -45,7 +45,7 @@ Lấy số đang còn, xếp vào đợt giao mới nhất trước, dư thì l�
 - Bếp chính 01 ghi mẻ nấu, mẻ ngâm lần cuối ngày 11/12, Tùng xác nhận hiện chưa dùng chức năng này (16:39).
 - Số ly chia sẵn hiện chỉ lấy từ lần kiểm gần nhất (`day_end_weigh_parts.cups`), chưa có sổ ly.
 
-## Đã làm trong code (0206)
+## Đã làm trong code (0207)
 
 - **Sổ ly** là mặt hàng ẩn trong `ingredients` (`cup_of` = món, `cup_state` = `fresh` hoặc `frozen`, đơn vị `ly`, `status = 'hidden'`), app tự tạo ở lần đầu cần. Số ly vì vậy đi chung sổ cái `stock_movements`, hoàn tác và truy vết như mọi hàng khác.
 - **Phiếu** nhớ bếp đã trừ kho nào ở từng dòng (`draws`), nên hủy phiếu thì trả lại đúng từng kho. Màn Xem lại gọi `fn_transfer_preview`: chạy đúng hàm gửi rồi bỏ, nên số xem trước và số ghi thật luôn giống nhau.
@@ -55,4 +55,4 @@ Lấy số đang còn, xếp vào đợt giao mới nhất trước, dư thì l�
 - `fn_transfer_cup_lines` không dùng nữa. Lỗi thanh long hụt 32,3 g mỗi ly (giao 60 g, bán trừ 92,3 g) hết theo: bếp trừ gốc 60 ÷ 0,65, chi nhánh chỉ cộng ly.
 - Giới hạn: Chia hàng theo kế hoạch (`/bep/chia-hang`) vẫn giao theo gam như trước; muốn giao theo ly thì dùng phiếu giao.
 
-Kiểm thử: `tests/db/t_206_phieu_giao_theo_ly.sql`, `src/lib/__tests__/transfers.test.ts`, `dueStock.test.ts`.
+Kiểm thử: `tests/db/t_207_phieu_giao_theo_ly.sql`, `src/lib/__tests__/transfers.test.ts`, `dueStock.test.ts`.

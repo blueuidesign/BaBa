@@ -1,4 +1,4 @@
--- 0206: ly chia sẵn là số ly trên sổ chi nhánh; bếp trừ lùi; bán trừ ly trước; kiểm cuối ngày so ly với ly;
+-- 0207: ly chia sẵn là số ly trên sổ chi nhánh; bếp trừ lùi; bán trừ ly trước; kiểm cuối ngày so ly với ly;
 -- trả về bếp chọn kho; chủ nhờ cất đông, mang về; tồn theo đợt giao (việc 23, 20)
 begin;
 do $$

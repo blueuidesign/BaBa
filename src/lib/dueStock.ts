@@ -1,7 +1,7 @@
 import { supabase } from './supabase';
 import { ddmm } from './format';
 
-/** Hàng tươi theo đợt giao, việc chủ nhờ làm với hàng sắp hết hạn (0206, thiết kế PG12–PG19). */
+/** Hàng tươi theo đợt giao, việc chủ nhờ làm với hàng sắp hết hạn (0207, thiết kế PG12–PG19). */
 /** qty: phần còn của đợt giao đó. transfer_id null: phần không rõ của đợt giao nào (đếm dư, chi nhánh tự làm). */
 export type Lot = { transfer_id: string | null; code: string | null; received_on: string | null; cooked_on: string | null; sell_until: string | null; delivered: number | null; qty: number };
 export const normLots = (l: Lot[] | null | undefined): Lot[] => (l || []).map((x) => ({ ...x, qty: Number(x.qty), delivered: x.delivered == null ? null : Number(x.delivered) }));

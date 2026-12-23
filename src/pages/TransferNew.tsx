@@ -12,7 +12,7 @@ import { DUE_COLOR, dueOf, dueText } from '../lib/dueStock';
 import { fetchTransferTargets, GROUP_TITLE, previewTransfer, rpcTransfer, shortRaw, typed, unitLabel, type GroupKey, type SendLine, type SendPayload, type Transfer } from '../lib/transfers';
 
 /**
- * Lập phiếu (Tùng 23/12/2026 10:22, 15:30, 16:39; thiết kế PG03–PG07, PG17; 0206).
+ * Lập phiếu (Tùng 23/12/2026 10:22, 15:30, 16:39; thiết kế PG03–PG07, PG17; 0207).
  * Bếp giao chi nhánh: bốn nhóm Đã chia theo ly, Đã chế biến, Gốc bột syrup, Vật tư. Chi nhánh trả về bếp: cùng khung, chỉ hiện hàng đang còn, theo từng đợt giao.
  * Ngày làm không điền sẵn (Tùng 15:30). Bấm Xem lại phiếu thì máy chủ tính thử bếp sẽ trừ kho nào, chưa ghi gì.
  */

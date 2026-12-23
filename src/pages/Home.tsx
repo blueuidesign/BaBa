@@ -89,7 +89,7 @@ export default function Home() {
       fetchSyrupPlan(oid).catch(() => null),
       // Tồn kho theo từng trạng thái (0194) cho thẻ Thông tin kho. Lỗi thì ẩn thẻ.
       fetchStockOverview(oid).catch(() => null),
-      // Việc chủ nhờ làm với hàng sắp hết hạn (0206)
+      // Việc chủ nhờ làm với hàng sắp hết hạn (0207)
       outlet?.model !== 'KITCHEN' ? fetchStockTasks(oid).then((l) => l.filter((t) => t.status === 'open')).catch(() => []) : Promise.resolve([])
     ]);
     // Két còn (TM20, TM21): chỉ chi nhánh

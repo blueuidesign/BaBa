@@ -41,7 +41,7 @@ export default function StockCount() {
   const [vals, setVals] = useState<Record<string, string>>({});
   const [bottle, setBottle] = useState<BottleParts>({});
   const [weigh, setWeigh] = useState<Record<string, WeighInput>>({});
-  const [cups, setCups] = useState<Record<string, CupCount>>({}); // có mặt nghĩa là đã đếm, kể cả 0 (0206)
+  const [cups, setCups] = useState<Record<string, CupCount>>({}); // có mặt nghĩa là đã đếm, kể cả 0 (0207)
   const [preview, setPreview] = useState<PreviewRow[] | null>(null);
   const [reason, setReason] = useState<CountReason | null>(null);
   const [note, setNote] = useState('');

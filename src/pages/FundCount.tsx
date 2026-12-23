@@ -195,6 +195,7 @@ function Result({ f, cash, bank }: { f: Fund; cash: number; bank: number }) {
         {plus('Thu khác', s.other, '+')}
         {plus('Chi từ quỹ', s.expense, '−')}
         {plus('Giao tiền lẻ cho chi nhánh', s.give, '−')}
+        {s.back > 0 && plus('Trả lại tiền bù dư', s.back, '−')}
         {plus('Lấy ra khỏi quỹ', s.out, '−')}
         <Pair a="Quỹ trên app bây giờ" b={money(f.cash + f.bank)} strong style={ruled} />
         <Fold label="Tổng doanh thu" value={money(rev)}>

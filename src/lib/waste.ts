@@ -44,7 +44,7 @@ export const damageLines = (d: Damage) => Object.entries(d).filter(([, x]) => x.
     ...(ps.length ? { parts: ps.map((p) => ({ box_id: UUID.test(p.box) ? p.box : null, box_label: p.boxLabel || null, tare: p.box === 'bag' ? 0 : Number(p.tare.replace(',', '.')) || 0, n: p.box === 'bag' ? 1 : p.n, gross: Number(p.gross.replace(',', '.')) })) } : {}) };
 });
 
-/** Số ly ghi hủy theo mặt hàng ly (0206). */
+/** Số ly ghi hủy theo mặt hàng ly (0207). */
 export const cupQty = (d: Damage): Record<string, number> => Object.fromEntries(Object.entries(d).filter(([k, x]) => parseDamageKey(k).kind === 'cup' && x.qty > 0).map(([k, x]) => [parseDamageKey(k).id, x.qty]));
 /** Số ly hủy theo món mà sổ kho chưa trừ: phần đang nhập, trừ phần của bản đã lưu khi đang sửa (bản cũ đã trừ sổ rồi). */
 export function cupDamage(d: Damage, saved: { ingredient_id: string; qty: number }[], editing: boolean, ings: Record<string, { cup_of?: string | null }>): Record<string, number> {

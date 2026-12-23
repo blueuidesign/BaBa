@@ -27,9 +27,9 @@ export type WeighInput = {
   /** Nước đường (0138): số chai nguyên; gross, n, more là các lần cân chai dở (vỏ lấy ở Thiết lập). */
   full?: string; gross?: string; tare?: string; n?: string; more?: WeighPart[];
 };
-/** Số ly đếm được của một món. Có mặt trong danh sách nghĩa là đã đếm, kể cả 0/0 (0206). reason: vì sao thiếu ly. */
+/** Số ly đếm được của một món. Có mặt trong danh sách nghĩa là đã đếm, kể cả 0/0 (0207). reason: vì sao thiếu ly. */
 export type CupCount = { fresh: number; frozen: number; reason?: string; note?: string };
-/** So ly với ly (0206, R3): thiếu là lệch, cần lý do; dư là chi nhánh tự chia thêm, app trừ gam. */
+/** So ly với ly (0207, R3): thiếu là lệch, cần lý do; dư là chi nhánh tự chia thêm, app trừ gam. */
 export type CupCheck = { product_id: string; name: string; expected: number; fresh: number; frozen: number; left: number; extra: number; short: number; money: number; default_reason: string | null };
 /** damaged: số ly ghi hủy ở bước Hủy hàng hỏng mà máy chủ chưa biết, vì chưa lưu. */
 export async function checkCups(p: { outlet_id: string; business_date: string; lines: unknown[]; weighs: unknown[]; weighed_at?: string | null }, damaged: Record<string, number> = {}): Promise<CupCheck[]> {
@@ -165,7 +165,7 @@ export const cupTotal = (cups: Record<string, CupCount>) => Object.values(cups).
 
 type SendItem = { ingredient_id: string; empty?: boolean; skip?: boolean; lines?: { state: WeighState; box_id: string | null; box_label: string | null; tare: number; n: number; gross: number }[]; reason?: string; note?: string } | { product_id: string; fresh: number; frozen: number; reason?: string };
 /**
- * Dòng gửi máy chủ. Nguyên liệu bắt buộc (sổ khác 0 hoặc hôm nay có ghi) phải cân hoặc bấm Hết, kể cả khi nằm trong ly: ly có sổ riêng (0206).
+ * Dòng gửi máy chủ. Nguyên liệu bắt buộc (sổ khác 0 hoặc hôm nay có ghi) phải cân hoặc bấm Hết, kể cả khi nằm trong ly: ly có sổ riêng (0207).
  * Trả lỗi bằng lời khi còn dòng chưa cân hoặc nhập sai.
  */
 export function buildWeighs(items: WeighItem[], input: Record<string, WeighInput>, cups: Record<string, CupCount> = {}, cfg: SyrupCfg = SYRUP_DEFAULT): { weighs: SendItem[]; error: string | null } {

@@ -23,7 +23,7 @@ describe('vì sao ra số này', () => {
   });
   it('bảng đối chiếu cộng trừ ra đúng tổng quỹ, nộp rút không tính vào thu hay chi', () => {
     const s = fundSums(lines);
-    expect(s).toEqual({ revenue: 582000, investor: 1000000, other: 0, expense: 1232400, give: 0, out: 0 });
+    expect(s).toEqual({ revenue: 582000, investor: 1000000, other: 0, expense: 1232400, give: 0, back: 0, out: 0 });
     expect(5500000 + s.revenue + s.investor + s.other - s.expense - s.give - s.out).toBe(5849600);
   });
 });

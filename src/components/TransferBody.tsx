@@ -4,7 +4,7 @@ import { ddmm } from '../lib/format';
 import { pairCups, cupCount, drawRows, groupLines, qtyLabel, takeText, unitLabel, type DrawRow, type GroupKey, type LineState, type Transfer, type TransferLine } from '../lib/transfers';
 import { Bottle, Icon } from './ui';
 
-/** Phần ruột của phiếu giao, phiếu trả: bốn nhóm, dùng chung cho Xem lại, chi tiết và nhận hàng (0206, thiết kế PG07–PG10, PG18). */
+/** Phần ruột của phiếu giao, phiếu trả: bốn nhóm, dùng chung cho Xem lại, chi tiết và nhận hàng (0207, thiết kế PG07–PG10, PG18). */
 export const line = '1px solid var(--border)';
 export const col: CSSProperties = { display: 'flex', flexDirection: 'column', minWidth: 0 };
 export const muted: CSSProperties = { color: 'var(--ink-muted)' };

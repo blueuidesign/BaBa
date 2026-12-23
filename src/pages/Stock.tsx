@@ -19,7 +19,7 @@ const KEYS = ['', 'goc', 'che-bien', 'ly', 'vat-tu'];
 /** Danh sách dài hơn 6 dòng thì hiện 5 dòng đầu (Tùng 22/12 14:44). */
 const cut = <T,>(l: T[], open: boolean) => (open || l.length <= 6 ? l : l.slice(0, 5));
 
-/** Hạn ghi ngay dưới tên, không chia nhóm (Tùng 23/12 16:39; 0206) */
+/** Hạn ghi ngay dưới tên, không chia nhóm (Tùng 23/12 16:39; 0207) */
 const Due = ({ lots, unit }: { lots: Lot[]; unit: string }) => <>{dueNotes(lots, unit, vnToday()).map((x) => <span key={x.text} className="xs" style={{ display: 'block', fontWeight: 600, lineHeight: '15px', color: x.color }}>{x.text}</span>)}</>;
 
 function More({ n, w, open, onClick }: { n: number; w: string; open: boolean; onClick: () => void }) {

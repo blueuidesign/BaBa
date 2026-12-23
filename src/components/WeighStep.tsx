@@ -14,14 +14,14 @@ const f1 = (n: number) => (Math.round(n * 10) / 10).toLocaleString('vi-VN');
 const vnd = (n: number) => `${n < 0 ? '−' : n > 0 ? '+' : ''}${Math.abs(n).toLocaleString('vi-VN')} đ`;
 const sgn = (n: number) => `${n < 0 ? '−' : '+'}${f1(Math.abs(n))}`;
 const addDays = (d: string, n: number) => new Date(Date.parse(`${d}T00:00:00Z`) + n * 86400000).toISOString().slice(0, 10);
-/** Lý do thiếu ly (0206): nhóm lý do cân, đổi chữ cho hợp với đếm ly */
+/** Lý do thiếu ly (0207): nhóm lý do cân, đổi chữ cho hợp với đếm ly */
 const CUP_REASONS = WEIGH_REASONS.filter((r) => r !== 'Múc tay nhiều hơn công thức');
 const LINES: [string, string][] = [['xanh', 'Mầm Xanh'], ['sang', 'Mầm Sáng'], ['lanh', 'Mầm Lành'], ['tre', 'Mầm Trẻ']];
 
 /**
  * Bước Kiểm nguyên liệu tồn và Đối chiếu trong Ghi cuối ngày (thiết kế KM01–KM06, 0194), chỉ có ở chi nhánh dùng bếp.
  * Ít nhất 2 ngày kiểm một lần; ngày không bắt buộc vẫn kiểm được và có nút Bỏ qua cả phần (onSkipAll).
- * Hai phần: cân nguyên liệu để chung (trạng thái → hộp → số hộp → tổng cân) và đếm ly chia sẵn. Ly có sổ riêng, so ly với ly (0206, R3).
+ * Hai phần: cân nguyên liệu để chung (trạng thái → hộp → số hộp → tổng cân) và đếm ly chia sẵn. Ly có sổ riêng, so ly với ly (0207, R3).
  * Đối chiếu so TỔNG quy về gam gốc của mỗi nguyên liệu, không so từng trạng thái (Tùng 17/12 09:41).
  */
 export default function WeighStep({ items, input, setInput, cups, setCups, cupBook, damaged, products, outletId, date, schedule, weighAt, setWeighAt, lines, sub, right, top, onBack, onNext, onSkipAll }: {

@@ -17,7 +17,7 @@ import { partsText, type DamagePart } from './DamageStep';
 export type SavedWeigh = { ingredient_id: string; gross_qty: number | null; tare_qty: number | null; net_qty: number; expected_qty: number; diff_qty: number; used_qty: number; limit_qty: number; over: boolean; reason: string | null; note: string | null; estimated?: boolean; since_date?: string | null;
   ingredients: { name: string; unit: string; grp: string; sort_order: number | null } | null };
 export type SavedPart = { ingredient_id: string; state: string; box_label: string | null; tare_each: number; box_count: number; gross_qty: number; net_qty: number; raw_qty: number; product_id: string | null; cups: number | null };
-/** Ly chia sẵn đếm được cuối ngày (0206). Bản ghi trước 0206 nằm ở SavedPart, trạng thái ly_. */
+/** Ly chia sẵn đếm được cuối ngày (0207). Bản ghi trước 0207 nằm ở SavedPart, trạng thái ly_. */
 export type SavedCup = { product_id: string; fresh: number; frozen: number; left_qty: number; expected_qty: number; extra_qty: number; short_qty: number; reason: string | null };
 export type DamageRow = { ingredient_id: string; qty: number; reason: string | null; cooked: boolean; note: string; parts: DamagePart[] };
 

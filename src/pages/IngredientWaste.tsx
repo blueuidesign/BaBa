@@ -36,7 +36,7 @@ export default function IngredientWaste() {
   const me = session?.user.id;
   useEffect(() => { if (!who && people.length) setWho(defaultWho(people, me)); }, [people, me, who]);
   const { data: stock } = useLoad((oid) => fetchStock(oid), []);
-  const cupBook = useLoad((oid) => fetchStockOverview(oid).then((o) => o.cups).catch(() => []), []).data || []; // ly chia sẵn (0206)
+  const cupBook = useLoad((oid) => fetchStockOverview(oid).then((o) => o.cups).catch(() => []), []).data || []; // ly chia sẵn (0207)
   const onHand = useMemo(() => Object.fromEntries((stock || []).map((s) => [s.ingredient_id, Number(s.qty_on_hand)])), [stock]);
   // 0136 (KH11): mặt hàng đã ngâm, đã nấu, cấp đông chưa có giá riêng thì ước tính theo giá hàng khô (máy chủ tính giống vậy)
   const costsAll = useMemo(() => {

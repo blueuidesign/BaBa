@@ -6,7 +6,7 @@ import { cupDamage } from '../waste';
 const T = '2026-12-31';
 const lot = (sell_until: string | null, qty: number): Lot => ({ transfer_id: null, code: null, received_on: null, cooked_on: null, sell_until, delivered: null, qty });
 
-describe('hàng tươi sắp hết hạn (0206, PG12–PG16)', () => {
+describe('hàng tươi sắp hết hạn (0207, PG12–PG16)', () => {
   it('quá hạn, hôm nay, ngày mai; qua được cuối tháng', () => {
     expect(['2026-12-30', T, '2027-01-01', '2027-01-02', null].map((d) => dueOf(d, T))).toEqual(['over', 'today', 'soon', 'ok', 'none']);
   });

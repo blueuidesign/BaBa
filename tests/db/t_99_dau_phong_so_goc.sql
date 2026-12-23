@@ -27,7 +27,7 @@ begin
 
   perform t.login((f->>'admin')::uuid);
   r := fn_send_transfer(jsonb_build_object('from_outlet', k, 'to_outlet', a, 'lines', jsonb_build_array(jsonb_build_object('product_id', nut, 'state', 'fresh', 'qty', 2, 'cooked_on', vn_today()))));
-  perform t.eq((select sum(qty) from stock_transfer_draws where transfer_id = (r->>'id')::uuid and item_id = p), round(need * 2 / _yield(p), 3), 'phiếu giao theo ly trừ đậu phộng gốc (0206)');
+  perform t.eq((select sum(qty) from stock_transfer_draws where transfer_id = (r->>'id')::uuid and item_id = p), round(need * 2 / _yield(p), 3), 'phiếu giao theo ly trừ đậu phộng gốc (0207)');
   perform fn_cancel_transfer(jsonb_build_object('transfer_id', r->>'id', 'note', 'thử'));
   r := fn_delivery_plan(k);
   perform t.ok(exists (select 1 from jsonb_array_elements(r->'extras') e where (e->>'ingredient_id')::uuid = p), 'kế hoạch giao có đậu phộng ở phần không nấu');

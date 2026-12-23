@@ -1,4 +1,4 @@
--- 0206: phiếu giao theo ly, tồn tươi theo ngày giao, phiếu trả về bếp (việc 23, 20; Tùng 23/12 10:22–16:47)
+-- 0207: phiếu giao theo ly, tồn tươi theo ngày giao, phiếu trả về bếp (việc 23, 20; Tùng 23/12 10:22–16:47)
 -- Đặc tả: docs/phan-tich/Thiet_ke_phieu_giao_theo_ly_v0.4.md, quy tắc R1–R7.
 --
 -- Ly chia sẵn là một mặt hàng thật trong sổ kho: mỗi món tối đa hai mặt hàng (ly sẵn dùng, ly cấp đông), đơn vị "ly",
@@ -11,7 +11,7 @@ alter table public.ingredients add constraint ingredients_cup_check check ((cup_
 create unique index ingredients_cup_uq on public.ingredients (cup_of, cup_state) where cup_of is not null;
 alter table public.ingredients drop constraint ingredients_status_check, add constraint ingredients_status_check check (status in ('active', 'retired', 'hidden'));
 alter table public.ingredients drop constraint ingredients_unit_check, add constraint ingredients_unit_check check (unit in ('g', 'ml', 'cai', 'm', 'ly'));
-comment on column public.ingredients.cup_of is '0206: mặt hàng này là ly chia sẵn của món nào; cup_state fresh = sẵn dùng, frozen = cấp đông';
+comment on column public.ingredients.cup_of is '0207: mặt hàng này là ly chia sẵn của món nào; cup_state fresh = sẵn dùng, frozen = cấp đông';
 
 alter table public.stock_movements drop constraint stock_movements_reason_check, add constraint stock_movements_reason_check check (reason in
   ('purchase', 'cook', 'cook_packaging', 'batch_in', 'batch_use', 'sale_packaging', 'count_adjust', 'waste', 'reversal', 'transfer_out', 'transfer_in',
@@ -39,7 +39,7 @@ create policy stock_transfer_draws_read on public.stock_transfer_draws for selec
 
 -- Kiểm ly lúc ghi cuối ngày (R3)
 alter table public.day_end_lines add column left_cups int not null default 0;
-comment on column public.day_end_lines.left_cups is '0206: trong số chai tồn, bao nhiêu chai làm từ ly chia sẵn nên còn nằm trên sổ ly';
+comment on column public.day_end_lines.left_cups is '0207: trong số chai tồn, bao nhiêu chai làm từ ly chia sẵn nên còn nằm trên sổ ly';
 create table public.day_end_cups (
   id uuid primary key default gen_random_uuid(),
   day_end_id uuid not null references public.day_ends (id),
@@ -200,7 +200,7 @@ create or replace function public._waste_unit_cost(p_org uuid, p_ing uuid, p_dat
 AS $function$
 declare v numeric; v_name text; c text; v_dry uuid; v_r numeric;
 begin
-  select public._cup_unit_cost(i.cup_of, p_date) into v from ingredients i where i.id = p_ing and i.cup_of is not null; -- 0206
+  select public._cup_unit_cost(i.cup_of, p_date) into v from ingredients i where i.id = p_ing and i.cup_of is not null; -- 0207
   if found then return v; end if;
   select s.cost_per_unit into v from ingredient_std_costs s
    where s.org_id = p_org and s.ingredient_id = p_ing and s.valid_from <= p_date order by s.valid_from desc limit 1;
@@ -317,7 +317,7 @@ begin
                where outlet_id = p_outlet and business_date = v_today and kind = 'out_of_stock' and ingredient_id is not null), '[]'::jsonb),
     'products', coalesce((select jsonb_agg(jsonb_build_object('product_id', q.product_id, 'cups', q.cups, 'ingredient_id', q.ingredient_id,
                  'name', q.name, 'need', q.need, 'on_hand', q.on_hand)) from (
-        -- 0206: số ly = ly chia sẵn còn trên sổ + số ly làm được từ nguyên liệu để chung (sẵn dùng và cấp đông)
+        -- 0207: số ly = ly chia sẵn còn trên sổ + số ly làm được từ nguyên liệu để chung (sẵn dùng và cấp đông)
         select om.product_id, coalesce(cu.q, 0)::int + coalesce(g.cups, 0) as cups, coalesce(g.ingredient_id, cu.item_id) as ingredient_id,
                coalesce(g.name, 'ly chia sẵn') as name, coalesce(g.need, 1) as need, coalesce(g.on_hand, cu.q) as on_hand
           from outlet_menu om
@@ -459,7 +459,7 @@ declare x jsonb; l jsonb; v_raw uuid; v_item uuid; v_f numeric; v_st text; g num
 begin
   select org_id into v_org from outlets where id = p_outlet;
   for x in select * from jsonb_array_elements(coalesce(p_weighs, '[]'::jsonb)) loop
-    if x ? 'product_id' then  -- 0206: ly chia sẵn có sổ riêng (_cup_calc), không quy ra gam
+    if x ? 'product_id' then  -- 0207: ly chia sẵn có sổ riêng (_cup_calc), không quy ra gam
       foreach k in array array['fresh', 'frozen'] loop
         q := coalesce(nullif(x->>k, '')::int, 0);
         if q < 0 then raise exception 'Số ly không được âm' using errcode = 'P0001'; end if;
@@ -577,7 +577,7 @@ begin
   lw as materialized (select * from public._last_weighs(p_outlet, p_date)),
   sk as (select distinct (e->>'ingredient_id')::uuid raw_id from jsonb_array_elements(coalesce(p_weighs, '[]'::jsonb)) e where coalesce((e->>'skip')::boolean, false)),
   cc as materialized (select * from public._cup_calc(p_outlet, p_date, p_lines, p_weighs, p_pending_waste, p_at)),
-  -- 0206: món đang có ly trên sổ thì chai tồn làm từ ly; chỉ phần ly chi nhánh tự chia thêm (extra) mới lấy gam
+  -- 0207: món đang có ly trên sổ thì chai tồn làm từ ly; chỉ phần ly chi nhánh tự chia thêm (extra) mới lấy gam
   mk as (
     select (l->>'product_id')::uuid pid, k.kind, k.q
       from jsonb_array_elements(coalesce(p_lines, '[]'::jsonb)) l left join cc on cc.product_id = (l->>'product_id')::uuid
@@ -701,7 +701,7 @@ begin
     from public._weigh_parts(p_outlet, p_date, p_weighs) p
    where p.ingredient_id in (select ingredient_id from day_end_weighs where day_end_id = p_day_end)
      and (p.box_id is null or exists (select 1 from org_boxes b where b.id = p.box_id));
-  v_cups := public._post_day_end_cups(p_outlet, p_date, p_day_end, p_lines, p_weighs); -- 0206
+  v_cups := public._post_day_end_cups(p_outlet, p_date, p_day_end, p_lines, p_weighs); -- 0207
   if v_over > 0 or v_cups <> '' then
     v_names := concat_ws(', ', nullif(v_cups, ''), nullif(v_names, ''));
     perform public._notify(p_outlet, 'info', 'warn', 'Nguyên liệu lệch vượt mức ngày ' || to_char(p_date, 'DD/MM'), left(v_names, 300), '/bao-cao-ngay', 'weigh-over-' || p_day_end, 'managers');
@@ -801,7 +801,7 @@ begin
   select coalesce(sum(left_qty), 0), coalesce(sum(waste_qty), 0) into v_left, v_waste from day_end_lines where day_end_id = v_id;
   update day_ends set left_total = v_left, waste_total = v_waste where id = v_id;
 
-  -- 0206: chai hủy cũng lấy ly chia sẵn trước, như lúc bán
+  -- 0207: chai hủy cũng lấy ly chia sẵn trước, như lúc bán
   for d in select product_id, waste_qty from day_end_lines where day_end_id = v_id and waste_qty > 0 loop
     v_got := public._take_cups(v_outlet, d.product_id, d.waste_qty, 'waste', 'day_ends', v_id, v_date);
     if v_got > 0 then v_cut := v_cut || jsonb_build_object('product', d.product_id, 'cups', v_got); end if;
@@ -821,7 +821,7 @@ begin
   perform public._post_day_end_leftovers(v_outlet, v_date, v_id, p);
   if coalesce(jsonb_array_length(p->'weighs'), 0) > 0 then update day_ends set weighed_at = public._weigh_at(v_date, p->>'weighed_at') where id = v_id; end if; -- 0196
   perform public._post_day_end_weighs(v_outlet, v_date, v_id, coalesce(p->'lines', '[]'::jsonb), coalesce(p->'weighs', '[]'::jsonb));
-  -- 0206: chai tồn làm từ ly chia sẵn thì vẫn nằm trên sổ ly
+  -- 0207: chai tồn làm từ ly chia sẵn thì vẫn nằm trên sổ ly
   update day_end_lines dl set left_cups = case when exists (select 1 from day_end_cups dc where dc.day_end_id = v_id and dc.product_id = dl.product_id) then dl.left_qty
       else least(dl.left_qty, greatest(floor((select coalesce(sum(public._item_bal(v_outlet, i.id)), 0) from ingredients i where i.cup_of = dl.product_id)), 0))::int end
    where dl.day_end_id = v_id and dl.left_qty > 0;
@@ -841,7 +841,7 @@ begin
   select d.id, d.weighed_at into v_de, v_at from day_ends d
    where d.outlet_id = new.outlet_id and d.business_date = new.business_date and d.status = 'active' and d.weighed_at is not null;
   if v_de is null or coalesce(public._sale_at(new.ref_id), new.created_at) > v_at then return null; end if;
-  -- 0206: đơn ghi, sửa, hủy sau khi đã đếm ly: sổ ly giữ đúng số đếm, chỉ sửa số thiếu, dư
+  -- 0207: đơn ghi, sửa, hủy sau khi đã đếm ly: sổ ly giữ đúng số đếm, chỉ sửa số thiếu, dư
   select cup_of into v_p from ingredients where id = new.ingredient_id;
   if v_p is not null then
     select * into c from day_end_cups dc where dc.day_end_id = v_de and dc.product_id = v_p;
@@ -933,7 +933,7 @@ begin
   if exists (select 1 from jsonb_array_elements(v_weighs) e where coalesce((e->>'skip')::boolean, false)) then
     raise exception 'Kiểm kho không nhận số ước tính. Loại nào chưa cân thì để trống.' using errcode = 'P0001';
   end if;
-  -- 0206: đếm ly chia sẵn, p.cups = [{product_id, fresh, frozen}]
+  -- 0207: đếm ly chia sẵn, p.cups = [{product_id, fresh, frozen}]
   if exists (select 1 from jsonb_array_elements(v_cups) c cross join lateral (values (c->>'fresh'), (c->>'frozen')) z(q)
               where nullif(z.q, '') is not null and (z.q::numeric < 0 or z.q::numeric <> trunc(z.q::numeric))) then
     raise exception 'Số ly phải là số nguyên, từ 0' using errcode = 'P0001';
@@ -1008,7 +1008,7 @@ begin
     select jsonb_agg(jsonb_build_object('ingredient_id', r.id, 'name', i.name, 'unit', i.unit, 'grp', i.grp, 'book', round(r.book, 1), 'actual', round(r.actual, 1),
              'money', round(r.money), 'priced', public._std_unit_cost(r.id, v_date) is not null, 'baseline', not public._was_counted(v_outlet, r.id)) order by i.grp desc, i.sort_order, i.name)
       from rows r join ingredients i on i.id = r.id), '[]'::jsonb)
-    -- 0206: ly chia sẵn
+    -- 0207: ly chia sẵn
     || coalesce((select jsonb_agg(jsonb_build_object('product_id', pr.id, 'cup_state', z.st, 'name', pr.name || case z.st when 'fresh' then ' (ly sẵn dùng)' else ' (ly cấp đông)' end,
              'unit', 'ly', 'grp', 'cup', 'book', b.book, 'actual', z.q::int, 'money', round((z.q::int - b.book) * coalesce(public._cup_unit_cost(pr.id, v_date), 0)),
              'priced', public._cup_unit_cost(pr.id, v_date) is not null, 'baseline', false) order by pr.sort_order, z.st)
@@ -1194,7 +1194,7 @@ begin
   end if;
   if public._transfer_state(v_id) <> 'sent' then raise exception 'Phiếu đã được nhận nên không hủy được. Cần trả hàng thì lập phiếu chiều ngược lại.'; end if;
   if v_note = '' then raise exception 'Cần ghi lý do hủy phiếu'; end if;
-  -- 0206: đảo đúng những kho đã trừ lúc gửi (một dòng có thể trừ nhiều kho)
+  -- 0207: đảo đúng những kho đã trừ lúc gửi (một dòng có thể trừ nhiều kho)
   insert into stock_movements (outlet_id, ingredient_id, qty_delta, reason, ref_table, ref_id, business_date, created_by)
   select m.outlet_id, m.ingredient_id, -m.qty_delta, 'reversal', 'stock_transfers', v_id, public.vn_today(), auth.uid()
     from stock_movements m where m.ref_table = 'stock_transfers' and m.ref_id = v_id and m.reason = 'transfer_out';
@@ -1219,7 +1219,7 @@ begin
   if public._transfer_state(v_id) <> 'sent' then raise exception 'Phiếu này đã được nhận hoặc đã hủy'; end if;
   select coalesce((select cooked_sell_days from org_kitchen_settings where org_id = t.org_id), 2) into v_keep;
   for l in select * from stock_transfer_lines where transfer_id = v_id order by line_no loop
-    -- 0206: bếp nhận hàng trả chọn kho sẵn dùng hay cấp đông cho từng dòng: p.dests = [{line_id, dest}]
+    -- 0207: bếp nhận hàng trả chọn kho sẵn dùng hay cấp đông cho từng dòng: p.dests = [{line_id, dest}]
     select d->>'dest' into v_dest from jsonb_array_elements(coalesce(p->'dests', '[]'::jsonb)) d where (d->>'line_id')::uuid = l.id limit 1;
     v_item := public._transfer_in_item(t, l.ingredient_id, v_dest);
     update stock_transfer_lines set received_item = v_item where id = l.id;
@@ -1306,7 +1306,7 @@ begin
                 from delivery_plans dp where dp.id = t.plan_id) end,
       'lines', (select jsonb_agg(jsonb_build_object('id', l.id, 'ingredient_id', l.ingredient_id, 'name', coalesce(pr.name, raw.name, i.name), 'unit', i.unit, 'grp', i.grp,
                   'cooked', i.cooked_of is not null,
-                  -- 0206: ly chia sẵn, trạng thái của dòng, bếp đã trừ kho nào, nhận vào kho nào
+                  -- 0207: ly chia sẵn, trạng thái của dòng, bếp đã trừ kho nào, nhận vào kho nào
                   'product_id', i.cup_of, 'cup_state', i.cup_state,
                   'state', case when i.cup_state = 'frozen' or i.frozen_of is not null then 'dong' when i.cup_state = 'fresh' or i.cooked_of is not null then 'san' when i.soaked_of is not null then 'ngam' else 'goc' end,
                   'label', case when i.soaked_of is not null then raw.prep_label when i.cooked_of is not null then raw.ready_label end,
@@ -1382,7 +1382,7 @@ begin
   -- w: lần kiểm nguyên liệu gần nhất; l: lần ghi cuối ngày gần nhất (chai tồn)
   select d.* into w from day_ends d where d.outlet_id = p_outlet and d.status = 'active' and exists (select 1 from day_end_weighs x where x.day_end_id = d.id) order by d.business_date desc limit 1;
   select d.* into l from day_ends d where d.outlet_id = p_outlet and d.status = 'active' order by d.business_date desc limit 1;
-  -- 0206: ly lấy thẳng từ sổ kho, trừ phần đang nằm trong chai tồn chưa bán (bán sau lần ghi thì trừ chai tồn trước)
+  -- 0207: ly lấy thẳng từ sổ kho, trừ phần đang nằm trong chai tồn chưa bán (bán sau lần ghi thì trừ chai tồn trước)
   with b as (
     select i.cup_of pid, sum(m.qty_delta) filter (where i.cup_state = 'fresh') f, sum(m.qty_delta) filter (where i.cup_state = 'frozen') z
       from ingredients i join stock_movements m on m.ingredient_id = i.id and m.outlet_id = p_outlet where i.cup_of is not null and i.org_id = o.org_id group by i.cup_of),
@@ -1939,7 +1939,7 @@ begin
             from day_end_weighs w join day_ends d on d.id = w.day_end_id and d.status = 'active'
             join ingredients i on i.id = w.ingredient_id left join ingredients raw on raw.id = i.cooked_of
            where d.outlet_id = p_outlet and d.business_date between p_from and p_to), '[]'::jsonb)
-      -- 0206: ly chia sẵn đếm lúc ghi cuối ngày; ly dư là chi nhánh tự chia thêm nên không tính lệch
+      -- 0207: ly chia sẵn đếm lúc ghi cuối ngày; ly dư là chi nhánh tự chia thêm nên không tính lệch
       || coalesce((select jsonb_agg(jsonb_build_object('date', d.business_date, 'ingredient_id', dc.product_id, 'cup', true, 'name', p.name, 'unit', 'ly',
               'expected', dc.expected_qty, 'net', dc.fresh + dc.frozen + dc.left_qty, 'diff', -dc.short_qty, 'extra', dc.extra_qty, 'used', 0, 'limit', 0, 'over', dc.short_qty > 0,
               'reason', dc.reason, 'note', null, 'by', public._person_label(d.created_by), 'money', round(-dc.short_qty * coalesce(public._cup_unit_cost(p.id, d.business_date), 0)))
@@ -1978,7 +1978,7 @@ begin
                  'items', count(distinct c.id), 'grams', sum(public._line_grams(c.id, lot.qty, v_date)), 'cups', coalesce(sum(lot.qty) filter (where c.cup_of is not null), 0)) as x
           from outlets o join ingredients c on c.org_id = o.org_id and (c.cooked_of is not null or c.cup_state = 'fresh')
           cross join lateral (select coalesce(sum(qty_delta), 0) as q from stock_movements where outlet_id = o.id and ingredient_id = c.id) b
-          cross join lateral public._fresh_lots(o.id, c.id, b.q) lot -- 0206: theo từng đợt giao
+          cross join lateral public._fresh_lots(o.id, c.id, b.q) lot -- 0207: theo từng đợt giao
          where o.sells_cooked and o.id = any(public._scope_ids(p_scope)) and lot.sell_until <= v_date and b.q > 0
          group by o.id, o.name) s), '[]'::jsonb),
     'frozen', coalesce((select jsonb_agg(jsonb_build_object('outlet_id', k.id, 'name', k.name,
@@ -2123,7 +2123,7 @@ begin
       join ingredients i on i.id = w.ingredient_id left join ingredients raw on raw.id = i.cooked_of
      group by m.id, m.name
     union all
-    -- 0206: thiếu ly chia sẵn khi kiểm cuối ngày
+    -- 0207: thiếu ly chia sẵn khi kiểm cuối ngày
     select 'kho', 3, m.id, m.name,
            m.name || ': thiếu ' || sum(dc.short_qty) || ' ly chia sẵn khi kiểm',
            string_agg(p.name || ' ' || dc.short_qty || ' ly', ', ' order by dc.short_qty desc) || ' · ' || public._vnd(round(sum(dc.short_qty * coalesce(public._cup_unit_cost(p.id, v_date), 0)))::int) || ' đ',
@@ -2132,7 +2132,7 @@ begin
       join day_end_cups dc on dc.day_end_id = d.id and dc.short_qty > 0 join products p on p.id = dc.product_id
      group by m.id, m.name
     union all
-    -- 0206: hàng tươi tới hạn bán hôm nay, chưa chọn cách xử lý (R4)
+    -- 0207: hàng tươi tới hạn bán hôm nay, chưa chọn cách xử lý (R4)
     select 'han', 2, m.id, m.name,
            m.name || ': ' || count(distinct s.item_id) || ' loại hàng tươi ' || case when min(s.sell_until) < v_date then 'quá hạn bán' else 'hết hạn hôm nay' end,
            string_agg(s.name || ' ' || round(s.qty) || ' ' || s.unit, ', ' order by s.product_id is null, s.name), '/kho/het-han', (v_date::timestamp at time zone 'Asia/Ho_Chi_Minh')
@@ -2208,7 +2208,7 @@ begin
            m.name || ': ' || f.name || ' cấp đông quá ' || ks.frozen_alert_days || ' ngày',
            round(l.qty)::text || ' ' || f.unit || ' · cấp đông ' || to_char(l.lot_date, 'DD/MM') || ' (' || (v_date - l.lot_date) || ' ngày)',
            '/kho', (l.lot_date::timestamp at time zone 'Asia/Ho_Chi_Minh')
-      from mine m join outlets o on o.id = m.id -- 0206: cả chi nhánh, cả ly cấp đông
+      from mine m join outlets o on o.id = m.id -- 0207: cả chi nhánh, cả ly cấp đông
       join org_kitchen_settings ks on ks.org_id = m.org_id
       join ingredients f on f.org_id = m.org_id and (f.frozen_of is not null or f.cup_state = 'frozen')
       cross join lateral public._stock_lots(m.id, f.id) l

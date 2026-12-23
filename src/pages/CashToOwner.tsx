@@ -53,7 +53,7 @@ export default function CashToOwner({ history = false }: { history?: boolean }) 
     const after = later.reduce((a, r) => a + r.declared_vnd, 0) - laterTopup;
     // 0205 (G1, G3): thiếu lúc kiểm tiền chưa bù; chưa ghi cuối ngày thì lẽ ra trong két tính như bước Kiểm tiền
     const lack = e && e.cash_counted_vnd != null ? Math.max(0, -(ac?.diff_at_count_vnd ?? 0)) : 0;
-    const known = Math.max(0, lack - (e?.cash_topup_vnd || 0) - laterTopup);
+    const known = Math.max(0, lack - (ac?.bu_vnd ?? (e?.cash_topup_vnd || 0) + laterTopup));
     const ket = e ? null : await fetchKet(oid, today);
     return { rows: mine, box: { counted: e ? e.cash_counted_vnd ?? 0 : null, topup: e?.cash_topup_vnd ?? 0, at: e?.created_at ?? null, after, by: by ? (by.full_name || '').trim() || by.email : null, delta: ac?.delta_vnd ?? 0, items: ac?.items ?? [], lack, laterTopup, known, reason: e?.cash_diff_reason ?? null, ignore, noCount: !!e && e.cash_counted_vnd == null,
       ket: ket && ket.opened ? { total: Math.max(0, ket.total), lines: ket.lines } : null }, keepDefault: (keep.data as number) ?? 200000 };

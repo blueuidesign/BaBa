@@ -39,7 +39,7 @@ describe('cân nguyên liệu cuối ngày theo tổng (0181)', () => {
       { product_id: 'p1', fresh: 2, frozen: 0 }
     ]);
   });
-  it('đếm ly không thay cho cân gam (0206): loại bắt buộc vẫn phải cân; đếm 0 ly vẫn gửi để máy chủ biết là hết', () => {
+  it('đếm ly không thay cho cân gam (0207): loại bắt buộc vẫn phải cân; đếm 0 ly vẫn gửi để máy chủ biết là hết', () => {
     expect(buildWeighs(items, { a: { empty: true } }, { p1: { fresh: 1, frozen: 0 } }).error).toBeTruthy();
     expect(buildWeighs(items, { a: { empty: true }, b: { empty: true } }, { p1: { fresh: 0, frozen: 0 } }).weighs).toContainEqual({ product_id: 'p1', fresh: 0, frozen: 0 });
   });

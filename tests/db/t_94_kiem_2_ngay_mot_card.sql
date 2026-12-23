@@ -83,7 +83,7 @@ begin
   update day_ends set created_at = now() - interval '1 second' where id = de;
   perform fn_post_order(jsonb_build_object('outlet_id', a, 'client_id', gen_random_uuid(), 'lines', jsonb_build_array(jsonb_build_object('product_id', prod, 'qty', 1))));
   x := fn_stock_overview(a);
-  perform t.eq((x->'cups'->0->>'fresh')::int, 1, 'bán trừ ly chia sẵn trước, còn 1 trên sổ ly (0206)');
+  perform t.eq((x->'cups'->0->>'fresh')::int, 1, 'bán trừ ly chia sẵn trước, còn 1 trên sổ ly (0207)');
   perform t.ok(not (fn_weigh_schedule(a, vn_today() + 1)->>'due')::boolean, 'hôm nay đã cân: mai không bắt buộc');
   perform t.logout();
 

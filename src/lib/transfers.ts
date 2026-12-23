@@ -2,7 +2,7 @@ import { supabase } from './supabase';
 
 /** Phiếu chuyển kho giữa bếp và chi nhánh (migration 0095, thiết kế BC06–BC09, CN02–CN03). */
 export type TransferState = 'sent' | 'received' | 'disputed' | 'cancelled';
-/** 0206: bếp đã trừ kho nào cho dòng này. need: gam nằm trong ly hoặc túi; from: ly, cấp đông, sẵn dùng, sơ chế, gốc. */
+/** 0207: bếp đã trừ kho nào cho dòng này. need: gam nằm trong ly hoặc túi; from: ly, cấp đông, sẵn dùng, sơ chế, gốc. */
 export type LineState = 'goc' | 'ngam' | 'san' | 'dong';
 export type Draw = { raw_id: string | null; name: string; unit: string; need: number | null; qty: number; from: LineState | 'ly'; label: string | null };
 /** product_id: dòng ly chia sẵn (qty là số ly); dest: nơi nhận đã cất vào kho nào. */

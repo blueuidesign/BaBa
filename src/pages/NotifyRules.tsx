@@ -28,6 +28,7 @@ export default function NotifyRules() {
     { at: hm(a.owner_alert_time), what: 'Vẫn chưa ghi cuối ngày', staff: true, owner: true },
     { at: 'Ngay', what: 'Đã ghi cuối ngày, kèm tóm tắt', staff: false, owner: true },
     { at: 'Ngay', what: 'Nhân viên báo giao tiền', staff: false, owner: true },
+    { at: 'Ngay', what: 'Nhân viên ghi bù khoản chi trước khi đếm két, hoặc cần trả lại tiền bù dư', staff: false, owner: true },
     { at: 'Ngay', what: 'Chủ đã nhận đủ, hoặc ghi thiếu', staff: true, owner: false },
     { at: 'Ngay', what: 'Đổi đã nhận thành chưa nhận', staff: true, owner: true },
     { at: 'Ngay', what: 'Chủ cho ghi lại cuối ngày', staff: true, owner: false },

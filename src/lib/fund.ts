@@ -8,7 +8,7 @@ import { ddmm, timeHM } from './format';
  */
 export type FundPlace = 'cash' | 'bank';
 export type FundMoveKind = 'deposit' | 'withdraw' | 'in' | 'out';
-export type FundItemKind = FundMoveKind | 'handover' | 'transfer' | 'expense' | 'give';
+export type FundItemKind = FundMoveKind | 'handover' | 'transfer' | 'expense' | 'give' | 'topup_back';
 export type FundCount = {
   id: string; kind: 'init' | 'count'; at: string; cash: number; bank: number; app_cash: number | null; app_bank: number | null;
   action: 'init' | 'match' | 'adjust' | 'keep'; reason: string | null; edit_reason: string | null; edited: boolean; by: string | null;
@@ -82,6 +82,7 @@ export function whyRows(lines: FundLine[], nameOf: (id: string) => string): WhyR
     else if (l.kind === 'withdraw') add(5, 'Rút tiền', `Từ tài khoản, ${l.n} lần`, l.cash, l.bank);
     else if (l.kind === 'expense') add(l.source === 'cash' ? 6 : 7, `Chi phí bằng ${l.source === 'cash' ? 'tiền mặt' : 'tài khoản'}`, `${l.n} khoản`, l.cash, l.bank);
     else if (l.kind === 'give') add(8, `Giao tiền lẻ cho ${b}`, `${l.n} lần`, l.cash, 0);
+    else if (l.kind === 'topup_back') add(8, 'Trả lại tiền bù dư', `${b} · ${l.n} lần`, l.cash, 0);
     else add(9, 'Lấy ra khỏi quỹ', `${l.n} lần`, l.cash, l.bank);
   }
   return out.sort((x, y) => x.o - y.o || x.title.localeCompare(y.title, 'vi') || x.sub.localeCompare(y.sub, 'vi'));
@@ -91,7 +92,7 @@ export function whyRows(lines: FundLine[], nameOf: (id: string) => string): WhyR
 export function fundSums(lines: FundLine[]) {
   const sum = (k: FundItemKind) => lines.filter((l) => l.kind === k).reduce((a, l) => a + l.cash + l.bank, 0);
   return { revenue: sum('handover') + sum('transfer'), investor: lines.filter((l) => l.kind === 'in' && l.source === 'investor').reduce((a, l) => a + l.cash + l.bank, 0),
-    other: lines.filter((l) => l.kind === 'in' && l.source !== 'investor').reduce((a, l) => a + l.cash + l.bank, 0), expense: 0 - sum('expense'), give: 0 - sum('give'), out: 0 - sum('out') };
+    other: lines.filter((l) => l.kind === 'in' && l.source !== 'investor').reduce((a, l) => a + l.cash + l.bank, 0), expense: 0 - sum('expense'), give: 0 - sum('give'), back: 0 - sum('topup_back'), out: 0 - sum('out') };
 }
 
 /** Lệch của một lần kiểm: đếm được trừ số trên app. Lệch 0 đồng mới là khớp. */
@@ -121,6 +122,7 @@ export function historyDays(h: FundHistory, nameOf: (id: string) => string, filt
     const note = i.title && isMove(i.kind) ? ` · ${i.title}` : '';
     if (i.kind === 'handover') put(day, { ...base, title: `Bàn giao · ${b}`, sub: `${t} · Tiền mặt${i.by ? ` · ${i.by} nhận` : ''}`, vnd: i.cash, group: 'in', to: `/tien-mat/ban-ghi/handover/${i.ref_id}` });
     else if (i.kind === 'give') put(day, { ...base, title: `Giao tiền lẻ · ${b}`, sub: `${t} · Tiền mặt${who}`, vnd: i.cash, group: 'out', to: `/tien-mat/ban-ghi/give/${i.ref_id}` });
+    else if (i.kind === 'topup_back') put(day, { ...base, title: `Trả lại tiền bù dư · ${b}`, sub: `${t} · Tiền mặt${who}`, vnd: i.cash, group: 'out', to: `/tien-mat/tra-bu?o=${i.outlet_id}&d=${i.day}` });
     else if (i.kind === 'expense') put(day, { ...base, title: i.title || 'Khoản chi', sub: `${t} · ${b} · ${i.skipped ? `Chi ngày ${ddmm(i.day)}, có trước lần kiểm nên không trừ quỹ` : PLACE_NAME[i.source as FundPlace]}`, vnd: i.skipped ? null : i.cash + i.bank, skipped: i.skipped, group: 'out', to: `/lich-su/expense/${i.ref_id}` });
     else if (i.kind === 'deposit') put(day, { ...base, title: 'Nộp vào tài khoản (từ tiền mặt)', sub: `${t} · Tiền mặt giảm, tài khoản tăng${note}`, vnd: null, group: 'move', cancelId: i.ref_id });
     else if (i.kind === 'withdraw') put(day, { ...base, title: 'Rút tiền (từ tài khoản)', sub: `${t} · Tài khoản giảm, tiền mặt tăng${note}`, vnd: null, group: 'move', cancelId: i.ref_id });
