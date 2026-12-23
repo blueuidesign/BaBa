@@ -177,7 +177,8 @@ begin
     perform t.login(s); r := t.chi(a, 10000); d := t.ngay(a, 50000, 0, null);
     update day_ends set created_at = '2026-12-09 12:43+07' where id = d;
     perform t.eq((select shift_expense_vnd from day_ends where id = d), 10000, 'số chụp đã gồm khoản chi');
-    perform t.eq(jsonb_array_length(_cash_after_count(a, vn_today())->'items'), 0, 'ngày cũ giữ nguyên');
+    -- các dòng còn lại là đơn bán của ngày thử, ghi sau mốc 09/12
+    perform t.eq((select count(*)::int from jsonb_array_elements(_cash_after_count(a, vn_today())->'items') x where x->>'kind' like '%expense%'), 0, 'ngày cũ giữ nguyên');
     perform t.dung('ngay cu');
   exception when sqlstate 'P0099' then null; end;
 
