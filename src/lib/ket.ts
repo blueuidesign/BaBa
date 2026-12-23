@@ -23,7 +23,7 @@ async function names(ids: (string | null | undefined)[]) {
 
 export async function fetchKet(oid: string, date: string): Promise<Ket> {
   const [end, pays, open, shift, gives, hands, after] = await Promise.all([
-    supabase.from('day_ends').select('cash_counted_vnd,created_at,created_by').eq('outlet_id', oid).eq('business_date', date).eq('status', 'active').maybeSingle(),
+    supabase.from('day_ends').select('cash_counted_vnd,cash_topup_vnd,created_at,created_by').eq('outlet_id', oid).eq('business_date', date).eq('status', 'active').maybeSingle(),
     supabase.from('orders').select('total_vnd,payment_method').eq('outlet_id', oid).eq('business_date', date).eq('status', 'active').eq('is_gift', false),
     supabase.from('cash_opens').select('amount_vnd,created_at,created_by').eq('outlet_id', oid).eq('business_date', date).order('created_at', { ascending: false }).limit(1),
     supabase.rpc('fn_shift_expense', { p_outlet: oid, p_date: date }),
@@ -31,7 +31,7 @@ export async function fetchKet(oid: string, date: string): Promise<Ket> {
     fetchCashHandovers(oid, date, date).catch(() => [] as CashHandover[]),
     fetchAfterCount(oid, date)
   ]);
-  const e = end.data as { cash_counted_vnd: number | null; created_at: string; created_by: string | null } | null;
+  const e = end.data as { cash_counted_vnd: number | null; cash_topup_vnd: number; created_at: string; created_by: string | null } | null;
   const o = ((open.data || [])[0] as { amount_vnd: number; created_at: string; created_by: string | null } | undefined) || null;
   const who = await names([e?.created_by, o?.created_by]);
   const mine = hands.filter((h) => h.outlet_id === oid && h.business_date === date && h.state !== 'cancelled');
@@ -39,6 +39,7 @@ export async function fetchKet(oid: string, date: string): Promise<Ket> {
   if (e && e.cash_counted_vnd != null) {
     const lines: KetLine[] = [{ label: 'Đếm được lúc Kiểm tiền', sign: '', vnd: e.cash_counted_vnd, sub: `Ghi cuối ngày ${hm(e.created_at)}${e.created_by && who.get(e.created_by) ? ` · ${who.get(e.created_by)}` : ''}` }];
     let total = e.cash_counted_vnd;
+    if (e.cash_topup_vnd) { lines.push({ label: 'Nhân viên bù tiền thiếu', sign: '+', vnd: e.cash_topup_vnd }); total += e.cash_topup_vnd; }
     // 0171 (Tùng 12/12 20:25): tiền mặt đổi sau lúc đếm (bán thêm, đánh dấu tiền mặt, hủy đơn…) vẫn nằm trong két tới lần bàn giao
     // hoặc sang két đầu ngày mai. Chủ giao sau lúc đếm tính ở vòng bên dưới.
     for (const x of (after?.items || []).filter((x) => x.kind !== 'other:cash_given_vnd')) {

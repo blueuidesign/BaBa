@@ -62,6 +62,7 @@ export default function StaffMonth() {
             <section className="card">
               <div className="strong" style={{ marginBottom: 4 }}>Trong các ca của {name}</div>
               {line('Lệch tiền két', data.s.cash_diff ? `${data.s.cash_diff < 0 ? '−' : '+'} ${g(Math.abs(data.s.cash_diff))} đ · ${data.s.cash_days} ngày` : '0 đ', data.s.cash_diff < 0)}
+              {data.s.cash_topup > 0 && line('Đã bù tiền thiếu', `${g(data.s.cash_topup)} đ`)}
               {line('Nguyên liệu lệch vượt mức', data.s.weigh_over ? `${data.s.weigh_over} lần · ${data.s.weigh_vnd < 0 ? '−' : '+'}${g(Math.abs(data.s.weigh_vnd))} đ` : '0 lần', data.s.weigh_over > 0)}
               {line('Bán khi sổ báo hết nguyên liệu', `${data.s.out_of_stock} lần`, data.s.out_of_stock > 0)}
               {line('Bán trước khi nhận hàng', `${data.s.not_received} lần`, data.s.not_received > 0)}

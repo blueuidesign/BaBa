@@ -62,7 +62,7 @@ export function DayOps({ outletId, date, part }: { outletId: string; date: strin
             {m.taken > 0 && row(<span style={ind}>− Giao chủ trong ca</span>, vnd(m.taken))}
             {row(<span style={{ ...ind, fontWeight: 700 }}>= Lẽ ra trong hộp</span>, <b>{vnd(m.total)}</b>)}
           </>); })()}
-          <div style={{ borderTop: '1px solid var(--border)', marginTop: 4 }}>{row('Đếm được', e.cash_counted_vnd != null ? <>{vnd(e.cash_counted_vnd)} <span style={cd ? bad : ok}>{cd ? `(${cd > 0 ? '+' : '−'}${vnd(Math.abs(cd))})` : '✓'}</span></> : 'chưa đếm')}</div>
+          <div style={{ borderTop: '1px solid var(--border)', marginTop: 4 }}>{row('Đếm được', e.cash_counted_vnd != null ? <>{vnd(e.cash_counted_vnd)} <span style={cd ? bad : ok}>{cd ? `(${cd > 0 ? '+' : '−'}${vnd(Math.abs(cd))})` : '✓'}</span></> : 'chưa đếm')}{!!e.cash_topup_vnd && row('Nhân viên bù', `+${vnd(e.cash_topup_vnd)}`)}</div>
           {/* 0171: số trên là lúc đếm; tiền mặt đổi sau khi đếm ghi một dòng */}
           {!!r.after?.delta_vnd && <span className="xs muted" style={{ display: 'block' }}>Sau khi đếm {localHM(e.created_at)}: tiền mặt {r.after.delta_vnd > 0 ? '+' : '−'}{vnd(Math.abs(r.after.delta_vnd))} · {r.after.pending_vnd === 0 && handoverHM(r.after) ? `đã gộp vào bàn giao ${handoverHM(r.after)}` : 'chưa đếm'}</span>}
           {r.transfer > 0 && row('Chuyển khoản (chỉ ghi ra)', vnd(r.transfer))}

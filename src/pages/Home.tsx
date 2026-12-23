@@ -1,3 +1,4 @@
+import { topupTail } from '../lib/topup';
 import { cashDiff, fetchCashLive, withLive } from '../lib/dayReport';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
@@ -60,7 +61,7 @@ export default function Home() {
         .order('placed_at', { ascending: false })
         .limit(5),
       // Bản ghi cuối ngày gần nhất (hôm nay hoặc ngày trước) để hiện báo cáo trên Trang chủ
-      supabase.from('day_ends').select('id,business_date,created_at,left_total,waste_total,cash_counted_vnd,transfer_counted_vnd,cash_open_vnd,expected_cash_vnd,expected_transfer_vnd,shift_expense_vnd,cash_given_vnd,cash_taken_vnd')
+      supabase.from('day_ends').select('id,business_date,created_at,left_total,waste_total,cash_counted_vnd,cash_topup_vnd,transfer_counted_vnd,cash_open_vnd,expected_cash_vnd,expected_transfer_vnd,shift_expense_vnd,cash_given_vnd,cash_taken_vnd')
         .eq('outlet_id', oid).eq('status', 'active').lte('business_date', today).order('business_date', { ascending: false }).limit(1),
       supabase.from('cash_opens').select('amount_vnd').eq('outlet_id', oid).eq('business_date', today).order('created_at', { ascending: false }).limit(1),
       // Bàn giao tiền mặt (0088): chủ thấy mọi cơ sở mình quản lý, nhân viên thấy cơ sở của mình. Lỗi thì coi như chưa có.
@@ -304,7 +305,7 @@ export default function Home() {
               </div>
               <div className="row between small"><span>Hủy</span><strong style={{ color: e.waste_total ? 'var(--danger)' : undefined }}>{e.waste_total} chai</strong></div>
               <div className="row between small"><span>Tồn sang ngày mai</span><strong>{e.left_total} chai</strong></div>
-              <div className="row between small"><span>Kiểm tiền</span><strong className="num" style={{ color: counted && diff ? 'var(--danger)' : undefined }}>{!counted ? 'không kiểm' : diff === 0 ? 'khớp với đơn' : `lệch ${diff > 0 ? '+ ' : '− '}${vnd(Math.abs(diff))}`}</strong></div>
+              <div className="row between small"><span>Kiểm tiền</span><strong className="num" style={{ color: counted && diff ? 'var(--danger)' : undefined }}>{!counted ? 'không kiểm' : diff === 0 ? 'khớp với đơn' : `lệch ${diff > 0 ? '+ ' : '− '}${vnd(Math.abs(diff))}${topupTail(diff, e.cash_topup_vnd)}`}</strong></div>
               <span className="xs muted">Bấm để xem chi tiết và các ngày trước.</span>
             </Link>
           );

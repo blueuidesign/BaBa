@@ -56,20 +56,20 @@ export default function StartDay({ kind = 'in' }: { kind?: 'in' | 'out' }) {
       fetchAttendance(oid, today, today),
       supabase.from('cash_opens').select('amount_vnd').eq('outlet_id', oid).eq('business_date', today).order('created_at', { ascending: false }).limit(1),
       fetchCashHandovers(oid, vnToday(-45)).catch(() => []),
-      supabase.from('day_ends').select('business_date,cash_counted_vnd,created_at').eq('outlet_id', oid).eq('status', 'active').lt('business_date', today)
+      supabase.from('day_ends').select('business_date,cash_counted_vnd,cash_topup_vnd,created_at').eq('outlet_id', oid).eq('status', 'active').lt('business_date', today)
         .not('cash_counted_vnd', 'is', null).order('business_date', { ascending: false }).limit(1),
       fetchPendingDay(oid),
       fetchCashGives(oid, today, today).catch(() => [] as CashGive[]),
       supabase.from('day_ends').select('id').eq('outlet_id', oid).eq('business_date', today).eq('status', 'active').limit(1)
     ]);
     // Ước lượng két (Tùng 11/12 09:22, 09:46): số đếm lúc ghi cuối ngày gần nhất − các lần giao chủ sau lúc đếm + tiền chủ giao hôm nay
-    const end = lastEnd.data?.[0] as { business_date: string; cash_counted_vnd: number | null; created_at: string } | undefined;
+    const end = lastEnd.data?.[0] as { business_date: string; cash_counted_vnd: number | null; cash_topup_vnd: number; created_at: string } | undefined;
     const after = end ? hand.filter((h) => h.outlet_id === oid && h.state !== 'cancelled' && h.created_at > end.created_at).reduce((a, h) => a + h.declared_vnd, 0) : 0;
     // 0148 (Tùng 10/12 20:29): két đầu ca đếm gộp tiền chủ giao hôm nay, ghi rõ chủ giao bao nhiêu
     const given = gives.filter((g) => g.outlet_id === oid && g.state !== 'cancelled').reduce((a, g) => a + g.effective_vnd, 0);
     // 0171 (Tùng 12/12 20:25): tiền mặt đổi sau lúc đếm hôm trước (bán thêm, đánh dấu tiền mặt…) vẫn nằm trong két, chuyển sang hôm nay
     const changed = end ? (await fetchAfterCount(oid, end.business_date))?.delta_vnd || 0 : 0;
-    const hint = end ? { date: end.business_date, prev: end.cash_counted_vnd || 0, after, given, changed, amount: Math.max(0, (end.cash_counted_vnd || 0) + changed - after) + given } : null;
+    const hint = end ? { date: end.business_date, prev: end.cash_counted_vnd || 0, topup: end.cash_topup_vnd || 0, after, given, changed, amount: Math.max(0, (end.cash_counted_vnd || 0) + (end.cash_topup_vnd || 0) + changed - after) + given } : null;
     return { ended: !!endToday.data?.length, given: gives.filter((g) => g.outlet_id === oid && g.state !== 'cancelled').reduce((a, g) => a + g.effective_vnd, 0), st, pending, me: rows.find((r) => r.user_id === profile?.id && !!r.in_id) || null, cashOpen: (open.data || [])[0]?.amount_vnd as number | undefined, hint };
   }, [ver, profile?.id]);
   // Tải xong mốc giờ thì đã có độ lệch đồng hồ mới: tính lại giờ ngay
@@ -224,6 +224,7 @@ export default function StartDay({ kind = 'in' }: { kind?: 'in' | 'out' }) {
                     {data?.hint ? (
                       <div style={{ background: 'var(--bg-000)', borderRadius: 10, padding: '8px 12px', display: 'grid', gap: 4 }}>
                         <div className="row between small"><span>Lần đếm cuối ngày gần nhất ({ddmm(data.hint.date)})</span><span className="num">{vnd(data.hint.prev)}</span></div>
+                        {data.hint.topup > 0 && <div className="row between small"><span>Nhân viên bù tiền thiếu</span><span className="num">+ {vnd(data.hint.topup)}</span></div>}
                         {data.hint.changed !== 0 && <div className="row between small"><span>Tiền mặt ghi sau lúc đếm</span><span className="num">{data.hint.changed > 0 ? '+' : '−'} {vnd(Math.abs(data.hint.changed))}</span></div>}
                         {data.hint.after > 0 && <div className="row between small"><span>Đã giao chủ sau lúc đếm</span><span className="num">− {vnd(data.hint.after)}</span></div>}
                         {data.hint.given > 0 && <div className="row between small"><span>Chủ giao tiền mặt hôm nay</span><span className="num">+ {vnd(data.hint.given)}</span></div>}

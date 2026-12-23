@@ -6,7 +6,7 @@ import { afterLabel, boxNow, type AfterItem } from '../lib/afterCount';
 import { MoneyInput, confirmDialog, useToast } from './ui';
 
 /** counted: số đếm lúc ghi cuối ngày hôm nay (null = chưa ghi); after: đã giao sau lúc ghi cuối ngày; delta, items: tiền mặt thay đổi sau lúc đếm (0171) */
-export type BoxInfo = { counted: number | null; at: string | null; after: number; by?: string | null; delta: number; items: AfterItem[] };
+export type BoxInfo = { counted: number | null; at: string | null; after: number; /** 0201: tiền nhân viên bù lúc kiểm tiền */ topup: number; by?: string | null; delta: number; items: AfterItem[] };
 
 /**
  * Bàn giao tiền (thiết kế BG02, BG03, GH04; Tùng 11/12 10:35, 10:42).
@@ -20,7 +20,7 @@ export default function CashGiveForm({ outletId, box, keepDefault, canManage, on
   const nav = useNavigate();
   const toast = useToast();
   const shift = box.counted == null;
-  const inBox = shift ? 0 : boxNow(box.counted || 0, box.delta, box.after);
+  const inBox = shift ? 0 : boxNow((box.counted || 0) + box.topup, box.delta, box.after);
   const [give, setGive] = useState<string>(shift || !inBox ? '' : String(inBox));
   const [keep, setKeep] = useState<string>(String(keepDefault));
   const [busy, setBusy] = useState(false);
@@ -54,6 +54,7 @@ export default function CashGiveForm({ outletId, box, keepDefault, canManage, on
           <>
             <div className="row between"><span className="strong">Tiền mặt đang có trong két</span><span className="num strong">{vnd(inBox)}</span></div>
             <div className="row between small"><span className="muted">Đếm được lúc ghi cuối ngày{box.at ? ` ${timeHM(box.at)}` : ''}{box.by ? ` · ${box.by}` : ''}</span><span className="num" style={{ whiteSpace: 'nowrap' }}>{vnd(box.counted)}</span></div>
+            {box.topup > 0 && <div className="row between small"><span className="muted">Nhân viên bù tiền thiếu</span><span className="num" style={{ whiteSpace: 'nowrap' }}>+{vnd(box.topup)}</span></div>}
             {box.items.map((x, i) => (
               <div key={i} className="row between small"><span className="muted">{afterLabel(x)}{x.at ? ` · ${timeHM(x.at)}` : ''}</span><span className="num" style={{ whiteSpace: 'nowrap' }}>{x.amount_vnd > 0 ? '+' : '−'}{vnd(Math.abs(x.amount_vnd))}</span></div>
             ))}

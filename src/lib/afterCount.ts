@@ -8,7 +8,7 @@ import { supabase } from './supabase';
 export type AfterKind = 'new' | 'edit_new' | 'edit_old' | 'cancel' | 'marked' | 'unmark' | `other:${string}`;
 export type AfterItem = { kind: AfterKind; at: string | null; order_id: string | null; seq: number | null; edit_from: number | null; placed_at: string | null; amount_vnd: number };
 export type AfterCount = {
-  counted_at: string; counted_vnd: number | null; box_at_count_vnd: number; diff_at_count_vnd: number | null;
+  counted_at: string; counted_vnd: number | null; /** 0201: tiền nhân viên bù lúc đếm */ topup_vnd?: number; box_at_count_vnd: number; diff_at_count_vnd: number | null;
   items: AfterItem[]; delta_vnd: number; handover_at: string | null; pending_vnd: number;
   unpaid_at_count: { n: number; vnd: number }; unpaid_now: { n: number; vnd: number };
 };
