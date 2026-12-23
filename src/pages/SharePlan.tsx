@@ -141,7 +141,7 @@ export default function SharePlan() {
                     <span className="num" style={l.give < l.qty ? { color: 'var(--warn)', fontWeight: 600 } : undefined}>{g(l.give)} {unitLabel(l.unit)}{l.give < l.qty ? ` · thiếu ${g(l.qty - l.give)} ${unitLabel(l.unit)}` : ''}</span></div>
                 ))}
                 <div className="row between small strong" style={{ padding: '6px 0 3px', borderTop: '1px solid var(--border)', marginTop: 4 }}><span>Đồ đã nấu · {cooked.length} túi</span><span className="num">{g(total)} g</span></div>
-                <div className="row between small" style={{ padding: '3px 0' }}><span>Không nấu (bột, tươi, vật tư theo kế hoạch)</span><span>{extras.length} dòng{extras.length ? `: ${extras.map((l) => `${l.name} ${g(l.give)} ${unitLabel(l.unit)}`).join(', ')}` : ''}</span></div>
+                <div className="row between small" style={{ padding: '3px 0' }}><span>Không nấu (bột, hàng dùng ngay, vật tư theo kế hoạch)</span><span>{extras.length} dòng{extras.length ? `: ${extras.map((l) => `${l.name} ${g(l.give)} ${unitLabel(l.unit)}`).join(', ')}` : ''}</span></div>
                 {(() => { const ps = o.transfer ? [] : packOf(o.id); return (
                   <div className="row between small" style={{ padding: '3px 0', gap: 8 }}>
                     <span>Vật tư</span>
