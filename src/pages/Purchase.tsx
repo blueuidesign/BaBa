@@ -6,7 +6,8 @@ import { useLoad } from '../lib/data';
 import { fetchOrgSettings } from '../lib/settings';
 import { ddmm, num, unitLabel, uuid, vnd, vnToday } from '../lib/format';
 import { Header, Icon, Nav, NumberField, confirmDialog, reasonDialog } from '../components/ui';
-import { CashSourceField, useCashSource, type CashSource } from '../components/CashSource';
+import { CashSourceField, tillOf, useCashSource, type CashSource } from '../components/CashSource';
+import { BeforeCountAsk, useBeforeCount } from '../components/BeforeCountAsk';
 
 type Line = { key: string; ingredient_id: string; qty: string; price: string; expires: string; /** ngày nấu, chỉ dòng đồ đã nấu */ cooked_on?: string };
 /** Loại kho nhập vào (Tùng 10/12 09:38, KH06): Khô · Đã ngâm · Đã nấu · Cấp đông. Phiếu khác Khô thì dòng chọn loại hạt khô, lúc lưu đổi sang mặt hàng của loại đó. */
@@ -33,8 +34,11 @@ export default function Purchase() {
   const [busy, setBusy] = useState(false);
   // 0177 (Tùng 14/12 10:48, NT05): nguồn tiền chung cho cả phiếu; sửa phiếu thì điền sẵn nguồn đang lưu
   const src = useCashSource(outlet?.id);
+  const total = lines.reduce((s, l) => s + (Number(l.price) || 0), 0);
+  // 0206 (SD13): phiếu lấy tiền két, két ngày đó đã đếm thì hỏi như ở Thêm khoản chi
+  const ask = useBeforeCount(total > 0 ? tillOf(src, outlet?.id) : null, date, total, editId || undefined);
   // Chọn nguồn tiền xong thì tắt câu báo chưa chọn
-  useEffect(() => { setErr(null); }, [src.choice, src.till]);
+  useEffect(() => { setErr(null); }, [src.choice, src.till, ask.before, ask.reason]);
   const [lastSaved, setLastSaved] = useState<{ sig: string; at: number } | null>(() => JSON.parse(sessionStorage.getItem('kho-baba-last-purchase') || 'null'));
 
   // Nhập đồ đã nấu (Tùng 09/12 20:18): hiếm dùng, để đưa vào kho đồ đã nấu từ trước. Hạn bán = ngày nấu + số ngày bán đồ nấu ở Thiết lập
@@ -110,7 +114,6 @@ export default function Purchase() {
     if (error) throw error;
     return data as string;
   }
-  const total = lines.reduce((s, l) => s + (Number(l.price) || 0), 0);
   const update = (key: string, patch: Partial<Line>) => setLines((ls) => ls.map((l) => (l.key === key ? { ...l, ...patch } : l)));
 
   async function save(force = false) {
@@ -120,6 +123,7 @@ export default function Purchase() {
     if (mismatched.length) return setErr(`${mismatched.map((l) => catalog!.ingredientById[l.ingredient_id]?.name).join(', ')} không có loại ${kindLabel.toLowerCase()}. Chỉ các loại hạt, đậu mới nhập được vào kho ${kindLabel.toLowerCase()}. Sửa hoặc bỏ dòng đó rồi lưu.`);
     // Phiếu có tiền thì phải biết tiền lấy từ đâu; phiếu không ghi tiền thì bỏ qua
     if (total > 0 && src.problem) return setErr(src.problem);
+    if (total > 0 && ask.problem) return setErr(ask.problem);
     // Nhập thẳng hàng trung gian (Tùng 09/12 20:18; 10/12 09:38): hiếm dùng, phải xác nhận
     if (kind !== 'dry' && !(await confirmDialog({
       title: `Chắc chắn nhập vào kho ${kindLabel.toLowerCase()}?`, tone: 'warn', ok: 'Đúng, nhập vào kho', cancel: 'Xem lại',
@@ -149,7 +153,7 @@ export default function Purchase() {
       setBusy(true);
       const { error } = await supabase.rpc('fn_edit_purchase', {
         p_id: editId, p_reason: why.trim(),
-        p: { client_id: uuid(), business_date: date, supplier_id: supplier || null, note: note || null, total_vnd: total || null, lines: payloadLines, ...src.payload }
+        p: { client_id: uuid(), business_date: date, supplier_id: supplier || null, note: note || null, total_vnd: total || null, lines: payloadLines, ...src.payload, ...ask.payload }
       });
       setBusy(false);
       if (error) return setErr(errorText(error));
@@ -161,7 +165,7 @@ export default function Purchase() {
     }
     setBusy(true);
     const { error } = await supabase.rpc('fn_post_purchase', {
-      p: { outlet_id: outlet!.id, client_id: uuid(), business_date: date, supplier_id: supplier || null, note: note || null, total_vnd: total || null, lines: payloadLines, ...src.payload }
+      p: { outlet_id: outlet!.id, client_id: uuid(), business_date: date, supplier_id: supplier || null, note: note || null, total_vnd: total || null, lines: payloadLines, ...src.payload, ...ask.payload }
     });
     setBusy(false);
     if (error) return setErr(errorText(error));
@@ -282,6 +286,7 @@ export default function Purchase() {
               note={src.fund ? 'Dùng chung cho cả phiếu.' : src.value === 'till' ? 'Trừ vào tiền két. Hiện ở Kiểm tiền cuối ngày. Dùng chung cho cả phiếu.' : undefined} />
           </section>
         )}
+        {ask.info && <section className="card"><BeforeCountAsk ask={ask} vnd={total} what="phiếu nhập này" /></section>}
       </main>
       <div className="bar">
         {err && <span className="err">{err}</span>}

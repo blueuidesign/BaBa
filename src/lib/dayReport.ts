@@ -3,7 +3,7 @@ import { fetchAttendance, type AttRow } from './attendance';
 import { fetchCashGives, givenSplit, type CashGive } from './cashGive';
 import { fetchCashHandovers, STATE_LABEL, receivedOf, takenOf, giverLabel, type CashHandover } from './cash';
 import { fetchTillExpenses, tillExpenseName } from './moveExpense';
-import { handShortText, laterTopupFor, laterTopups } from './topup';
+import { handShortText, laterTopupFor, laterTopups, type HandShort } from './topup';
 import { fetchAfterCount, onlyNewSales, type AfterCount } from './afterCount';
 
 /** Báo cáo cuối ngày của một cơ sở trong một ngày (thiết kế BK13–BK15, CN13, CN15): gom từ bản ghi cuối ngày, đơn bán, chấm công, bàn giao tiền. */
@@ -103,9 +103,13 @@ export type CashLive = { cash_open_vnd: number | null; cash_given_open_vnd: numb
 /** 0173 (Tùng 13/12 20:35, ST08–ST09): một lần sửa, hủy két đầu, chủ giao trong ca, giao chủ trong ca sau giờ đếm. */
 export type CashFixEdit = { id: string; kind: 'handover' | 'give' | 'open'; key: 'cash_open_vnd' | 'cash_given_vnd' | 'cash_taken_vnd'; record_id: string;
   old_vnd: number; new_vnd: number; cancel: boolean; orig_at: string; at: string; by: string | null; reason: string };
-export type CashFix = { cash_open_vnd: number; cash_given_vnd: number; cash_taken_vnd: number; edits: CashFixEdit[];
+/** 0206 (Tùng 23/12 16:52, SD06, SD14): khoản chi từ két ghi sau khi đếm mà tiền đã lấy ra trước khi đếm; phần bù dư đã trả lại */
+export type LateExpense = { id: string; name: string; vnd: number; at: string; by: string | null; reason: string | null };
+export type TopupReturn = { source: 'till' | 'owner'; vnd: number; at: string; by: string | null };
+export type CashFix = { shift_expense_vnd?: number; late?: LateExpense[]; /** Tiền bù thật tính cho lần đếm (đếm + bàn giao, đã trừ phần dư) */ bu_vnd?: number;
+  excess_vnd?: number; due_vnd?: number; returns?: TopupReturn[]; cash_open_vnd: number; cash_given_vnd: number; cash_taken_vnd: number; edits: CashFixEdit[];
   /** Lý do chủ ghi cho lệch mới, sau lần sửa cuối */ note: { reason: string; at: string; by: string | null } | null };
-const FIX_KEYS = ['cash_open_vnd', 'cash_given_vnd', 'cash_taken_vnd'] as const;
+const FIX_KEYS = ['cash_open_vnd', 'cash_given_vnd', 'cash_taken_vnd', 'shift_expense_vnd'] as const;
 const LIVE_KEYS = ['cash_open_vnd', 'cash_given_open_vnd', 'cash_given_vnd', 'shift_expense_vnd', 'cash_taken_vnd', 'expected_cash_vnd', 'expected_transfer_vnd'] as const;
 export type CashSnap = { [K in (typeof LIVE_KEYS)[number]]?: number | null };
 /** Số tính lại của các bản ghi cuối ngày trong khoảng ngày; khóa `outlet|ngày`. Lỗi thì trả rỗng (màn dùng số chụp như cũ). */
@@ -126,14 +130,19 @@ export function withLive<E extends CashSnap>(e: E, l: CashLive | undefined): E &
   const snap: CashSnap = {};
   for (const k of LIVE_KEYS) snap[k] = e[k] ?? null;
   // 0173 (Tùng 13/12 20:35, S8): số đã sửa thay vào số cũ ở kết quả lúc đếm; `snap` giữ số trước khi sửa
-  const fix = l.fix && l.fix.edits.length ? l.fix : null;
+  const fix = l.fix && (l.fix.edits.length || l.fix.late?.length || l.fix.returns?.length) ? l.fix : null;
   if (!fix) return { ...e, snap };
   const out = { ...e, snap, fix } as E & { snap?: CashSnap; fix?: CashFix | null };
-  for (const k of FIX_KEYS) if (fix[k]) (out as CashSnap)[k] = (e[k] ?? 0) + fix[k];
+  for (const k of FIX_KEYS) if (fix[k]) (out as CashSnap)[k] = (e[k] ?? 0) + (fix[k] ?? 0);
   return out;
 }
-/** Lệch lúc đếm có đổi do sửa lịch sử tiền mặt (0173) */
-export const fixChanged = (e: { fix?: CashFix | null }) => !!e.fix && e.fix.edits.length > 0;
+/** Lệch lúc đếm có đổi do sửa lịch sử tiền mặt (0173) hoặc ghi bù khoản chi trước khi đếm (0206) */
+export const fixChanged = (e: { fix?: CashFix | null }) => !!e.fix && (e.fix.edits.length > 0 || !!e.fix.late?.length);
+/** "sửa" hay "ghi bù": chữ dùng ở dòng Trước khi … */
+export const fixVerb = (f: CashFix) => (!f.late?.length ? 'sửa' : f.edits.length ? 'sửa, ghi bù' : 'ghi bù');
+/** Tiền nhân viên bù thật cho lần đếm: máy chủ tính khi có ghi bù (đã trừ phần dư), còn lại như 0205 */
+export const buVnd = (e: { cash_topup_vnd?: number | null; fix?: CashFix | null }, diff: number | null, later: HandShort[]) =>
+  e.fix?.bu_vnd ?? (e.cash_topup_vnd || 0) + laterTopupFor(diff, e.cash_topup_vnd, later);
 /** Lệch lúc đếm (theo số chụp lúc ghi cuối ngày). */
 export function snapDiff(e: { cash_counted_vnd: number | null; snap?: CashSnap } & CashSnap): number | null {
   if (e.cash_counted_vnd == null) return null;
@@ -236,18 +245,21 @@ export function reportText(r: DayReport, outletName: string, productName: (id: s
     const d = cashDiff(e) ?? 0;
     L.push(`${k()} Đếm được (${hm(e.created_at)}): ${money(e.cash_counted_vnd)} → ${diffText(d).toUpperCase()}`);
     if (e.cash_topup_vnd) L.push(`${k()} Nhân viên bù: +${money(e.cash_topup_vnd)}`, `${k()} Trong hộp sau khi bù: ${money(e.cash_counted_vnd + e.cash_topup_vnd)}`);
+    // 0206: bù dư vì nhớ khoản chi muộn, đã trả lại
+    for (const x of e.fix?.returns || []) L.push(`${k()} ${x.source === 'till' ? 'Lấy lại phần bù dư từ két' : 'Chủ trả lại phần bù dư'} ${hm(x.at)}: −${money(x.vnd)}`);
     // 0205: bù lúc bàn giao, ghi rõ giờ
     for (const h of r.laterBu || []) L.push(`${k()} Nhân viên bù lúc bàn giao ${hm(h.created_at)}: +${money(h.topup_vnd)}`);
     if (fixChanged(e)) {
       const d0 = snapDiff(e);
-      if (d0 != null && d0 !== d) L.push(`Trước khi sửa: ${diffText(d0).toUpperCase()}`);
+      if (d0 != null && d0 !== d) L.push(`Trước khi ${fixVerb(e.fix!)}: ${diffText(d0).toUpperCase()}`);
       if (e.fix?.note) L.push(`Lý do lệch sau khi sửa: ${e.fix.note.reason}`);
     }
     // 0162: lệch đổi sau lúc đếm thì ghi lệch lúc đếm và khoản đã đổi
     // Tùng 11/12 15:38: bản sao chép không giải thích lệch đổi do đâu (xem trong app)
     // 0171 (K7, Tùng 12/12 20:25): ghi một dòng khoản tiền mặt đổi sau khi đếm, không giải thích thêm
     const a = r.after;
-    if (a && a.delta_vnd) L.push(`${onlyNewSales(a) ? 'Bán thêm sau khi đếm' : 'Tiền mặt đổi sau khi đếm'}: ${a.delta_vnd > 0 ? '+' : '−'}${money(Math.abs(a.delta_vnd))}`);
+    const moved = a ? a.items.filter((x) => x.kind !== 'topup_back').reduce((s, x) => s + x.amount_vnd, 0) : 0;
+    if (a && moved) L.push(`${onlyNewSales(a) ? 'Bán thêm sau khi đếm' : 'Tiền mặt đổi sau khi đếm'}: ${moved > 0 ? '+' : '−'}${money(Math.abs(moved))}`);
     if (e.cash_diff_reason) L.push(`Lý do lệch: ${e.cash_diff_reason}`);
     if (e.money_note) L.push(`Ghi chú tiền: ${e.money_note}`);
   }
@@ -295,9 +307,7 @@ export async function fetchMonthSummaries(outletIds: string[], from: string, to:
   const key = (o: string, d: string) => `${o}|${d}`;
   const map = new Map<string, DaySummary>();
   const get = (o: string, d: string) => { const k = key(o, d); if (!map.has(k)) map.set(k, { outletId: o, date: d, ended_at: null, revenue: 0, cashDiff: null, counted: false, handover: null, attended: false }); return map.get(k)!; };
-  for (const e of (ends.data || []) as any[]) { const s = get(e.outlet_id, e.business_date); s.ended_at = e.created_at; s.counted = e.cash_counted_vnd != null; s.topup = e.cash_topup_vnd || 0; s.cashDiff = cashDiff(withLive(e, live.get(key(e.outlet_id, e.business_date)))); }
-  // 0205: tiền bù lúc bàn giao tính cho số thiếu lúc kiểm tiền
-  for (const s of map.values()) s.topup = (s.topup || 0) + laterTopupFor(s.cashDiff, s.topup, laterTopups(hands, s.outletId, s.date));
+  for (const e of (ends.data || []) as any[]) { const s = get(e.outlet_id, e.business_date); s.ended_at = e.created_at; s.counted = e.cash_counted_vnd != null; const w = withLive(e, live.get(key(e.outlet_id, e.business_date))); s.cashDiff = cashDiff(w); s.topup = buVnd(w, s.cashDiff, laterTopups(hands, e.outlet_id, e.business_date)); }
   for (const v of (sales.data || []) as any[]) get(v.outlet_id, v.business_date).revenue = v.revenue_vnd || 0;
   for (const h of hands) if (h.state !== 'cancelled' && outletIds.includes(h.outlet_id)) get(h.outlet_id, h.business_date).handover = h;
   for (const k of atts.flat()) { const [o, d] = k.split('|'); get(o, d).attended = true; }
@@ -325,9 +335,9 @@ export async function fetchMyReports(outletId: string, userId: string, from: str
   const rev = new Map(((sales.data || []) as { business_date: string; revenue_vnd: number }[]).map((v) => [v.business_date, v.revenue_vnd || 0]));
   const rows: MyReportRow[] = ((ends.data || []) as any[]).map((e) => {
     const ws = ((weighs.data || []) as { day_end_id: string; over: boolean }[]).filter((w) => w.day_end_id === e.id);
-    const cd = cashDiff(withLive(e, live.get(`${outletId}|${e.business_date}`)));
+    const w = withLive(e, live.get(`${outletId}|${e.business_date}`)), cd = cashDiff(w);
     return { date: e.business_date, ended_at: e.created_at, late: localDate(e.created_at) > e.business_date || localHM(e.created_at) > deadline,
-      revenue: rev.get(e.business_date) || 0, cashDiff: cd, topup: (e.cash_topup_vnd || 0) + laterTopupFor(cd, e.cash_topup_vnd, laterTopups(hands, outletId, e.business_date)), counted: e.cash_counted_vnd != null, over: ws.filter((w) => w.over).length, weighed: ws.length > 0,
+      revenue: rev.get(e.business_date) || 0, cashDiff: cd, topup: buVnd(w, cd, laterTopups(hands, outletId, e.business_date)), counted: e.cash_counted_vnd != null, over: ws.filter((w) => w.over).length, weighed: ws.length > 0,
       handover: hands.find((h) => h.business_date === e.business_date && h.state !== 'cancelled') || null };
   }).sort((a, b) => (a.date < b.date ? 1 : -1));
   const myDays = new Set(atts.filter((r) => r.user_id === userId).map((r) => r.business_date));

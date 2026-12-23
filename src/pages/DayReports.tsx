@@ -12,11 +12,11 @@ import { usePeople } from '../lib/waste';
 import { fetchAttSettings, hoursLabel } from '../lib/attendance';
 import { giverLabel, isWaiting } from '../lib/cash';
 import { AfterCountPart, UnpaidAtCount } from '../components/CashAtCount';
-import { CashFixPart, FixedVnd } from '../components/CashFix';
+import { CashFixPart, FixedVnd, TopupBack } from '../components/CashFix';
 import { TopupRows } from '../components/CashTopup';
-import { laterTopupFor, topupTail } from '../lib/topup';
+import { topupTail } from '../lib/topup';
 import HandoverShort from '../components/HandoverShort';
-import { cashDiff, fetchDayReport, moneyBlock, fetchMonthSummaries, localDate, localHM, pendingSteps, reportText } from '../lib/dayReport';
+import { buVnd, cashDiff, fetchDayReport, moneyBlock, fetchMonthSummaries, localDate, localHM, pendingSteps, reportText } from '../lib/dayReport';
 
 const shiftDay = (d: string, n: number) => { const t = new Date(`${d}T00:00:00Z`); t.setUTCDate(t.getUTCDate() + n); return t.toISOString().slice(0, 10); };
 const monthEnd = (m: string) => { const [y, mo] = m.split('-').map(Number); return new Date(Date.UTC(y, mo, 0)).toISOString().slice(0, 10); };
@@ -134,7 +134,7 @@ export default function DayReports() {
                 {r.end ? (
                   <div className="row" style={{ gap: 6, flexWrap: 'wrap' }}>
                     <span className="chip" style={lateEnd(r.end.created_at, date) ? bad : ok}>Nộp {localHM(r.end.created_at)}{localDate(r.end.created_at) !== date ? ` ngày ${ddmm(localDate(r.end.created_at))}` : ''} · {lateEnd(r.end.created_at, date) ? 'trễ hạn' : 'đúng hạn'}</span>
-                    <span className="chip">Két {diffLabel(cashDiff(r.end), (r.end.cash_topup_vnd || 0) + laterTopupFor(cashDiff(r.end), r.end.cash_topup_vnd, r.laterBu || []))}</span>
+                    <span className="chip">Két {diffLabel(cashDiff(r.end), buVnd(r.end, cashDiff(r.end), r.laterBu || []))}</span>
                     {r.handover && isWaiting(r.handover) && <Link to="/tien-mat" className="chip" style={warn}>Tiền mặt chờ nhận</Link>}
                   </div>
                 ) : (
@@ -166,6 +166,8 @@ export default function DayReports() {
                       <HandoverShort rows={r.taken} />
                       {e?.cash_diff_reason && <div className="small muted">Lý do lệch{e.fix ? ' lúc đếm' : ''}: {e.cash_diff_reason}</div>}
                       {e && <CashFixPart e={e} outletId={cur.id} date={date} canManage={canManage} onSaved={() => { setVer((v) => v + 1); bump(); }} />}
+                      {/* 0206 (SD14): bù dư vì nhớ khoản chi muộn */}
+                      {e && <TopupBack e={e} later={r.laterBu || []} outletId={cur.id} date={date} canManage={canManage} inBox={r.after && !r.after.handover_at && r.after.items.every((x) => x.kind === 'topup_back') ? (e.cash_counted_vnd || 0) + (e.cash_topup_vnd || 0) + r.after.delta_vnd : null} />}
                       {/* 0171 (BL05–BL09, Tùng 12/12 20:25–20:38): số trên là lúc đếm; khoản đổi sau khi đếm tách riêng */}
                       {r.after && <UnpaidAtCount a={r.after} date={date} />}
                       {r.after && <AfterCountPart a={r.after} date={date} outAt={r.att.map((a) => a.out_at).filter((x): x is string => !!x).sort()[0] || null} />}

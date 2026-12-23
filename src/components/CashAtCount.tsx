@@ -12,21 +12,24 @@ export function AfterCountPart({ a, date, outAt, onRecount }: { a: AfterCount; d
   const hm = handoverHM(a);
   const settled = !!hm && a.pending_vnd === 0;
   // 0201: tiền nhân viên bù nằm trong két cùng số đếm được
-  const counted = (a.counted_vnd ?? 0) + (a.topup_vnd ?? 0);
+  // 0206: phần bù dư nhân viên lấy lại nằm ở mục Tiền bù (SD14), không phải khoản bán hay chi sau khi đếm
+  const back = a.items.filter((x) => x.kind === 'topup_back').reduce((s, x) => s + x.amount_vnd, 0);
+  const items = a.items.filter((x) => x.kind !== 'topup_back'), delta = a.delta_vnd - back;
+  const counted = (a.counted_vnd ?? 0) + (a.topup_vnd ?? 0) + back;
   const label = (t: string) => <span className="xs strong muted" style={{ letterSpacing: '.3px' }}>{t}</span>;
   const unpaid = a.unpaid_now.n > 0 && (
     <Link to={`/hoa-don?d=${date}&chua-nhan=1`} className="row between small" style={{ color: 'var(--warn)', minHeight: 40, textDecoration: 'none' }}>
       <span>Bây giờ còn chưa nhận tiền: <b>{a.unpaid_now.n} đơn · {vnd(a.unpaid_now.vnd)}</b></span><Icon name="chev" size={16} />
     </Link>
   );
-  if (!a.items.length) return unpaid || null;
+  if (!items.length) return unpaid || null;
   return (
     <div style={{ borderTop: '1px solid var(--border)', marginTop: 8, paddingTop: 8 }}>
       <div className="row between">
         {label(settled ? 'SAU KHI ĐẾM' : 'SAU KHI ĐẾM · CHƯA ĐẾM')}
         {settled && <span className="xs strong" style={{ color: 'var(--ink-brand)', display: 'flex', alignItems: 'center', gap: 4 }}><Icon name="check" size={14} sw={2.4} />Đã gộp vào bàn giao {hm}</span>}
       </div>
-      {a.items.map((x, i) => {
+      {items.map((x, i) => {
         const tag = afterTag(x, outAt);
         const body = (<>
           <span className="xs muted" style={{ width: 38, flex: 'none' }}>{afterTime(x)}</span>
@@ -38,10 +41,10 @@ export function AfterCountPart({ a, date, outAt, onRecount }: { a: AfterCount; d
           : <div key={i} className="row" style={{ gap: 8, minHeight: 36, alignItems: 'center' }}>{body}</div>;
       })}
       {!settled && (<>
-        <div className="row between small" style={{ borderTop: '1px dashed var(--border)', paddingTop: 4, marginTop: 2 }}><b>Trong két bây giờ lẽ ra</b><b className="num">{vnd(counted + a.delta_vnd)}</b></div>
-        <span className="xs muted">{vnd(counted).replace(' đ', '')} {a.topup_vnd ? 'sau khi bù' : 'đếm được'} {a.delta_vnd >= 0 ? '+' : '−'} {vnd(Math.abs(a.delta_vnd)).replace(' đ', '')} sau khi đếm</span>
+        <div className="row between small" style={{ borderTop: '1px dashed var(--border)', paddingTop: 4, marginTop: 2 }}><b>Trong két bây giờ lẽ ra</b><b className="num">{vnd(counted + delta)}</b></div>
+        <span className="xs muted">{vnd(counted).replace(' đ', '')} {a.topup_vnd ? 'sau khi bù' : 'đếm được'} {delta >= 0 ? '+' : '−'} {vnd(Math.abs(delta)).replace(' đ', '')} sau khi đếm</span>
         <div className="xs" style={{ marginTop: 8, background: '#f2f2f2', borderRadius: 10, padding: '8px 10px' }}>
-          Khoản này vẫn tính vào tiền két. Nó được kiểm ở lần bàn giao tiền tới, hoặc chuyển vào két đầu ngày mai nếu chưa bàn giao.
+          Khoản này vẫn tính vào tiền két. Nó được kiểm ở lần bàn giao tiền tới, hoặc chuyển vào két đầu ngày mai nếu chưa bàn giao. <b>Không phải làm lại báo cáo.</b>
         </div>
       </>)}
       {unpaid}

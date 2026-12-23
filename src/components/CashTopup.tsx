@@ -43,7 +43,7 @@ export default function CashTopup({ s, way, raw, onWay, onRaw, reasons, reason, 
   );
   return (
     <div role="radiogroup" aria-label="Xử lý tiền thiếu" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-      <div className="small strong">{hand ? 'Đếm lại, vẫn thiếu thì chọn một cách' : '3. Vẫn thiếu thì chọn một cách'}</div>
+      <div className="small strong">{hand ? 'Đếm lại, vẫn thiếu thì chọn một cách' : '4. Vẫn thiếu thì chọn một cách'}</div>
       {option('bu', hand ? 'Bù tiền cho đủ' : 'Bù tiền vào hộp', 'Bạn bỏ tiền của mình vào cho đủ. Chủ vẫn thấy số thiếu và số đã bù.', (
         <>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>

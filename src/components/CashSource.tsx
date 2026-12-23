@@ -68,6 +68,14 @@ export function useCashSource(outletId: string | undefined, preset?: SavedSource
   return { on: def.on, fund, staff, def, value: v, setValue, owner: def.default === 'outside', was, load, choice, setChoice, till, setTill, skip, setSkip, keepOld, needTill, payload, problem, changed, label };
 }
 export type CashSourceState = ReturnType<typeof useCashSource>;
+/** Két bị trừ theo nguồn đang chọn; null là không lấy từ két. Khoản đã chuyển sang cơ sở khác vẫn trừ két cũ (0191). */
+export function tillOf(src: CashSourceState, outletId: string | undefined): string | null {
+  if (!src.on || !outletId) return null;
+  const kept = src.was?.cash_source === 'till' ? src.was.till_outlet_id : null;
+  if (src.staff) return !src.was || src.was.cash_source === 'till' ? kept || outletId : null;
+  if (src.fund ? src.choice !== 'till' : src.value !== 'till') return null;
+  return src.needTill ? src.till : kept || outletId;
+}
 
 const Title = () => (
   <span className="row" style={{ gap: 6, fontSize: 15, fontWeight: 800 }}>

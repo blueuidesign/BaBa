@@ -1,4 +1,4 @@
-# Khoản chi nhớ ra sau khi đếm két · v0.2 · 23/12/2026 · QUY TẮC ĐÃ DUYỆT, chưa code
+# Khoản chi nhớ ra sau khi đếm két · v0.2 · 23/12/2026 · ĐÃ DUYỆT, đã code (0206)
 
 Việc 24. Hà chuyển tin nhắn của Loan; Tùng 23/12 16:41: "tạo luồng xử lý đi". 16:52: "đồng ý với đề xuất của bạn, design nhé". Màn: SD01–SD14.
 
@@ -21,7 +21,7 @@ Từ 14/12 tới 23/12 có 5 khoản chi từ két ở các chi nhánh, 1 khoả
 - **T2. Chọn Trước khi đếm.** Khoản chi được đưa vào kết quả lúc đếm, không trừ két lần nữa. Nhân viên tự chọn, không chờ chủ duyệt. Chủ nhận thông báo (SD10), báo cáo giữ cả số thiếu trước khi ghi bù. Hết thiếu (còn trong mức 1.000 đ) thì việc két lệch ra khỏi Cần xử lý.
 - **T3. Chọn Sau khi đếm.** Như app đang chạy: kết quả lúc đếm giữ nguyên, trừ vào tiền đang có trong két.
 - **T4. Đã bù tiền rồi mới nhớ khoản chi .** Chưa bàn giao thì nhân viên lấy lại phần bù dư từ két, app trừ khỏi két, báo cáo ghi cả lần bù và lần lấy lại (SD07, SD14). Đã bàn giao thì app báo chủ trả lại phần dư, nhân viên không tự lấy (SD11); chủ bấm Đã trả lại (SD12). Sửa hoặc hủy khoản chi trước khi chủ trả thì yêu cầu trả lại tự bỏ.
-  - **CHỜ DUYỆT:** chủ trả lại bằng tiền mặt của quỹ chủ cơ sở, két chi nhánh không đổi. Lý do: lúc nhận bàn giao, phần bù dư đã được cộng vào tiền mặt của quỹ (0204); không trừ ra thì lần kiểm quỹ sau sẽ thiếu đúng số đó.
+  - **Đã duyệt (Tùng 23/12 17:00):** chủ trả lại bằng tiền mặt của quỹ chủ cơ sở, két chi nhánh không đổi. Lý do: lúc nhận bàn giao, phần bù dư đã được cộng vào tiền mặt của quỹ (0204); không trừ ra thì lần kiểm quỹ sau sẽ thiếu đúng số đó.
 - **T5. Chọn Trước mà két thành thừa hơn 1.000 đ.** App cảnh báo ngay lúc chọn; vẫn lưu thì phải ghi lý do và vào Cần xử lý, như quy tắc két thừa hiện có (SD09).
 - **T6. Dữ liệu cũ giữ nguyên.** Khoản ghi trước khi có tính năng này vẫn tính là sau khi đếm.
 
