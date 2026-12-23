@@ -103,7 +103,7 @@ App bán hàng và quản lý kho cho sữa hạt **Sữa lành từ BaBa**: PWA
 - Ưu tiên điện thoại, thao tác một tay trong vài giây.
 - Popup, bottom sheet có 2 nút: đủ chỗ thì để cùng hàng, chia đôi chiều rộng; nút đậm bên phải, nút nhạt bên trái (Tùng 08/12/2026).
 - Lỗi luôn nói: chuyện gì, vì sao, làm gì tiếp. Trạng thái trống luôn có hành động đi tiếp.
-- Bản thiết kế chính là artifact Design "Kho BaBa – Thiết kế app bản 1.1" (https://claude.ai/artifact/QDSx5rJbUM9aM1qw8muHot); `docs/thiet-ke/man-hinh/` là bản sao của thư mục `project/` trong đó (`<mã>.dc.html`, `canvas.json`).
+- Bản thiết kế chính là artifact Design "Kho BaBa – Thiết kế app bản 1.1" (https://claude.ai/artifact/QDSx5rJbUM9aM1qw8muHot); `docs/thiet-ke/man-hinh/` là bản sao của thư mục `project/` trong đó (`<mã>.dc.html`, `canvas.json`). Canvas đó đã đầy (512 file), màn mới từ 23/12/2026 vào canvas "phần 2" (https://claude.ai/artifact/GDzCYTyrA1Zi2VkVFJDWYa), bản sao ở `docs/thiet-ke/man-hinh-2/`.
 - Mọi màn thiết kế mới, kể cả đề xuất chờ duyệt, phải có artboard đầy đủ trong artifact chung và bản sao trong repo, cập nhật cùng lúc khi gửi duyệt. Ghi trạng thái ở tiêu đề hàng (chờ duyệt / đã làm / cũ). Ảnh PNG gửi trong chat chỉ để xem nhanh, không thay cho artboard (Tùng 07/12/2026).
 
 ## Thương hiệu
