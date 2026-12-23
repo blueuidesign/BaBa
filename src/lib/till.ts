@@ -7,7 +7,7 @@ import type { CashHandover } from './cash';
  * để ba nơi không bao giờ ra ba số.
  * Đi theo thứ tự thời gian: khoản tiền mặt ghi sau lúc đếm, chủ giao thêm, các lần giao chủ.
  * Lần bàn giao có đếm lại (counted_vnd) là một mốc: sau lần đó trong két chỉ còn đúng số chủ đưa lại,
- * nên phần đếm thiếu, thừa so với app lúc đó phải vào cách tính.
+ * nên phần đếm thiếu, thừa so với app lúc đó phải vào cách tính (số chụp lúc bàn giao, để đơn sửa sau đó vẫn cộng đúng phần thay đổi).
  * Lần giao của ngày đó luôn tính dù báo cáo được ghi lại sau khi giao: bản ghi lại vẫn là số đếm trước khi giao.
  */
 export type TillEnd = { business_date: string; cash_counted_vnd: number | null; cash_topup_vnd: number; created_at: string };
@@ -25,19 +25,27 @@ export function tillAfter(end: TillEnd, oid: string, items: AfterItem[], gives: 
   for (const g of gives) if (g.outlet_id === oid && g.business_date === end.business_date && g.state !== 'cancelled' && g.created_at > end.created_at) ev.push({ at: g.created_at, step: { kind: 'give', give: g, vnd: g.effective_vnd } });
   for (const h of hands) if (h.outlet_id === oid && h.business_date === end.business_date && !h.in_shift && h.state !== 'cancelled') ev.push({ at: h.created_at, step: { kind: 'hand', hand: h, lech: 0, vnd: 0 } });
   ev.sort((a, b) => Date.parse(a.at) - Date.parse(b.at));
-  // Báo cáo ghi lại sau khi giao: số đếm mới thay cho số đếm lúc giao, không tính lệch hai lần
   let total = base;
   const steps: TillStep[] = [];
   for (const { step } of ev) {
     if (step.kind === 'hand') {
       const h = step.hand;
-      if (h.counted_vnd != null && h.created_at > end.created_at) step.lech = h.counted_vnd - total;
+      step.lech = handLech(h, end.created_at);
       step.vnd = step.lech + (h.topup_vnd || 0) + (h.handback ? (h.keep_vnd || 0) - (h.box_vnd ?? h.declared_vnd) : -h.declared_vnd);
     }
     total += step.vnd;
     steps.push(step);
   }
   return { base, steps, total };
+}
+
+/**
+ * Phần két lệch phát hiện lúc bàn giao (âm là thiếu): số đếm trừ số app nghĩ đang có lúc đó. expected_vnd gồm cả phần thiếu đã biết từ lúc
+ * kiểm tiền (known_short_vnd) nên phải bỏ ra. Báo cáo ghi lại sau khi giao thì số đếm mới thay cho lần đếm đó, không tính nữa. Cùng cách tính với _hand_lech ở DB.
+ */
+export function handLech(h: CashHandover, endAt: string) {
+  if (h.counted_vnd == null || h.expected_vnd == null || h.in_shift || h.created_at <= endAt) return 0;
+  return h.counted_vnd - (h.expected_vnd - (h.known_short_vnd || 0));
 }
 
 /** Các dòng cộng trừ của ước lượng két đầu ngày. later: lần giao ghi cho ngày sau ngày đó (chưa ghi cuối ngày). */

@@ -1,6 +1,16 @@
--- 0209 (Tùng 23/12): bàn giao khi đếm được nhiều hơn lẽ ra trong két.
--- 0205 so v_topup > v_lack cả khi không bù; đếm thừa thì v_lack âm nên 0 > số âm và lần giao bị chặn.
--- Đúng quy tắc 0155 (Tùng 11/12 10:44): đưa nhiều hơn két vẫn ghi, hiện ở Cần xử lý. Chỉ đổi đúng một điều kiện.
+-- 0209 (Tùng 23/12): bàn giao khi đếm được khác số lẽ ra trong két. Không đổi bản ghi nào.
+-- 1. fn_declare_cash_handover so v_topup > v_lack cả khi không bù; đếm thừa thì v_lack âm nên lần giao bị chặn.
+--    Đúng quy tắc 0155 (Tùng 11/12 10:44): đưa nhiều hơn két vẫn ghi, hiện ở Cần xử lý.
+-- 2. Lần bàn giao thứ hai trong ngày: phần thiếu, thừa đã đếm ra ở lần trước không còn trong két, phải tính vào số lẽ ra.
+
+-- Phần két lệch phát hiện lúc bàn giao (âm là thiếu). Báo cáo cuối ngày ghi lại sau đó thì số đếm mới thay cho lần đếm này. Cùng cách tính với handLech (src/lib/till.ts).
+create or replace function public._hand_lech(h public.cash_handovers) returns int language sql stable security definer set search_path to 'public' as $f$
+  select case when h.counted_vnd is null or h.expected_vnd is null or h.in_shift
+                or not exists (select 1 from day_ends d where d.outlet_id = h.outlet_id and d.business_date = h.business_date and d.status = 'active' and d.created_at < h.created_at) then 0
+              else h.counted_vnd - (h.expected_vnd - coalesce(h.known_short_vnd, 0)) end
+$f$;
+revoke all on function public._hand_lech(public.cash_handovers) from public, anon, authenticated;
+
 CREATE OR REPLACE FUNCTION public.fn_declare_cash_handover(p jsonb)
  RETURNS jsonb
  LANGUAGE plpgsql
@@ -34,7 +44,7 @@ begin
     raise exception 'Nhân viên chỉ báo giao tiền cho hôm nay. Tiền ngày trước chưa giao thì cộng vào lần giao hôm nay.' using errcode = '42501';
   end if;
   if not v_shift then
-    v_avail := greatest(coalesce(v_counted, 0) + public._cash_after_until(v_outlet, v_date, now()) - coalesce((select sum(h.declared_vnd - h.topup_vnd) from cash_handovers h
+    v_avail := greatest(coalesce(v_counted, 0) + public._cash_after_until(v_outlet, v_date, now()) - coalesce((select sum(h.declared_vnd - h.topup_vnd - public._hand_lech(h)) from cash_handovers h
                  where h.outlet_id = v_outlet and h.business_date = v_date and not h.in_shift
                    and public._cash_handover_state(h.id) <> 'cancelled'), 0), 0)::int;
   end if;
@@ -101,5 +111,53 @@ begin
   return jsonb_build_object('id', v_id, 'box_vnd', v_box, 'keep_vnd', v_keep, 'declared_vnd', v_declared, 'in_shift', v_shift,
     'state', public._cash_handover_state(v_id));
 end $function$
+;
 
+CREATE OR REPLACE FUNCTION public._handover_avail(p_id uuid)
+ RETURNS integer
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+  select case when h.counted_vnd is not null then h.known_short_vnd else 0 end + greatest(coalesce(d.cash_counted_vnd, 0) + d.cash_topup_vnd + public._cash_after_until(h.outlet_id, h.business_date, h.created_at)
+           - coalesce((select sum(x.declared_vnd - x.topup_vnd - public._hand_lech(x)) from cash_handovers x
+                        where x.outlet_id = h.outlet_id and x.business_date = h.business_date and not x.in_shift and x.id <> h.id
+                          and x.created_at < h.created_at and public._cash_handover_state(x.id) <> 'cancelled'), 0), 0)::int
+    from cash_handovers h join day_ends d on d.outlet_id = h.outlet_id and d.business_date = h.business_date and d.status = 'active'
+   where h.id = p_id
+$function$
+;
+
+CREATE OR REPLACE FUNCTION public.fn_before_count_info(p_outlet uuid, p_date date, p_amount integer, p_replaces uuid DEFAULT NULL::uuid)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+declare d day_ends; e expenses; v_old int; c0 record; c1 record; v_old_b int := 0; v_old_a int := 0; v_ac jsonb; v_box int; v_give int;
+begin
+  if auth.uid() is null or not public.can_access_outlet(p_outlet) then raise exception 'Bạn không có quyền ở cơ sở này' using errcode = '42501'; end if;
+  if not public._late_ask_on(p_outlet) then return null; end if;
+  d := public._count_of(p_outlet, p_date);
+  if d.id is null then return null; end if;
+  if p_replaces is not null then
+    select * into e from expenses where (id = p_replaces or purchase_id = p_replaces) and status = 'active' order by created_at limit 1;
+    if e.id is not null and e.spent_on = p_date and coalesce(e.till_outlet_id, e.outlet_id) = p_outlet and public.in_till(e) then
+      select sum(x.amount_vnd)::int into v_old from expenses x where (x.id = p_replaces or x.purchase_id = p_replaces) and x.status = 'active';
+      if e.before_count is null or e.created_at <= d.created_at then return null; end if;
+      if e.before_count then v_old_b := v_old; else v_old_a := v_old; end if;
+    end if;
+  end if;
+  select * into c0 from public._cash_calc(d.id, -v_old_b);
+  select * into c1 from public._cash_calc(d.id, greatest(coalesce(p_amount, 0), 0) - v_old_b);
+  v_ac := public._cash_after_count(p_outlet, p_date);
+  select coalesce(sum(h.declared_vnd - h.topup_vnd - public._hand_lech(h)), 0)::int into v_give from cash_handovers h where h.outlet_id = p_outlet and h.business_date = p_date and not h.in_shift
+     and h.created_at > d.created_at and public._cash_handover_state(h.id) <> 'cancelled';
+  v_box := d.cash_counted_vnd + d.cash_topup_vnd + (v_ac->>'delta_vnd')::int - v_give + v_old_a;
+  return jsonb_build_object('counted_at', d.created_at, 'outlet', (select name from outlets where id = p_outlet), 'ignore_vnd', public._cash_ignore(p_outlet),
+    'diff_vnd', c0.diff, 'topup_vnd', d.cash_topup_vnd + public._handover_topup(p_outlet, p_date), 'net_vnd', c0.net,
+    'after_diff_vnd', c1.diff, 'after_net_vnd', c1.net, 'excess_vnd', greatest(c1.due - c0.due, 0),
+    'from_owner', c1.handed_at is not null or d.cash_topup_vnd - c1.returned < c1.due, 'handover_at', c1.handed_at, 'box_vnd', v_box,
+    'answer', case when e.before_count is not null then e.before_count end, 'reason', e.before_reason);
+end $function$
 ;
