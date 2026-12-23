@@ -33,6 +33,8 @@ export default function Purchase() {
   const [busy, setBusy] = useState(false);
   // 0177 (Tùng 14/12 10:48, NT05): nguồn tiền chung cho cả phiếu; sửa phiếu thì điền sẵn nguồn đang lưu
   const src = useCashSource(outlet?.id);
+  // Chọn nguồn tiền xong thì tắt câu báo chưa chọn
+  useEffect(() => { setErr(null); }, [src.choice, src.till]);
   const [lastSaved, setLastSaved] = useState<{ sig: string; at: number } | null>(() => JSON.parse(sessionStorage.getItem('kho-baba-last-purchase') || 'null'));
 
   // Nhập đồ đã nấu (Tùng 09/12 20:18): hiếm dùng, để đưa vào kho đồ đã nấu từ trước. Hạn bán = ngày nấu + số ngày bán đồ nấu ở Thiết lập

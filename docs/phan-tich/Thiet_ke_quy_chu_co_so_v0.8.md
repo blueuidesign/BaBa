@@ -1,6 +1,6 @@
-# Quỹ chủ cơ sở · v0.7 · 23/12/2026
+# Quỹ chủ cơ sở · v0.8 · 23/12/2026
 
-Trạng thái: TÙNG CHO LÀM 23/12 11:18. Nguồn: việc 21 trên bảng Việc Hà nhắn. Thay v0.5.
+Trạng thái: TÙNG CHO LÀM 23/12 11:18. Nguồn: việc 21 trên bảng Việc Hà nhắn. Thay v0.7.
 Màn: QY01–QY16 ở `/mnt/project-files/thiet-ke/quy-chu-co-so-23-12/` và canvas thiết kế 1.1.
 
 ## Tùng chốt
@@ -21,6 +21,8 @@ Màn: QY01–QY16 ở `/mnt/project-files/thiet-ke/quy-chu-co-so-23-12/` và can
 Từ đó: app chỉ có **một quỹ chủ cơ sở**; quỹ chủ đầu tư chỉ là một nguồn khi nhập tiền; mọi tiền khách chuyển khoản vào một tài khoản chung; chủ ghi chi phí có ba nguồn; quỹ chung cho Bếp chính 01, Gò Dầu, Phan Văn Hớn và chỉ hiện ở Tiền mặt của Bếp chính 01. (Khi code, chép các lời này vào `docs/Thong_tin_cung_cap.md`.)
 
 23/12/2026 14:05: "nhưng mặc định khi chủ cơ sở ghi chi phí thì đã chọn sẵn là từ tài khoản rồi. Phần ghi Từ lần kiểm trước trong lúc kiểm đếm quỹ, phần nào không quan trọng nhất cho lần kiểm đếm này thì hãy để mặc định collapse và có thể expand được (vd: Tổng doanh thu thì phần chi tiết hãy mặc định collapse). Kiểm thiếu thì mặc định chọn Để đó, cần xem xét thêm nhé (sửa lại câu từ như vậy) Sau đó hãy code đi"
+
+23/12/2026 14:13: "vậy không chọn sẵn nhé, để chủ cơ sở chọn. Sau đó code luôn"
 
 ## Ý gốc
 Tiền nằm ở két chi nhánh hoặc ở quỹ chủ cơ sở. Mỗi khoản thu, chi chỉ làm đổi một chỗ, đúng lúc tiền thật đổi chỗ. Nhờ vậy số trên app đem so được với tiền đếm thật.
@@ -45,7 +47,7 @@ Quỹ tách **tiền mặt** và **tài khoản**. Nếu chỉ có một tổng,
 
 ## Đã duyệt
 - **Q1 (duyệt 10:47). Khoản chi của bếp chọn Từ két.** Bếp không có két riêng, nên phải chọn thêm két Gò Dầu hay Phan Văn Hớn đã trả. Két đó bị trừ, chi phí vẫn tính cho bếp (cột `till_outlet_id` từ 0191 đã có sẵn).
-- **Q2 (Tùng 14:05, thay câu trả lời 10:47). Chọn sẵn Tài khoản.** Chủ và admin ghi khoản chi mới, phiếu nhập mới thì app chọn sẵn Tài khoản (quỹ cơ sở), đổi được. Nút Lưu ghi rõ nguồn đang chọn để dễ thấy khi quên đổi. Sửa khoản cũ thì theo nguồn đang lưu.
+- **Q2 (duyệt 10:47, chốt lại 14:13). Chưa chọn nguồn thì chưa lưu được.** Áp dụng cho chủ và admin, thay quyết định 14/12 chọn sẵn "Không lấy từ két". Chọn sẵn một nguồn thì dễ bấm Lưu nhầm, khi kiểm sẽ ra tiền mặt thiếu, tài khoản thừa; vì vậy Tùng bỏ việc chọn sẵn Tài khoản đã nêu lúc 14:05. Phiếu nhập hàng dùng cùng quy tắc. Sửa khoản cũ thì theo nguồn đang lưu.
 - **Nhân viên chỉ chi từ két (Tùng chốt 10:46, thay N1–N2 ngày 14/12).** Khoản chi và phiếu nhập do nhân viên ghi luôn trừ két chi nhánh, không có ô chọn. Bỏ lựa chọn "Không lấy từ két" của nhân viên; khoản trả bằng tiền khác thì chủ ghi. Từ 14/12 tới 23/12 nhân viên chưa dùng lựa chọn đó lần nào (4 khoản chi, 2 phiếu nhập đều từ két). Bếp chính 01 không có nhân viên.
 
 ## Quy tắc quỹ (đã duyệt)

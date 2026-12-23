@@ -70,6 +70,8 @@ export default function ExpenseSheet({
   // 0204 (Tùng 23/12 10:35, QY11, QY13–QY15): có quỹ chủ cơ sở thì chủ chọn một trong ba nguồn
   const exSrc: SavedSource | null = existing ? { cash_source: existing.cash_source ?? (existing.in_till ? 'till' : 'outside'), fund_place: existing.fund_place, till_outlet_id: existing.till_outlet_id, fund_skip: existing.fund_skip } : null;
   const src = useCashSource(outlet?.id, exSrc);
+  // Chọn nguồn tiền xong thì tắt câu báo chưa chọn
+  useEffect(() => { setErr(null); }, [src.choice, src.till]);
   // 0191 (Tùng 22/12 14:04, CX01): chủ của cả hai cơ sở chuyển được khoản ghi tay sang cơ sở cùng bếp
   const [moveInfo, setMoveInfo] = useState<MoveInfo | null>(null);
   const [moving, setMoving] = useState(false);

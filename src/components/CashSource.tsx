@@ -11,7 +11,7 @@ import { FundOption } from './FundBits';
  * Cờ org_cash_settings.expense_cash_source_on tắt thì không hiện ô, máy chủ tính như cũ.
  *
  * Có quỹ chủ cơ sở (0204, cờ fund_on; Tùng 23/12 10:35, 10:46, 10:47; QY11, QY13–QY15):
- * - Chủ có ba nguồn: Từ két · Tài khoản (quỹ cơ sở) · Tiền mặt (quỹ cơ sở). Ghi mới thì chọn sẵn Tài khoản (Tùng 23/12 14:05, thay "không chọn sẵn" lúc 10:47).
+ * - Chủ có ba nguồn: Từ két · Tài khoản (quỹ cơ sở) · Tiền mặt (quỹ cơ sở). App không chọn sẵn, chủ chọn rồi mới lưu được (Tùng 23/12 10:47, 14:13; bỏ "chọn sẵn Tài khoản" lúc 14:05).
  * - Bếp không có két: chọn Từ két thì phải chọn két chi nhánh đã trả.
  * - Nhân viên chỉ ghi được khoản lấy từ két (máy chủ cũng chặn).
  * - Khoản có trước lần kiểm quỹ gần nhất: mặc định không trừ quỹ thêm, chủ đổi được.
@@ -35,9 +35,7 @@ export function useCashSource(outletId: string | undefined, preset?: SavedSource
   const [def, setDef] = useState<Defaults>({ on: false, default: 'till' });
   const [value, setValue] = useState<CashSource | null>(preset?.cash_source ?? null);
   const [was, setWas] = useState<SavedSource | null>(preset ?? null);
-  const [picked, setChoice] = useState<CashChoice | null>(preset ? choiceOf(preset) : null);
-  // Sửa khoản cũ thì theo nguồn đang lưu, không tự điền Tài khoản vào khoản chưa rõ nguồn
-  const choice: CashChoice | null = picked ?? (was ? null : 'bank');
+  const [choice, setChoice] = useState<CashChoice | null>(preset ? choiceOf(preset) : null);
   const [till, setTill] = useState<string | null>(preset?.till_outlet_id ?? null);
   const [skip, setSkip] = useState(preset?.fund_skip ?? true);
   useEffect(() => {
@@ -63,6 +61,7 @@ export function useCashSource(outletId: string | undefined, preset?: SavedSource
     : { cash_source: 'outside', fund_place: choice, fund_skip: skip };
   /** Câu báo khi chưa chọn đủ, null là lưu được */
   const problem = !fund || staff || keepOld ? null
+    : !choice ? 'Chọn nguồn tiền: Từ két, Tài khoản hay Tiền mặt của quỹ cơ sở.'
     : needTill && !till ? 'Chọn két chi nhánh đã trả khoản này.' : null;
   const changed = !!was && (fund && !staff ? choice !== choiceOf(was) || (choice === 'till' && !!def.tills && till !== (was.till_outlet_id ?? null)) || (!!was.fund_place && skip !== !!was.fund_skip && choice === was.fund_place) : v !== was.cash_source);
   const label = !def.on ? '' : staff ? 'Từ két' : fund ? (choice ? CHOICE_NAME[choice] : '') : CASH_SOURCE_NAME[v];
