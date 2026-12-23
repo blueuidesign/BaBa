@@ -7,6 +7,7 @@ import { timeHM, vnd, vnToday } from '../lib/format';
 import { pctOf, savedDiscRows, showLineDisc } from '../lib/discount';
 import { BuffetTag, buffetSummary } from '../components/BuffetSheet';
 import CardReturned from '../components/CardReturned';
+import { GiftThumb } from '../components/GiftPack';
 import { usePeople } from '../lib/waste';
 import { Header, Icon, Loading, Nav, confirmDialog, reasonDialog, useToast } from '../components/ui';
 
@@ -23,7 +24,7 @@ export default function OrderDetail() {
   const { data: o, loading } = useLoad(
     async () => {
       const { data } = await supabase.from('orders')
-        .select('id,outlet_id,seq_in_day,business_date,placed_at,created_at,created_by,reversal_of,reversal_reason,status,total_vnd,discount_vnd,discount_reason,discount_kind,discount_value,card_count,card_unit_vnd,card_returned,is_gift,payment_method,customer_name,note,source,channel,order_lines(qty,product_id,container,sugar,unit_price_vnd,discount_qty,discount_unit_vnd,line_total_vnd,unit_cost_vnd,buffet_combo_id,order_line_items(ingredient_id,qty))')
+        .select('id,outlet_id,seq_in_day,business_date,placed_at,created_at,created_by,reversal_of,reversal_reason,status,total_vnd,discount_vnd,discount_reason,discount_kind,discount_value,card_count,card_unit_vnd,card_returned,gift_packs,is_gift,payment_method,customer_name,note,source,channel,order_lines(qty,product_id,container,sugar,unit_price_vnd,discount_qty,discount_unit_vnd,line_total_vnd,unit_cost_vnd,buffet_combo_id,order_line_items(ingredient_id,qty))')
         .eq('id', id).maybeSingle();
       if (!data) return null;
       // Lịch sử bản ghi (Tùng 21/12 10:43, L4): ai ghi, đơn hủy lúc nào, lý do gì
@@ -145,6 +146,12 @@ export default function OrderDetail() {
                   {o.discount_reason && <span className="xs muted" style={{ display: 'block' }}>Lý do giảm: {o.discount_reason}</span>}
                 </>
               )}
+              {o.gift_packs === 1 && (
+                <div className="row" style={{ gap: 10, minHeight: 52, borderBottom: '1px solid var(--border)' }}>
+                  <GiftThumb size={32} /><span className="grow strong">1 phần quà</span><span className="small strong" style={{ color: 'var(--ink-brand)' }}>Tặng kèm</span>
+                </div>
+              )}
+              {o.gift_packs === 0 && <div className="xs muted" style={{ paddingTop: 8 }}>Đơn này không tặng quà</div>}
               <div className="row between" style={{ padding: '10px 0 12px' }}><span className="strong">Tổng tiền</span><span className="num strong">{vnd(o.total_vnd)}</span></div>
             </section>
 

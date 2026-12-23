@@ -58,6 +58,8 @@ begin
   select id into v_org from orgs order by created_at limit 1;
   -- 0149 tạm tắt bước cân ở dữ liệu thật; kiểm thử chạy với bước cân bật như thiết kế
   update org_kitchen_settings set weigh_enabled = true;
+  -- 0208: chương trình tặng quà chạy theo ngày thật; tắt đi để kết quả kiểm thử không đổi theo ngày chạy (t_208 tự bật)
+  update org_cash_settings set gift_from = null, gift_to = null;
   v_owner := t.mk_user('chu@test.local');
   v_staff := t.mk_user('nhanvien@test.local');
   v_other := t.mk_user('nguoila@test.local');

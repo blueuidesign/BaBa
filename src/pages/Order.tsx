@@ -9,6 +9,8 @@ import { ddmm, timeHM, uuid, vnd, vnToday } from '../lib/format';
 import { Bottle, Cup, Header, Icon, Loading, Nav, SugarLess, confirmDialog } from '../components/ui';
 import { allocate, cardBack, cardLabel, cardOff, discChip, discLabel, discPayload, discTotal, lineLabel, totalDiscError, unitsOf, type Disc } from '../lib/discount';
 import { useCardOff } from '../lib/cardOff';
+import { giftOn, useGiftProgram } from '../lib/giftPack';
+import { GiftPackBox } from '../components/GiftPack';
 import DiscountPicker from '../components/DiscountPicker';
 import BuffetSheet, { BUFFET_PRICE, BuffetTag, buffetSummary, type BuffetPick } from '../components/BuffetSheet';
 
@@ -37,6 +39,8 @@ export default function Order() {
   const setCards = (n: number) => { setCardN(n); setBroken((b) => Math.min(b, n)); };
   const cardCfg = useCardOff(outlet?.id);
   const [reason, setReason] = useState('');
+  const giftProgram = useGiftProgram(outlet?.id);
+  const [giftPack, setGiftPack] = useState(true); // tặng kèm một phần quà (0208), bật sẵn cho từng đơn
   const [discOpen, setDiscOpen] = useState(false);
   // Ghi đơn hai bước: 'pick' chọn món → 'review' rà soát, nhận tiền, tên khách → lưu
   const [step, setStep] = useState<'pick' | 'review'>('pick');
@@ -106,6 +110,7 @@ export default function Order() {
   const setterOf = (cup: boolean, less: boolean) => (cup ? (less ? setCupsL : setCups) : less ? setCountsL : setCounts);
   const mapOf = (cup: boolean, less: boolean) => (cup ? (less ? cupsL : cups) : less ? countsL : counts);
   const isGift = pay === 'gift';
+  const hasGiftPack = giftOn(giftProgram, today);
   // Giảm giá (5%, 10%, theo tiền mỗi phần hoặc tổng đơn): số phần được giảm và tiền giảm mỗi phần của từng dòng, cùng thứ tự với rows
   const dLines = rows.map((r) => ({ price: r.price, qty: r.qty }));
   const dSel = isGift ? null : discount;
@@ -254,6 +259,7 @@ export default function Order() {
         outlet_id: outlet!.id, client_id: id, business_date: today, placed_at: new Date().toISOString(), lines,
         ...(isGift ? { is_gift: true, note: 'Tặng' } : pay ? { payment_method: pay } : {}),
         ...(cust.trim() ? { customer_name: cust.trim() } : {}),
+        ...(hasGiftPack ? { gift_packs: giftPack ? 1 : 0 } : {}),
         ...(disc > 0 && !isGift ? { ...discPayload(discount, bottles, reason), ...(card.count ? { card_count: card.count, card_returned: cardBack(card), discount_reason: reason.trim() || null } : {}) } : {})
       }
     };
@@ -267,6 +273,7 @@ export default function Order() {
     setCupMode(false); // lưu xong tự về chai để không ghi nhầm cốc cho đơn sau
     clearDisc();
     setPay(null);
+    setGiftPack(true);
     setCust('');
     setErr(null);
     setStep('pick');
@@ -422,6 +429,8 @@ export default function Order() {
             )}
             {discErr && <span className="err">{discErr}</span>}
           </section>
+
+          {hasGiftPack && <GiftPackBox on={giftPack} onChange={setGiftPack} />}
 
           <section className="card">
             <div className="h2">Nhận tiền</div>

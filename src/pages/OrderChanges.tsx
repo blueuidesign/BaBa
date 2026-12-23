@@ -9,6 +9,8 @@ const PAGE = 40;
 const lineText = (ls: any[] | undefined) => (ls || []).map((l) => `${l.qty} ${l.name}${l.container === 'coc' ? ' (cốc)' : ''}`).join(' · ') || 'không có món';
 /** Phần giảm của bản trước, sau khi sửa: tổng giảm, số card (0189) và số card cộng kho khi có card hỏng (0200); bản ghi cũ chưa có */
 const discOf = (o: any) => (o.discount_vnd > 0 ? ` · giảm ${vnd(o.discount_vnd)}${o.card_count ? ` (${o.card_count} card${o.card_returned != null && o.card_returned < o.card_count ? `, cộng kho ${o.card_returned}` : ''})` : ''}` : '');
+/** Số phần quà (0208) chỉ ghi khi lần sửa có đổi */
+const giftOf = (a: any, b: any) => ((a.gift_packs ?? null) !== (b.gift_packs ?? null) ? ` · ${a.gift_packs ? 'tặng 1 phần quà' : 'không tặng quà'}` : '');
 const pay = (m: string | null | undefined) => (m === 'cash' ? 'tiền mặt' : m === 'transfer' ? 'chuyển khoản' : 'chưa ghi');
 
 /** Màn riêng cũ: giờ gộp vào Lịch sử bản ghi (bộ lọc "Sửa, hủy đơn"). Giữ đường dẫn cũ cho ai đã lưu. */
@@ -73,8 +75,8 @@ export function OrderChangesList() {
                         {r.action === 'cancel' && <span className="small">{lineText(o.lines)}{discOf(o)} · {vnd(o.total_vnd || 0)}</span>}
                         {r.action === 'edit' && (
                           <>
-                            <span className="small"><span className="muted">Trước:</span> {lineText(o.lines)}{discOf(o)} · {vnd(o.total_vnd || 0)}</span>
-                            <span className="small"><span className="muted">Sau:</span> {lineText(n.lines)}{discOf(n)} · {vnd(n.total_vnd || 0)}</span>
+                            <span className="small"><span className="muted">Trước:</span> {lineText(o.lines)}{discOf(o)}{giftOf(o, n)} · {vnd(o.total_vnd || 0)}</span>
+                            <span className="small"><span className="muted">Sau:</span> {lineText(n.lines)}{discOf(n)}{giftOf(n, o)} · {vnd(n.total_vnd || 0)}</span>
                           </>
                         )}
                         {r.action === 'card' && <span className="small">Khách đưa {n.card_count} card. Cộng vào kho: {o.card_returned} → {n.card_returned}.</span>}
