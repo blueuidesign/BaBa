@@ -10,7 +10,8 @@ Sổ ghi thông tin gốc, theo quy tắc trong `CLAUDE.md` (Tùng 07/12/2026): 
 
 | Ngày | Ai | Nội dung |
 | --- | --- | --- |
-| 23/12/2026 16:41 | Tùng (việc 24) | "tạo luồng xử lý đi" (khoản chi nhớ ra sau khi đếm két, Loan nhắn qua Hà) | Đã thiết kế SD01–SD08, quy tắc T1–T6 chờ duyệt: `docs/phan-tich/Thiet_ke_khoan_chi_sau_khi_dem_v0.1.md` |
+| 23/12/2026 16:52 | Tùng (việc 24) | "đồng ý với đề xuất của bạn, design nhé" (nhân viên tự chọn Trước khi đếm, chủ nhận thông báo; bù dư thì tự lấy lại từ két nếu chưa bàn giao, đã bàn giao thì chủ trả; két thành thừa thì cảnh báo và ghi lý do) | Đã vẽ thêm SD09–SD14, chưa code |
+| 23/12/2026 16:41 | Tùng (việc 24) | "tạo luồng xử lý đi" (khoản chi nhớ ra sau khi đếm két, Loan nhắn qua Hà) | Đã thiết kế SD01–SD08: `docs/phan-tich/Thiet_ke_khoan_chi_sau_khi_dem_v0.2.md` |
 | 23/12/2026 14:13 | Tùng (việc 21) | "vậy không chọn sẵn nhé, để chủ cơ sở chọn. Sau đó code luôn" (sau khi được báo: chọn sẵn Tài khoản mà quên đổi thì kiểm quỹ ra tài khoản thừa, tiền mặt thiếu) | Đã code, `0204`. Phiếu nhập hàng cũng vậy |
 | 23/12/2026 14:11 | Tùng (việc 22) | "ok rồi, code đi" (duyệt BU08–BU13 và quy tắc G1–G6) | Đã code: 0205, PR 294 |
 | 23/12/2026 14:05 | Tùng (việc 21) | "nhưng mặc định khi chủ cơ sở ghi chi phí thì đã chọn sẵn là từ tài khoản rồi. Phần ghi Từ lần kiểm trước trong lúc kiểm đếm quỹ, phần nào không quan trọng nhất cho lần kiểm đếm này thì hãy để mặc định collapse và có thể expand được (vd: Tổng doanh thu thì phần chi tiết hãy mặc định collapse). Kiểm thiếu thì mặc định chọn Để đó, cần xem xét thêm nhé (sửa lại câu từ như vậy) Sau đó hãy code đi" | Đã code, `0204`. Riêng chọn sẵn Tài khoản bỏ lúc 14:13 |
