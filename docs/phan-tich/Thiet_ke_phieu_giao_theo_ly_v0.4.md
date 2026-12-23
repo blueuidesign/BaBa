@@ -53,6 +53,7 @@ Lấy số đang còn, xếp vào đợt giao mới nhất trước, dư thì l�
 - **Chủ nhờ việc**: bảng `stock_tasks`, `stock_freezes`; màn `/kho/het-han` (chủ), `/kho/viec-nho` (nhân viên), `/kho/con/:id` (một món còn của đợt giao nào).
 - **Đối chiếu kho, Hao hụt, Giá trị tồn, Hạn dùng, Kiểm kho, Lịch sử bản ghi** đọc được ly. Dòng ly ở Đối chiếu kho chưa mở được màn Vì sao lệch.
 - `fn_transfer_cup_lines` không dùng nữa. Lỗi thanh long hụt 32,3 g mỗi ly (giao 60 g, bán trừ 92,3 g) hết theo: bếp trừ gốc 60 ÷ 0,65, chi nhánh chỉ cộng ly.
+- `fn_attention` trong 0207 bỏ một đoạn bị lặp do bản 0205 trong repo (trên production không có đoạn lặp này).
 - Giới hạn: Chia hàng theo kế hoạch (`/bep/chia-hang`) vẫn giao theo gam như trước; muốn giao theo ly thì dùng phiếu giao.
 
 Kiểm thử: `tests/db/t_207_phieu_giao_theo_ly.sql`, `src/lib/__tests__/transfers.test.ts`, `dueStock.test.ts`.

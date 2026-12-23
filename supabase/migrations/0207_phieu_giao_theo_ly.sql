@@ -2026,12 +2026,18 @@ begin
     select 'tien' as kind, 3 as level, m.id as outlet_id, m.name as outlet,
            m.name || ': két ' || case when x.diff <> x.d0 then 'lệch đổi sau khi sửa · ' else '' end
              || case when x.diff < 0 then 'thiếu ' || public._vnd(abs(x.diff)::int) when x.diff > 0 then 'thừa ' || public._vnd(x.diff::int) else 'khớp' end as title,
-           case when x.diff <> x.d0 then 'Trước khi sửa ' || case when x.d0 < 0 then 'thiếu ' || public._vnd(abs(x.d0)::int) when x.d0 > 0 then 'thừa ' || public._vnd(x.d0::int) else 'khớp' end || ' · ' else '' end || case when public._cash_bu(d.id) > 0 then 'Nhân viên đã bù ' || public._vnd(public._cash_bu(d.id)) || ' · ' else '' end || coalesce('Lý do lúc đếm: ' || d.cash_diff_reason || coalesce(' · "' || d.money_note || '"', ''), '"' || d.money_note || '"', public._person_label(d.created_by) || ' ghi cuối ngày') as sub,
+           case when x.diff <> x.d0 then 'Trước khi sửa ' || case when x.d0 < 0 then 'thiếu ' || public._vnd(abs(x.d0)::int) when x.d0 > 0 then 'thừa ' || public._vnd(x.d0::int) else 'khớp' end || ' · ' else '' end || coalesce(public._late_text(d.id) || ' · ', '') || case when public._cash_bu(d.id) > 0 then 'Nhân viên đã bù ' || public._vnd(public._cash_bu(d.id)) || ' · ' else '' end || coalesce('Lý do lúc đếm: ' || d.cash_diff_reason || coalesce(' · "' || d.money_note || '"', ''), '"' || d.money_note || '"', public._person_label(d.created_by) || ' ghi cuối ngày') as sub,
            '/bao-cao-ngay?o=' || m.id || '&d=' || d.business_date as link, d.created_at as at
       from mine m join day_ends d on d.outlet_id = m.id and d.business_date = v_date and d.status = 'active'
-      cross join lateral (select coalesce(d.cash_counted_vnd, 0) + public._cash_bu(d.id) - coalesce(d.cash_open_vnd, 0) - coalesce(d.cash_given_vnd, 0) + coalesce(d.cash_taken_vnd, 0) + coalesce(d.shift_expense_vnd, 0) - coalesce(d.expected_cash_vnd, 0) as d0, public._cash_diff_count(d.outlet_id, d.business_date, d.cash_counted_vnd) + public._cash_bu(d.id) as diff) x
+      cross join lateral (select coalesce(d.cash_counted_vnd, 0) + public._cash_bu(d.id) - coalesce(d.cash_open_vnd, 0) - coalesce(d.cash_given_vnd, 0) + coalesce(d.cash_taken_vnd, 0) + coalesce(d.shift_expense_vnd, 0) - coalesce(d.expected_cash_vnd, 0) + public._late_exp(d.id) as d0, public._cash_diff_count(d.outlet_id, d.business_date, d.cash_counted_vnd) + public._cash_bu(d.id) as diff) x
      where d.cash_counted_vnd is not null and (abs(x.diff) > public._cash_ignore(m.id) or abs(x.diff - x.d0) > public._cash_ignore(m.id))
        and not (x.diff <> x.d0 and (public._cash_fix(d.outlet_id, d.business_date)->>'note') is not null)
+    union all
+    -- 0206: nhân viên bù dư, tiền đã giao cho chủ
+    select 'tien', 3, m.id, m.name, m.name || ': cần trả lại nhân viên ' || public._vnd(c.due) || ' tiền bù dư', public._late_text(d.id),
+           case when public.can_manage_outlet(m.id) then '/tien-mat/tra-bu?o=' else '/bao-cao-ngay?o=' end || m.id || '&d=' || d.business_date, d.created_at
+      from mine m join day_ends d on d.outlet_id = m.id and d.business_date between v_date - 7 and v_date and d.status = 'active' cross join lateral public._cash_calc(d.id) c
+     where c.due > 0 and d.cash_counted_vnd is not null
     union all
     -- 0205: lúc bàn giao thiếu thêm so với lúc kiểm tiền, chưa bù (Tùng 23/12 14:11)
     select 'tien', 3, m.id, m.name,
@@ -2052,35 +2058,6 @@ begin
       cross join lateral (select public._cash_after_count(m.id, d.business_date) as ac) y
      where d.cash_counted_vnd is not null and abs((y.ac->>'pending_vnd')::int) > public._cash_ignore(m.id)
     union all
-    -- 0155: bàn giao nhiều hơn tiền lẽ ra trong két (Tùng 11/12 10:44)
-    select 'tien', 3, m.id, m.name,
-           m.name || ': bàn giao ' || public._vnd(h.box_vnd) || ', nhiều hơn két ' || public._vnd(h.box_vnd - public._handover_avail(h.id)),
-           public._person_label(h.created_by) || ' bàn giao · két lẽ ra còn ' || public._vnd(public._handover_avail(h.id)),
-           '/bao-cao-ngay?o=' || m.id || '&d=' || h.business_date, h.created_at
-      from mine m join cash_handovers h on h.outlet_id = m.id and h.business_date = v_date
-     where h.handback and h.box_avail_vnd is not null and h.box_vnd > public._handover_avail(h.id)
-       and public._cash_handover_state(h.id) <> 'cancelled'
-    union all
-    -- 0157: tiền nhân viên bàn giao chờ chủ nhận (chỉ chủ thấy)
-    select 'tien', 2, m.id, m.name,
-           'Tiền chờ nhận · ' || public._vnd(h.declared_vnd),
-           public._person_label(h.created_by) || ' · ' || to_char(h.created_at at time zone 'Asia/Ho_Chi_Minh', 'HH24:MI')
-             || case when h.handback then ' · đưa bạn ' || public._vnd(h.box_vnd) || case when h.topup_vnd > 0 then ' (gồm bù ' || public._vnd(h.topup_vnd) || ')' else '' end || ', bạn đưa lại ' || public._vnd(h.keep_vnd) else ' · giao chủ' end,
-           '/tien-mat', h.created_at
-      from mine m join cash_handovers h on h.outlet_id = m.id and h.business_date <= v_date
-     where public.can_manage_outlet(m.id) and h.declared_vnd > 0
-       and public._cash_handover_state(h.id) in ('pending', 'unreceived')
-    union all
-    -- 0157: tiền chủ giao cho chi nhánh chờ xác nhận (người ở chi nhánh thấy, trừ người lập phiếu)
-    select 'tien', 2, m.id, m.name,
-           'Chủ giao tiền chờ bạn xác nhận · ' || public._vnd(g.amount_vnd),
-           public._person_label(g.created_by) || ' · ' || to_char(g.created_at at time zone 'Asia/Ho_Chi_Minh', 'HH24:MI') || coalesce(' · ' || g.note, ''),
-           '/tien-mat', g.created_at
-      from mine m join cash_gives g on g.outlet_id = m.id and g.business_date <= v_date
-     where g.created_by is distinct from auth.uid()
-       and (public._cash_give_state(g.id)).state = 'pending'
-    union all
-    -- Nguyên liệu lệch vượt mức khi cân cuối ngày
     -- 0155: bàn giao nhiều hơn tiền lẽ ra trong két (Tùng 11/12 10:44)
     select 'tien', 3, m.id, m.name,
            m.name || ': bàn giao ' || public._vnd(h.box_vnd) || ', nhiều hơn két ' || public._vnd(h.box_vnd - public._handover_avail(h.id)),
