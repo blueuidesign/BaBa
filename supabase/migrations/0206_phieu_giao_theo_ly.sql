@@ -1088,6 +1088,11 @@ begin
     if nullif(x->>'product_id', '') is not null then
       if not exists (select 1 from products where id = (x->>'product_id')::uuid and org_id = v_org) then raise exception 'Dòng % có món không thuộc danh mục', v_i; end if;
       v_ing := public._cup_item((x->>'product_id')::uuid, coalesce(x->>'state', 'fresh'));
+    elsif nullif(x->>'raw_id', '') is not null then
+      -- Hàng đã chế biến gọi theo hàng gốc: mặt hàng chưa từng có thì tạo
+      if not exists (select 1 from ingredients where id = (x->>'raw_id')::uuid and org_id = v_org) then raise exception 'Dòng % có mặt hàng không thuộc danh mục', v_i; end if;
+      v_ing := case x->>'state' when 'ngam' then public._soaked_item((x->>'raw_id')::uuid) when 'dong' then public._frozen_item(public._cooked_item((x->>'raw_id')::uuid))
+                                when 'san' then public._cooked_item((x->>'raw_id')::uuid) else (x->>'raw_id')::uuid end;
     else v_ing := (x->>'ingredient_id')::uuid; end if;
     select * into it from ingredients where id = v_ing and org_id = v_org;
     if it.id is null then raise exception 'Dòng % có mặt hàng không thuộc danh mục', v_i; end if;
@@ -1136,6 +1141,20 @@ begin
     (select name from outlets where id = v_from) || case when v_kind = 'deliver' then ' gửi hàng · ' else ' trả hàng về · ' end || v_code,
     case when v_cups > 0 then v_cups || ' ly · ' else '' end || v_i || ' dòng hàng · ' || public._person_label(auth.uid()) || ' lập · bấm để kiểm và nhận', '/giao-hang/' || v_id, 'transfer-sent-' || v_id, 'all');
   return jsonb_build_object('id', v_id, 'code', v_code);
+end $$;
+
+-- Xem lại phiếu trước khi gửi (PG07): gửi thử trong một khối rồi hủy khối đó, nên không ghi gì; trả đúng dòng phiếu kèm bếp sẽ trừ kho nào
+create or replace function public.fn_transfer_preview(p jsonb) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare v jsonb; r jsonb;
+begin
+  begin
+    v := public.fn_send_transfer(p - 'client_id' - 'task_ids');
+    r := public.fn_stock_transfers((p->>'from_outlet')::uuid, null, (v->>'id')::uuid)->0;
+    raise exception 'xem thử' using errcode = 'BB001';
+  exception when sqlstate 'BB001' then null;
+  end;
+  return r;
 end $$;
 
 -- Hàng về kho nào ở nơi nhận. p_dest: 'ready' | 'frozen', chỉ dùng khi bếp nhận hàng trả (R5).
@@ -1632,6 +1651,20 @@ begin
    where k.outlet_id = p_outlet and k.status <> 'cancelled' and (k.status = 'open' or k.business_date >= public.vn_today() - 1)), '[]'::jsonb);
 end $$;
 
+
+-- Giá một ly chia sẵn để màn Hủy hàng hỏng hiện tiền ước tính
+create or replace function public.fn_waste_unit_costs(p_outlet uuid, p_date date)
+returns table (ingredient_id uuid, unit_cost numeric)
+language plpgsql stable security definer set search_path to 'public' as $fn$
+declare v_org uuid;
+begin
+  if auth.uid() is null or not public.can_access_outlet(p_outlet) then
+    raise exception 'Bạn không có quyền xem cơ sở này' using errcode = '42501';
+  end if;
+  select org_id into v_org from outlets where id = p_outlet;
+  return query select i.id, public._waste_unit_cost(v_org, i.id, coalesce(p_date, public.vn_today()))
+    from ingredients i where i.org_id = v_org and (i.status = 'active' or i.cup_of is not null);
+end $fn$;
 -- ===== 9. Chỗ khác dùng số tồn, số gam =====
 -- Kế hoạch giao: nguyên liệu nằm trong ly chi nhánh đang có cũng tính là còn
 create or replace function public.fn_delivery_plan(p_kitchen uuid)
@@ -2450,3 +2483,5 @@ revoke all on function public.fn_cancel_stock_task(uuid) from public, anon;
 grant execute on function public.fn_cancel_stock_task(uuid) to authenticated;
 revoke all on function public.fn_stock_tasks(uuid) from public, anon;
 grant execute on function public.fn_stock_tasks(uuid) to authenticated;
+revoke all on function public.fn_transfer_preview(jsonb) from public, anon;
+grant execute on function public.fn_transfer_preview(jsonb) to authenticated;

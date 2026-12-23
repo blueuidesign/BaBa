@@ -2,33 +2,38 @@ import { useEffect, useMemo, useState } from 'react';
 import { Bottle, Header, Icon } from './ui';
 import type { Product } from '../lib/app';
 import {
-  PART_LABEL, STATE_LABEL, SYRUP_DEFAULT, WEIGH_REASONS, buildWeighs, byState, checkWeighs, cupIngredients, cupTotal, diffLabel, expiryNote, fetchSoldAfter, fetchWeighBoxes, itemNet, atOf, vnDateOf,
-  type CupCount, type SoldAfter, type SyrupCfg, type WeighBox, type WeighCheck, type WeighInput, type WeighItem, type WeighLine, type WeighSchedule, type WeighState
+  PART_LABEL, STATE_LABEL, SYRUP_DEFAULT, WEIGH_REASONS, buildWeighs, byState, checkCups, checkWeighs, cupTotal, diffLabel, expiryNote, fetchSoldAfter, fetchWeighBoxes, itemNet, atOf, vnDateOf,
+  type CupCheck, type CupCount, type SoldAfter, type SyrupCfg, type WeighBox, type WeighCheck, type WeighInput, type WeighItem, type WeighLine, type WeighSchedule, type WeighState
 } from '../lib/weigh';
 import { fetchOrgSettings } from '../lib/settings';
 import { BoxLine, MiniStep, SyrupCount, loadBox, saveBox } from './WeighParts';
 import { ddmm, timeHM } from '../lib/format';
+import type { CupStock } from '../lib/stockOverview';
 
 const f1 = (n: number) => (Math.round(n * 10) / 10).toLocaleString('vi-VN');
 const vnd = (n: number) => `${n < 0 ? '−' : n > 0 ? '+' : ''}${Math.abs(n).toLocaleString('vi-VN')} đ`;
 const sgn = (n: number) => `${n < 0 ? '−' : '+'}${f1(Math.abs(n))}`;
 const addDays = (d: string, n: number) => new Date(Date.parse(`${d}T00:00:00Z`) + n * 86400000).toISOString().slice(0, 10);
+/** Lý do thiếu ly (0206): nhóm lý do cân, đổi chữ cho hợp với đếm ly */
+const CUP_REASONS = WEIGH_REASONS.filter((r) => r !== 'Múc tay nhiều hơn công thức');
 const LINES: [string, string][] = [['xanh', 'Mầm Xanh'], ['sang', 'Mầm Sáng'], ['lanh', 'Mầm Lành'], ['tre', 'Mầm Trẻ']];
 
 /**
  * Bước Kiểm nguyên liệu tồn và Đối chiếu trong Ghi cuối ngày (thiết kế KM01–KM06, 0194), chỉ có ở chi nhánh dùng bếp.
  * Ít nhất 2 ngày kiểm một lần; ngày không bắt buộc vẫn kiểm được và có nút Bỏ qua cả phần (onSkipAll).
- * Hai phần: cân nguyên liệu riêng (trạng thái → hộp → số hộp → tổng cân) và đếm phần đã đong sẵn theo ly.
+ * Hai phần: cân nguyên liệu để chung (trạng thái → hộp → số hộp → tổng cân) và đếm ly chia sẵn. Ly có sổ riêng, so ly với ly (0206, R3).
  * Đối chiếu so TỔNG quy về gam gốc của mỗi nguyên liệu, không so từng trạng thái (Tùng 17/12 09:41).
  */
-export default function WeighStep({ items, input, setInput, cups, setCups, products, outletId, date, schedule, weighAt, setWeighAt, lines, sub, right, top, onBack, onNext, onSkipAll }: {
+export default function WeighStep({ items, input, setInput, cups, setCups, cupBook, damaged, products, outletId, date, schedule, weighAt, setWeighAt, lines, sub, right, top, onBack, onNext, onSkipAll }: {
   items: WeighItem[]; input: Record<string, WeighInput>; setInput: (v: Record<string, WeighInput>) => void;
-  cups: Record<string, CupCount>; setCups: (v: Record<string, CupCount>) => void; products: Product[];
-  outletId: string; date: string; schedule: WeighSchedule | null; /** 0196: giờ đong; null = ghi bù ngày cũ, không xét giờ */ weighAt: string | null; setWeighAt: (v: string) => void; lines: unknown[]; sub: string; right?: React.ReactNode; top?: React.ReactNode; onBack: () => void; onNext: (check: WeighCheck[], weighs: unknown[]) => void; onSkipAll: () => void;
+  cups: Record<string, CupCount>; setCups: (v: Record<string, CupCount>) => void; /** Ly đang có trên sổ: bắt buộc đếm */ cupBook: CupStock[]; /** Số ly vừa ghi hủy, chưa lưu */ damaged: Record<string, number>; products: Product[];
+  outletId: string; date: string; schedule: WeighSchedule | null; /** 0196: giờ đong; null = ghi bù ngày cũ, không xét giờ */ weighAt: string | null; setWeighAt: (v: string) => void; lines: unknown[]; sub: string; right?: React.ReactNode; top?: React.ReactNode; onBack: () => void; onNext: (check: WeighCheck[], weighs: unknown[], cupCheck: CupCheck[]) => void; onSkipAll: () => void;
 }) {
   const [tab, setTab] = useState<0 | 1>(0);
   const [listKey, setListKey] = useState(0);
   const [check, setCheck] = useState<WeighCheck[] | null>(null);
+  const [cupCheck, setCupCheck] = useState<CupCheck[]>([]);
+  const [others, setOthers] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [boxes, setBoxes] = useState<WeighBox[]>([]);
@@ -41,28 +46,32 @@ export default function WeighStep({ items, input, setInput, cups, setCups, produ
   const [cfg, setCfg] = useState<SyrupCfg>(SYRUP_DEFAULT);
   useEffect(() => { fetchOrgSettings(outletId).then((x) => setCfg({ bottle_ml: Number(x.kitchen.syrup_bottle_ml) || 360, tare_g: Number(x.kitchen.syrup_bottle_tare_g ?? 19.9), net_g: Number(x.kitchen.syrup_bottle_net_g) || 400 })).catch(() => {}); }, [outletId]);
 
-  const cupProducts = useMemo(() => products.filter((p) => !p.is_custom && p.recipe.length > 0), [products]);
-  const recipeOf = (pid: string) => products.find((p) => p.id === pid)?.recipe || [];
-  const covered = cupIngredients(cups, recipeOf);
+  const due = useMemo(() => cupBook.filter((c) => c.fresh + c.frozen !== 0 || c.held), [cupBook]);
+  const cupProducts = useMemo(() => products.filter((p) => p.status !== 'retired' && !p.is_custom && p.recipe.length > 0 && !due.some((d) => d.product_id === p.id)), [products, due]);
+  const uncounted = due.filter((d) => !cups[d.product_id]);
   const nameOf = (id: string) => items.find((i) => i.ingredient_id === id)?.name || '';
   const isDone = (it: WeighItem) => itemNet(it, input[it.ingredient_id], cfg) != null;
   const done = items.filter(isDone).length;
   const nCups = cupTotal(cups);
 
   const set = (id: string, patch: Partial<WeighInput>) => { setErr(null); setInput({ ...input, [id]: { ...(input[id] || {}), ...patch } }); };
-  /** Nút "Còn lại coi như hết": loại chưa cân (và không có trong phần theo ly) tính 0. */
+  const setCup = (id: string, patch: Partial<CupCount>) => { setErr(null); setCups({ ...cups, [id]: { ...(cups[id] || { fresh: 0, frozen: 0 }), ...patch } }); };
+  /** Nút "Còn lại coi như hết": loại chưa cân, món chưa đếm ở tab đang mở tính 0. */
   const restEmpty = () => {
+    if (tab === 1) { setErr(null); return setCups({ ...cups, ...Object.fromEntries(uncounted.map((d) => [d.product_id, { fresh: 0, frozen: 0 }])) }); }
     const next = { ...input };
-    for (const it of items) if (!isDone(it) && !covered.has(it.ingredient_id)) next[it.ingredient_id] = { empty: true };
+    for (const it of items) if (!isDone(it)) next[it.ingredient_id] = { empty: true };
     setInput(next); setErr(null); setListKey(listKey + 1); // vẽ lại để đóng dòng đang mở
   };
 
   async function compare(at = weighAt) {
-    const b = buildWeighs(items, input, cups, cfg, covered);
+    const b = buildWeighs(items, input, cups, cfg);
     if (b.error) return setErr(b.error);
+    if (uncounted.length) { setTab(1); return setErr(`Chưa đếm ly của ${uncounted.map((d) => d.name).join(', ')}. Đếm số ly còn lại, hết thì bấm Hết.`); }
     setBusy(true); setErr(null);
     try {
-      const c = await checkWeighs({ outlet_id: outletId, business_date: date, lines, weighs: b.weighs, weighed_at: at });
+      const q = { outlet_id: outletId, business_date: date, lines, weighs: b.weighs, weighed_at: at };
+      const [c, cc] = await Promise.all([checkWeighs(q), checkCups(q, damaged)]);
       setAfter(at ? await fetchSoldAfter(outletId, date, at, (id) => products.find((p) => p.id === id)?.short_name || 'món khác').catch(() => []) : []);
       if (at && at !== weighAt) setWeighAt(at);
       setEditAt(null);
@@ -70,6 +79,8 @@ export default function WeighStep({ items, input, setInput, cups, setCups, produ
       const next = { ...input };
       for (const x of c) if (x.over && !(next[x.ingredient_id]?.reason) && x.default_reason) next[x.ingredient_id] = { ...(next[x.ingredient_id] || {}), reason: x.default_reason };
       setInput(next);
+      setCupCheck(cc);
+      if (cc.some((x) => x.short && x.default_reason && !cups[x.product_id]?.reason)) setCups(Object.fromEntries(Object.entries(cups).map(([id, v]) => { const x = cc.find((y) => y.product_id === id); return [id, x?.short && x.default_reason && !v.reason ? { ...v, reason: x.default_reason } : v]; })));
       setSent(b.weighs);
       setCheck(c);
     } catch (e) { setErr(`Chưa đối chiếu được: ${(e as Error).message}`); }
@@ -77,10 +88,13 @@ export default function WeighStep({ items, input, setInput, cups, setCups, produ
   }
 
   /** Lý do, ghi chú chọn ở màn Đối chiếu đi kèm dòng gửi lúc lưu. */
-  const withReasons = (ws: unknown[]) => ws.map((x) => { const id = (x as { ingredient_id?: string }).ingredient_id; return id && input[id] ? { ...(x as object), reason: input[id].reason, note: input[id].note } : x; });
+  const why1 = (c: { reason?: string; note?: string } | undefined) => (c?.reason === 'Khác' ? (c.note || '').trim() : [c?.reason, c?.note?.trim()].filter(Boolean).join(': '));
+  const withReasons = (ws: unknown[]) => ws.map((x) => { const { ingredient_id: id, product_id: pid } = x as { ingredient_id?: string; product_id?: string }; if (pid) return { ...(x as object), reason: why1(cups[pid]) }; return id && input[id] ? { ...(x as object), reason: input[id].reason, note: input[id].note } : x; });
   if (check) {
     const over = check.filter((c) => c.over && !c.estimated), ok = check.filter((c) => !c.over && !c.estimated && (c.net_qty || c.expected_qty)), est = check.filter((c) => c.estimated);
-    const missing = over.filter((c) => !(input[c.ingredient_id]?.reason || '').trim() || (input[c.ingredient_id]?.reason === 'Khác' && !(input[c.ingredient_id]?.note || '').trim())).length;
+    const missing = over.filter((c) => !(input[c.ingredient_id]?.reason || '').trim() || (input[c.ingredient_id]?.reason === 'Khác' && !(input[c.ingredient_id]?.note || '').trim())).length + cupCheck.filter((c) => c.short && !why1(cups[c.product_id])).length;
+    const short = cupCheck.filter((c) => c.short), extra = cupCheck.filter((c) => c.extra), even = cupCheck.filter((c) => !c.short && !c.extra);
+    const found = (c: CupCheck) => `Đếm được ${c.fresh + c.frozen} ly${c.left ? `, cộng ${c.left} chai tồn` : ''} · lẽ ra còn ${c.expected} ly`;
     return (
       <div className="screen fit" key="doi-chieu">
         <Header title="ĐỐI CHIẾU" sub={schedule?.last_date ? `Từ ${ddmm(schedule.last_date)}${schedule.last_at ? ` lúc ${timeHM(schedule.last_at)}` : ''} tới ${ddmm(date)}` : sub} back={() => { setCheck(null); setErr(null); }} right={right} />
@@ -110,9 +124,24 @@ export default function WeighStep({ items, input, setInput, cups, setCups, produ
           <div className="row" style={{ gap: 8 }}>
             <span className="badge ok">{ok.length} trong mức</span>
             {over.length > 0 && <span className="badge danger">{over.length} vượt mức</span>}
+            {short.length > 0 && <span className="badge danger">thiếu {short.reduce((a, c) => a + c.short, 0)} ly</span>}
             {est.length > 0 && <span className="badge muted">{est.length} ước tính</span>}
           </div>
-          <span className="xs muted">Mỗi nguyên liệu: app quy mọi trạng thái và phần đong theo ly về <b>gam gốc</b>, cộng lại rồi so với lẽ ra còn. Không so từng trạng thái.{over.some((c) => c.default_reason) ? ' Dòng vượt mức được chọn sẵn lý do, đổi được.' : ''}</span>
+          <span className="xs muted">Mỗi nguyên liệu: app quy mọi trạng thái về <b>gam gốc</b>, cộng lại rồi so với lẽ ra còn. Không so từng trạng thái.{over.some((c) => c.default_reason) ? ' Dòng vượt mức được chọn sẵn lý do, đổi được.' : ''}</span>
+          {cupCheck.length > 0 && (
+            <section className="card" style={{ gap: 0, paddingBottom: 6, ...(short.length ? { border: '1.5px solid var(--danger)' } : {}) }}>
+              <span className="strong">Ly chia sẵn</span><span className="xs muted" style={{ paddingBottom: 8 }}>So số ly với số ly, không quy ra gam.</span>
+              {short.map((c) => { const w = cups[c.product_id] || {}; return (
+                <div key={c.product_id} style={{ borderTop: '1px solid var(--border)', padding: '8px 0', display: 'grid', gap: 6 }}>
+                  <div className="row between" style={{ gap: 8 }}><span style={{ display: 'flex', flexDirection: 'column' }}><span className="strong">{c.name}</span><span className="xs muted">{found(c)}</span></span><strong className="num" style={{ color: 'var(--danger)', whiteSpace: 'nowrap', textAlign: 'right' }}>thiếu {c.short} ly{c.money ? <span className="xs" style={{ display: 'block' }}>≈ {vnd(c.money)}</span> : null}</strong></div>
+                  {w.reason && !why[c.product_id] ? <div className="row between" style={{ gap: 8 }}><span className="chip on">{w.reason}</span><button type="button" className="small strong" style={{ border: 0, background: 'none', color: 'var(--ink-brand)', cursor: 'pointer' }} onClick={() => setWhy({ ...why, [c.product_id]: true })}>Đổi lý do</button></div> : <>
+                    <div className="row" style={{ gap: 6, flexWrap: 'wrap' }}>{CUP_REASONS.map((r) => <button key={r} type="button" className={`chip ${w.reason === r ? 'on' : ''}`} onClick={() => { setWhy({ ...why, [c.product_id]: true }); setCup(c.product_id, { reason: r }); }}>{r}</button>)}</div>
+                    <input className="input sm" placeholder={w.reason === 'Khác' ? 'Ghi rõ lý do (bắt buộc)' : 'Ghi thêm (không bắt buộc)'} maxLength={100} value={w.note || ''} onChange={(e) => setCup(c.product_id, { note: e.target.value })} /></>}
+                </div>); })}
+              {extra.map((c) => <div key={c.product_id} className="row between" style={{ borderTop: '1px solid var(--border)', padding: '8px 0', gap: 8 }}><span style={{ display: 'flex', flexDirection: 'column' }}><span className="strong">{c.name}</span><span className="xs muted">{found(c)}. Phần dư coi như chi nhánh tự chia, app trừ nguyên liệu để chung.</span></span><strong className="num" style={{ whiteSpace: 'nowrap' }}>dư {c.extra} ly</strong></div>)}
+              {even.map((c) => <div key={c.product_id} className="row between" style={{ borderTop: '1px solid var(--border)', padding: '8px 0', gap: 8 }}><span style={{ display: 'flex', flexDirection: 'column' }}><span className="strong">{c.name}</span><span className="xs muted">{found(c)}</span></span><strong style={{ color: 'var(--ok)' }}>khớp</strong></div>)}
+            </section>
+          )}
           {over.map((c) => {
             const w = input[c.ingredient_id] || {};
             const u = c.unit === 'ml' ? 'ml' : 'g';
@@ -188,13 +217,27 @@ export default function WeighStep({ items, input, setInput, cups, setCups, produ
           {err && <span className="err">{err}</span>}
           <div className="row" style={{ gap: 8 }}>
             <button className="btn secondary lg" style={{ flex: 1 }} onClick={() => { setCheck(null); setErr(null); }}>Cân lại</button>
-            <button className="btn lg" style={{ flex: 1 }} onClick={() => (missing ? setErr(`Còn ${missing} dòng vượt mức chưa có lý do. Chọn lý do rồi bấm Tiếp.`) : onNext(check, withReasons(sent)))}>Tiếp <Icon name="chev" size={20} sw={2.4} /></button>
+            <button className="btn lg" style={{ flex: 1 }} onClick={() => (missing ? setErr(`Còn ${missing} dòng vượt mức chưa có lý do. Chọn lý do rồi bấm Tiếp.`) : onNext(check, withReasons(sent), cupCheck))}>Tiếp <Icon name="chev" size={20} sw={2.4} /></button>
           </div>
         </div>
       </div>
     );
   }
 
+  const cupRow = (p: Product | undefined, id: string, name: string, must: boolean) => { const c = cups[id]; return (
+    <div key={id} className="row" style={{ gap: 8, padding: '8px 0', borderBottom: '1px solid var(--border)' }}>
+      <Bottle color={p?.color ?? null} size={26} />
+      <span className="grow" style={{ display: 'flex', flexDirection: 'column', minWidth: 0 }}>
+        <span className="strong small">{name}</span>
+        {must && !c ? <span className="row" style={{ gap: 6 }}><span className="xs strong" style={{ color: 'var(--warn)' }}>Chưa đếm</span><button type="button" className="btn secondary" style={{ minHeight: 30, padding: '0 10px', fontSize: 13 }} onClick={() => setCup(id, {})}>Hết</button></span>
+          : must && c.fresh + c.frozen === 0 ? <span className="xs muted">Hết</span>
+          : <span className="xs muted">1 ly = {(p?.recipe || []).map((r) => `${f1(r.qty)} g ${nameOf(r.ingredient_id).toLowerCase() || ''}`.trim()).join(' · ')}</span>}
+      </span>
+      <MiniStep v={c?.fresh || 0} label="Sẵn dùng" set={(n) => setCup(id, { fresh: n })} />
+      <MiniStep v={c?.frozen || 0} label="Cấp đông" set={(n) => setCup(id, { frozen: n })} />
+    </div>
+  ); };
+  const lack = tab === 0 ? items.length - done : uncounted.length;
   return (
     <div className="screen fit" key="can">
       <Header title="KIỂM NGUYÊN LIỆU TỒN" sub={sub} back={onBack} right={right} />
@@ -210,41 +253,38 @@ export default function WeighStep({ items, input, setInput, cups, setCups, produ
         )}
         <div className="seg">
           <button type="button" className={tab === 0 ? 'on' : ''} style={{ fontSize: 13 }} onClick={() => setTab(0)}>Từng nguyên liệu · {done}/{items.length}</button>
-          <button type="button" className={tab === 1 ? 'on' : ''} style={{ fontSize: 13 }} onClick={() => setTab(1)}>Chia theo ly · {nCups} ly</button>
+          <button type="button" className={tab === 1 ? 'on' : ''} style={{ fontSize: 13 }} onClick={() => setTab(1)}>Chia theo ly · {uncounted.length ? `${due.length - uncounted.length}/${due.length} món` : `${nCups} ly`}</button>
         </div>
         {tab === 0 ? (
           <>
             <span className="xs muted">Bấm một loại để cân. <b>Bỏ qua</b>: không cân, ước tính còn như hôm qua. <b>Hết</b>: không còn chút nào.</span>
-            <WeighList key={listKey} items={items} input={input} setInput={(v) => { setErr(null); setInput(v); }} boxes={boxes} cfg={cfg} covered={covered} date={date} canSkip />
+            <WeighList key={listKey} items={items} input={input} setInput={(v) => { setErr(null); setInput(v); }} boxes={boxes} cfg={cfg} date={date} canSkip />
             <span className="xs muted">App nhớ hộp và số hộp của từng loại, từng trạng thái trên máy này cho lần sau. Hộp chưa có trong danh sách thì chọn Tùy chọn rồi gõ số gam của hộp.</span>
           </>
         ) : (
           <>
-            <span className="xs muted">Phần đã đong đủ cho một ly thì không cần cân, chỉ đếm số ly. App tự tính ra từng nguyên liệu theo công thức.</span>
-            {LINES.map(([id, name]) => { const ps = cupProducts.filter((p) => p.line === id); if (!ps.length) return null; return (
+            <span className="xs muted">Đếm số ly chia sẵn còn lại, không cần cân. Ly có sổ riêng nên không cộng vào phần cân ở tab bên.</span>
+            {due.length > 0 && (
+              <section className="card tight">
+                <div className="h2" style={{ padding: '12px 0 2px' }}>Đang có ở chi nhánh</div>
+                {due.map((d) => cupRow(products.find((p) => p.id === d.product_id), d.product_id, d.name, true))}
+              </section>
+            )}
+            {!due.length && <span className="small muted">Chi nhánh không có ly nào trên sổ.</span>}
+            {!others && !cupProducts.some((p) => cups[p.id]) ? <button type="button" className="btn secondary block" onClick={() => setOthers(true)}>Có ly của món khác, đếm thêm</button>
+              : LINES.map(([id, name]) => { const ps = cupProducts.filter((p) => p.line === id); if (!ps.length) return null; return (
               <section key={id} className="card tight">
                 <div className="h2" style={{ padding: '12px 0 2px' }}>{name}</div>
-                {ps.map((p) => { const c = cups[p.id] || { fresh: 0, frozen: 0 }; return (
-                  <div key={p.id} className="row" style={{ gap: 8, padding: '8px 0', borderBottom: '1px solid var(--border)' }}>
-                    <Bottle color={p.color} size={26} />
-                    <span className="grow" style={{ display: 'flex', flexDirection: 'column', minWidth: 0 }}>
-                      <span className="strong small">{p.short_name}</span>
-                      <span className="xs muted">1 ly = {p.recipe.map((r) => `${f1(r.qty)} g ${nameOf(r.ingredient_id).toLowerCase() || ''}`.trim()).join(' · ')}</span>
-                    </span>
-                    <MiniStep v={c.fresh} label="Sẵn dùng" set={(n) => { setErr(null); setCups({ ...cups, [p.id]: { ...c, fresh: n } }); }} />
-                    <MiniStep v={c.frozen} label="Cấp đông" set={(n) => { setErr(null); setCups({ ...cups, [p.id]: { ...c, frozen: n } }); }} />
-                  </div>
-                ); })}
+                {ps.map((p) => cupRow(p, p.id, p.name, false))}
               </section>
             ); })}
-            {LINES.every(([id]) => !cupProducts.some((p) => p.line === id)) && <span className="small muted">Cơ sở chưa có món nào có công thức.</span>}
           </>
         )}
       </main>
       <div className="bar">
         {err && <span className="err">{err}</span>}
         <div className="row between small"><span className="muted">{done || nCups ? `Xong ${done}/${items.length} loại${nCups ? ` · ${nCups} ly` : ''}` : 'Chưa kiểm loại nào'}</span>
-          {done < items.length && <button type="button" className="small strong" style={{ border: 0, background: 'none', color: 'var(--ink-brand)', cursor: 'pointer', padding: 0 }} onClick={restEmpty}>Còn lại coi như hết</button>}</div>
+          {lack > 0 && <button type="button" className="small strong" style={{ border: 0, background: 'none', color: 'var(--ink-brand)', cursor: 'pointer', padding: 0 }} onClick={restEmpty}>Còn lại coi như hết</button>}</div>
         <div className="row" style={{ gap: 8 }}>
           {schedule && !schedule.due && <button className="btn secondary lg" style={{ flex: 1, whiteSpace: 'nowrap', padding: '0 8px' }} disabled={busy} onClick={onSkipAll}>Bỏ qua cả phần</button>}
           <button className="btn lg" style={{ flex: 1 }} disabled={busy} onClick={() => compare()}>{busy ? 'Đang đối chiếu…' : 'Đối chiếu'}</button>
@@ -270,8 +310,8 @@ const mini = { minHeight: 32, padding: '0 10px', fontSize: 13, whiteSpace: 'nowr
 const textBtn = { border: 0, background: 'none', color: 'var(--ink-muted)', cursor: 'pointer', padding: '6px 8px' } as const;
 
 /** Danh sách cân từng nguyên liệu, dùng ở Ghi cuối ngày và Kiểm kho. canSkip: có nút Bỏ qua (chỉ Ghi cuối ngày). */
-export function WeighList({ items, input, setInput, boxes, cfg = SYRUP_DEFAULT, covered = new Set<string>(), canSkip, date, otherLabel = 'Bột' }: {
-  items: WeighItem[]; input: Record<string, WeighInput>; setInput: (v: Record<string, WeighInput>) => void; boxes: WeighBox[]; cfg?: SyrupCfg; covered?: Set<string>; canSkip?: boolean; /** Ngày đang ghi, để nhắc lô hết hạn bán đúng ngày đó. */ date?: string; otherLabel?: string;
+export function WeighList({ items, input, setInput, boxes, cfg = SYRUP_DEFAULT, canSkip, date, otherLabel = 'Bột' }: {
+  items: WeighItem[]; input: Record<string, WeighInput>; setInput: (v: Record<string, WeighInput>) => void; boxes: WeighBox[]; cfg?: SyrupCfg; canSkip?: boolean; /** Ngày đang ghi, để nhắc lô hết hạn bán đúng ngày đó. */ date?: string; otherLabel?: string;
 }) {
   const [open, setOpen] = useState<string | null>(null);
   const set = (id: string, patch: Partial<WeighInput>) => { setInput({ ...input, [id]: { ...(input[id] || {}), ...patch } }); };
@@ -318,7 +358,6 @@ export function WeighList({ items, input, setInput, boxes, cfg = SYRUP_DEFAULT, 
     const summary = w.skip ? `Bỏ qua, ước tính như hôm qua${it.skipped ? ` · lần thứ ${it.skipped + 1}${it.last_date ? `, cân gần nhất ${ddmm(it.last_date)}` : ''}` : ''}`
       : w.empty ? 'Đã dùng hết'
       : bs.length && multi ? bs.map(([s, v]) => `${STATE_LABEL[s]} ${f1(v)} ${u}`).join(' · ')
-      : covered.has(it.ingredient_id) && net == null ? 'Có trong phần đong theo ly'
       : it.ready_label ? `Sẵn dùng: ${it.ready_label}` : it.raw_label || '';
     return (
       <div key={it.ingredient_id} style={{ padding: '10px 0', borderBottom: '1px solid var(--border)', minWidth: 0 }}>

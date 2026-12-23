@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { atOf, vnDateOf, weighSig, buildWeighs, byState, cupIngredients, diffLabel, expiryNote, itemNet, lineNet, returnSummary, syrupNetOf, toRaw, type WeighItem, type WeighLine } from '../weigh';
+import { atOf, vnDateOf, weighSig, buildWeighs, byState, diffLabel, expiryNote, itemNet, lineNet, returnSummary, syrupNetOf, toRaw, type WeighItem, type WeighLine } from '../weigh';
 
 const items: WeighItem[] = [
   { ingredient_id: 'a', name: 'Hạt điều', unit: 'g', states: ['goc', 'san', 'dong'], ratio: 1.3, required: true },
@@ -39,9 +39,9 @@ describe('cân nguyên liệu cuối ngày theo tổng (0181)', () => {
       { product_id: 'p1', fresh: 2, frozen: 0 }
     ]);
   });
-  it('loại bắt buộc có trong phần đong theo ly thì không phải cân riêng', () => {
-    const cov = cupIngredients({ p1: { fresh: 1, frozen: 0 } }, () => [{ ingredient_id: 'b', qty: 50 }]);
-    expect(buildWeighs(items, { a: { empty: true } }, { p1: { fresh: 1, frozen: 0 } }, undefined, cov).error).toBeNull();
+  it('đếm ly không thay cho cân gam (0206): loại bắt buộc vẫn phải cân; đếm 0 ly vẫn gửi để máy chủ biết là hết', () => {
+    expect(buildWeighs(items, { a: { empty: true } }, { p1: { fresh: 1, frozen: 0 } }).error).toBeTruthy();
+    expect(buildWeighs(items, { a: { empty: true }, b: { empty: true } }, { p1: { fresh: 0, frozen: 0 } }).weighs).toContainEqual({ product_id: 'p1', fresh: 0, frozen: 0 });
   });
   it('nước đường: chai nguyên × 360 ml + chai dở cân trừ vỏ 19,9 g, chai đầy 360 ml = 400 g (Tùng 10/12 10:38, 13:48)', () => {
     expect(syrupNetOf({ gross: '', tare: '', full: '2' })).toBe(720);

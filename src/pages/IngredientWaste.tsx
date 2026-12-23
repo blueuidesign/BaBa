@@ -7,6 +7,7 @@ import { ddmm, vnd, vnToday } from '../lib/format';
 import { addDays } from '../lib/period';
 import { Empty, Header, Loading, useToast } from '../components/ui';
 import DamageStep, { damageCount, type Damage } from '../components/DamageStep';
+import { fetchStockOverview } from '../lib/stockOverview';
 import WhoFields from '../components/WhoFields';
 import { damageLines, damageTotal, defaultWho, usePeople, useWasteCosts } from '../lib/waste';
 
@@ -35,6 +36,7 @@ export default function IngredientWaste() {
   const me = session?.user.id;
   useEffect(() => { if (!who && people.length) setWho(defaultWho(people, me)); }, [people, me, who]);
   const { data: stock } = useLoad((oid) => fetchStock(oid), []);
+  const cupBook = useLoad((oid) => fetchStockOverview(oid).then((o) => o.cups).catch(() => []), []).data || []; // ly chia sẵn (0206)
   const onHand = useMemo(() => Object.fromEntries((stock || []).map((s) => [s.ingredient_id, Number(s.qty_on_hand)])), [stock]);
   // 0136 (KH11): mặt hàng đã ngâm, đã nấu, cấp đông chưa có giá riêng thì ước tính theo giá hàng khô (máy chủ tính giống vậy)
   const costsAll = useMemo(() => {
@@ -89,7 +91,7 @@ export default function IngredientWaste() {
               )} />
             {otherMonth && <span className="warn-line">Ngày {ddmm(date)} thuộc tháng {Number(date.slice(5, 7))}. Ghi hủy ngày này sẽ làm đổi báo cáo lãi tháng {Number(date.slice(5, 7))}.</span>}
             <DamageStep ingredients={catalog.ingredients} onHand={onHand} value={damage} costs={costsAll} banner={false} kitchen={outlet.model === 'KITCHEN'}
-              outletId={outlet.model === 'KITCHEN' ? undefined : outlet.id}
+              outletId={outlet.model === 'KITCHEN' ? undefined : outlet.id} cups={cupBook}
               onChange={(d) => { setErr(null); setDamage(d); }} />
             <p className="xs muted">Tiền tính theo giá chuẩn ngày hủy, nằm ở mục Hao hụt của báo cáo lãi ròng. Chỉ ghi được trong 7 ngày gần nhất.</p>
           </>
@@ -97,7 +99,7 @@ export default function IngredientWaste() {
       </main>
       <div className="bar no-nav" style={{ bottom: 0, paddingBottom: 'calc(12px + var(--safe-b))' }}>
         {err && <span className="err">{err}</span>}
-        {c.total > 0 && <div className="row between small"><span className="muted">{c.total} mục ở cả 3 tab</span><strong className="num">≈ {vnd(total)}</strong></div>}
+        {c.total > 0 && <div className="row between small"><span className="muted">{c.total} mục ở mọi tab</span><strong className="num">≈ {vnd(total)}</strong></div>}
         <button className="btn lg block" disabled={!!why || busy} onClick={save}>{busy ? 'Đang ghi…' : why || `Ghi hủy ${c.total} mục`}</button>
       </div>
       {toast.node}

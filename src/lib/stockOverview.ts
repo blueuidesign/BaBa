@@ -1,5 +1,6 @@
 import { supabase } from './supabase';
 import type { StockRow } from './data';
+import { normLots, type Lot } from './dueStock';
 import { STATE_LABEL, byState, type WeighInput, type WeighItem, type WeighSchedule, type WeighState } from './weigh';
 
 /** Tồn kho chung cho chi nhánh và bếp (0194, thiết kế TK07, TK10–TK19). Nguyên liệu lấy ở fn_stock_overview; bột, vật tư lấy ở v_stock_status. */
@@ -11,17 +12,20 @@ export type OverviewItem = {
   dry: number; soaked: number; ready: number | null; frozen: number;
   /** ratio: gam sẵn dùng ra từ 1 g gốc; total_raw, use_raw: tổng còn và dùng mỗi ngày, quy về gam gốc. */
   ratio: number; total_raw: number; use_raw: number; low: boolean;
+  /** 0206: phần sẵn dùng còn lại thuộc đợt giao nào (chỉ chi nhánh). */ lots: Lot[];
 };
+/** Ly chia sẵn của một món (0206): sổ riêng, không cộng vào gam nguyên liệu. held: số chai tồn đang tính là làm từ ly. */
+export type CupStock = { product_id: string; name: string; fresh: number; frozen: number; held: number; fresh_id: string | null; frozen_id: string | null; lots: Lot[]; frozen_since: string | null };
 export type StockOverview = {
   kitchen: boolean; weighed: { date: string; at: string } | null; schedule: WeighSchedule | null;
-  cups: { product_id: string; fresh: number; frozen: number }[]; counted: string[]; items: OverviewItem[];
+  cups: CupStock[]; counted: string[]; items: OverviewItem[];
 };
 
 export async function fetchStockOverview(outletId: string): Promise<StockOverview> {
   const { data, error } = await supabase.rpc('fn_stock_overview', { p_outlet: outletId });
   if (error) throw error;
   const d = data as StockOverview;
-  return { ...d, cups: d.cups || [], counted: d.counted || [], items: (d.items || []).map((i) => ({ ...i, dry: Number(i.dry), soaked: Number(i.soaked), ready: i.ready == null ? null : Number(i.ready), frozen: Number(i.frozen),
+  return { ...d, cups: (d.cups || []).map((c) => ({ ...c, lots: normLots(c.lots) })), counted: d.counted || [], items: (d.items || []).map((i) => ({ ...i, lots: normLots(i.lots), dry: Number(i.dry), soaked: Number(i.soaked), ready: i.ready == null ? null : Number(i.ready), frozen: Number(i.frozen),
     ratio: Number(i.ratio) || 1, total_raw: Number(i.total_raw), use_raw: Number(i.use_raw) })) };
 }
 

@@ -100,7 +100,7 @@ export function RecordView({ d }: { d: Detail }) {
           <span className="xs muted">Cách ghi nấu cũ (trước 17/11/2026), nguyên liệu trừ lúc nấu.</span>
         </Card>
       )}
-      {(d.kind === 'soak' || d.kind === 'cook_batch' || d.kind === 'thaw') && <PrepBody d={d} />}
+      {(d.kind === 'soak' || d.kind === 'cook_batch' || d.kind === 'thaw' || d.kind === 'freeze') && <PrepBody d={d} />}
       <ReversedCard r={d.reversed || (d.status === 'reversed' && d.reason ? { at: null, by: null, reason: d.reason } : null)} word={d.kind === 'expense' || d.kind === 'purchase' ? 'Hủy' : 'Hoàn tác'} />
       <MovesCard moves={d.moves} />
       <WhoWhen d={{ ...d, extra: d.kind === 'soak' || d.kind === 'cook_batch' ? (d.finished_at ? <KV k="Ghi số cân sau" v={`${timeHM(d.finished_at)}${d.finished_by ? ` · ${d.finished_by}` : ''}`} /> : <KV k="Số cân sau" v="Chưa ghi (đang làm)" />) : undefined }} />
@@ -255,13 +255,13 @@ function CountBody({ d }: { d: Detail }) {
 function PrepBody({ d }: { d: Detail }) {
   const unit = d.raw_unit || 'g';
   const ratio = d.raw_qty && d.out_qty ? d.out_qty / d.raw_qty : null;
-  const word = d.kind === 'thaw' ? ['Lấy ra từ cấp đông', 'Thành đồ đã nấu'] : d.kind === 'soak' ? [d.method === 'luoc' ? 'Hạt gốc đem luộc' : 'Khô đem ngâm', d.method === 'luoc' ? 'Sau khi luộc' : 'Sau khi ngâm'] : ['Lấy ra để nấu', 'Cân sau khi nấu'];
+  const word = d.kind === 'freeze' ? ['Lấy từ sẵn dùng', 'Thành cấp đông'] : d.kind === 'thaw' ? ['Lấy ra từ cấp đông', 'Thành đồ đã nấu'] : d.kind === 'soak' ? [d.method === 'luoc' ? 'Hạt gốc đem luộc' : 'Khô đem ngâm', d.method === 'luoc' ? 'Sau khi luộc' : 'Sau khi ngâm'] : ['Lấy ra để nấu', 'Cân sau khi nấu'];
   return (
-    <Card title={d.kind === 'thaw' ? 'Rã đông' : 'Mẻ'}>
+    <Card title={d.kind === 'thaw' ? 'Rã đông' : d.kind === 'freeze' ? 'Cất đông' : 'Mẻ'}>
       <KV k={`${word[0]} · ${d.raw}`} v={fq(d.raw_qty, unit)} />
       <KV k={`${word[1]} · ${d.out}`} v={d.out_qty != null ? fq(d.out_qty, unit) : 'chưa ghi'} strong />
-      {d.kind !== 'thaw' && ratio != null && <KV k="Tỷ lệ ra" v={num(ratio, 2)} />}
-      {d.kind !== 'thaw' && <KV k="Theo kế hoạch giao" v={d.plan ? 'Có' : 'Ngoài kế hoạch'} />}
+      {d.kind !== 'thaw' && d.kind !== 'freeze' && ratio != null && <KV k="Tỷ lệ ra" v={num(ratio, 2)} />}
+      {d.kind !== 'thaw' && d.kind !== 'freeze' && <KV k="Theo kế hoạch giao" v={d.plan ? 'Có' : 'Ngoài kế hoạch'} />}
     </Card>
   );
 }

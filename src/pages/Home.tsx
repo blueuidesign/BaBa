@@ -12,7 +12,9 @@ import { optionalSteps, todaySteps } from '../lib/today';
 import { fetchSyrupPlan } from '../lib/syrup';
 import { allCards, fetchPrep, STEP_LABEL, stepCount, type Step } from '../lib/prep';
 import { fetchKitchenStates } from '../lib/kitchenStates';
-import { fetchTransfers, qtyLabel, waitingToReceive, waitingToResolve } from '../lib/transfers';
+import { fetchTransfers, qtyLabel, transferNotices, waitingToReceive } from '../lib/transfers';
+import { fetchStockTasks, taskTitle } from '../lib/dueStock';
+import NoticeCard from '../components/NoticeCard';
 import { fetchCookBatches, kitchenSteps } from '../lib/cookBatch';
 import { fetchKitchenStock, freshGrams, frozenGrams } from '../lib/kitchenStock';
 import { fetchStockOverview, overviewTotals } from '../lib/stockOverview';
@@ -49,7 +51,7 @@ export default function Home() {
   const { data, loading, reload } = useLoad(async (oid) => {
     // Bước Báo cáo cuối ngày xong khi đã bấm Sao chép báo cáo (0123, Tùng 09/12 16:36)
     const copiedP = supabase.from('day_end_copies').select('at').eq('outlet_id', oid).eq('business_date', today).order('at').limit(1);
-    const [sales, stock, recent, closes, cashOpen, handovers, att, attSt, pendingDay, grants, transfers, kitchen, kstock, photos, attn, soak, states, reminders, syrupPlan, stockView] = await Promise.all([
+    const [sales, stock, recent, closes, cashOpen, handovers, att, attSt, pendingDay, grants, transfers, kitchen, kstock, photos, attn, soak, states, reminders, syrupPlan, stockView, tasks] = await Promise.all([
       fetchDaySales(oid, today),
       fetchStock(oid),
       supabase
@@ -86,7 +88,9 @@ export default function Home() {
       // Kế hoạch nấu nước đường đang chạy (0193), chi nhánh và bếp. Lỗi thì coi như chưa có.
       fetchSyrupPlan(oid).catch(() => null),
       // Tồn kho theo từng trạng thái (0194) cho thẻ Thông tin kho. Lỗi thì ẩn thẻ.
-      fetchStockOverview(oid).catch(() => null)
+      fetchStockOverview(oid).catch(() => null),
+      // Việc chủ nhờ làm với hàng sắp hết hạn (0206)
+      outlet?.model !== 'KITCHEN' ? fetchStockTasks(oid).then((l) => l.filter((t) => t.status === 'open')).catch(() => []) : Promise.resolve([])
     ]);
     // Két còn (TM20, TM21): chỉ chi nhánh
     const ket = outlet?.model !== 'KITCHEN' ? await fetchKet(oid, today).catch(() => null) : null;
@@ -96,7 +100,7 @@ export default function Home() {
     const le = ((closes.data || [])[0] as any) || null;
     const lastEnd = le ? withLive(le, (await fetchCashLive([oid], le.business_date, le.business_date)).get(`${oid}|${le.business_date}`)) : null;
     return {
-      toReceive: waitingToReceive(transfers), receivedToday: transfers.filter((t) => t.direction === 'in' && t.kind === 'deliver' && (t.state === 'received' || t.state === 'disputed') && !!t.received_at && new Date(Date.parse(t.received_at) + 7 * 3600000).toISOString().slice(0, 10) === today), toResolve: waitingToResolve(transfers), kitchen, kstock, attn,
+      toReceive: waitingToReceive(transfers), receivedToday: transfers.filter((t) => t.direction === 'in' && t.kind === 'deliver' && (t.state === 'received' || t.state === 'disputed') && !!t.received_at && new Date(Date.parse(t.received_at) + 7 * 3600000).toISOString().slice(0, 10) === today), notices: transferNotices(transfers, { canManage, today }), tasks, kitchen, kstock, attn,
       editGrant: ((grants.data || [])[0] as { business_date: string; reason: string | null } | undefined) || null,
       // Tùng 10/12 10:59: mỗi cơ sở mỗi ngày một người chấm công (0123); người khác (chủ, admin) xem thẻ Hôm nay theo dòng của người đã chấm
       att: att && attSt ? { me: att.find((r) => r.user_id === profile?.id && !!r.in_id) || att.find((r) => !!r.in_id) || null, other: !att.some((r) => r.user_id === profile?.id && !!r.in_id) && att.some((r) => !!r.in_id), st: attSt, pending: pendingDay, photosDone: !!photos?.done_at, photosCount: Object.keys(photos?.photos || {}).filter((k) => k !== 'card').length } : null,
@@ -137,6 +141,13 @@ export default function Home() {
     <div className="screen">
       {header}
       <main className="main">
+        {/* Phiếu giao, phiếu trả đứng trên cùng (Tùng 23/12 16:39, thay quyết định 11/12 15:47; PG20–PG22) */}
+        <NoticeCard rows={data.notices.urgent} />
+        <NoticeCard soft rows={[
+          ...(data.tasks.length ? [{ key: 'viec', icon: 'box', title: canManage ? `Đã nhờ nhân viên ${data.tasks.length} việc` : `Chủ nhờ làm ${data.tasks.length} việc`, sub: data.tasks.slice(0, 2).map((t, i) => (i ? taskTitle(t).replace(/^./, (c) => c.toLowerCase()) : taskTitle(t))).join(', ') + (data.tasks.length > 2 ? ` và ${data.tasks.length - 2} việc nữa` : ''), to: '/kho/viec-nho' }] : []),
+          ...data.notices.soft.slice(0, 3),
+          ...(data.notices.soft.length > 3 ? [{ key: 'them', title: `Còn ${data.notices.soft.length - 3} phiếu khác`, sub: 'Xem ở Giao hàng', to: '/giao-hang' }] : [])
+        ]} />
         {/* Chủ giao tiền mặt chờ nhân viên xác nhận (GT02, 0148) */}
         <CashGiveInbox />
         {outlet.model === 'KITCHEN' ? null : (
@@ -177,7 +188,7 @@ export default function Home() {
               </>);
               // Nhân viên chỉ xem, không mở chi tiết (Tùng 09/12 16:16)
               // Nhận hàng, nhận tiền chủ giao là việc của nhân viên nên nhân viên bấm được (Tùng 11/12 11:35)
-              return canManage || /^\/(giao-hang|tien-mat)/.test(i.link) ? <Link key={n} to={i.link} className="row" style={st}>{body}</Link> : <div key={n} className="row" style={st}>{body}</div>;
+              return canManage || /^\/(giao-hang|tien-mat|kho\/het-han|kho\/viec-nho)/.test(i.link) ? <Link key={n} to={i.link} className="row" style={st}>{body}</Link> : <div key={n} className="row" style={st}>{body}</div>;
             })}
           </section>
         )}
@@ -187,13 +198,6 @@ export default function Home() {
 
         {data.editGrant && !canManage && (
           <section className="card tight"><Task icon="scale" title={`Chủ cho ghi lại cuối ngày ${ddmm(data.editGrant.business_date)}`} sub={data.editGrant.reason ? `Lý do: "${data.editGrant.reason}". Bấm Sửa rồi đi lại đủ các bước.` : 'Bấm Sửa rồi đi lại đủ các bước. Dùng được một lần.'} to={`/cuoi-ngay${data.editGrant.business_date === today ? '' : `?ngay=${data.editGrant.business_date}`}`} kind="warn" /></section>
-        )}
-
-        {/* Tùng 11/12 15:47 (giả định 6): chi nhánh bỏ dòng Nhận hàng riêng, phiếu chờ nhận nằm ở bước Đối chiếu nguyên liệu của thẻ Hôm nay */}
-        {data.toResolve.length > 0 && (
-          <section className="card tight">
-            {data.toResolve.map((t) => <Task key={t.id} icon="scale" kind="warn" title={`Chốt khối lượng · ${t.code}`} sub={`${t.from_name} → ${t.to_name}: nơi nhận cân lại khác số trên phiếu`} to={`/giao-hang/${t.id}`} />)}
-          </section>
         )}
 
         {outlet.model === 'KITCHEN' && (() => {

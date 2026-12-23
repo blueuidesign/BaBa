@@ -62,7 +62,9 @@ import FundMoves, { FundMoveForm } from './pages/FundMove';
 import FundCountPage, { FundCountEdit } from './pages/FundCount';
 import FundHistoryPage from './pages/FundHistory';
 import { Empty, Header, Nav } from './components/ui';
-import { TransferDetail, TransferList, TransferNew } from './pages/Transfers';
+import { TransferDetail, TransferList } from './pages/Transfers';
+import { TransferNew } from './pages/TransferNew';
+import { StockDue, StockItemLots, StockTasks } from './pages/StockDue';
 import OrderDetail from './pages/OrderDetail';
 import DayOrders from './pages/DayOrders';
 import DiscountReport from './pages/DiscountReport';
@@ -139,6 +141,9 @@ export default function App() {
       <Route path="/kho/huy/phieu" element={<WasteRecords />} />
       <Route path="/kho/chai" element={<Bottles />} />
       <Route path="/kho/sua-le" element={<MilkBook />} />
+      <Route path="/kho/het-han" element={<StockDue />} />
+      <Route path="/kho/viec-nho" element={<StockTasks />} />
+      <Route path="/kho/con/:id" element={<StockItemLots />} />
       <Route path="/kho/:id" element={<StockItem />} />
       <Route path="/kho/:id/the" element={<StockCard />} />
       <Route path="/cuoi-ngay" element={<OutletAsk fn="/cuoi-ngay"><DayEnd /></OutletAsk>} />

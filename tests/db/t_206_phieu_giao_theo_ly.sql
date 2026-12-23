@@ -23,6 +23,15 @@ begin
 
   perform t.login(st);
   perform t.throws(format($q$select fn_send_transfer('{"from_outlet":"%s","to_outlet":"%s","lines":[{"product_id":"%s","state":"fresh","qty":1.5}]}')$q$, k, a, prod), 'nửa ly thì báo lỗi', 'số nguyên');
+  -- Xem lại trước khi gửi: tính y như gửi nhưng không để lại gì
+  select count(*) into n from stock_transfers;
+  x := fn_transfer_preview(jsonb_build_object('from_outlet', k, 'to_outlet', a, 'lines', jsonb_build_array(jsonb_build_object('product_id', prod, 'state', 'fresh', 'qty', 5, 'cooked_on', vn_today() - 1))));
+  perform t.ok(jsonb_array_length(x->'lines'->0->'draws') >= 3, 'xem lại hiện bếp sẽ trừ kho nào');
+  perform t.ok((select count(*) from stock_transfers) = n and _item_bal(k, cooked) = need and _item_bal(k, raw) = 0, 'xem lại không tạo phiếu, không đụng kho');
+  -- Giao gam theo nguyên liệu gốc + kho: máy chủ tự ra đúng mặt hàng
+  x := fn_transfer_preview(jsonb_build_object('from_outlet', k, 'to_outlet', a, 'lines', jsonb_build_array(jsonb_build_object('raw_id', raw, 'state', 'san', 'qty', 12, 'cooked_on', vn_today()))));
+  perform t.ok((x->'lines'->0->>'ingredient_id')::uuid = cooked and x->'lines'->0->>'state' = 'san', 'giao gam: chọn hạt và kho thì ra đúng mặt hàng');
+
   r := fn_send_transfer(jsonb_build_object('from_outlet', k, 'to_outlet', a, 'lines', jsonb_build_array(
          jsonb_build_object('product_id', prod, 'state', 'fresh', 'qty', 5, 'cooked_on', vn_today() - 1),
          jsonb_build_object('product_id', prod, 'state', 'frozen', 'qty', 2, 'cooked_on', vn_today() - 1),
@@ -143,6 +152,7 @@ begin
   perform fn_send_transfer(jsonb_build_object('from_outlet', k, 'to_outlet', a, 'lines', jsonb_build_array(jsonb_build_object('product_id', prod, 'state', 'frozen', 'qty', 3))));
   perform t.ok(_item_bal(k, lz) = 0 and _item_bal(k, raw) = b0, 'giao lại ly trả về: chỉ trừ sổ ly');
 
+  perform t.ok((select unit_cost > 0 from fn_waste_unit_costs(a, vn_today()) where ingredient_id = ly), 'hủy ly có giá vốn');
   -- Kiểm kho đếm ly
   x := fn_count_preview(jsonb_build_object('outlet_id', a, 'cups', jsonb_build_array(jsonb_build_object('product_id', prod, 'fresh', 4, 'frozen', 3))))->0;
   perform t.ok((x->>'actual')::int = 4 and (x->>'book')::int = 0, 'xem lệch trước khi lưu');

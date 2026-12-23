@@ -30,7 +30,7 @@ export type Ingredient = {
   cooked_of?: string | null;
   /** 0136: mặt hàng đã ngâm của loại khô nào; cấp đông của mặt hàng đã nấu nào; loại khô cần ngâm */
   soaked_of?: string | null;
-  frozen_of?: string | null;
+  frozen_of?: string | null; /** 0206: mặt hàng này là ly chia sẵn của món nào */ cup_of?: string | null; cup_state?: 'fresh' | 'frozen' | null;
   needs_soak?: boolean;
 };
 export type BatchRecipe = { id: string; code: string; name: string; output_ingredient_id: string; output_qty: number; note: string | null; items: { ingredient_id: string; qty: number }[] };
@@ -259,7 +259,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         supabase.from('outlet_menu').select('product_id,enabled,sort_order').eq('outlet_id', outlet.id),
         supabase.from('product_prices').select('product_id,price_vnd,price_list_id,valid_from,valid_to'),
         supabase.from('recipes').select('id,product_id,version,valid_from,valid_to,status,recipe_items(ingredient_id,qty)').eq('status', 'approved'),
-        supabase.from('ingredients').select('*').eq('status', 'active').order('sort_order'),
+        supabase.from('ingredients').select('*').or('status.eq.active,cup_of.not.is.null').order('sort_order'), // 0206: kèm ly chia sẵn để đọc tên
         supabase.from('batch_recipes').select('*,batch_recipe_items(ingredient_id,qty)').eq('status', 'approved'),
         supabase.from('packaging_rules').select('ingredient_id,qty_per_unit,consume_at,product_kind')
       ]);
@@ -288,12 +288,13 @@ export function AppProvider({ children }: { children: ReactNode }) {
       const products = allProducts
         .filter((p) => p.status !== 'retired' && menuMap.get(p.id)?.enabled)
         .sort((a, b) => (menuMap.get(a.id)?.sort_order ?? a.sort_order) - (menuMap.get(b.id)?.sort_order ?? b.sort_order));
-      const ingredients: Ingredient[] = (ings.data || []).map((i: any) => ({ ...i, purchase_factor: Number(i.purchase_factor) }));
+      const allIngs: Ingredient[] = (ings.data || []).map((i: any) => ({ ...i, purchase_factor: Number(i.purchase_factor) }));
+      const ingredients = allIngs.filter((i) => !i.cup_of); // ly chia sẵn là mặt hàng ẩn, chỉ tra tên ở ingredientById
       setCatalog({
         products,
         allProducts,
         ingredients,
-        ingredientById: Object.fromEntries(ingredients.map((i) => [i.id, i])),
+        ingredientById: Object.fromEntries(allIngs.map((i) => [i.id, i])),
         batchRecipes: (brs.data || []).map((b: any) => ({
           ...b,
           output_qty: Number(b.output_qty),
