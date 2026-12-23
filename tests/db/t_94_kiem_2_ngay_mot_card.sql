@@ -76,15 +76,14 @@ begin
   -- Đếm theo ly rồi bỏ qua phần còn lại: không cộng hai lần
   w := jsonb_build_array(jsonb_build_object('ingredient_id', raw, 'skip', true), jsonb_build_object('product_id', prod, 'fresh', 3, 'frozen', 0));
   x := (select e from jsonb_array_elements(fn_day_end_weigh_check(jsonb_build_object('outlet_id', a, 'lines', '[]'::jsonb, 'weighs', w))) e where (e->>'ingredient_id')::uuid = raw);
-  perform t.eq((x->>'net_qty')::numeric, round(need * 10 / 2, 1), 'ly chia sẵn nằm trong số hôm qua');
+  perform t.eq((x->>'net_qty')::numeric, round(need * 7 / 2, 1), 'ly chia sẵn nằm trong số hôm qua: 3 ly ra khỏi phần ước tính');
   -- Cân thật hôm nay với 2 ly chia sẵn, rồi bán 1 ly: Theo ly còn 1
   w := jsonb_build_array(jsonb_build_object('ingredient_id', raw, 'lines', jsonb_build_array(jsonb_build_object('state', 'san', 'gross', need * 4))), jsonb_build_object('product_id', prod, 'fresh', 2, 'frozen', 0));
   de := (fn_post_day_end(jsonb_build_object('outlet_id', a, 'client_id', gen_random_uuid(), 'lines', '[]'::jsonb, 'weighs', w))->>'id')::uuid;
   update day_ends set created_at = now() - interval '1 second' where id = de;
   perform fn_post_order(jsonb_build_object('outlet_id', a, 'client_id', gen_random_uuid(), 'lines', jsonb_build_array(jsonb_build_object('product_id', prod, 'qty', 1))));
   x := fn_stock_overview(a);
-  -- hai đơn cùng giao dịch nên cùng giờ now(): 4 + 1 ly đều sau lần đếm, ly chia sẵn hết
-  perform t.eq(jsonb_array_length(x->'cups'), 0, 'bán trừ ly chia sẵn trước');
+  perform t.eq((x->'cups'->0->>'fresh')::int, 1, 'bán trừ ly chia sẵn trước, còn 1 trên sổ ly (0206)');
   perform t.ok(not (fn_weigh_schedule(a, vn_today() + 1)->>'due')::boolean, 'hôm nay đã cân: mai không bắt buộc');
   perform t.logout();
 
