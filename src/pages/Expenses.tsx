@@ -299,6 +299,7 @@ export default function Expenses({ openNew = false }: { openNew?: boolean }) {
                             {r.status === 'active' && r.move?.from && <span className="badge info">Từ {r.move.from}</span>}
                             {tag(r)}
                             {r.status === 'active' && r.in_till && <span className="badge ok">Tiền két{r.move?.till ? ` ${r.move.till}` : ''}</span>}
+                            {r.status === 'active' && r.fund_place && <span className="badge">{r.fund_place === 'bank' ? 'Tài khoản quỹ' : 'Tiền mặt quỹ'}{r.fund_skip ? ' · không trừ' : ''}</span>}
                           </span>
                         </span>
                         <strong className="num" style={r.status !== 'active' ? { textDecoration: 'line-through', color: 'var(--ink-muted)' } : undefined}>{vnd(r.amount_vnd)}</strong>

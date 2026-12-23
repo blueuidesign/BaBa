@@ -11,7 +11,7 @@ export const EDIT_REASONS = ['Gõ nhầm số', 'Ghi thử', 'Ghi trùng', 'Khá
 
 export type CashRecord = {
   kind: CashRecordKind; id: string; outlet_id: string; outlet: string; business_date: string; at: string; by: string | null;
-  /** handover */ box_vnd?: number; keep_vnd?: number; declared_vnd?: number; self_received?: boolean; in_shift?: boolean; handback?: boolean; recorded_late?: boolean;
+  /** handover */ box_vnd?: number; keep_vnd?: number; declared_vnd?: number; self_received?: boolean; in_shift?: boolean; handback?: boolean; recorded_late?: boolean; /** 0205 */ topup_vnd?: number; short_reason?: string | null; short_counted_vnd?: number | null; short_expected_vnd?: number | null;
   /** give, open */ amount_vnd?: number; effective_vnd?: number; received_vnd?: number | null; received_at?: string | null; expected_vnd?: number | null;
   state: string; edited: boolean; can_edit: boolean;
   counted_at: string | null; before_count: boolean; affects_count: boolean; counted_vnd: number | null; diff_at_count: number | null;

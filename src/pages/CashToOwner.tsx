@@ -11,6 +11,8 @@ import CashGiveForm from '../components/CashGiveForm';
 import CashHistory from '../components/CashHistory';
 import { Empty, Header, Loading } from '../components/ui';
 import { fetchAfterCount } from '../lib/afterCount';
+import { fetchKet } from '../lib/ket';
+import { fetchOrgSettings } from '../lib/settings';
 import { fetchCashHandovers, handbackText, isWaiting, receivedOf, STATE_LABEL } from '../lib/cash';
 
 /**
@@ -32,20 +34,29 @@ export default function CashToOwner({ history = false }: { history?: boolean }) 
   const { data, loading, error, reload: again } = useLoad(async () => {
     const oid = outlet?.id;
     if (!oid) return null;
-    const [rows, end, keep, ac] = await Promise.all([
+    const [rows, end, keep, ac, ignore] = await Promise.all([
       fetchCashHandovers(oid, vnToday(-45)),
-      supabase.from('day_ends').select('cash_counted_vnd,created_at,created_by').eq('outlet_id', oid).eq('business_date', today).eq('status', 'active').order('created_at', { ascending: false }).limit(1),
+      supabase.from('day_ends').select('cash_counted_vnd,cash_topup_vnd,cash_diff_reason,created_at,created_by').eq('outlet_id', oid).eq('business_date', today).eq('status', 'active').order('created_at', { ascending: false }).limit(1),
       supabase.rpc('cash_keep_default', { p_outlet: oid }),
-      fetchAfterCount(oid, today)
+      fetchAfterCount(oid, today),
+      fetchOrgSettings(oid).then((x) => Number(x.cash.diff_ignore_vnd ?? 1000)).catch(() => 1000)
     ]);
-    const e = (end.data || [])[0] as { cash_counted_vnd: number | null; created_at: string; created_by: string | null } | undefined;
+    const e = (end.data || [])[0] as { cash_counted_vnd: number | null; cash_topup_vnd: number; cash_diff_reason: string | null; created_at: string; created_by: string | null } | undefined;
     // Tùng 22/12 13:47: tiền mặt thu sau lúc đếm phải nằm trong số bàn giao; không tải được thì báo lỗi, không điền số thiếu
     if (e && !ac) throw new Error('Không tải được tiền mặt ghi sau lúc đếm.');
     const by = e?.created_by ? (await supabase.from('profiles').select('full_name,email').eq('id', e.created_by).maybeSingle()).data : null;
     const mine = rows.filter((r) => r.outlet_id === oid);
     // Đã giao sau lúc ghi cuối ngày hôm nay (0154): trừ khỏi tiền trong két
-    const after = e ? mine.filter((r) => r.business_date === today && !r.in_shift && r.state !== 'cancelled').reduce((a, r) => a + r.declared_vnd, 0) : 0;
-    return { rows: mine, box: { counted: e ? e.cash_counted_vnd ?? 0 : null, at: e?.created_at ?? null, after, by: by ? (by.full_name || '').trim() || by.email : null, delta: ac?.delta_vnd ?? 0, items: ac?.items ?? [] }, keepDefault: (keep.data as number) ?? 200000 };
+    // 0205: tiền bù ở các lần đó nằm trong số giao chủ, không lấy từ két
+    const later = e ? mine.filter((r) => r.business_date === today && !r.in_shift && r.state !== 'cancelled') : [];
+    const laterTopup = later.reduce((a, r) => a + (r.topup_vnd || 0), 0);
+    const after = later.reduce((a, r) => a + r.declared_vnd, 0) - laterTopup;
+    // 0205 (G1, G3): thiếu lúc kiểm tiền chưa bù; chưa ghi cuối ngày thì lẽ ra trong két tính như bước Kiểm tiền
+    const lack = e && e.cash_counted_vnd != null ? Math.max(0, -(ac?.diff_at_count_vnd ?? 0)) : 0;
+    const known = Math.max(0, lack - (e?.cash_topup_vnd || 0) - laterTopup);
+    const ket = e ? null : await fetchKet(oid, today);
+    return { rows: mine, box: { counted: e ? e.cash_counted_vnd ?? 0 : null, topup: e?.cash_topup_vnd ?? 0, at: e?.created_at ?? null, after, by: by ? (by.full_name || '').trim() || by.email : null, delta: ac?.delta_vnd ?? 0, items: ac?.items ?? [], lack, laterTopup, known, reason: e?.cash_diff_reason ?? null, ignore, noCount: !!e && e.cash_counted_vnd == null,
+      ket: ket && ket.opened ? { total: Math.max(0, ket.total), lines: ket.lines } : null }, keepDefault: (keep.data as number) ?? 200000 };
   }, [ver, outlet?.id]);
   if (kitchen && !outlet) return (
     <div className="screen">
@@ -83,7 +94,7 @@ export default function CashToOwner({ history = false }: { history?: boolean }) 
       <main className="main no-nav">
         {loading && !data ? <Loading /> : !data ? (error ? <Empty icon="coin" title="Chưa tải được tiền trong két" text={`${error} Chưa ghi gì cả. Kiểm tra mạng rồi bấm Tải lại.`}><button type="button" className="btn" onClick={again}>Tải lại</button></Empty> : null) : (
           <>
-            {!history && <CashGiveForm key={`${outlet.id}-${data.box.counted}-${data.box.delta}-${data.box.after}`} outletId={outlet.id} box={data.box} keepDefault={data.keepDefault} canManage={canManage} onDone={reload} back="/" />}
+            {!history && <CashGiveForm key={`${outlet.id}-${data.box.counted}-${data.box.topup}-${data.box.delta}-${data.box.after}-${data.box.known}-${data.box.ket?.total}`} outletId={outlet.id} box={data.box} keepDefault={data.keepDefault} canManage={canManage} onDone={reload} back="/" />}
             {history && <>
             <div className="row" style={{ gap: 8 }}>
               <button type="button" className={`chip ${tab === 'wait' ? 'on' : ''}`} onClick={() => setTab('wait')}>Chờ nhận {waiting.length || ''}</button>

@@ -11,5 +11,7 @@ describe('báo cáo của tôi (CN15)', () => {
     expect(myReportLine({ ...base, weighed: false })).toBe('276k · két khớp · chưa giao');
     expect(myReportLine({ ...base, weighed: false, counted: false, cashDiff: null })).toBe('276k');
     expect(myReportLine({ ...base, weighed: false, cashDiff: -20000 })).toBe('276k · két thiếu 20k · chưa giao');
+    expect(myReportLine({ ...base, weighed: false, cashDiff: -7000, topup: 7000 })).toBe('276k · két thiếu 7k, đã bù · chưa giao');
+    expect(myReportLine({ ...base, weighed: false, cashDiff: -7000, topup: 5000 })).toBe('276k · két thiếu 7k, bù 5k · chưa giao');
   });
 });

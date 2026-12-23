@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { errorText, supabase } from '../lib/supabase';
 import { timeHM, uuid, vnd } from '../lib/format';
 import type { CashHandover } from '../lib/cash';
+import { handShortText } from '../lib/topup';
 import { useNavigate } from 'react-router-dom';
 import { Icon, useToast } from './ui';
 
@@ -83,9 +84,15 @@ function HandbackRows({ h }: { h: CashHandover }) {
   const over = h.box_avail_vnd != null && h.box_vnd > h.box_avail_vnd;
   return (
     <div className="small" style={{ display: 'flex', flexDirection: 'column', marginTop: 4 }}>
+      {/* BU13 (0205): đếm được và phần nhân viên bù */}
+      {!!h.topup_vnd && <>
+        <div className="row between"><span className="muted">Nhân viên đếm được</span><span className="num">{vnd(h.counted_vnd)}</span></div>
+        <div className="row between"><span className="muted">Nhân viên bù tiền thiếu</span><span className="num">+ {vnd(h.topup_vnd)}</span></div>
+      </>}
       <div className="row between"><span>Nhân viên đưa bạn</span><span className="num">{vnd(h.box_vnd)}</span></div>
       <div className="row between"><span>Bạn đưa lại làm két</span><span className="num">− {vnd(h.keep_vnd)}</span></div>
       <div className="row between strong" style={{ borderTop: '1px solid var(--border)', marginTop: 2, paddingTop: 2 }}><span>Bạn giữ lại</span><span className="num">{vnd(h.declared_vnd)}</span></div>
+      {handShortText(h) && <span className="xs muted">Két {handShortText(h)}</span>}
       {over && <span className="xs" style={{ color: 'var(--danger)' }}>Nhiều hơn tiền lẽ ra còn trong két ({vnd(h.box_avail_vnd)}) là {vnd(h.box_vnd - (h.box_avail_vnd || 0))}.</span>}
     </div>
   );

@@ -40,6 +40,8 @@ Bản thiết kế gốc là artifact Design `5a78cd59-3e4a-4a15-b6be-f7d2cb82e6
 | TC14, TC15 | Card thu lại trong Giảm giá trong kỳ; dòng Khách trả card ở Thẻ kho (23/12, 0200) | `/bao-cao/giam-gia`, `/kho/:id/the` | `src/pages/DiscountReport.tsx`, `src/pages/StockCard.tsx` |
 | TC07 | Thiết lập: Chương trình card | `/thiet-lap` | `src/pages/Settings.tsx` |
 | CX01–CX09 | Chuyển khoản chi sang cơ sở khác (22/12, 0191) | nút trong Sửa khoản chi ở `/chi-phi` | `src/components/MoveExpense.tsx`, `src/lib/moveExpense.ts`, `src/components/ExpenseSheet.tsx`, `src/pages/Expenses.tsx`, `src/pages/DayEnd.tsx` |
+| QY01–QY10, QY12, QY16 | Quỹ chủ cơ sở (23/12, 0204) | `/tien-mat/quy`, `/vi-sao`, `/ghi`, `/ghi/:kind`, `/kiem`, `/kiem/:id`, `/lich-su` | `src/pages/Fund.tsx`, `FundMove.tsx`, `FundCount.tsx`, `FundHistory.tsx`, `src/lib/fund.ts`, `src/components/FundBits.tsx` |
+| QY11, QY13–QY15 | Nguồn tiền khi có quỹ (23/12, 0204) | ô Nguồn tiền ở `/chi-phi`, `/kho/nhap` | `src/components/CashSource.tsx` |
 | X06–X08 | Sửa đơn: Ngày bán, Đổi ngày | `/bao-cao/don/:id/sua` | `src/pages/OrderEdit.tsx`, `src/components/MoveDateSheet.tsx` |
 | BT01–BT02 | Báo cáo tháng: thẻ Đơn chưa thanh toán (22/12) | `/bao-cao?ky=month` | `src/components/UnpaidOrders.tsx`, `src/pages/Revenue.tsx` |
 | HD01–HD04 | Hóa đơn theo Ngày, Tuần, Tháng, Tất cả (22/12) | `/hoa-don?ky=&off=&chua-nhan=1` | `src/pages/DayOrders.tsx`, `src/lib/invoicePeriod.ts`, `src/components/PeriodStep.tsx` |

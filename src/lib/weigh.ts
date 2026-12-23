@@ -11,7 +11,7 @@ export const STATE_LABEL: Record<WeighState, string> = { goc: 'Gốc', ngam: 'S�
 /** Nhãn phần trong đối chiếu, gồm cả phần đong theo ly. */
 export const PART_LABEL: Record<string, string> = { ...STATE_LABEL, ly_tuoi: 'Theo ly · sẵn dùng', ly_dong: 'Theo ly · cấp đông', het: 'Hết' };
 
-/** returns: lô đã nấu mới nhất đã hết hạn bán hôm nay, phần sẵn dùng vừa cân sẽ trả về bếp lúc lưu (0104). */
+/** returns: lô đã nấu mới nhất đã hết hạn bán hôm nay, phần sẵn dùng vừa cân sẽ trả về bếp lúc lưu (0104). Từ 0195 luôn false trừ khi bật auto_return_expired. */
 export type WeighItem = {
   ingredient_id: string; name: string; unit: string; grp?: string; states?: WeighState[]; ready_label?: string | null; ratio?: number; required?: boolean;
   cooked_on?: string | null; sell_until?: string | null; kitchen?: string | null; returns?: boolean;
@@ -56,12 +56,27 @@ export async function fetchWeighItems(outletId: string, date: string): Promise<W
   if (error) throw error;
   return ((data as WeighItem[]) || []).map((i) => ({ ...i, ratio: Number(i.ratio ?? 1) || 1, skipped: Number(i.skipped || 0), estimate: (i.estimate || []).map((e) => ({ ...e, qty: Number(e.qty) })), states: i.states?.length ? i.states : ['goc'] }));
 }
-export async function checkWeighs(p: { outlet_id: string; business_date: string; lines: unknown[]; weighs: unknown[] }): Promise<WeighCheck[]> {
+export async function checkWeighs(p: { outlet_id: string; business_date: string; lines: unknown[]; weighs: unknown[]; weighed_at?: string | null }): Promise<WeighCheck[]> {
   const { data, error } = await supabase.rpc('fn_day_end_weigh_check', { p });
   if (error) throw error;
   return ((data as WeighCheck[]) || []).map((c) => ({
     ...c, net_qty: Number(c.net_qty), expected_qty: Number(c.expected_qty), diff_qty: Number(c.diff_qty), used_qty: Number(c.used_qty), limit_qty: Number(c.limit_qty),
     money: Number(c.money || 0), prev_qty: opt(c.prev_qty), in_qty: opt(c.in_qty), other_qty: opt(c.other_qty), parts: (c.parts || []).map((x) => ({ ...x, net: Number(x.net), raw: Number(x.raw) }))
+  }));
+}
+// ===== Giờ đong (0196; Tùng đồng ý 22/12 21:46): đơn bán sau giờ này tự trừ khỏi số vừa đong =====
+/** Dấu của các số cân, để biết người ghi vừa đổi số hay chỉ mở dòng, chọn lý do. */
+export const weighSig = (items: WeighItem[], input: Record<string, WeighInput>) => JSON.stringify(items.map((it) => [itemNet(it, input[it.ingredient_id]), !!input[it.ingredient_id]?.skip, input[it.ingredient_id]?.full || '']));
+/** Đổi giờ, phút người ghi chọn thành mốc giờ của ngày đong (giờ Việt Nam). */
+export const atOf = (date: string, hm: string) => (/^\d{2}:\d{2}$/.test(hm) ? new Date(`${date}T${hm}:00+07:00`).toISOString() : null);
+export const vnDateOf = (iso: string) => new Date(Date.parse(iso) + 7 * 3600_000).toISOString().slice(0, 10);
+export type SoldAfter = { at: string; qty: number; names: string[] };
+/** Đơn của ngày đó bán sau giờ đong. */
+export async function fetchSoldAfter(outletId: string, date: string, at: string, nameOf: (id: string) => string): Promise<SoldAfter[]> {
+  const { data, error } = await supabase.from('orders').select('placed_at,order_lines(product_id,qty)').eq('outlet_id', outletId).eq('business_date', date).eq('status', 'active').gt('placed_at', at).order('placed_at');
+  if (error) throw error;
+  return ((data || []) as { placed_at: string; order_lines: { product_id: string; qty: number }[] }[]).map((o) => ({
+    at: o.placed_at, qty: o.order_lines.reduce((a, l) => a + l.qty, 0), names: o.order_lines.map((l) => (l.qty > 1 ? `${l.qty} ${nameOf(l.product_id)}` : nameOf(l.product_id)))
   }));
 }
 /** Mọi hộp đang dùng trong chuỗi (0181: Gò Dầu dùng được hộp Phan Văn Hớn). */

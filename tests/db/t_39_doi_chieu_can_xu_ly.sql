@@ -19,6 +19,8 @@ begin
   insert into ingredient_std_costs (org_id, ingredient_id, cost_per_unit, valid_from) values ((f->>'org')::uuid, raw, 140, vn_today() - 30)
     on conflict (org_id, ingredient_id, valid_from) do update set cost_per_unit = 140;
   cooked := _cooked_item(raw);
+  -- 0195: tự trả về bếp mặc định tắt; bật cờ để kiểm phần phiếu trả
+  update org_kitchen_settings set auto_return_expired = true where org_id = (f->>'org')::uuid;
 
   perform t.login(st);
   -- Chấm vào trễ (giờ máy chủ thật; ghi thẳng giờ 07:00 để không phụ thuộc lúc chạy kiểm thử)

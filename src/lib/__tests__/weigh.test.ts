@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildWeighs, byState, cupIngredients, diffLabel, expiryNote, itemNet, lineNet, returnSummary, syrupNetOf, toRaw, type WeighItem, type WeighLine } from '../weigh';
+import { atOf, vnDateOf, weighSig, buildWeighs, byState, cupIngredients, diffLabel, expiryNote, itemNet, lineNet, returnSummary, syrupNetOf, toRaw, type WeighItem, type WeighLine } from '../weigh';
 
 const items: WeighItem[] = [
   { ingredient_id: 'a', name: 'Hạt điều', unit: 'g', states: ['goc', 'san', 'dong'], ratio: 1.3, required: true },
@@ -75,5 +75,22 @@ describe('cân nguyên liệu cuối ngày theo tổng (0181)', () => {
     expect(diffLabel(-28)).toBe('thiếu 28 g');
     expect(diffLabel(40)).toBe('thừa 40 g');
     expect(diffLabel(0)).toBe('khớp');
+  });
+});
+
+describe('giờ đong (0196)', () => {
+  const it0: WeighItem = { ingredient_id: 'do', name: 'Đậu đỏ', unit: 'g', states: ['san'] };
+  const line = (gross: string): WeighLine => ({ state: 'san', box: 'bag', tare: '0', n: 1, gross });
+  it('đổi số cân thì tính là đong lại; mở dòng trống, chọn lý do thì không', () => {
+    const s = (w: Parameters<typeof weighSig>[1]) => weighSig([it0], w);
+    expect(s({ do: { lines: [line('100')] } })).not.toBe(s({ do: { lines: [line('120')] } }));
+    expect(s({ do: { lines: [line('100')], reason: 'Đổ, rơi' } })).toBe(s({ do: { lines: [line('100')] } }));
+    expect(s({ do: { lines: [line('')] } })).toBe(s({}));
+    expect(s({ do: { empty: true } })).not.toBe(s({}));
+  });
+  it('giờ người ghi chọn là giờ Việt Nam của ngày đong', () => {
+    expect(atOf('2026-12-22', '10:20')).toBe('2026-12-22T03:20:00.000Z');
+    expect(atOf('2026-12-22', '')).toBeNull();
+    expect(vnDateOf('2026-12-21T18:00:00Z')).toBe('2026-12-22');
   });
 });

@@ -53,9 +53,14 @@ import PlanDetail from './pages/PlanDetail';
 import Settings from './pages/Settings';
 import NotifyRules from './pages/NotifyRules';
 import { Attention, ExpiryReport, StockCheckReport } from './pages/OwnerReports';
+import WeighTrace from './pages/WeighTrace';
 import { KitchenReport } from './pages/KitchenReports';
 import { ShrinkageReport, StockValueReport } from './pages/ShrinkageReports';
 import ChainOverview, { ChainHome } from './pages/ChainOverview';
+import FundHome, { FundWhy } from './pages/Fund';
+import FundMoves, { FundMoveForm } from './pages/FundMove';
+import FundCountPage, { FundCountEdit } from './pages/FundCount';
+import FundHistoryPage from './pages/FundHistory';
 import { Empty, Header, Nav } from './components/ui';
 import { TransferDetail, TransferList, TransferNew } from './pages/Transfers';
 import OrderDetail from './pages/OrderDetail';
@@ -140,6 +145,13 @@ export default function App() {
       <Route path="/doi-chieu" element={<DayEnd />} />
       <Route path="/tien-mat" element={<CashHub />} />
       <Route path="/tien-mat/ket" element={<CashKet />} />
+      <Route path="/tien-mat/quy" element={<FundHome />} />
+      <Route path="/tien-mat/quy/vi-sao" element={<FundWhy />} />
+      <Route path="/tien-mat/quy/ghi" element={<FundMoves />} />
+      <Route path="/tien-mat/quy/ghi/:kind" element={<FundMoveForm />} />
+      <Route path="/tien-mat/quy/kiem" element={<FundCountPage />} />
+      <Route path="/tien-mat/quy/kiem/:id" element={<FundCountEdit />} />
+      <Route path="/tien-mat/quy/lich-su" element={<FundHistoryPage />} />
       <Route path="/quy-trinh" element={<ShiftProcess />} />
       <Route path="/tien-mat/giao-chu" element={<OutletAsk fn="/tien-mat/giao-chu"><CashToOwnerOneWay /></OutletAsk>} />
       <Route path="/tien-mat/nhan/:kind/:id" element={<NhanTien />} />
@@ -183,6 +195,7 @@ export default function App() {
       <Route path="/tai-khoan" element={<Account />} />
       <Route path="/bao-cao/xuat" element={<Export />} />
       <Route path="/bao-cao/can-xu-ly" element={<BranchPick><Attention /></BranchPick>} />
+      <Route path="/bao-cao/doi-chieu-kho/:id" element={<WeighTrace />} />
       <Route path="/bao-cao/doi-chieu-kho" element={<BranchPick><StockCheckReport /></BranchPick>} />
       <Route path="/bao-cao/han-dung" element={<BranchPick><ExpiryReport /></BranchPick>} />
       <Route path="/bao-cao/bep" element={<KitchenReport />} />

@@ -5,6 +5,7 @@ import { useLoad } from '../lib/data';
 import { vnd, vnToday, weekdayLabel } from '../lib/format';
 import { fetchCashHandovers, isWaiting } from '../lib/cash';
 import { fetchKet } from '../lib/ket';
+import { fetchFund, money } from '../lib/fund';
 import CashWaiting from '../components/CashWaiting';
 import CashGiveInbox from '../components/CashGiveInbox';
 import { Header, Icon, Loading } from '../components/ui';
@@ -14,6 +15,7 @@ import { Header, Icon, Loading } from '../components/ui';
  * Trên cùng là Trong két còn (bấm xem cách tính, TM29). Có tiền chờ thì hiện ngay dưới: chủ thấy tiền nhân viên giao,
  * nhân viên thấy tiền chủ giao. Bên dưới là menu: một chiều (nhân viên: Giao tiền cho chủ; chủ: Giao tiền cho chi nhánh),
  * hai chiều (Bàn giao tiền, giống bước ở thẻ Hôm nay), và Lịch sử. Chủ cũng là nhân viên nên có Bàn giao tiền.
+ * Ở bếp, chủ thấy thêm Quỹ chủ cơ sở trên cùng (0204, Tùng 23/12 10:35, QY01); cờ fund_on tắt thì không hiện.
  * Ở bếp: két từng chi nhánh của bếp, Bàn giao tiền chọn chi nhánh trước.
  */
 export default function CashHub() {
@@ -23,12 +25,13 @@ export default function CashHub() {
   const kitchen = outlet?.model === 'KITCHEN';
   const branchIds = !outlet ? [] : kitchen ? outlets.filter((o) => o.model !== 'KITCHEN' && o.kitchen_id === outlet.id && viewIds.includes(o.id)).map((o) => o.id) : [outlet.id];
   const { data, loading } = useLoad(async () => {
-    const [kets, hands] = await Promise.all([
+    const [kets, hands, fund] = await Promise.all([
       Promise.all(branchIds.map((id) => fetchKet(id, today).catch(() => null))),
-      canManage ? fetchCashHandovers(null, vnToday(-60)).catch(() => []) : Promise.resolve([])
+      canManage ? fetchCashHandovers(null, vnToday(-60)).catch(() => []) : Promise.resolve([]),
+      kitchen && canManage ? fetchFund(outlet!.id).catch(() => null) : Promise.resolve(null)
     ]);
     const scope = kitchen ? branchIds : branchIds;
-    return { kets: kets.filter(Boolean) as NonNullable<(typeof kets)[number]>[], waiting: hands.filter((h) => scope.includes(h.outlet_id) && isWaiting(h)) };
+    return { fund, kets: kets.filter(Boolean) as NonNullable<(typeof kets)[number]>[], waiting: hands.filter((h) => scope.includes(h.outlet_id) && isWaiting(h)) };
   }, [ver, branchIds.join(',')]);
   if (!outlet) return null;
   const reload = () => { setVer((v) => v + 1); bump(); };
@@ -48,6 +51,18 @@ export default function CashHub() {
       <main className="main no-nav">
         {loading && !data ? <Loading /> : !data ? null : (
           <>
+            {data.fund?.on && (
+              <Link to="/tien-mat/quy" className="card" style={{ display: 'flex', flexDirection: 'column', gap: 6, textDecoration: 'none', color: 'inherit' }}>
+                <div className="row between">{sec('QUỸ CHỦ CƠ SỞ')}<span className="small strong" style={{ color: 'var(--ink-brand)' }}>{data.fund.started ? 'Xem quỹ ›' : 'Khởi tạo quỹ ›'}</span></div>
+                {data.fund.started ? (
+                  <>
+                    <span className="num" style={{ fontSize: 24, lineHeight: '32px', fontWeight: 700 }}>{money(data.fund.cash + data.fund.bank)}</span>
+                    <div className="row between small"><span>Tiền mặt</span><span className="num">{money(data.fund.cash)}</span></div>
+                    <div className="row between small"><span>Tài khoản</span><span className="num">{money(data.fund.bank)}</span></div>
+                  </>
+                ) : <span className="small muted">Ghi số tiền mặt đang cầm và số dư tài khoản, app sẽ tự theo dõi tiền vào ra từ đó.</span>}
+              </Link>
+            )}
             {kitchen ? (
               <section className="card" style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
                 {sec('KÉT CÁC CHI NHÁNH')}

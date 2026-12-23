@@ -20,7 +20,7 @@ export function DayOps({ outletId, date, part }: { outletId: string; date: strin
     const [weighs, ret] = await Promise.all([
       // 0181: mỗi nguyên liệu một dòng tổng quy gốc, kèm lượng đã cân và lệch (C7: hiện ở Báo cáo cuối ngày)
       r.end ? supabase.rpc('fn_day_end_weigh_detail', { p_day_end: r.end.id }) : Promise.resolve({ data: [] }),
-      r.end ? supabase.from('stock_transfers').select('stock_transfer_lines(qty)').eq('day_end_id', r.end.id) : Promise.resolve({ data: [] })
+      r.end ? supabase.from('stock_transfers').select('stock_transfer_lines(qty)').eq('day_end_id', r.end.id).eq('hidden', false) : Promise.resolve({ data: [] })
     ]);
     return { r, weighs: (weighs.data || []) as any[], returned: ((ret.data || []) as any[]).flatMap((t) => t.stock_transfer_lines || []).reduce((a: number, l: { qty: number }) => a + Number(l.qty), 0) };
   }, [outletId, date]);
@@ -62,7 +62,7 @@ export function DayOps({ outletId, date, part }: { outletId: string; date: strin
             {m.taken > 0 && row(<span style={ind}>− Giao chủ trong ca</span>, vnd(m.taken))}
             {row(<span style={{ ...ind, fontWeight: 700 }}>= Lẽ ra trong hộp</span>, <b>{vnd(m.total)}</b>)}
           </>); })()}
-          <div style={{ borderTop: '1px solid var(--border)', marginTop: 4 }}>{row('Đếm được', e.cash_counted_vnd != null ? <>{vnd(e.cash_counted_vnd)} <span style={cd ? bad : ok}>{cd ? `(${cd > 0 ? '+' : '−'}${vnd(Math.abs(cd))})` : '✓'}</span></> : 'chưa đếm')}</div>
+          <div style={{ borderTop: '1px solid var(--border)', marginTop: 4 }}>{row('Đếm được', e.cash_counted_vnd != null ? <>{vnd(e.cash_counted_vnd)} <span style={cd ? bad : ok}>{cd ? `(${cd > 0 ? '+' : '−'}${vnd(Math.abs(cd))})` : '✓'}</span></> : 'chưa đếm')}{!!e.cash_topup_vnd && row('Nhân viên bù', `+${vnd(e.cash_topup_vnd)}`)}{(r.laterBu || []).map((h) => <div key={h.id}>{row(`Nhân viên bù lúc bàn giao ${localHM(h.created_at)}`, `+${vnd(h.topup_vnd || 0)}`)}</div>)}</div>
           {/* 0171: số trên là lúc đếm; tiền mặt đổi sau khi đếm ghi một dòng */}
           {!!r.after?.delta_vnd && <span className="xs muted" style={{ display: 'block' }}>Sau khi đếm {localHM(e.created_at)}: tiền mặt {r.after.delta_vnd > 0 ? '+' : '−'}{vnd(Math.abs(r.after.delta_vnd))} · {r.after.pending_vnd === 0 && handoverHM(r.after) ? `đã gộp vào bàn giao ${handoverHM(r.after)}` : 'chưa đếm'}</span>}
           {r.transfer > 0 && row('Chuyển khoản (chỉ ghi ra)', vnd(r.transfer))}

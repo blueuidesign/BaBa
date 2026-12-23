@@ -19,7 +19,7 @@ export function FixedVnd({ now, before }: { now: number; before: number | null |
  * (bấm mở chi tiết), kết quả trước khi sửa, và lý do lệch mới. Lệch mới vượt mức bỏ qua mà chưa có lý do thì chủ, admin ghi ở đây.
  */
 export function CashFixPart({ e, outletId, date, canManage, onSaved }: {
-  e: { cash_counted_vnd: number | null; snap?: CashSnap; fix?: CashFix | null; created_at: string } & CashSnap;
+  e: { cash_counted_vnd: number | null; cash_topup_vnd?: number | null; snap?: CashSnap; fix?: CashFix | null; created_at: string } & CashSnap;
   outletId: string; date: string; canManage: boolean; onSaved: () => void;
 }) {
   const [ignore, setIgnore] = useState(1000);
@@ -31,7 +31,7 @@ export function CashFixPart({ e, outletId, date, canManage, onSaved }: {
   const d0 = snapDiff(e);
   const counted = e.cash_counted_vnd;
   const d = counted == null ? null : counted - ((e.cash_open_vnd || 0) + (e.cash_given_vnd || 0) + (e.expected_cash_vnd || 0) - (e.shift_expense_vnd || 0) - (e.cash_taken_vnd || 0));
-  const needNote = d != null && d0 != null && d !== d0 && (Math.abs(d) > ignore || Math.abs(d - d0) > ignore) && !fix.note;
+  const needNote = d != null && d0 != null && d !== d0 && (Math.abs(d + (e.cash_topup_vnd || 0)) > ignore || Math.abs(d - d0) > ignore) && !fix.note;
 
   async function addNote() {
     const reason = await reasonDialog({ title: 'Ghi lý do lệch mới', text: `Két ${ddmm(date)} lúc đếm ${timeHM(e.created_at)}: trước khi sửa ${diffText(d0 ?? 0)}, bây giờ ${diffText(d ?? 0)}. Nhân viên không phải ghi lại báo cáo.`,

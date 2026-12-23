@@ -10,7 +10,7 @@ import { afterLabel, fetchAfterCount } from './afterCount';
  * Đây là số app tính từ các bản ghi, không phải số đếm thật.
  */
 export type KetLine = { label: string; sign: '' | '+' | '−'; vnd: number; sub?: string };
-export type Ket = { outletId: string; total: number; ended: boolean; lines: KetLine[]; note: string };
+export type Ket = { outletId: string; total: number; ended: boolean; lines: KetLine[]; note: string; /** Đã ghi két đầu ca (chưa ghi thì chưa đủ căn cứ để nói đủ, thiếu) */ opened: boolean };
 
 const hm = (iso: string) => new Date(iso).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'Asia/Ho_Chi_Minh' });
 
@@ -23,7 +23,7 @@ async function names(ids: (string | null | undefined)[]) {
 
 export async function fetchKet(oid: string, date: string): Promise<Ket> {
   const [end, pays, open, shift, gives, hands, after] = await Promise.all([
-    supabase.from('day_ends').select('cash_counted_vnd,created_at,created_by').eq('outlet_id', oid).eq('business_date', date).eq('status', 'active').maybeSingle(),
+    supabase.from('day_ends').select('cash_counted_vnd,cash_topup_vnd,created_at,created_by').eq('outlet_id', oid).eq('business_date', date).eq('status', 'active').maybeSingle(),
     supabase.from('orders').select('total_vnd,payment_method').eq('outlet_id', oid).eq('business_date', date).eq('status', 'active').eq('is_gift', false),
     supabase.from('cash_opens').select('amount_vnd,created_at,created_by').eq('outlet_id', oid).eq('business_date', date).order('created_at', { ascending: false }).limit(1),
     supabase.rpc('fn_shift_expense', { p_outlet: oid, p_date: date }),
@@ -31,7 +31,7 @@ export async function fetchKet(oid: string, date: string): Promise<Ket> {
     fetchCashHandovers(oid, date, date).catch(() => [] as CashHandover[]),
     fetchAfterCount(oid, date)
   ]);
-  const e = end.data as { cash_counted_vnd: number | null; created_at: string; created_by: string | null } | null;
+  const e = end.data as { cash_counted_vnd: number | null; cash_topup_vnd: number; created_at: string; created_by: string | null } | null;
   const o = ((open.data || [])[0] as { amount_vnd: number; created_at: string; created_by: string | null } | undefined) || null;
   const who = await names([e?.created_by, o?.created_by]);
   const mine = hands.filter((h) => h.outlet_id === oid && h.business_date === date && h.state !== 'cancelled');
@@ -39,6 +39,7 @@ export async function fetchKet(oid: string, date: string): Promise<Ket> {
   if (e && e.cash_counted_vnd != null) {
     const lines: KetLine[] = [{ label: 'Đếm được lúc Kiểm tiền', sign: '', vnd: e.cash_counted_vnd, sub: `Ghi cuối ngày ${hm(e.created_at)}${e.created_by && who.get(e.created_by) ? ` · ${who.get(e.created_by)}` : ''}` }];
     let total = e.cash_counted_vnd;
+    if (e.cash_topup_vnd) { lines.push({ label: 'Nhân viên bù tiền thiếu', sign: '+', vnd: e.cash_topup_vnd }); total += e.cash_topup_vnd; }
     // 0171 (Tùng 12/12 20:25): tiền mặt đổi sau lúc đếm (bán thêm, đánh dấu tiền mặt, hủy đơn…) vẫn nằm trong két tới lần bàn giao
     // hoặc sang két đầu ngày mai. Chủ giao sau lúc đếm tính ở vòng bên dưới.
     for (const x of (after?.items || []).filter((x) => x.kind !== 'other:cash_given_vnd')) {
@@ -47,6 +48,8 @@ export async function fetchKet(oid: string, date: string): Promise<Ket> {
     }
     for (const h of mine.filter((x) => !x.in_shift).sort((a, b) => a.created_at.localeCompare(b.created_at))) {
       if (h.handback) {
+        // 0205: tiền bù lúc bàn giao bỏ vào rồi đưa chủ luôn
+        if (h.topup_vnd) { lines.push({ label: 'Nhân viên bù lúc bàn giao', sign: '+', vnd: h.topup_vnd }); total += h.topup_vnd; }
         lines.push({ label: 'Nhân viên đưa chủ', sign: '−', vnd: h.box_vnd ?? h.declared_vnd, sub: `Bàn giao ${hm(h.created_at)}` });
         if (h.keep_vnd) lines.push({ label: 'Chủ đưa lại làm két', sign: '+', vnd: h.keep_vnd });
         total += -(h.box_vnd ?? h.declared_vnd) + (h.keep_vnd || 0);
@@ -60,7 +63,7 @@ export async function fetchKet(oid: string, date: string): Promise<Ket> {
       lines.push({ label: 'Chủ giao tiền mặt', sign: '+', vnd: g.effective_vnd, sub: `${g.by || 'Chủ'} · ${hm(g.created_at)}` });
       total += g.effective_vnd;
     }
-    return { outletId: oid, total, ended: true, lines, note: 'Tính từ số đếm lúc ghi cuối ngày, các khoản tiền mặt ghi sau lúc đếm và các lần giao sau đó.' };
+    return { outletId: oid, total, ended: true, opened: !!o, lines, note: 'Tính từ số đếm lúc ghi cuối ngày, các khoản tiền mặt ghi sau lúc đếm và các lần giao sau đó.' };
   }
 
   const ps = (pays.data || []) as { total_vnd: number; payment_method: string | null }[];
@@ -77,5 +80,5 @@ export async function fetchKet(oid: string, date: string): Promise<Ket> {
     ...(taken.total ? [{ label: 'Giao chủ trong ca', sign: '−' as const, vnd: taken.total }] : [])
   ];
   const total = (o?.amount_vnd || 0) + given.shift - spent + cash - taken.total;
-  return { outletId: oid, total, ended: false, lines, note: 'Đây là số app tính từ các bản ghi, chưa phải số đếm thật. Muốn đối chiếu thì đếm lúc Ghi cuối ngày, bước Kiểm tiền.' };
+  return { outletId: oid, total, ended: false, opened: !!o, lines, note: 'Đây là số app tính từ các bản ghi, chưa phải số đếm thật. Muốn đối chiếu thì đếm lúc Ghi cuối ngày, bước Kiểm tiền.' };
 }

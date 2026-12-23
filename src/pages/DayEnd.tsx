@@ -1,6 +1,9 @@
 import { diffText, fetchCashLive, snapDiff, withLive } from '../lib/dayReport';
 import { fetchAfterCount } from '../lib/afterCount';
 import { fetchTillExpenses, tillExpenseName } from '../lib/moveExpense';
+import CashTopup, { TopupRows } from '../components/CashTopup';
+import { CASH_REASONS, laterTopupFor, laterTopups, topupProblem, topupState, topupTail, type TopupWay } from '../lib/topup';
+import HandoverShort from '../components/HandoverShort';
 import { AfterCountPart, UnpaidAtCount } from '../components/CashAtCount';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
@@ -18,23 +21,21 @@ import DamageStep, { damageCount, damageKey, damageReasonLabel, parseDamageKey, 
 import WhoFields from '../components/WhoFields';
 import WeighStep, { checkTotals } from '../components/WeighStep';
 import DayEndView, { weighRows, weighTotals } from '../components/DayEndView';
-import { PART_LABEL, cupIngredients, cupTotal, fetchWeighItems, fetchWeighSchedule, itemNet, returnSummary, type CupCount, type WeighCheck, type WeighInput } from '../lib/weigh';
+import { PART_LABEL, cupIngredients, cupTotal, fetchWeighItems, fetchWeighSchedule, itemNet, returnSummary, weighSig, type CupCount, type WeighCheck, type WeighInput } from '../lib/weigh';
 import { damageLines, damageTotal, defaultWho, usePeople, useWasteCosts } from '../lib/waste';
 import { DayEndParts, DraftLine } from '../components/DayEndDraft';
-import { PART_NAME, clearDraft, draftFits, draftKey, hasInput, missingParts, partOrder, purgeDrafts, readDraft, writeDraft, type DayDraftForm, type DayEndStep } from '../lib/dayDraft';
+import { PART_NAME, changeText, clearDraft, draftFits, draftKey, hasInput, lastMove, missingParts, partOrder, purgeDrafts, readDraft, snapChanges, writeDraft, type DayChange, type DayDraftForm, type DayEndStep, type DaySnap, type StockMove } from '../lib/dayDraft';
 import { holdReload } from '../lib/appUpdate';
 import { fetchLeftoverPrev, leftoverLines, LeftoverPrevCard, LeftoverTodayCard, unhandled, type LeftoverUse } from '../components/MilkLeftover';
 
-const QUICK = [500000, 200000, 100000, 50000, 20000, 10000];
 /** KHỚP · THIẾU 199.300 đ · THỪA … ; lệch không quá mức bỏ qua thì ghi rõ bỏ qua */
 function diffWord(d: number, ignore: number) {
   if (!d) return 'KHỚP';
   return `${d < 0 ? 'THIẾU' : 'THỪA'} ${vnd(Math.abs(d))}${Math.abs(d) <= ignore ? ' · bỏ qua' : ''}`;
 }
 // Lý do lệch tiền mặt (thiết kế KT01, Tùng 10/12 19:59: lệch quá mức bỏ qua thì bắt buộc chọn)
-const CASH_REASONS = ['Thối nhầm', 'Rơi, mất tiền', 'Không rõ', 'Khác'];
 type Step = DayEndStep; // 6: Cân nguyên liệu và Đối chiếu (0099), chỉ ở chi nhánh dùng bếp, nằm giữa bước 3 và 4
-type Saved = { id: string; waste: number; left: number; diff: number | null; at: string; damage: number };
+type Saved = { id: string; waste: number; left: number; diff: number | null; topup: number; at: string; damage: number };
 
 /**
  * Ghi cuối ngày (bản 17/11, thiết kế Z06–Z11). Không bắt buộc và không khóa ngày.
@@ -87,6 +88,9 @@ export default function DayEnd() {
   const [cash, setCash] = useState('');
   const [cashMode, setCashMode] = useState<'collected' | 'box' | null>(null);
   const [cashReason, setCashReason] = useState('');
+  // 0201: thiếu tiền thì nhân viên bù vào hộp hoặc không bù; topupRaw null là bù đúng số đang thiếu
+  const [way, setWay] = useState<TopupWay>(null);
+  const [topupRaw, setTopupRaw] = useState<string | null>(null);
   const [addGive, setAddGive] = useState(false);
   const [countDone, setCountDone] = useState(false); // gõ xong số tiền mới hiện khớp hay lệch (Tùng 10/12 19:54)
   const [ignoreVnd, setIgnoreVnd] = useState(1000);
@@ -112,20 +116,29 @@ export default function DayEnd() {
   const [saveFailed, setSaveFailed] = useState(false);
   const editBase = useRef<string | null>(null); // số ban đầu của bản đang sửa: chưa đổi gì thì chưa giữ bản tạm
   const wrote = useRef(false);
+  // Có gì đổi từ lúc nhập dở (LT05–LT06, Tùng 22/12 21:43): so số liệu đã thấy lúc nhập với số liệu mới tải
+  const base = useRef<DaySnap | null>(null);
+  const compare = useRef(false); // lần tải tới là lúc mở lại, phải so; các lần tải khác do chính người nhập gây ra
+  const [snapVer, setSnapVer] = useState(0);
+  const [changes, setChanges] = useState<DayChange[]>([]);
+  const [since, setSince] = useState<string | null>(null);
+  const [review, setReview] = useState<Step[]>([]); // phần cần xem lại vì số liệu đã đổi
+  const [dropped, setDropped] = useState(false); // số nhập dở bị bỏ vì ngày này đã có bản lưu khác
   // Mặt hàng đã nấu phải cân hôm nay; rỗng thì không có bước cân. Lỗi tải thì để rỗng, máy chủ vẫn chặn khi lưu thiếu số cân.
-  const weighLoad = useLoad((oid) => fetchWeighItems(oid, date).catch(() => []), [date, ver]);
-  const weighItems = weighLoad.data || [];
+  const weighLoad = useLoad(async (oid) => ({ key: `${oid}|${date}`, v: ver, items: await fetchWeighItems(oid, date).catch(() => []) }), [date, ver]);
+  const weighItems = weighLoad.data?.items || [];
   const prevLoad = useLoad((oid) => fetchLeftoverPrev(oid, date).catch(() => []), [date, ver]);
   const prevMilk = prevLoad.data || [];
   // 0194 (Tùng 22/12 20:46, 21:07): ít nhất 2 ngày kiểm một lần. Ngày không bắt buộc thì bỏ bước này, trừ khi bấm Kiểm luôn hôm nay.
   const sched = useLoad((oid) => fetchWeighSchedule(oid, date).catch(() => null), [date, ver]).data ?? null;
   const [weighOpt, setWeighOpt] = useState(false);
+  const [weighAt, setWeighAt] = useState<string | null>(null); // 0196: giờ đong
   const canWeigh = weighItems.length > 0;
   const needWeigh = canWeigh && (sched?.due !== false || weighOpt);
 
   const { data, loading } = useLoad(async (oid) => {
-    const [ex, sold, pays, open, dmg, shift, gives, hands, live, after, att, exps, tills] = await Promise.all([
-      (async () => { const sel = 'id,status,reversed_at,reversed_by,created_at,created_by,left_total,waste_total,weigh_skipped,cash_counted_vnd,transfer_counted_vnd,cash_open_vnd,expected_cash_vnd,expected_transfer_vnd,shift_expense_vnd,cash_given_vnd,cash_taken_vnd,cash_given_open_vnd,money_note,cash_diff_reason,day_end_lines(product_id,left_qty,waste_qty),day_end_leftovers(product_id,ml),day_end_leftover_uses!day_end_leftover_uses_day_end_id_fkey(product_id,action),' +
+    const [ex, sold, pays, open, dmg, shift, gives, hands, live, after, att, exps, tills, moves] = await Promise.all([
+      (async () => { const sel = 'id,status,reversed_at,reversed_by,created_at,created_by,left_total,waste_total,weigh_skipped,weighed_at,cash_topup_vnd,cash_counted_vnd,transfer_counted_vnd,cash_open_vnd,expected_cash_vnd,expected_transfer_vnd,shift_expense_vnd,cash_given_vnd,cash_taken_vnd,cash_given_open_vnd,money_note,cash_diff_reason,day_end_lines(product_id,left_qty,waste_qty),day_end_leftovers(product_id,ml),day_end_leftover_uses!day_end_leftover_uses_day_end_id_fkey(product_id,action),' +
         // Xem lại từng bước (Tùng 18/12, XL05–XL06): số cân, đối chiếu đúng như lúc lưu
         'day_end_weighs(ingredient_id,gross_qty,tare_qty,net_qty,expected_qty,diff_qty,used_qty,limit_qty,over,reason,note,estimated,since_date,ingredients(name,unit,grp,sort_order)),' +
         'day_end_weigh_parts(ingredient_id,state,box_label,tare_each,box_count,gross_qty,net_qty,raw_qty,product_id,cups)';
@@ -149,14 +162,16 @@ export default function DayEnd() {
       // 0177 (NT07): tên từng khoản từ két và không lấy từ két, để người đếm biết vì sao ra số đó
       supabase.from('expenses').select('item_name,amount_vnd,in_till,till_outlet_id').eq('outlet_id', oid).eq('spent_on', date).eq('status', 'active').order('created_at'),
       // 0191 (CX07): khoản lấy từ két này, gồm khoản đã chuyển chi phí sang cơ sở khác
-      fetchTillExpenses(oid, date)
+      fetchTillExpenses(oid, date),
+      // Phát sinh kho trong ngày ngoài bán hàng, để biết có gì đổi từ lúc nhập dở
+      supabase.from('stock_movements').select('created_at,ref_table,ingredient_id').eq('outlet_id', oid).eq('business_date', date).not('ref_table', 'in', '(orders,day_ends)').order('created_at', { ascending: false }).limit(300)
     ]);
     const ps = (pays.data || []) as any[];
     const sum = (m: string | null) => ps.filter((o) => (o.payment_method || null) === m).reduce((a, o) => a + o.total_vnd, 0);
     const soldMap = new Map<string, number>();
     ((sold.data || []) as any[]).forEach((r) => soldMap.set(r.product_id, (soldMap.get(r.product_id) || 0) + (r.qty || 0)));
     return {
-      key: `${oid}|${date}`, // dữ liệu của cơ sở, ngày nào: đổi ngày thì dữ liệu cũ còn nằm lại một lúc
+      v: ver, key: `${oid}|${date}`, // dữ liệu của cơ sở, ngày nào: đổi ngày thì dữ liệu cũ còn nằm lại một lúc
       // 0171: bản ghi đã lưu hiện kết quả lúc đếm; thay đổi sau khi đếm ở `after`
       after, outAt: att.map((a) => a.out_at).filter((x): x is string => !!x).sort()[0] || null,
       existing: ex.data ? (withLive(ex.data as any, live.get(`${oid}|${date}`)) as any) : null, sold: soldMap,
@@ -165,6 +180,7 @@ export default function DayEnd() {
           cooked: !!l.cooked, note: (l.note as string | null) || '',
           parts: ((w.waste_record_parts || []) as any[]).filter((x) => x.ingredient_id === l.ingredient_id && !!x.cooked === !!l.cooked).sort((a, b) => a.seq - b.seq).map(partFromDb) }))),
       damageVnd: ((dmg.data || []) as any[]).filter((w) => w.day_end_id === (ex.data as any)?.id).reduce((a, w) => a + (w.total_vnd || 0), 0),
+      moves: (moves.data || []) as StockMove[],
       damageWho: ((dmg.data || []) as any[]).find((w) => w.day_end_id === (ex.data as any)?.id) as { destroyed_by: string | null; responsible_id: string | null } | undefined,
       eCash: sum('cash'), eTransfer: sum('transfer'), unpaid: sum(null), nUnpaid: ps.filter((o) => !o.payment_method && o.total_vnd > 0).length,
       open: ((open.data || [])[0]?.amount_vnd as number | undefined) || 0,
@@ -177,7 +193,9 @@ export default function DayEnd() {
       // 0148: tiền chủ giao, phần nằm trong két đầu ca và phần trong ca
       given: givenSplit(gives, oid, date, ((open.data || [])[0]?.created_at as string | undefined) || null),
       // 0154: giao chủ trong ca (sau lúc đếm két đầu ca, trước khi ghi cuối ngày)
-      taken: takenOf(hands, oid, date, ((open.data || [])[0]?.created_at as string | undefined) || null)
+      taken: takenOf(hands, oid, date, ((open.data || [])[0]?.created_at as string | undefined) || null),
+      // 0205: bù ở lần bàn giao sau khi ghi cuối ngày
+      laterBu: laterTopups(hands, oid, date)
     };
   }, [ver, date]);
   // Tồn kho hiện tại để bước Hàng hỏng hiện "tồn … g"
@@ -192,7 +210,7 @@ export default function DayEnd() {
 
   // ===== Lưu tạm trên máy =====
   const dKey = me && outlet ? draftKey(me, outlet.id, date) : null;
-  const form: DayDraftForm = { waste, left, milk, uses, damage, who, weighIn, cups, weighCheck, weighSend, weighOpt, cash, cashReason, countDone, note };
+  const form: DayDraftForm = { waste, left, milk, uses, damage, who, weighIn, cups, weighCheck, weighSend, weighOpt, weighAt, cash, cashReason, way, topupRaw, countDone, note };
   const sig = JSON.stringify(form);
   // Đổi cơ sở, hoặc qua 0 giờ khi đang mở màn: số của ngày cũ không được dính sang ngày mới
   const lastKey = useRef(dKey);
@@ -205,22 +223,69 @@ export default function DayEnd() {
     if (d && draftFits(d, freshId)) {
       const f = d.form;
       setWaste(f.waste); setLeft(f.left); setMilk(f.milk); setUses(f.uses); setDamage(f.damage); setWho(f.who);
-      setWeighIn(f.weighIn); setCups(f.cups); setWeighCheck(f.weighCheck); setWeighSend(f.weighSend); setWeighOpt(!!f.weighOpt);
-      setCash(f.cash); setCashMode('box'); setCashReason(f.cashReason); setCountDone(f.countDone); setNote(f.note);
+      setWeighIn(f.weighIn); setCups(f.cups); setWeighCheck(f.weighCheck); setWeighSend(f.weighSend); setWeighOpt(!!f.weighOpt); setWeighAt(f.weighAt || (date === today && (Object.keys(f.weighIn).length || Object.keys(f.cups).length) ? d.at : null)); // bản tạm cũ chưa có giờ đong: lấy giờ lưu tạm
+      setCash(f.cash); setCashMode('box'); setCashReason(f.cashReason); setWay(f.way ?? null); setTopupRaw(f.topupRaw ?? null); setCountDone(f.countDone); setNote(f.note);
+      base.current = d.snap || null; compare.current = true; setSince(d.at);
       setStep(d.step); setDone(d.done); setEditId(d.editId); setFillPast(true); setDraftAt(d.at); setParts(true);
       editBase.current = ''; wrote.current = true;
-    } else if (d) clearDraft(dKey); // ngày này đã có người lưu, hoặc bản đang sửa đã bị thay: bỏ bản tạm
+    } else if (d) { // ngày này đã có người lưu, hoặc bản đang sửa đã bị thay: bỏ bản tạm và nói rõ (LT06)
+      clearDraft(dKey);
+      if (freshId) setDropped(true); else setErr('Bản bạn đang sửa dở đã được hoàn tác, nên số sửa dở không dùng nữa. Ghi lại từ đầu cho ngày này.');
+    }
     setReadyKey(dKey);
   }, [dKey, freshId, readyKey]);
+  const snapNow = useMemo<DaySnap | null>(() => (data && outlet && data.key === `${outlet.id}|${date}` && weighLoad.data?.key === data.key && weighLoad.data.v === data.v ? {
+    sold: Object.fromEntries(data.sold), cash: data.eCash, transfer: data.eTransfer, unpaid: data.unpaid, open: data.open, expense: data.shift,
+    given: data.given.shift, taken: data.taken.total, mv: lastMove(data.moves), items: weighLoad.data.items.map((i) => i.ingredient_id)
+  } : null), [data, weighLoad.data, outlet?.id, date]);
+  useEffect(() => {
+    if (!snapNow || !data || readyKey !== dKey || saved) return;
+    if (base.current && (compare.current || changes.length)) {
+      const ch = snapChanges(base.current, snapNow, data.moves);
+      compare.current = false;
+      if (ch.length) {
+        const hit = new Set(ch.flatMap((c) => c.parts));
+        setChanges(ch); setParts(true);
+        // Chỉ nhắc xem lại phần đã có số; số cân phải Đối chiếu lại, tiền đã đếm phải xem lại rồi bấm Tiếp
+        const has: Partial<Record<Step, boolean>> = { 2: done.includes(2) || Object.keys(left).length > 0, 6: Object.keys(weighIn).length > 0 || Object.keys(cups).length > 0, 4: cash !== '' };
+        setReview(([2, 6, 4] as Step[]).filter((k) => hit.has(k) && has[k]));
+        if (hit.has(6)) setWeighSend(null);
+        if (hit.has(4) && cash !== '') setDone((d) => d.filter((k) => k !== 4));
+        return; // giữ số liệu cũ tới khi người nhập bấm Đã xem: đóng app lúc này thì mở lại vẫn báo
+      }
+      setChanges([]);
+    }
+    compare.current = false;
+    base.current = snapNow; setSnapVer((v) => v + 1);
+  }, [snapNow, readyKey]);
+  const seen = () => { if (changes.length && snapNow) { base.current = snapNow; setChanges([]); setSnapVer((v) => v + 1); } };
+  // Rời app một lúc rồi quay lại mà màn vẫn mở: tải lại để so như lúc mở từ bản lưu tạm
+  const typed = !saved && (hasInput(form, done) || !!editId);
+  useEffect(() => {
+    if (!typed) return;
+    let hid = 0;
+    const f = () => {
+      if (document.visibilityState === 'hidden') { hid = Date.now(); return; }
+      if (hid && Date.now() - hid >= 30_000) { compare.current = true; setSince(new Date(hid).toISOString()); setVer((v) => v + 1); }
+      hid = 0;
+    };
+    document.addEventListener('visibilitychange', f);
+    return () => document.removeEventListener('visibilitychange', f);
+  }, [typed]);
+  // Đang nhập mà ngày này đã được lưu ở máy khác: bỏ số nhập dở, hiện bản đã lưu kèm lời báo
+  useEffect(() => {
+    if (!dKey || readyKey !== dKey || !typed || busy || !freshId || freshId === editId) return;
+    clearDraft(dKey); wrote.current = false; setDraftAt(null); reset(); setDropped(true);
+  }, [freshId]);
   useEffect(() => {
     if (!dKey || readyKey !== dKey || saved) return;
     if (editId && editBase.current == null) { editBase.current = sig; return; }
     if (editId ? editBase.current !== sig : hasInput(form, done)) {
       const at = new Date().toISOString();
-      const ok = writeDraft(dKey, { v: 1, day: today, at, editId, step, done, form });
+      const ok = writeDraft(dKey, { v: 1, day: today, at, editId, step, done, form, snap: base.current });
       wrote.current = ok; setDraftAt(ok ? at : null); setDraftFail(!ok);
     } else if (wrote.current) { clearDraft(dKey); wrote.current = false; setDraftAt(null); }
-  }, [sig, step, done, editId, readyKey, dKey, saved]);
+  }, [sig, step, done, editId, readyKey, dKey, saved, snapVer]);
   // Đang nhập thì chưa tải bản app mới, rời màn này mới tải
   useEffect(() => holdReload(), []);
 
@@ -252,7 +317,10 @@ export default function DayEnd() {
   const taken = data?.taken.total || 0;
   const expectedBox = open + givenShift - (data?.shift || 0) + (data?.eCash || 0) - taken;
   const diff = hasMoney ? cashBox - expectedBox : null;
-  const bigDiff = diff != null && Math.abs(diff) > ignoreVnd;
+  // 0205: sửa bản đã ghi mà lần bàn giao sau đó đã bù thì chỉ hỏi phần chưa bù
+  const bgBu = laterTopupFor(diff, 0, data?.laterBu || []);
+  const bigDiff = diff != null && Math.abs(diff + bgBu) > ignoreVnd;
+  const tu = topupState(diff == null ? null : diff + bgBu, ignoreVnd, way, topupRaw);
   const money = (v: number) => (v < 0 ? `− ${vnd(-v)}` : v > 0 ? `+ ${vnd(v)}` : vnd(0));
 
   async function quit() {
@@ -264,11 +332,12 @@ export default function DayEnd() {
 
   function reset() {
     setDone([]); setParts(false); setSaveFailed(false); editBase.current = null;
-    setWeighIn({}); setCups({}); setWeighCheck(null); setWeighSend(null); setWeighOpt(false); setDiffOpen(false); setStep(1); setWaste({}); setLeft({}); setDamage({}); setWho(null); setCash(''); setCashMode(null); setCashReason(''); setCountDone(false); setNote(''); setEditId(null); setErr(null); setRm(false); setTyping(false); setFillPast(false); setMilk({}); setUses({});
+    setChanges([]); setReview([]); setDropped(false);
+    setWeighIn({}); setCups({}); setWeighCheck(null); setWeighSend(null); setWeighOpt(false); setWeighAt(null); setDiffOpen(false); setStep(1); setWaste({}); setLeft({}); setDamage({}); setWho(null); setCash(''); setCashMode(null); setCashReason(''); setWay(null); setTopupRaw(null); setCountDone(false); setNote(''); setEditId(null); setErr(null); setRm(false); setTyping(false); setFillPast(false); setMilk({}); setUses({});
   }
   function go(d: string) {
     setReadyKey(null); // đọc lại bản tạm của ngày mới; bản tạm của ngày đang rời vẫn giữ
-    wrote.current = false; setDraftAt(null);
+    wrote.current = false; setDraftAt(null); base.current = null; compare.current = false;
     reset();
     setSaved(null);
     setView(null);
@@ -290,7 +359,7 @@ export default function DayEnd() {
   // Sửa: nạp bản đã lưu vào form; lưu thì DB đảo bản cũ và ghi bản mới
   function startEdit(ex: any) {
     // 0194: bản cũ có số cân thì khi sửa vẫn hiện bước kiểm, để không lặng lẽ bỏ mất số cân
-    if ((ex.day_end_weighs || []).length) setWeighOpt(true);
+    if ((ex.day_end_weighs || []).length) { setWeighOpt(true); setWeighAt(ex.weighed_at || (date === today ? ex.created_at : null)); } // sửa thì giữ giờ đong cũ, đổi được ở màn Đối chiếu
     const w: Record<string, number> = {}; const l: Record<string, number> = {};
     ((ex.day_end_lines || []) as any[]).forEach((x) => { if (x.waste_qty > 0) w[x.product_id] = x.waste_qty; if (x.left_qty > 0) l[x.product_id] = x.left_qty; });
     setWaste(w); setLeft(l);
@@ -306,6 +375,7 @@ export default function DayEnd() {
     setCash(ex.cash_counted_vnd != null ? String(ex.cash_counted_vnd) : '');
     setCashMode('box'); // số đã lưu là tổng trong hộp
     setCashReason(ex.cash_diff_reason || ''); setCountDone(ex.cash_counted_vnd != null);
+    setWay(ex.cash_topup_vnd ? 'bu' : ex.cash_diff_reason ? 'khong' : null); setTopupRaw(ex.cash_topup_vnd ? String(ex.cash_topup_vnd) : null);
     setNote(ex.money_note || '');
     setErr(null); setStep(1); setDone([1, 2, 3, 4]); editBase.current = null; setEditId(ex.id);
   }
@@ -318,16 +388,18 @@ export default function DayEnd() {
     setErr(null);
     const miss = missingParts(done, !!weighSend, needWeigh);
     if (miss.length) { setBusy(false); return setErr(`Chưa lưu được: còn ${miss.map((k) => PART_NAME[k]).join(', ')}. Mở phần đó, bấm Tiếp${miss.includes(6) ? ' (phần Kiểm nguyên liệu tồn thì bấm Đối chiếu)' : ''} rồi quay lại lưu.`); }
+    const cashBad = hasMoney ? topupProblem(tu, way, cashReason) : null;
+    if (cashBad) { setBusy(false); return setErr(`Chưa lưu được: ${cashBad.replace(' rồi bấm Tiếp theo', '')} Mở lại phần Kiểm tiền.`); }
     const ids = new Set([...Object.keys(waste), ...Object.keys(left)]);
     const { data: r, error } = await supabase.rpc(editId ? 'fn_edit_day_end' : 'fn_post_day_end', {
       ...(editId ? { p_id: editId } : {}),
       p: {
         outlet_id: outlet!.id, client_id: uuid(), business_date: date,
         lines: [...ids].map((pid) => ({ product_id: pid, waste_qty: waste[pid] || 0, left_qty: left[pid] || 0 })),
-        ...(cash !== '' ? { cash_counted_vnd: cashBox } : {}), cash_diff_reason: bigDiff ? cashReason : '',
+        ...(cash !== '' ? { cash_counted_vnd: cashBox, cash_topup_vnd: tu.topup } : {}), cash_diff_reason: bigDiff || bgBu ? cashReason : '',
         money_note: note,
         damage: damageLines(damage), damage_by: whoNow.by, damage_resp: whoNow.resp,
-        weighs: needWeigh ? weighSend || [] : [],
+        weighs: needWeigh ? weighSend || [] : [], ...(needWeigh && weighAt ? { weighed_at: weighAt } : {}),
         leftovers: leftoverLines(milk),
         leftover_uses: Object.entries(uses).map(([product_id, action]) => ({ product_id, action }))
       }
@@ -338,7 +410,7 @@ export default function DayEnd() {
     wrote.current = false; setDraftAt(null);
     bump();
     setEditId(null);
-    setSaved({ id: (r as any).id, waste: nWaste, left: nLeft, diff, at: new Date().toISOString(), damage: nDamage });
+    setSaved({ id: (r as any).id, waste: nWaste, left: nLeft, diff, topup: tu.topup, at: new Date().toISOString(), damage: nDamage });
   }
 
   async function undo(id: string) {
@@ -408,6 +480,7 @@ export default function DayEnd() {
           {gone ? (
             <div className="alert warn small" role="status"><Icon name="warn" size={18} sw={2} /><span><b>Bản ghi này không còn hiệu lực.</b> Đã được sửa (thay bằng bản mới) hoặc hoàn tác{ex.reversed_at ? ` lúc ${timeHM(ex.reversed_at)} ${ddmm(String(ex.reversed_at).slice(0, 10))}` : ''}{ex.reversed_by ? ` bởi ${pName(ex.reversed_by) || '—'}` : ''}. Chỉ xem, số như lúc lưu.</span></div>
           ) : !fromHist && dateNav}
+          {dropped && <div className="alert warn small" role="alert"><Icon name="warn" size={18} sw={2} /><span><b>Ngày này đã được lưu trong lúc bạn nhập dở.</b> {byName || 'Người khác'} lưu lúc {timeHM(ex.created_at)}. Số nhập dở trên máy này không dùng nữa, dưới đây là bản đã lưu.</span></div>}
           <span className="xs muted">{byName ? `${byName} ghi` : 'Ghi'} lúc {timeHM(ex.created_at)}{ex.created_at.slice(0, 10) !== date ? ` ngày ${ddmm(ex.created_at.slice(0, 10))}` : ''}.{canEditEx ? ' Bấm Sửa để đổi số; bản cũ được giữ trong lịch sử.' : ''}</span>
           <button type="button" className="btn secondary block" style={{ gap: 8 }} onClick={() => { setView(0); window.scrollTo(0, 0); }}><Icon name="history" size={18} sw={2} /> Xem từng bước như lúc ghi</button>
           <section className="card">
@@ -481,7 +554,9 @@ export default function DayEnd() {
                 <div className="row between small"><span>Lẽ ra trong hộp</span><span className="num">{vnd((ex.cash_open_vnd || 0) + (ex.cash_given_vnd || 0) - (ex.cash_taken_vnd || 0) - (ex.shift_expense_vnd || 0) + (ex.expected_cash_vnd || 0))}</span></div>
                 <span className="xs muted">Két đầu {vnd(ex.cash_open_vnd || 0).replace(' đ', '')}{ex.cash_given_vnd ? ` + chủ giao ${vnd(ex.cash_given_vnd).replace(' đ', '')}` : ''} + bán tiền mặt {vnd(ex.expected_cash_vnd || 0).replace(' đ', '')}{ex.shift_expense_vnd ? ` − chi từ két ${vnd(ex.shift_expense_vnd).replace(' đ', '')}` : ''}{ex.cash_taken_vnd ? ` − giao chủ ${vnd(ex.cash_taken_vnd).replace(' đ', '')}` : ''}</span>
                 <div className="row between small"><span>Đếm được</span><span className="num">{vnd(ex.cash_counted_vnd || 0)}</span></div>
-                <div className="row between small"><b>Kết quả</b><strong className="num" style={{ color: Math.abs(exDiff) > ignoreVnd ? 'var(--danger)' : exDiff ? 'var(--warn)' : 'var(--ink-brand)' }}>{diffWord(exDiff, ignoreVnd)}</strong></div>
+                <div className="row between small"><b>Kết quả lúc đếm</b><strong className="num" style={{ color: Math.abs(exDiff) > ignoreVnd ? 'var(--danger)' : exDiff ? 'var(--warn)' : 'var(--ink-brand)' }}>{diffWord(exDiff, ignoreVnd)}</strong></div>
+                <TopupRows small counted={ex.cash_counted_vnd || 0} topup={ex.cash_topup_vnd} />
+                <HandoverShort rows={[...(data?.taken.rows || []), ...(data?.laterBu || [])]} />
                 {ex.cash_diff_reason && <span className="xs muted">Lý do lệch: {ex.cash_diff_reason}</span>}
                 {/* 0173: chủ đã sửa lịch sử tiền mặt sau lúc đếm, số trên đã thay */}
                 {ex.fix && (() => { const d0 = snapDiff(ex); return d0 != null && d0 !== exDiff ? <span className="xs muted">Chủ đã sửa lịch sử tiền mặt sau lúc đếm · trước khi sửa {diffText(d0)}</span> : null; })()}
@@ -546,7 +621,7 @@ export default function DayEnd() {
       </div>
     );
 
-  const finish = (k: Step, next: Step) => { setErr(null); setDone((d) => (d.includes(k) ? d : [...d, k])); setStep(next); };
+  const finish = (k: Step, next: Step) => { setErr(null); setDone((d) => (d.includes(k) ? d : [...d, k])); setReview((r) => r.filter((x) => x !== k)); setStep(next); };
   const draftLine = <DraftLine at={draftAt} failed={draftFail} onParts={() => { setErr(null); setParts(true); }} />;
 
   // Danh sách các phần (LT01): mở lại khi nhập dở, hoặc bấm "Các phần" ở mỗi bước
@@ -560,13 +635,14 @@ export default function DayEnd() {
       const v = k === 1 ? (nWaste ? `${nWaste} chai` : '') : k === 2 ? (nLeft ? `${nLeft} chai` : '') : k === 3 ? (nDamage ? damageLabel : '') : hasMoney ? vnd(cashBox) : '';
       return ok ? v || (k === 2 ? 'Không còn chai nào' : 'Không có') : v ? `${v}, chưa xong` : 'Chưa nhập';
     };
-    const rows = partOrder(needWeigh).map((k) => { const ok = !lack.includes(k); return { step: k, state: ok ? 'done' as const : k === now ? 'now' as const : 'todo' as const, text: text(k, ok) }; });
-    if (canWeigh && !needWeigh) rows.splice(3, 0, { step: 6, state: 'done', text: `Hôm nay không bắt buộc${sched ? `, lần tới ${ddmm(sched.next_date)}` : ''}. Bấm để kiểm luôn` });
-    const open = (k: Step) => { setErr(null); if (k === 6) setWeighOpt(true); setStep(k); setParts(false); };
+    const rows = partOrder(needWeigh).map((k) => { const ok = !lack.includes(k); return { step: k, state: ok ? 'done' as const : k === now ? 'now' as const : 'todo' as const, text: text(k, ok), review: review.includes(k) }; });
+    if (canWeigh && !needWeigh) rows.splice(3, 0, { step: 6, state: 'done', text: `Hôm nay không bắt buộc${sched ? `, lần tới ${ddmm(sched.next_date)}` : ''}. Bấm để kiểm luôn`, review: false });
+    const open = (k: Step) => { setErr(null); seen(); if (k === 6) setWeighOpt(true); setStep(k); setParts(false); };
+    const ingName = (id: string) => weighItems.find((i) => i.ingredient_id === id)?.name || ingById[id]?.name || 'mặt hàng khác';
     return (
       <>
-        <DayEndParts outletName={outlet.name} date={date} at={draftAt} editing={!!editId} rows={rows} onOpen={open}
-          onContinue={() => open(now && lack.includes(now) ? now : lack[0] ?? 5)}
+        <DayEndParts outletName={outlet.name} date={date} at={draftAt} editing={!!editId} rows={rows} changes={changes.map((c) => changeText(c, nameOf, ingName))} since={since} onOpen={open}
+          onContinue={() => open(now && lack.includes(now) ? now : lack[0] ?? review[0] ?? 5)}
           onRestart={async () => {
             if (editId) return quit();
             if (await confirmDialog({ title: 'Nhập lại từ đầu?', text: 'Mọi số đang lưu tạm trên máy này sẽ bị xóa.', ok: 'Xóa, nhập lại', cancel: 'Giữ lại', danger: true })) { reset(); setFillPast(true); }
@@ -681,15 +757,19 @@ export default function DayEnd() {
     );
   }
 
+  // 0196: giờ đong = lúc gõ số cân gần nhất. Ghi bù ngày cũ thì không xét giờ; đang sửa bản đã lưu thì giữ giờ cũ.
+  const touchWeigh = () => { if (date === today && !(editId && weighAt)) setWeighAt(new Date().toISOString()); };
   if (step === 6 && needWeigh)
     return (
-      <WeighStep top={draftLine} items={weighItems} input={weighIn} setInput={(v) => { setWeighIn(v); setWeighSend(null); }} cups={cups} setCups={(v) => { setCups(v); setWeighSend(null); }} products={products}
-        outletId={outlet!.id} date={date} schedule={sched}
-        onSkipAll={() => { setWeighOpt(false); setWeighIn({}); setCups({}); setWeighCheck(null); setWeighSend(null); setErr(null); setStep(done.includes(4) ? 5 : 4); }}
+      <WeighStep top={draftLine} items={weighItems} input={weighIn} setInput={(v) => { if (weighSig(weighItems, v) !== weighSig(weighItems, weighIn)) touchWeigh(); setWeighIn(v); setWeighSend(null); }} cups={cups} setCups={(v) => { touchWeigh(); setCups(v); setWeighSend(null); }} products={products}
+        outletId={outlet!.id} date={date} schedule={sched} weighAt={weighAt} setWeighAt={(v) => { setWeighAt(v); setWeighSend(null); }}
+        onSkipAll={() => { setWeighOpt(false); setWeighAt(null); setWeighIn({}); setCups({}); setWeighCheck(null); setWeighSend(null); setErr(null); setStep(done.includes(4) ? 5 : 4); }}
         lines={[...new Set([...Object.keys(waste), ...Object.keys(left)])].map((pid) => ({ product_id: pid, waste_qty: waste[pid] || 0, left_qty: left[pid] || 0 }))}
         sub={`Ghi cuối ngày · sau bước 3 · ${ddmm(date)}`} right={xBtn} onBack={() => setStep(3)} onNext={(c, ws) => { setWeighCheck(c); setWeighSend(ws); finish(6, done.includes(4) ? 5 : 4); }} />
     );
 
+  const tuFull = tu.topup > 0 && tu.left === 0;
+  const tagBad = bigDiff && (!tu.topup || tu.over || tu.needReason);
   if (step === 4)
     return (
       <div className="screen fit" key={step}>
@@ -705,13 +785,8 @@ export default function DayEnd() {
             <span className="small muted">Chỉ đếm tiền mặt. Không có đồng nào thì gõ 0. Chuyển khoản app tự ghi theo đơn, không cần kiểm.</span>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }} onFocus={() => setCountDone(false)} onBlur={() => setCountDone(true)}>
               <span className="small strong">{mode === 'box' ? 'Tổng tiền mặt trong hộp' : 'Tiền mặt thu được hôm nay'}</span>
-              <MoneyInput label={mode === 'box' ? 'Tổng tiền mặt trong hộp' : 'Tiền mặt thu được hôm nay'} value={cash} onChange={(v) => { setCash(v); setErr(null); }} placeholder="Đếm rồi gõ số" />
+              <MoneyInput label={mode === 'box' ? 'Tổng tiền mặt trong hộp' : 'Tiền mặt thu được hôm nay'} value={cash} onChange={(v) => { setCash(v); setTopupRaw(null); setErr(null); }} placeholder="Đếm rồi gõ số" />
               {mode === 'collected' && open > 0 && <span className="xs muted">App cộng thêm {vnd(open)} két đầu ca. Tổng trong hộp sẽ là {vnd(cashBox)}.</span>}
-              <div className="chips wrap">
-                <span className="xs muted strong" style={{ alignSelf: 'center' }}>Cộng nhanh</span>
-                {QUICK.map((q) => <button type="button" key={q} className="chip action" style={{ minHeight: 34, fontSize: 13, padding: '0 10px' }} onClick={() => setCash(String(Number(cash || 0) + q))}>+{q / 1000}k</button>)}
-                {cash && <button type="button" className="chip action" style={{ minHeight: 34, fontSize: 13, padding: '0 10px' }} onClick={() => setCash('')}>Xóa</button>}
-              </div>
             </div>
           </section>
           {!hasMoney || !countDone ? (
@@ -719,8 +794,8 @@ export default function DayEnd() {
           ) : (
             <section className="card">
               <div style={{ textAlign: 'center', borderRadius: 10, padding: '5px 8px', fontWeight: 800, fontSize: 17,
-                background: bigDiff ? '#fbe9e7' : diff ? '#fff4e0' : '#e6f2ea',
-                color: bigDiff ? 'var(--danger)' : diff ? 'var(--warn)' : 'var(--ink-brand)' }}>{diffWord(diff || 0, ignoreVnd)}</div>
+                background: tagBad ? '#fbe9e7' : diff && !tuFull ? '#fff4e0' : '#e6f2ea',
+                color: tagBad ? 'var(--danger)' : diff && !tuFull ? 'var(--warn)' : 'var(--ink-brand)' }}>{tuFull ? `THIẾU ${vnd(tu.lack)} · ĐÃ BÙ ĐỦ` : tu.topup && !tu.over ? `ĐÃ BÙ ${vnd(tu.topup)} · CÒN ${diffWord(tu.left, ignoreVnd)}` : diffWord(diff || 0, ignoreVnd)}</div>
               {!!diff && !bigDiff && <span className="xs" style={{ color: 'var(--warn)' }}>Lệch không quá {vnd(ignoreVnd)} nên bỏ qua, không cần ghi lý do. Đếm lại nếu kịp.</span>}
               {/* 0148 (GT05): chủ giao trước lúc đếm két đầu ca thì nằm trong két đầu ca; giao sau là Chủ giao tiền mặt trong ca */}
               {[['Tiền két đầu ca', vnd(open)], ...(givenShift ? [['Chủ giao tiền mặt trong ca', `+ ${vnd(givenShift)}`]] : []), ['Chi từ két', `− ${vnd(data?.shift || 0)}`], ['Bán tiền mặt theo đơn', `+ ${vnd(data?.eCash || 0)}`], ...(taken ? [['Giao chủ trong ca (ở trên)', `− ${vnd(taken)}`]] : [])].map(([a, b], i) => (
@@ -730,6 +805,9 @@ export default function DayEnd() {
                 </div>))}
               <div className="row between" style={{ borderTop: '1px solid var(--border)', paddingTop: 6 }}><strong>Lẽ ra trong hộp</strong><strong className="num">{vnd(expectedBox)}</strong></div>
               <div className="row between"><strong>Đếm được</strong><strong className="num">{vnd(cashBox)}</strong></div>
+              {!tu.over && <TopupRows counted={cashBox} topup={tu.topup} label="Bạn bù vào" />}
+              {/* BU12 (0205): thiếu đã bù lúc bàn giao thì chỉ nhắc, không bù lại */}
+              <HandoverShort rows={[...(data?.taken.rows || []), ...(data?.laterBu || [])]} tail="Không cần bù lại." />
               {!!data?.exps.length && (
                 <div className="xs muted" style={{ borderTop: '1px solid var(--border)', paddingTop: 6, lineHeight: '17px' }}>
                   {data.exps.some((x) => x.in_till) && <div>Chi từ két: {data.exps.filter((x) => x.in_till).map((x) => `${x.item_name || 'Khoản chi'} ${vnd(x.amount_vnd)}`).join(', ')}</div>}
@@ -758,14 +836,16 @@ export default function DayEnd() {
                 <div className="small strong">2. Đếm lại tiền trong hộp</div>
                 <span className="xs muted">Đếm lại rồi sửa số ở ô trên.</span>
               </div>
-              <div>
-                <div className="small strong">3. Vẫn lệch thì ghi lý do</div>
-                <span className="xs muted">Bắt buộc chọn một lý do mới sang bước sau. Báo cáo ghi rõ số lệch, chủ nhận thông báo và thấy ở Cần xử lý.</span>
-                <div className="chips wrap" style={{ marginTop: 6 }}>
-                  {CASH_REASONS.map((x) => <button type="button" key={x} className={`chip ${cashReason === x ? 'on' : ''}`} onClick={() => { setCashReason(x); setErr(null); }}>{x}</button>)}
-                </div>
-                <label className="input-wrap" style={{ marginTop: 6 }}><input value={note} onChange={(e) => setNote(e.target.value)} placeholder="Ghi chú thêm, vd: thối nhầm 10k cho khách" aria-label="Ghi chú kiểm tiền" maxLength={120} /></label>
-              </div>
+              {tu.short ? <CashTopup s={tu} way={way} raw={topupRaw} onWay={(w) => { setWay(w); setErr(null); }} onRaw={(v) => { setTopupRaw(v); setErr(null); }}
+                reasons={CASH_REASONS} reason={cashReason} onReason={(v) => { setCashReason(v); setErr(null); }} note={note} onNote={setNote} /> : (
+                <div>
+                  <div className="small strong">3. Vẫn lệch thì ghi lý do</div>
+                  <span className="xs muted">Bắt buộc chọn một lý do mới sang bước sau. Báo cáo ghi rõ số lệch, chủ nhận thông báo và thấy ở Cần xử lý.</span>
+                  <div className="chips wrap" style={{ marginTop: 6 }}>
+                    {CASH_REASONS.map((x) => <button type="button" key={x} className={`chip ${cashReason === x ? 'on' : ''}`} onClick={() => { setCashReason(x); setErr(null); }}>{x}</button>)}
+                  </div>
+                  <label className="input-wrap" style={{ marginTop: 6 }}><input value={note} onChange={(e) => setNote(e.target.value)} placeholder="Ghi chú thêm, vd: thối nhầm 10k cho khách" aria-label="Ghi chú kiểm tiền" maxLength={120} /></label>
+                </div>)}
             </section>
           )}
           <section className="card">
@@ -777,7 +857,7 @@ export default function DayEnd() {
         <div className="bar">
           {err && <span className="err">{err}</span>}
           <button className="btn lg block" onClick={() => (cash.trim() === '' ? setErr(`Chưa sang bước sau: chưa ghi ${mode === 'box' ? 'tổng tiền mặt trong hộp' : 'tiền mặt thu được'}. Đếm rồi gõ số, không có đồng nào thì gõ 0.`)
-            : bigDiff && !cashReason ? (setCountDone(true), setErr(`Tiền mặt lệch ${vnd(Math.abs(diff!))}. Xem lại đơn, đếm lại; vẫn lệch thì chọn lý do rồi bấm Tiếp theo.`)) : finish(4, 5))}>Tiếp theo <Icon name="chev" size={20} sw={2.4} /></button>
+            : topupProblem(tu, way, cashReason) ? (setCountDone(true), setErr(topupProblem(tu, way, cashReason))) : (setTopupRaw(tu.topup ? String(tu.topup) : null), finish(4, 5)))}>Tiếp theo <Icon name="chev" size={20} sw={2.4} /></button>
         </div>
       </div>
     );
@@ -882,7 +962,7 @@ export default function DayEnd() {
               <div className="row" style={{ cursor: 'pointer' }} onClick={() => setDiffOpen(!diffOpen)}>
                 <span className="grow" style={{ display: 'flex', flexDirection: 'column' }}>
                   <span className="h2">Chênh lệch nguyên liệu</span>
-                  <span className="xs" style={{ color: t.over ? 'var(--danger)' : 'var(--ink-muted)', fontWeight: t.over ? 700 : 400 }}>{!weighCheck ? 'Chưa đối chiếu' : t.over ? `${t.over} loại vượt mức` : 'Không có loại nào vượt mức'}{weighCheck ? ` · ${cs.length - t.over} loại trong mức${cs.some((c) => c.estimated) ? ` · ${cs.filter((c) => c.estimated).length} loại ước tính` : ''}` : ''}</span>
+                  <span className="xs" style={{ color: t.over ? 'var(--danger)' : 'var(--ink-muted)', fontWeight: t.over ? 700 : 400 }}>{weighAt && weighCheck ? `Đong lúc ${timeHM(weighAt)} · ` : ''}{!weighCheck ? 'Chưa đối chiếu' : t.over ? `${t.over} loại vượt mức` : 'Không có loại nào vượt mức'}{weighCheck ? ` · ${cs.length - t.over} loại trong mức${cs.some((c) => c.estimated) ? ` · ${cs.filter((c) => c.estimated).length} loại ước tính` : ''}` : ''}</span>
                 </span>
                 <Icon name="chev" size={16} style={{ color: 'var(--ink-muted)', transform: diffOpen ? 'rotate(-90deg)' : 'rotate(90deg)' }} />
                 {editBtn(6)}
@@ -917,11 +997,12 @@ export default function DayEnd() {
               <div className="row between small"><span>Lẽ ra trong hộp</span><span className="num">{vnd(expectedBox)}</span></div>
               <div className="row between small"><span>Đếm được</span><span className="num">{vnd(cashBox)}</span></div>
               <div className="row between small"><span>Tiền mặt</span><strong className="num" style={{ color: bigDiff ? 'var(--danger)' : diff ? 'var(--warn)' : 'var(--ink-brand)' }}>{diffWord(diff, ignoreVnd)}</strong></div>
+              <TopupRows small counted={cashBox} topup={tu.topup} />
               {bigDiff && cashReason && <span className="xs muted">Lý do lệch: {cashReason}{note ? ` · ${note}` : ''}</span>}
               <div className="row between small"><span>Chuyển khoản theo đơn (chỉ ghi ra)</span><span className="num">{vnd(data?.eTransfer || 0)}</span></div>
             </>
           )}
-        {cash !== '' && <span className="xs muted">Tổng tiền mặt trong hộp sẽ được điền sẵn vào Tiền đầu ngày của hôm sau, bạn bấm Lưu thì mới ghi.</span>}
+        {cash !== '' && <span className="xs muted">{tu.topup ? `${vnd(cashBox + tu.topup)} (đếm được + bù)` : 'Tổng tiền mặt trong hộp'} sẽ được điền sẵn vào Tiền đầu ngày của hôm sau, bạn bấm Lưu thì mới ghi.</span>}
         </section>
       </main>
       <div className="bar">
@@ -939,7 +1020,7 @@ export default function DayEnd() {
               <div className="row between small"><span className="muted">Hủy{saved.waste ? ' · đã trừ kho' : ''}</span><strong style={{ color: saved.waste ? 'var(--danger)' : undefined }}>{saved.waste} chai</strong></div>
               <div className="row between small"><span className="muted">Tồn sang ngày mai</span><strong>{saved.left} chai</strong></div>
               {saved.damage > 0 && <div className="row between small"><span className="muted">Hủy hàng hỏng · đã trừ kho</span><strong style={{ color: 'var(--danger)' }}>{saved.damage} dòng</strong></div>}
-              <div className="row between small"><span className="muted">Kiểm tiền</span><strong className="num" style={{ color: saved.diff ? 'var(--danger)' : undefined }}>{saved.diff == null ? 'không kiểm' : `lệch ${money(saved.diff)}`}</strong></div>
+              <div className="row between small"><span className="muted">Kiểm tiền</span><strong className="num" style={{ color: saved.diff ? 'var(--danger)' : undefined }}>{saved.diff == null ? 'không kiểm' : `lệch ${money(saved.diff)}${topupTail(saved.diff, saved.topup)}`}</strong></div>
             </div>
             {err && <span className="err">{err}</span>}
             <div className="row" style={{ alignSelf: 'stretch', gap: 8, marginTop: 8 }}>

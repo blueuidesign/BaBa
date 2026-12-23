@@ -68,6 +68,13 @@ Dựng một database trống từ **toàn bộ** file trong `supabase/migration
 | `t_59_gio_mo_cham_ra_cuoi_ngay.sql` | Chấm ra chưa tới giờ mở thì bị chặn; ghi cuối ngày hôm nay chưa tới giờ mở thì bị chặn; app nhận giờ mở (0137). `after_0137.sql` đặt giờ mở 00:00 cho kiểm thử khác không phụ thuộc giờ chạy |
 | `t_60_nuoc_duong_dem_chai.sql` | Bước cân cuối ngày không còn nước đường; app cũ vẫn gửi thì bỏ qua (0138, 0193) |
 | `t_93_nau_kiem_nuoc_duong.sql` | Nấu nước đường: kế hoạch không đụng kho, lần đầu lấy mốc, lệch trên 10% không chặn mà vào Cần xử lý và Hao hụt, sổ không đủ thì không tính lệch, hoàn tác từ lần mới nhất, bếp tính theo lượng đã giao, bước cân bỏ 4 loại (0193) |
+| `t_95_khong_tu_tra_bep.sql` | 0195: ghi cuối ngày không tự lập phiếu trả hàng quá hạn, hàng ở lại chi nhánh đúng số cân; vẫn lập phiếu gửi về bếp bằng tay được |
+| `t_96_gio_dong.sql` | 0196: đơn bán sau giờ đong không tính vào lệch, trừ khỏi số vừa đong; đơn trước giờ đong ghi hoặc hủy muộn chỉ sửa lệch ngày đó; sửa báo cáo ra cùng một tồn; app cũ không gửi giờ thì tính như trước |
+| `t_202_an_phieu_tra_cu.sql` | 0202: phiếu chuyển kho ẩn không hiện ở danh sách, lịch sử; mở thẳng vẫn xem được; kho không đổi |
+| `t_204_quy_chu_co_so.sql` | 0204: quỹ chủ cơ sở: ba nguồn tiền, bàn giao, chuyển khoản, nộp rút, kiểm lệch, ghi bù, sửa khoản cũ sau lần kiểm không trừ hai lần, sửa lần kiểm, phân quyền, cờ tắt thì như cũ |
+| `t_203_vi_sao_lech.sql` | 0203: vì sao lệch, các dòng cộng lại ra đúng Lẽ ra còn, đơn sau giờ cân ở phần mang sang, nhân viên không xem |
+| `t_101_bu_tien_thieu.sql` | 0201: nhân viên bù tiền thiếu: số đếm giữ nguyên, tiền bù ghi riêng; bù đủ không bắt lý do, không vào Cần xử lý; bù một phần thì phần còn thiếu phải có lý do; chặn bù quá số thiếu; bàn giao tính cả tiền bù |
+| `t_205_bu_tien_ban_giao.sql` | 0205: bù tiền lúc bàn giao, trước và sau khi ghi cuối ngày: chặn bù quá số thiếu; thiếu thêm mà không bù phải có lý do và vào Cần xử lý; bù nhiều lần; hủy lần giao thì khoản bù hủy theo; ghi lại cuối ngày không đòi bù lần nữa; app cũ gửi `give_vnd` như trước |
 | `t_61_xem_nhu_nguoi_khac.sql` | Chỉ tài khoản trong `view_as_admins` xem như người khác được, admin khác và nhân viên bị chặn, mỗi lần xem ghi `view_as_logs` (0139) |
 | `t_62_chi_trong_ca.sql` | Chi trong ca chỉ tính khoản chi người chấm công ghi hôm đó, chụp vào `day_ends.shift_expense_vnd`, két khớp khi đã trừ (0141); 0168: khoản ghi sau lúc chấm ra không tính |
 | `t_63_phieu_dat_lai_ton.sql` | Phiếu đặt lại tồn (`stock_counts.kind = reset`) vẫn chỉnh sổ nhưng không vào lệch kho, hao hụt; kiểm kho thật vẫn vào (0142) |

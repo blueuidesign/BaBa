@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { LINES, type Product } from '../lib/app';
 import { ddmm, timeHM, vnd } from '../lib/format';
 import { PART_LABEL } from '../lib/weigh';
+import { TopupRows } from './CashTopup';
 import type { AfterCount } from '../lib/afterCount';
 import { AfterCountPart, UnpaidAtCount } from './CashAtCount';
 import type { LeftoverPrev } from './MilkLeftover';
@@ -80,6 +81,7 @@ export default function DayEndView(p: Props) {
         {step <= 1 && <BottlesView {...p} waste={step === 0} />}
         {step === 2 && <DamageView {...p} />}
         {step === 3 && <WeighView skipped={!!ex.weigh_skipped} rows={rows} products={p.products} nameOf={p.nameOf} colorOf={p.colorOf} />}
+        {step === 4 && ex.weighed_at && rows.length > 0 && <span className="small muted">Đong lúc <b>{timeHM(ex.weighed_at)}</b>. Đơn bán sau giờ này trừ vào số đã đong, không tính vào lệch.</span>}
         {step === 4 && <CheckView skipped={!!ex.weigh_skipped} rows={rows} />}
         {step === 5 && <CashView {...p} />}
       </main>
@@ -361,6 +363,7 @@ function CashView(p: Props) {
         ))}
         <div className="row between" style={{ borderTop: '1px solid var(--border)', paddingTop: 6 }}><strong>Lẽ ra trong hộp</strong><strong className="num">{vnd(expected)}</strong></div>
         <div className="row between"><strong>Đếm được</strong><strong className="num">{vnd(n0(ex.cash_counted_vnd))}</strong></div>
+        <TopupRows counted={n0(ex.cash_counted_vnd)} topup={ex.cash_topup_vnd} />
         {ex.cash_diff_reason && <span className="xs muted">Lý do lệch: {ex.cash_diff_reason}{ex.money_note ? ` · ${ex.money_note}` : ''}</span>}
         {!ex.cash_diff_reason && ex.money_note && <span className="xs muted">Ghi chú: {ex.money_note}</span>}
         {p.ex.fix && <span className="xs muted">Sau lúc đếm chủ đã sửa lịch sử tiền mặt. Kết quả sau khi sửa xem ở màn tổng hợp.</span>}

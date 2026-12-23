@@ -3,7 +3,8 @@ import { Link } from 'react-router-dom';
 import { ddmm, num, qty as fq, timeHM, unitLabel, vnd } from '../lib/format';
 import { hoursLabel, PENDING_LABEL, signedPhotoUrls, workFrom, type AttRow, type AttSettings } from '../lib/attendance';
 import { editLink, STATUS_TEXT } from '../lib/history';
-import { CASH_SOURCE, moveText, type Detail, type Move, type StartDetail } from '../lib/historyDetail';
+import { sourceLabel } from './CashSource';
+import { moveText, type Detail, type Move, type StartDetail } from '../lib/historyDetail';
 import { reasonLabel } from './DamageStep';
 import { PhotoViewer } from './PhotoViewer';
 import { Icon, Loading } from './ui';
@@ -146,10 +147,10 @@ function ExpenseBody({ d }: { d: Detail }) {
         {d.period_from && <KV k="Tính cho kỳ" v={`${ddmm(d.period_from)} – ${ddmm(d.period_to || d.period_from)}`} />}
       </Card>
       <Card title="Nguồn tiền">
-        <KV k="Lấy từ đâu" v={d.cash_source ? CASH_SOURCE[d.cash_source] || d.cash_source : 'Không ghi (khoản trước 14/12)'} />
+        <KV k="Lấy từ đâu" v={sourceLabel(d.cash_source, d.fund_place) || 'Không ghi (khoản trước 14/12)'} />
         {d.in_till && d.move?.till && <KV k="Két đã trả" v={d.move.till} />}
         <KV k="Trừ vào két trong ca" v={d.in_till ? 'Có' : 'Không'} strong color={d.in_till ? 'var(--danger)' : undefined} />
-        <span className="xs muted">{d.in_till ? 'Khoản này làm giảm số lẽ ra trong hộp lúc kiểm tiền cuối ngày.' : 'Khoản này chỉ ghi ra, không trừ tiền trong két.'}</span>
+        <span className="xs muted">{d.in_till ? 'Khoản này làm giảm số lẽ ra trong hộp lúc kiểm tiền cuối ngày.' : d.fund_place ? (d.fund_skip ? 'Khoản này có trước lần kiểm quỹ nên không trừ quỹ thêm.' : 'Khoản này trừ vào quỹ chủ cơ sở, không trừ tiền trong két.') : 'Khoản này chỉ ghi ra, không trừ tiền trong két.'}</span>
       </Card>
       {d.move && (d.move.from || d.move.to) && (
         <Card title="Chuyển cơ sở">
@@ -187,7 +188,7 @@ function PurchaseBody({ d }: { d: Detail }) {
       </Card>
       <Card title="Thông tin phiếu">
         <KV k="Nhà cung cấp" v={d.supplier || 'Không ghi'} />
-        <KV k="Nguồn tiền" v={d.cash_source ? CASH_SOURCE[d.cash_source] || d.cash_source : 'Không ghi (phiếu trước 14/12)'} />
+        <KV k="Nguồn tiền" v={sourceLabel(d.cash_source, d.fund_place) || 'Không ghi (phiếu trước 14/12)'} />
         {d.receipt_url && <a href={d.receipt_url} target="_blank" rel="noreferrer" className="small strong" style={lnk}>Xem ảnh hóa đơn ›</a>}
       </Card>
       {(d.edit_of || d.edited_into || d.reversal_of) && (
@@ -353,6 +354,7 @@ export function StartView({ data, date }: { data: StartDetail; date: string }) {
             {detail && detail.prev != null ? (
               <div style={{ background: 'var(--bg-000)', borderRadius: 10, padding: '8px 12px', display: 'grid', gap: 4 }}>
                 <div className="row between small"><span>Lần đếm cuối ngày gần nhất{detail.date ? ` (${ddmm(detail.date)})` : ''}</span><span className="num">{vnd(detail.prev)}</span></div>
+                {!!detail.topup && <div className="row between small"><span>Nhân viên bù tiền thiếu</span><span className="num">+ {vnd(detail.topup)}</span></div>}
                 {!!detail.changed && <div className="row between small"><span>Tiền mặt ghi sau lúc đếm</span><span className="num">{detail.changed > 0 ? '+' : '−'} {vnd(Math.abs(detail.changed))}</span></div>}
                 {!!detail.after && <div className="row between small"><span>Đã giao chủ sau lúc đếm</span><span className="num">− {vnd(detail.after)}</span></div>}
                 {!!detail.given && <div className="row between small"><span>Chủ giao tiền mặt hôm nay</span><span className="num">+ {vnd(detail.given)}</span></div>}
