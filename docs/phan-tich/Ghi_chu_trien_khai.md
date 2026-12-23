@@ -129,7 +129,7 @@ Dùng chung: `src/lib/app.tsx` (phiên, cơ sở, danh mục, hàng đợi, `bum
 ## 6. Câu hỏi cần hỏi Hà
 
 - **Dây gai buộc card 60.000 đ, Phan Văn Hớn (việc 9, 22/12).** Loan ghi 21/12 là Tiền két, Hà hủy 16:46 với lý do "Trùng"; còn khoản cùng tên ngày 18/12 Hà ghi, Không lấy từ két. Loan có lấy 60.000 đ từ két ngày 21/12 không, và để trả cho lần mua nào? Hiện sổ két ngày 21/12 thiếu 60.300 đ. Chưa sửa dữ liệu.
-- **Card trừ 2.000 đ (việc 12, 22/12).** Tùng chốt: giảm cho cả đơn, ghi số card, dùng được cùng lúc với giảm giá khác. Còn hỏi Hà: trừ xong có thu lại card không?
+- **Card trừ 2.000 đ (việc 12, 22/12).** Tùng chốt: giảm cho cả đơn, ghi số card, dùng được cùng lúc với giảm giá khác. Tùng 23/12 10:06: có, card cộng lại vào kho, sửa được số cộng khi card rách hỏng; thiết kế TC09–TC15 chờ duyệt.
 - **Lần chủ tự giao Gò Dầu 12/12 10:50 (0173).** Ghi đưa chủ 387.000, để lại két 0; lúc đó app tính trong hộp 339.000 (két đầu 200.000 − chi 40.000 + bán tiền mặt 179.000). Số thật Hà cầm về là bao nhiêu? Có số thì chủ sửa ở Tiền mặt → Lịch sử → bấm dòng đó → Sửa. Claude không tự sửa.
 - **Bàn giao Phan Văn Hớn 12/12 18:31 (0171).** Loan đưa 385.600, Hà đưa lại 200.000. Lẽ ra trong két là 316.000 (296.000 đếm lúc 11:23 + 20.000 đơn #10 ghi lúc 16:31), tức Loan đưa nhiều hơn 69.600, gần bằng 70.000 chi trong ca. Hà gõ số chưa trừ khoản chi, hay 70.000 đó không chi từ két?
 - Ngoài đơn, Hà có cần ghi nấu và nhập hàng khi mất mạng không, hay lúc đó thường đang ở nhà có wifi?

@@ -10,6 +10,7 @@ Sổ ghi thông tin gốc, theo quy tắc trong `CLAUDE.md` (Tùng 07/12/2026): 
 
 | Ngày | Ai | Nội dung |
 | --- | --- | --- |
+| 23/12/2026 10:06 | Tùng | "sẽ cộng card vào kho nhé., nhưng có tuỳ chọn coh phép sửa lại số cộng nếu card bị rách hỏng. design trước" | Đã thiết kế TC09–TC15 (giả định K1–K6), chờ duyệt, chưa code |
 | 23/12/2026 09:48 | Tùng | "sao lại có sự nhầm lẫn này được, đậu phộng mua loại đã rang sẵn, chính trong màn hình kho cũng thể hiện như vậy mà" | Đã sửa (0199): đậu phộng chỉ còn một sổ gốc; mua, giao, bán, hủy, kiểm đều vào sổ đó |
 | 23/12/2026 09:45 | Tùng | "đối với loại nguyên liệu không cần chế biến thì khi bán sẽ trừ thẳng từ nguyên liệu gốc phải không" | Đúng với bột, thanh long; riêng đậu phộng trước đó trừ nhầm "đậu phộng đã nấu", sửa ở 0199 |
 | 23/12/2026 09:25 | Tùng | "áp dụng cho cả tab gốc -> sơ chế nhé, và cấp đông." (tên hạt in đậm) | Đã sửa Sơ chế; Cấp đông đã đậm từ PR 286 |
