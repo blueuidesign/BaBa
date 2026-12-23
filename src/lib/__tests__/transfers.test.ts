@@ -33,7 +33,7 @@ describe('phiếu chuyển kho', () => {
   });
 });
 
-import { groupLines, stateLabel, totalGrams } from '../transfers';
+import { groupLines, pairCups, stateLabel, totalGrams } from '../transfers';
 import { returnSummary } from '../weigh';
 describe('phiếu theo thiết kế BC06, BC07', () => {
   const line = (o: Partial<TransferLine>) => ({ id: 'l', ingredient_id: 'i', name: 'Hạt điều', unit: 'g', grp: 'made', cooked: true, qty: 100, cooked_on: '2026-12-08', reweighed: null, chosen: null, final_qty: 100, ...o }) as TransferLine;
@@ -43,6 +43,12 @@ describe('phiếu theo thiết kế BC06, BC07', () => {
   it('gom dòng: ly, đã chế biến, gốc và bột, vật tư (PG04)', () => {
     const gs = groupLines([line({ grp: 'packaging', state: 'goc', unit: 'cai' }), line({ grp: 'additive', state: 'goc' }), line({ state: 'dong' }), line({ state: 'ngam' }), line({ product_id: 'p', state: 'san' })]);
     expect(gs.map((x) => [x.title, x.lines.length])).toEqual([['Đã chia theo ly', 1], ['Đã chế biến', 1], ['Gốc, bột, syrup', 2], ['Vật tư', 1]]);
+  });
+  it('ly sẵn dùng, cấp đông cùng món gộp một dòng, đứng trước hay sau đều được; đếm lệch thì tách', () => {
+    const f = line({ id: 'f', product_id: 'p', cup_state: 'fresh' }), z = line({ id: 'z', product_id: 'p', cup_state: 'frozen' });
+    expect(pairCups([f, z]).map((x) => [x.l.id, x.o?.id])).toEqual([['f', 'z']]);
+    expect(pairCups([z, f]).map((x) => [x.l.id, x.o?.id])).toEqual([['f', 'z']]);
+    expect(pairCups([f, { ...z, reweighed: 1 }]).map((x) => x.l.id)).toEqual(['f', 'z']);
   });
   it('tổng gam không cộng dòng tính bằng cái, dòng đã chốt lấy số chốt', () => {
     expect(totalGrams([line({}), line({ unit: 'cai', qty: 200 }), line({ chosen: 'receiver', final_qty: 95 })])).toBe(195);

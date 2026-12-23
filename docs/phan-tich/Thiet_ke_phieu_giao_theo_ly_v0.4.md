@@ -1,6 +1,6 @@
-# Phiếu giao theo ly, tồn tươi theo ngày giao, phiếu trả về bếp · thiết kế v0.3
+# Phiếu giao theo ly, tồn tươi theo ngày giao, phiếu trả về bếp · thiết kế v0.4
 
-23/12/2026 · việc 23 và việc 20 · màn PG03–PG22 · **quy tắc đã duyệt 16:39, chờ Tùng xem lại màn, chưa code** (Tùng 16:39: "design trước đã") · thay bản v0.2
+23/12/2026 · việc 23 và việc 20 · màn PG03–PG22 · **đã code** (Tùng 16:47 "code đi nhé", 17:15 "xong thì đẩy lên app"), migration `0206`, PR 290 · thay bản v0.3
 
 Lời Tùng (10:22, 11:25, 15:30, 16:39 ngày 23/12) ghi nguyên văn ở `docs/Thong_tin_cung_cap.md`.
 
@@ -45,11 +45,14 @@ Lấy số đang còn, xếp vào đợt giao mới nhất trước, dư thì l�
 - Bếp chính 01 ghi mẻ nấu, mẻ ngâm lần cuối ngày 11/12, Tùng xác nhận hiện chưa dùng chức năng này (16:39).
 - Số ly chia sẵn hiện chỉ lấy từ lần kiểm gần nhất (`day_end_weigh_parts.cups`), chưa có sổ ly.
 
-## Ảnh hưởng khi code
+## Đã làm trong code (0206)
 
-- DB: sổ ly theo món và trạng thái (sẵn dùng, cấp đông), dòng ly của phiếu, yêu cầu xử lý; sửa `fn_send_transfer`, `fn_receive_transfer`, `fn_resolve_transfer_line`, `fn_stock_transfers`, `fn_stock_overview`, chỗ trừ kho lúc bán, hủy, tặng, sửa và hủy đơn, `_weigh_calc`, `fn_post_count`.
-- `fn_transfer_cup_lines` bỏ. Lỗi thanh long hụt 32,3 g mỗi ly (giao 60 g, bán trừ 92,3 g) hết theo: phần trừ gốc = 60 ÷ 0,65, chi nhánh chỉ cộng ly.
-- App: `src/pages/Transfers.tsx`, `src/lib/transfers.ts`, `src/pages/Stock.tsx`, `src/components/WeighStep.tsx`, Trang chủ (`src/pages/Home.tsx`).
-- Kiểm: giao 5 ly bán 6 (ly thứ 6 trừ gam); hủy đơn trả lại đúng ly; bếp chỉ có một phần sẵn dùng, một phần sơ chế, còn lại gốc; giao lại ly trả về không trừ gốc; giá vốn một chai không đổi.
+- **Sổ ly** là mặt hàng ẩn trong `ingredients` (`cup_of` = món, `cup_state` = `fresh` hoặc `frozen`, đơn vị `ly`, `status = 'hidden'`), app tự tạo ở lần đầu cần. Số ly vì vậy đi chung sổ cái `stock_movements`, hoàn tác và truy vết như mọi hàng khác.
+- **Phiếu** nhớ bếp đã trừ kho nào ở từng dòng (`draws`), nên hủy phiếu thì trả lại đúng từng kho. Màn Xem lại gọi `fn_transfer_preview`: chạy đúng hàm gửi rồi bỏ, nên số xem trước và số ghi thật luôn giống nhau.
+- **Cuối ngày**: `day_end_cups` lưu lẽ ra còn, đếm được, thiếu, dư, lý do. Đơn ghi hoặc hủy muộn sau khi đong thì phần thiếu tự tính lại. Bước Hủy hàng hỏng có tab Theo ly; ly vừa ghi hủy trừ khỏi lẽ ra còn ngay trên máy.
+- **Chủ nhờ việc**: bảng `stock_tasks`, `stock_freezes`; màn `/kho/het-han` (chủ), `/kho/viec-nho` (nhân viên), `/kho/con/:id` (một món còn của đợt giao nào).
+- **Đối chiếu kho, Hao hụt, Giá trị tồn, Hạn dùng, Kiểm kho, Lịch sử bản ghi** đọc được ly. Dòng ly ở Đối chiếu kho chưa mở được màn Vì sao lệch.
+- `fn_transfer_cup_lines` không dùng nữa. Lỗi thanh long hụt 32,3 g mỗi ly (giao 60 g, bán trừ 92,3 g) hết theo: bếp trừ gốc 60 ÷ 0,65, chi nhánh chỉ cộng ly.
+- Giới hạn: Chia hàng theo kế hoạch (`/bep/chia-hang`) vẫn giao theo gam như trước; muốn giao theo ly thì dùng phiếu giao.
 
-Số trên hình là số mẫu vì sổ kho sáng 23/12 đang là 0.
+Kiểm thử: `tests/db/t_206_phieu_giao_theo_ly.sql`, `src/lib/__tests__/transfers.test.ts`, `dueStock.test.ts`.

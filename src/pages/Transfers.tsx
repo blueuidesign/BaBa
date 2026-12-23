@@ -230,7 +230,7 @@ export function TransferDetail() {
     const miss = lines.find((l) => !pick[l.id]);
     if (miss) return setErr(`Chưa chốt: chọn số làm chuẩn cho ${miss.name}.`);
     for (const l of lines) {
-      const ok = await run('fn_resolve_transfer_line', { line_id: l.id, chosen: pick[l.id], note }, 'Đã chốt khối lượng.');
+      const ok = await run('fn_resolve_transfer_line', { line_id: l.id, chosen: pick[l.id], note }, 'Đã chốt số.');
       if (!ok) return;
     }
   }

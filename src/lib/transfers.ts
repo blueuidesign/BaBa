@@ -67,7 +67,7 @@ export function transferNotices(list: Transfer[], o: { canManage: boolean; today
   for (const t of waitingToReceive(list)) {
     const back = t.kind !== 'deliver';
     urgent.push({ key: t.id, title: back ? `${t.from_name} trả hàng về` : t.from_model === 'KITCHEN' ? `Bếp giao hàng, ${o.canManage ? 'chưa ai nhận' : 'chờ bạn nhận'}` : `${t.from_name} giao hàng, chờ nhận`,
-      sub: `${t.code} · ${back ? '' : `${t.from_name} `}gửi ${when(t.created_at)}`, more: `${sizeText(t.lines)}${t.kind === 'return_expired' ? ' · Sắp hết hạn' : back && t.note ? ` · ${t.note}` : ''}`, to: to(t), action: back ? 'Nhận hàng trả' : 'Nhận hàng' });
+      sub: `${t.code} · ${back ? '' : `${t.from_name} `}gửi ${when(t.created_at)}`, more: `${sizeText(t.lines)}${t.kind === 'return_expired' ? ' · Sắp hết hạn' : back && t.note ? ` · ${t.note}` : ''}`, to: to(t), action: back ? 'Nhận hàng trả' : o.canManage ? 'Xem phiếu' : 'Nhận hàng' });
   }
   for (const t of waitingToResolve(list)) {
     const d = t.lines.filter((l) => l.reweighed != null && !l.chosen && l.reweighed !== l.qty), one = d[0];
@@ -79,7 +79,7 @@ export function transferNotices(list: Transfer[], o: { canManage: boolean; today
     if (t.state === 'sent') soft.push({ key: t.id, title: back ? `Phiếu trả ${t.code}` : `${t.to_name} chưa nhận hàng`, sub: back ? `Gửi ${when(t.created_at)}, bếp chưa nhận` : `${t.code} · gửi ${when(t.created_at)}`, to: to(t) });
     else if (t.received_at && dayVn(t.received_at) === o.today && t.state !== 'cancelled') soft.push({ key: t.id, title: back ? `Bếp đã nhận ${t.code}` : `${t.to_name} đã nhận${t.state === 'disputed' ? ', có số lệch' : ' đủ'}`, sub: `${back ? '' : `${t.code} · `}lúc ${hmVn(t.received_at)}${t.state === 'disputed' ? ' · chờ chủ chốt' : ''}`, to: to(t), done: t.state === 'received' });
   }
-  return { urgent, soft };
+  return { urgent, soft: soft.sort((a, b) => Number(!!a.done) - Number(!!b.done)) }; // phiếu chưa nhận đứng trước phiếu đã nhận
 }
 /** Dòng cân lại lệch bao nhiêu so với số trên phiếu (âm là thiếu). */
 export const lineDiff = (l: TransferLine) => (l.reweighed == null ? 0 : l.reweighed - l.qty);
@@ -109,6 +109,16 @@ export function groupLines(lines: TransferLine[]): { key: GroupKey; title: strin
 }
 /** Số cuối cùng của một dòng: chủ đã chốt thì lấy số chốt. */
 const lineQty = (l: TransferLine) => (l.chosen ? l.final_qty : l.qty);
+/** Ly sẵn dùng và ly cấp đông của cùng một món nằm chung một dòng khi xem. Dòng đếm lệch để riêng cho rõ câu ghi chú. */
+export function pairCups(lines: TransferLine[]): { l: TransferLine; o?: TransferLine }[] {
+  const plain = (l: TransferLine) => l.reweighed == null || l.reweighed === l.qty, used = new Set<string>();
+  return lines.flatMap((l) => {
+    if (used.has(l.id)) return [];
+    const o = l.cup_state === 'fresh' && plain(l) ? lines.find((x) => x.product_id === l.product_id && x.cup_state === 'frozen' && plain(x) && !used.has(x.id)) : undefined;
+    if (o) used.add(o.id);
+    return [{ l, o }];
+  }).filter((x) => !used.has(x.l.id));
+}
 export const cupCount = (lines: TransferLine[]) => lines.filter((l) => l.product_id).reduce((t, l) => t + lineQty(l), 0);
 /** "12 ly · 8 loại" */
 export function sizeText(lines: TransferLine[]): string {

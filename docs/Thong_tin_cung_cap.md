@@ -28,7 +28,7 @@ Sổ ghi thông tin gốc, theo quy tắc trong `CLAUDE.md` (Tùng 07/12/2026): 
 | 23/12/2026 10:48 | Tùng | "tiếp" (sau khi xong 7 phiếu) | Hiểu là làm phần còn lại của việc 17: ở Đối chiếu kho bấm một nguyên liệu xem vì sao lệch (DG04, `0203`) |
 | 23/12/2026 10:40 | Tùng | "7 phiếu cũ kia huỷ đi nhé, không cần hiện luôn" (7 phiếu trả về bếp app tự lập 10–22/12) | `0202`: hủy, ẩn, không cộng lại kho vì sáng nay đã kiểm lại từ đầu |
 | 23/12/2026 10:26 | Tùng (việc 22) | "tốt rồi , làm đi nhé" (thiết kế bù tiền thiếu BU01–BU07, quy tắc B1–B6) | Đã code, migration 0201 |
-| 23/12/2026 10:22 | Tùng (việc 23 trên bảng Việc Hà nhắn, gán Quan trọng) | "Phiếu giao từ bếp đến chi nhánh cần sủa lại, cần có chọn Đã chia theo ly nhé. ngoài ra có thể giao vật tư nữa. Design đi nhé." | Đã thiết kế PG03–PG11 (`docs/phan-tich/Thiet_ke_phieu_giao_theo_ly_v0.3.md`), chờ duyệt, chưa code |
+| 23/12/2026 10:22 | Tùng (việc 23 trên bảng Việc Hà nhắn, gán Quan trọng) | "Phiếu giao từ bếp đến chi nhánh cần sủa lại, cần có chọn Đã chia theo ly nhé. ngoài ra có thể giao vật tư nữa. Design đi nhé." | Đã thiết kế PG03–PG22 (`docs/phan-tich/Thiet_ke_phieu_giao_theo_ly_v0.4.md`), đã code 0206, PR 290 |
 | 23/12/2026 10:13 | Tùng (việc 22) | "dù bù tiền vẫn cho chọn nhanh lý do" | Đã làm: bù đủ vẫn có hàng chọn nhanh lý do, bỏ trống cũng lưu được |
 | 23/12/2026 10:04 | Tùng (việc 22) | "phần kiểm tiền trong ghi cuối ngày, phần đếm tiền mặt trong hộp hãy bỏ các tuỳ chọn cộng nhanh đi nhé. Ngoài ra khi kiểm thấy thiếu tiền thì có tuỳ chọn cho nhân viên bù lại tiền đó. Ví dụ thỉnh thoảng có thiếu 7k thì nhân viên có thể đánh dấu là bù vào nhé. Design trước" | Thiết kế BU01–BU07, Tùng duyệt 10:26 |
 | 23/12/2026 10:26 | Tùng | "chạy tiếp" (0196 lên production sau khi hộp xác nhận hết giờ) | Đã chạy `0196`, PR 284 |
@@ -455,6 +455,8 @@ Sổ ghi thông tin gốc, theo quy tắc trong `CLAUDE.md` (Tùng 07/12/2026): 
 
 | Nội dung | Hiện trạng trong app | Chờ ai | Câu hỏi |
 | --- | --- | --- | --- |
+| 23/12/2026 17:15 | Tùng (việc 23) | "xong thì đẩy lên app" | Cho phép chạy 0206 trên production và merge PR 290 khi kiểm thử xanh |
+| 23/12/2026 16:47 | Tùng (việc 23) | "code đi nhé" (sau khi xem lại màn PG03–PG22 v0.3) | Đã code: 0206, PR 290 |
 | Tem dán ly trên chai | Bao bì chai trong app tính "Tem 2 mặt" 650 đ (theo bảng giá Hà gửi 13/11); cốc "Tem 1 mặt" 325 đ. Tùng 08/12: tem 325 đ/chiếc, 1 chai dán 1 tem, 1 ly cũng vậy | Tùng | Sửa giá vốn bao bì chai từ 3.177 đ xuống 2.852 đ (tem 325 đ)? Áp dụng từ ngày nào? |
 | Giá vật tư | Ly 1.400 đ, ống hút 140 đ, card 242 đ, dây 285 đ, lót ly 84 đ, chai 2.000 đ; nguồn như trên | Tùng | Các giá này đúng không? Đúng thì ghi thành giá chuẩn từng vật tư |
 | Số túi mỗi kg | Túi 1 ly, 2 ly đều tính 350 đ/túi | Hà đếm | Một kg túi 1 ly và túi 2 ly có bao nhiêu túi? |

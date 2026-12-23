@@ -2299,7 +2299,7 @@ begin
       from thaws th where th.outlet_id = p_outlet and th.business_date between p_from and p_to
     union all
     select 'freeze', fz.id, fz.created_at, fz.business_date, 'Cất đông ' || (select name from ingredients where id = fz.from_item),
-      trim(to_char(fz.qty, 'FM999G999D0')) || ' ' || (select unit from ingredients where id = fz.from_item) || coalesce(' · ' || fz.reversal_reason, ''), null::int, fz.status, fz.created_by
+      replace(trim_scale(round(fz.qty, 1))::text, '.', ',') || ' ' || (select unit from ingredients where id = fz.from_item) || coalesce(' · ' || fz.reversal_reason, ''), null::int, fz.status, fz.created_by
       from stock_freezes fz where fz.outlet_id = p_outlet and fz.business_date between p_from and p_to
     union all
     select 'soak', sb.id, sb.created_at, sb.soaked_on, case sb.method when 'luoc' then 'Luộc ' else 'Ngâm ' end || (select name from ingredients where id = sb.raw_ingredient_id),

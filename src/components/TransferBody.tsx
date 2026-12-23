@@ -1,7 +1,7 @@
 import { useState, type CSSProperties, type ReactNode } from 'react';
 import type { Product } from '../lib/app';
 import { ddmm } from '../lib/format';
-import { cupCount, drawRows, groupLines, qtyLabel, takeText, unitLabel, type DrawRow, type GroupKey, type LineState, type Transfer, type TransferLine } from '../lib/transfers';
+import { pairCups, cupCount, drawRows, groupLines, qtyLabel, takeText, unitLabel, type DrawRow, type GroupKey, type LineState, type Transfer, type TransferLine } from '../lib/transfers';
 import { Bottle, Icon } from './ui';
 
 /** Phần ruột của phiếu giao, phiếu trả: bốn nhóm, dùng chung cho Xem lại, chi tiết và nhận hàng (0206, thiết kế PG07–PG10, PG18). */
@@ -76,13 +76,13 @@ export default function TransferBody(p: BodyProps) {
     ? <button key={l.id} type="button" onClick={() => onLine(l)} style={{ all: 'unset', boxSizing: 'border-box', width: '100%', display: 'flex', alignItems: 'center', cursor: 'pointer', ...st }}>{body}<Icon name="chev" size={16} style={{ ...muted, flexShrink: 0 }} /></button>
     : <div key={l.id} style={{ display: 'flex', alignItems: 'center', ...st }}>{body}</div>;
 
-  const lyRow = (l: TransferLine) => {
+  const lyRow = (l: TransferLine, other?: TransferLine) => { // other: ly cấp đông cùng món, gộp một dòng khi chỉ xem
     const pr = p.products.find((x) => x.id === l.product_id), d = diffNote(l), q = got(l);
     const c = (v: number) => <span className="num" style={{ width: 62, textAlign: 'right', fontWeight: v ? 700 : 400, ...(v ? (d ? warnC : {}) : muted) }}>{v}</span>;
     return wrap(l, <>
       {!onLine && <Bottle color={pr?.color ?? null} size={26} />}
       <span className="grow" style={col}><span className="strong small">{l.name}</span>{d ? <span className="xs" style={warnC}>{d}</span> : !onLine && <span className="xs muted">{recipeText(pr, p.nameOf)}</span>}</span>
-      {c(l.cup_state === 'fresh' ? q : 0)}{c(l.cup_state === 'frozen' ? q : 0)}
+      {c(l.cup_state === 'fresh' ? q : 0)}{c(l.cup_state === 'frozen' ? q : other ? got(other) : 0)}
     </>, { gap: 8, borderTop: line, padding: '8px 0', minHeight: 44 });
   };
   const row = (l: TransferLine, sub?: string | null) => {
@@ -120,11 +120,11 @@ export default function TransferBody(p: BodyProps) {
           return (
             <Sec key={g.key} t={`${g.title} · ${cupCount(g.lines).toLocaleString('vi-VN')} ly`} s={days.map((d) => `Ly sẵn dùng ${madeText(d, p.sellDays)}`).join('; ') || undefined} right={edit(g.key)}>
               <LyHead chev={!!onLine} />
-              {g.lines.map(lyRow)}
+              {(onLine ? g.lines.map((l) => ({ l, o: undefined })) : pairCups(g.lines)).map((x) => lyRow(x.l, x.o))}
               {dr.length > 0 && !onLine && (
                 <div style={{ borderTop: line, padding: '4px 0 6px' }}>
                   <button type="button" className="row between small" style={{ ...linkBtn, width: '100%', minHeight: 40 }} aria-expanded={open} onClick={() => setOpen(!open)}>
-                    <span>{p.before ? 'Kho bếp trừ những gì' : `Kho bếp đã trừ cho ${cupCount(g.lines)} ly này`}</span><Icon name="chev" size={16} style={{ transform: `rotate(${open ? -90 : 90}deg)` }} /></button>
+                    <span>{p.before ? 'Kho bếp trừ những gì' : `Kho bếp đã trừ cho ${g.lines.reduce((n, l) => n + l.qty, 0)} ly này`}</span><Icon name="chev" size={16} style={{ transform: `rotate(${open ? -90 : 90}deg)` }} /></button>
                   {open && <><DrawTable rows={dr} /><span className="xs muted" style={{ display: 'block', paddingTop: 8 }}>Có hàng sẵn dùng thì trừ trước, thiếu mới tới sơ chế, rồi gốc. Số gốc đã quy đổi theo tỷ lệ sơ chế của từng loại.</span></>}
                 </div>
               )}
