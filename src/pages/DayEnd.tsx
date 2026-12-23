@@ -1,4 +1,7 @@
-import { diffText, fetchCashLive, snapDiff, withLive } from '../lib/dayReport';
+import { diffText, fetchCashLive, fixVerb, snapDiff, withLive } from '../lib/dayReport';
+import { loadExpenseCats, type ExpCat } from '../lib/expenses';
+import ExpenseSheet from '../components/ExpenseSheet';
+import { TopupBack } from '../components/CashFix';
 import { fetchAfterCount } from '../lib/afterCount';
 import { fetchTillExpenses, tillExpenseName } from '../lib/moveExpense';
 import CashTopup, { TopupRows } from '../components/CashTopup';
@@ -92,6 +95,9 @@ export default function DayEnd() {
   const [way, setWay] = useState<TopupWay>(null);
   const [topupRaw, setTopupRaw] = useState<string | null>(null);
   const [addGive, setAddGive] = useState(false);
+  // 0206 (SD01, SD02): ghi khoản chi còn sót ngay ở bước Kiểm tiền, số đang nhập giữ nguyên
+  const [addExp, setAddExp] = useState<ExpCat[] | null>(null);
+  const [expMsg, setExpMsg] = useState<string | null>(null);
   const [countDone, setCountDone] = useState(false); // gõ xong số tiền mới hiện khớp hay lệch (Tùng 10/12 19:54)
   const [ignoreVnd, setIgnoreVnd] = useState(1000);
   const [note, setNote] = useState('');
@@ -559,7 +565,8 @@ export default function DayEnd() {
                 <HandoverShort rows={[...(data?.taken.rows || []), ...(data?.laterBu || [])]} />
                 {ex.cash_diff_reason && <span className="xs muted">Lý do lệch: {ex.cash_diff_reason}</span>}
                 {/* 0173: chủ đã sửa lịch sử tiền mặt sau lúc đếm, số trên đã thay */}
-                {ex.fix && (() => { const d0 = snapDiff(ex); return d0 != null && d0 !== exDiff ? <span className="xs muted">Chủ đã sửa lịch sử tiền mặt sau lúc đếm · trước khi sửa {diffText(d0)}</span> : null; })()}
+                {ex.fix && (() => { const d0 = snapDiff(ex); return d0 != null && d0 !== exDiff ? <span className="xs muted">{ex.fix!.late?.length ? `Đã ghi bù khoản chi trước khi đếm: ${ex.fix!.late.map((x) => `${x.name} ${vnd(x.vnd)}`).join(', ')}` : 'Chủ đã sửa lịch sử tiền mặt sau lúc đếm'} · trước khi {fixVerb(ex.fix!)} {diffText(d0)}</span> : null; })()}
+                {ex.fix && <TopupBack e={ex} later={data?.laterBu || []} outletId={outlet.id} date={date} canManage={canManage} />}
                 {data?.after && <UnpaidAtCount a={data.after} date={date} />}
                 {data?.after && <AfterCountPart a={data.after} date={date} outAt={data.outAt} onRecount={canEditEx ? () => startEdit(ex) : undefined} />}
                 <div className="row between small" style={{ borderTop: '1px solid var(--border)', marginTop: 8, paddingTop: 6 }}><span>Chuyển khoản theo đơn (chỉ ghi ra)</span><span className="num">{vnd(ex.expected_transfer_vnd || 0)}</span></div>
@@ -768,6 +775,9 @@ export default function DayEnd() {
         sub={`Ghi cuối ngày · sau bước 3 · ${ddmm(date)}`} right={xBtn} onBack={() => setStep(3)} onNext={(c, ws) => { setWeighCheck(c); setWeighSend(ws); finish(6, done.includes(4) ? 5 : 4); }} />
     );
 
+  async function openExpense() {
+    try { setAddExp(await loadExpenseCats()); } catch { setErr('Chưa mở được Thêm khoản chi vì không tải được loại chi. Kiểm tra mạng rồi bấm lại.'); }
+  }
   const tuFull = tu.topup > 0 && tu.left === 0;
   const tagBad = bigDiff && (!tu.topup || tu.over || tu.needReason);
   if (step === 4)
@@ -779,6 +789,7 @@ export default function DayEnd() {
           {draftLine}
           <ShiftHandovers outletId={outlet.id} date={date} rows={data?.taken.rows || []} maxVnd={expectedBox} canManage={canManage} me={me} editing={!!editId}
             add={addGive} setAdd={setAddGive} onDone={() => setVer((v) => v + 1)} />
+          {expMsg && <div className="alert ok small" role="status"><Icon name="check" size={18} sw={2.2} /><span><b>{expMsg}.</b> App đã tính lại.</span></div>}
           <section className="card">
             <div className="h2">Đếm tiền còn trong hộp</div>
             {/* Chỉ đếm tiền mặt; chuyển khoản app tự ghi theo đơn (Tùng 10/12 19:47, thiết kế KT00–KT02) */}
@@ -819,21 +830,25 @@ export default function DayEnd() {
           {hasMoney && countDone && bigDiff && (
             <section className="card" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
               <strong>Không khớp thì làm lần lượt</strong>
-              {/* KT09: thiếu có thể do đã đưa tiền cho chủ mà quên ghi */}
-              {diff! < 0 && !editId && (
-                <div style={{ background: '#fff4e0', borderRadius: 10, padding: '8px 10px' }}>
-                  <span className="xs" style={{ color: '#7a4a12' }}>Thiếu vì đã đưa tiền cho chủ mà quên ghi? Thêm lần giao ở trên, app tính lại ngay. Không phải thì làm tiếp các bước dưới.</span>
-                  <button type="button" className="btn secondary block" style={{ marginTop: 6, minHeight: 38 }} onClick={() => setAddGive(true)}>+ Thêm lần giao</button>
+              {/* SD01 (Tùng 23/12 16:52), gộp KT09: thiếu thường do lấy tiền ra mà chưa ghi */}
+              {diff! < 0 && (
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+                  <div className="small strong">1. Có khoản nào lấy từ két mà chưa ghi không?</div>
+                  <span className="xs muted">Ghi ngay tại đây, app tính lại liền. Số đã nhập vẫn giữ.</span>
+                  <div className="row" style={{ gap: 8 }}>
+                    <button type="button" className="btn secondary" style={{ flex: 1, minHeight: 42 }} onClick={openExpense}>+ Khoản chi</button>
+                    {!editId && <button type="button" className="btn secondary" style={{ flex: 1, minHeight: 42 }} onClick={() => setAddGive(true)}>+ Tiền đưa chủ</button>}
+                  </div>
                 </div>
               )}
               <div>
-                <div className="small strong">1. Xem lại đơn</div>
+                <div className="small strong">{diff! < 0 ? 2 : 1}. Xem lại đơn</div>
                 <span className="xs muted">Đơn chưa đánh dấu tiền mặt hay chuyển khoản, hoặc đánh dấu nhầm. Sửa xong quay lại đây, app tự tính lại.</span>
                 {!!data?.nUnpaid && <div><Link className="small strong" style={{ color: 'var(--ink-brand)' }} to={`/hoa-don?d=${date}&chua-nhan=1`}>{data.nUnpaid} đơn chưa đánh dấu ({vnd(data.unpaid)}) ›</Link></div>}
                 <div><Link className="small strong" style={{ color: 'var(--ink-brand)' }} to={`/hoa-don?d=${date}`}>Đơn tiền mặt, chuyển khoản hôm nay ›</Link></div>
               </div>
               <div>
-                <div className="small strong">2. Đếm lại tiền trong hộp</div>
+                <div className="small strong">{diff! < 0 ? 3 : 2}. Đếm lại tiền trong hộp</div>
                 <span className="xs muted">Đếm lại rồi sửa số ở ô trên.</span>
               </div>
               {tu.short ? <CashTopup s={tu} way={way} raw={topupRaw} onWay={(w) => { setWay(w); setErr(null); }} onRaw={(v) => { setTopupRaw(v); setErr(null); }}
@@ -859,6 +874,8 @@ export default function DayEnd() {
           <button className="btn lg block" onClick={() => (cash.trim() === '' ? setErr(`Chưa sang bước sau: chưa ghi ${mode === 'box' ? 'tổng tiền mặt trong hộp' : 'tiền mặt thu được'}. Đếm rồi gõ số, không có đồng nào thì gõ 0.`)
             : topupProblem(tu, way, cashReason) ? (setCountDone(true), setErr(topupProblem(tu, way, cashReason))) : (setTopupRaw(tu.topup ? String(tu.topup) : null), finish(4, 5)))}>Tiếp theo <Icon name="chev" size={20} sw={2.4} /></button>
         </div>
+        {addExp && <ExpenseSheet cats={addExp} usedNames={[]} existing={null} day={date} onClose={() => setAddExp(null)}
+          onDone={(m) => { setAddExp(null); setExpMsg(m); setTopupRaw(null); setErr(null); setVer((v) => v + 1); }} />}
       </div>
     );
 
@@ -1021,6 +1038,12 @@ export default function DayEnd() {
               <div className="row between small"><span className="muted">Tồn sang ngày mai</span><strong>{saved.left} chai</strong></div>
               {saved.damage > 0 && <div className="row between small"><span className="muted">Hủy hàng hỏng · đã trừ kho</span><strong style={{ color: 'var(--danger)' }}>{saved.damage} dòng</strong></div>}
               <div className="row between small"><span className="muted">Kiểm tiền</span><strong className="num" style={{ color: saved.diff ? 'var(--danger)' : undefined }}>{saved.diff == null ? 'không kiểm' : `lệch ${money(saved.diff)}${topupTail(saved.diff, saved.topup)}`}</strong></div>
+            </div>
+            {/* SD08 (Tùng 23/12 16:52): nói rõ sau giờ này còn bán, chi thì làm gì */}
+            <div style={{ alignSelf: 'stretch', display: 'flex', flexDirection: 'column', gap: 6, textAlign: 'left' }}>
+              <strong className="small">Sau giờ này còn bán hay chi thêm?</strong>
+              <span className="small">Chỉ cần ghi đơn hoặc ghi khoản chi như bình thường. <b>Không phải làm lại báo cáo.</b></span>
+              <span className="small muted">Chưa bàn giao tiền: số bàn giao tự tính thêm khoản đó.<br />Đã bàn giao rồi: khoản đó tính vào két ngày mai, không phải bàn giao lại.</span>
             </div>
             {err && <span className="err">{err}</span>}
             <div className="row" style={{ alignSelf: 'stretch', gap: 8, marginTop: 8 }}>

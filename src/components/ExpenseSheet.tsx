@@ -9,7 +9,8 @@ import { addMonths } from '../lib/period';
 import { Icon, MoneyInput, NumberField, confirmDialog, reasonDialog } from './ui';
 import { fetchMoveInfo, type MoveInfo } from '../lib/moveExpense';
 import MoveExpense from './MoveExpense';
-import { CashSourceField, useCashSource, type SavedSource } from './CashSource';
+import { CashSourceField, tillOf, useCashSource, type SavedSource } from './CashSource';
+import { BeforeCountAsk, useBeforeCount } from './BeforeCountAsk';
 
 /**
  * Màn toàn màn hình thêm / sửa khoản chi (H02, H04, H07, H08, H09, W03, W04).
@@ -24,7 +25,8 @@ export default function ExpenseSheet({
   existing,
   recorder,
   onClose,
-  onDone
+  onDone,
+  day
 }: {
   cats: ExpCat[];
   usedNames: string[];
@@ -33,6 +35,8 @@ export default function ExpenseSheet({
   recorder?: string;
   onClose: () => void;
   onDone: (msg: string) => void;
+  /** Ngày chi điền sẵn khi mở từ Kiểm tiền (SD01) */
+  day?: string;
 }) {
   const { outlet, catalog, reloadCatalog, canManage } = useApp();
   const byId = useMemo(() => Object.fromEntries(cats.map((c) => [c.id, c])), [cats]);
@@ -48,7 +52,7 @@ export default function ExpenseSheet({
   const [qty, setQty] = useState(existing?.qty && existing.purchase_id
     ? String(Math.round(Number(existing.qty) * (catalog?.ingredientById[existing.ingredient_id || '']?.purchase_factor || 1) * 1000) / 1000) : '');
   const [amount, setAmount] = useState(existing ? String(existing.amount_vnd) : '');
-  const [date, setDate] = useState(existing?.spent_on || vnToday());
+  const [date, setDate] = useState(existing?.spent_on || day || vnToday());
   const [focus, setFocus] = useState(false);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
@@ -70,8 +74,11 @@ export default function ExpenseSheet({
   // 0204 (Tùng 23/12 10:35, QY11, QY13–QY15): có quỹ chủ cơ sở thì chủ chọn một trong ba nguồn
   const exSrc: SavedSource | null = existing ? { cash_source: existing.cash_source ?? (existing.in_till ? 'till' : 'outside'), fund_place: existing.fund_place, till_outlet_id: existing.till_outlet_id, fund_skip: existing.fund_skip } : null;
   const src = useCashSource(outlet?.id, exSrc);
+  // 0206 (Tùng 23/12 16:52, SD03–SD11): két ngày đó đã đếm thì hỏi lấy tiền trước hay sau khi đếm; một câu chung cho cả lần lưu
+  const askVnd = items.reduce((a, x) => a + x.amount, 0) + (Number(amount) || 0);
+  const ask = useBeforeCount(tillOf(src, outlet?.id), date, askVnd, existing?.id);
   // Chọn nguồn tiền xong thì tắt câu báo chưa chọn
-  useEffect(() => { setErr(null); }, [src.choice, src.till]);
+  useEffect(() => { setErr(null); }, [src.choice, src.till, ask.before, ask.reason]);
   // 0191 (Tùng 22/12 14:04, CX01): chủ của cả hai cơ sở chuyển được khoản ghi tay sang cơ sở cùng bếp
   const [moveInfo, setMoveInfo] = useState<MoveInfo | null>(null);
   const [moving, setMoving] = useState(false);
@@ -185,7 +192,7 @@ export default function ExpenseSheet({
   }
   const payloadOf = (it: Item) => ({
     outlet_id: outlet!.id, client_id: it.clientId, category_id: it.cat.id, item_name: it.name,
-    ingredient_id: it.ing ? it.ing.id : null, qty: it.ing ? it.qty : null, amount_vnd: it.amount, spent_on: date, ...src.payload
+    ingredient_id: it.ing ? it.ing.id : null, qty: it.ing ? it.qty : null, amount_vnd: it.amount, spent_on: date, ...src.payload, ...ask.payload
   });
   const currentEmpty = !Number(amount) && !ing && !name.trim();
   const spanOn = multi && grp === 'van_hanh';
@@ -206,6 +213,7 @@ export default function ExpenseSheet({
 
   async function save() {
     if (src.problem) return setErr(src.problem);
+    if (ask.problem && askVnd) return setErr(ask.problem);
     if (existing) {
       const it = await buildCurrent();
       if (!it) return;
@@ -253,7 +261,7 @@ export default function ExpenseSheet({
   function startMove() {
     // Chuyển bản đang lưu, nên sửa dở thì phải lưu trước, nếu không số vừa sửa sẽ mất
     if (Number(amount) !== existing!.amount_vnd || date !== existing!.spent_on || (finalCat && finalCat.id !== existing!.category_id) || (!stockMode && name.trim() !== (existing!.item_name || ''))
-      || src.changed) return setErr('Bạn đang sửa dở khoản này. Bấm Lưu thay đổi trước, rồi mở lại để chuyển cơ sở.');
+      || src.changed || ask.changed) return setErr('Bạn đang sửa dở khoản này. Bấm Lưu thay đổi trước, rồi mở lại để chuyển cơ sở.');
     setErr(null);
     setMoving(true);
   }
@@ -504,6 +512,7 @@ export default function ExpenseSheet({
                 note={items.length ? `Dùng chung cho cả ${items.length + (currentEmpty ? 0 : 1)} khoản lần này. Muốn tách nguồn thì lưu thành 2 lần.` : undefined}
                 amount={items.reduce((a, x) => a + x.amount, 0) + (Number(amount) || existing?.amount_vnd || 0)} />
             )}
+            <BeforeCountAsk ask={ask} vnd={askVnd} what="khoản chi này" />
             {existing && <p className="xs muted">Sửa không xóa khoản cũ. App hủy khoản cũ rồi ghi khoản mới, cả hai vẫn xem được trong Lịch sử.</p>}
           </>
         )}

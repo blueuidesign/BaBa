@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { ddmm, timeHM, vnd } from '../lib/format';
 import { fetchOrgSettings } from '../lib/settings';
 import { recordPath, saveCashFixNote } from '../lib/cashRecord';
-import { diffText, snapDiff, type CashFix, type CashSnap } from '../lib/dayReport';
+import { diffText, fixVerb, snapDiff, type CashFix, type CashSnap } from '../lib/dayReport';
 import { reasonDialog } from './ui';
 
 const KIND: Record<CashFix['edits'][number]['kind'], string> = { handover: 'giao chủ', give: 'chủ giao', open: 'két đầu ngày' };
@@ -27,11 +27,13 @@ export function CashFixPart({ e, outletId, date, canManage, onSaved }: {
   const [err, setErr] = useState<string | null>(null);
   useEffect(() => { fetchOrgSettings(outletId).then((x) => setIgnore(Number(x.cash.diff_ignore_vnd ?? 1000))).catch(() => {}); }, [outletId]);
   const fix = e.fix;
-  if (!fix || !fix.edits.length) return null;
+  if (!fix || (!fix.edits.length && !fix.late?.length && !fix.returns?.length)) return null;
   const d0 = snapDiff(e);
   const counted = e.cash_counted_vnd;
   const d = counted == null ? null : counted - ((e.cash_open_vnd || 0) + (e.cash_given_vnd || 0) + (e.expected_cash_vnd || 0) - (e.shift_expense_vnd || 0) - (e.cash_taken_vnd || 0));
-  const needNote = d != null && d0 != null && d !== d0 && (Math.abs(d + (e.cash_topup_vnd || 0)) > ignore || Math.abs(d - d0) > ignore) && !fix.note;
+  // Phần lệch đổi do ghi bù khoản chi (0206) đã có lý do lúc ghi, không bắt chủ ghi thêm
+  const dEdit = d == null ? null : d - (fix.shift_expense_vnd || 0);
+  const needNote = fix.edits.length > 0 && dEdit != null && d0 != null && dEdit !== d0 && (Math.abs(d! + (fix.bu_vnd ?? e.cash_topup_vnd ?? 0)) > ignore || Math.abs(dEdit - d0) > ignore) && !fix.note;
 
   async function addNote() {
     const reason = await reasonDialog({ title: 'Ghi lý do lệch mới', text: `Két ${ddmm(date)} lúc đếm ${timeHM(e.created_at)}: trước khi sửa ${diffText(d0 ?? 0)}, bây giờ ${diffText(d ?? 0)}. Nhân viên không phải ghi lại báo cáo.`,
@@ -46,7 +48,11 @@ export function CashFixPart({ e, outletId, date, canManage, onSaved }: {
 
   return (
     <div style={{ marginTop: 6, padding: '8px 10px', borderRadius: 8, background: 'var(--bg-200, #f1f1f1)', display: 'flex', flexDirection: 'column', gap: 4 }}>
-      {d0 != null && d0 !== d && <span className="small"><b>Trước khi sửa: {diffText(d0).toUpperCase()}</b></span>}
+      {d0 != null && d0 !== d && <span className="small"><b>Trước khi {fixVerb(fix)}: {diffText(d0).toUpperCase()}</b></span>}
+      {/* SD06: khoản chi trước khi đếm, ghi bù sau */}
+      {(fix.late || []).map((x) => <Link key={x.id} to={`/lich-su/expense/${x.id}`} className="xs" style={{ color: 'inherit', textDecoration: 'none', display: 'flex', justifyContent: 'space-between', gap: 6 }}>
+        <span>{x.name} {vnd(x.vnd)}: chi trước khi đếm, <b>{x.by || 'nhân viên'} ghi bù lúc {timeHM(x.at)}</b>{x.at.slice(0, 10) !== e.created_at.slice(0, 10) ? ` ngày ${ddmm(x.at.slice(0, 10))}` : ''}{x.reason ? ` · lý do két thừa: ${x.reason}` : ''}</span><span className="muted">›</span>
+      </Link>)}
       {fix.edits.map((x) => (
         <Link key={x.id} to={recordPath(x.kind, x.record_id)} className="xs" style={{ color: 'inherit', textDecoration: 'none', display: 'flex', justifyContent: 'space-between', gap: 6 }}>
           <span>{x.cancel ? 'Đã hủy' : 'Đã sửa'} {KIND[x.kind]} {timeHM(x.orig_at)}: {x.cancel ? vnd(x.old_vnd) : `${vnd(x.old_vnd).replace(' đ', '')} → ${vnd(x.new_vnd)}`} · {ddmm(x.at.slice(0, 10))} {timeHM(x.at)}{x.by ? ` · ${x.by}` : ''} · {x.reason}</span>
@@ -58,6 +64,28 @@ export function CashFixPart({ e, outletId, date, canManage, onSaved }: {
         ? <button type="button" className="chip" style={{ alignSelf: 'flex-start', color: 'var(--danger)' }} disabled={busy} onClick={addNote}>Ghi lý do lệch mới</button>
         : <span className="xs" style={{ color: 'var(--danger)' }}>Lệch mới chưa có lý do: chủ ghi ở Cần xử lý.</span>)}
       {err && <span className="err">{err}</span>}
+    </div>
+  );
+}
+
+/** Tiền bù khi có phần bù dư vì nhớ khoản chi muộn (0206, SD12, SD14): bù lúc nào, đã trả lại chưa, bù thật bao nhiêu. */
+export function TopupBack({ e, later, outletId, date, canManage, inBox }: { e: { cash_topup_vnd?: number | null; created_at: string; fix?: CashFix | null }; later: { id: string; created_at: string; topup_vnd?: number }[];
+  outletId: string; date: string; canManage: boolean; /** Tiền lẽ ra đang có trong két, chỉ truyền khi chưa bàn giao */ inBox?: number | null }) {
+  const f = e.fix;
+  if (!f || (!f.due_vnd && !f.returns?.length)) return null;
+  const row = (k: string, a: string, b: string) => <div key={k} className="row between small"><span>{a}</span><span className="num">{b}</span></div>;
+  return (
+    <div style={{ borderTop: '1px solid var(--border)', marginTop: 8, paddingTop: 8, display: 'flex', flexDirection: 'column', gap: 4 }}>
+      <span className="xs strong muted" style={{ letterSpacing: '.3px' }}>TIỀN BÙ</span>
+      {!!e.cash_topup_vnd && row('d', `${timeHM(e.created_at)} Nhân viên bù vào két`, `+${vnd(e.cash_topup_vnd)}`)}
+      {later.map((h) => row(h.id, `${timeHM(h.created_at)} Nhân viên bù lúc bàn giao`, `+${vnd(h.topup_vnd || 0)}`))}
+      {(f.returns || []).map((r) => row(r.at, `${timeHM(r.at)} ${r.source === 'till' ? `${r.by || 'Nhân viên'} lấy lại phần bù dư` : `${r.by || 'Chủ'} trả lại phần bù dư`}`, `−${vnd(r.vnd)}`))}
+      {!!f.due_vnd && (canManage
+        ? <Link to={`/tien-mat/tra-bu?o=${outletId}&d=${date}`} className="row between small strong" style={{ color: 'var(--warn)', minHeight: 40, textDecoration: 'none' }}><span>Chủ cần trả lại phần bù dư</span><span className="num">{vnd(f.due_vnd)} ›</span></Link>
+        : <span className="small strong" style={{ color: 'var(--warn)' }}>Chủ cơ sở cần trả lại {vnd(f.due_vnd)} bù dư</span>)}
+      {!f.due_vnd && <div className="row between small" style={{ borderTop: '1px solid var(--border)', paddingTop: 4 }}><b>Nhân viên bù thật</b><b className="num">{vnd(f.bu_vnd || 0)}</b></div>}
+      {!!f.late?.length && <span className="xs muted">Bù dư vì ghi trễ khoản {f.late.map((x) => `${x.name} ${vnd(x.vnd)}`).join(', ')}</span>}
+      {inBox != null && <div className="row between small" style={{ borderTop: '1px solid var(--border)', paddingTop: 4 }}><b>Trong két bây giờ lẽ ra</b><b className="num">{vnd(inBox)}</b></div>}
     </div>
   );
 }
