@@ -106,7 +106,7 @@ export function OverviewBody() {
                   {mini('Doanh thu', short(o.revenue))}{mini('Ly', o.parts)}{mini('Lãi gộp', short(o.revenue - o.cogs))}
                   {mini('Két', !o.ended ? '–' : o.cash_diff ? short(o.cash_diff) : 'khớp', o.cash_diff < 0 ? red : undefined)}
                 </div>
-                <div className="xs muted" style={{ marginTop: 6 }}>Kho: <span style={o.weigh_over ? red : undefined}>{o.weigh_over ? `${o.weigh_over} vượt mức` : 'khớp'}</span> · Công: <span style={o.late_in || !o.checked_in ? red : undefined}>{!o.checked_in ? 'chưa ai chấm' : o.late_in ? `${o.late_in} vào trễ` : 'đúng giờ'}</span></div>
+                <div className="xs muted" style={{ marginTop: 6 }}>Kho: <span style={o.weigh_over || o.cup_short ? red : undefined}>{[o.weigh_over ? `${o.weigh_over} vượt mức` : '', o.cup_short ? `thiếu ${o.cup_short} ly` : ''].filter(Boolean).join(', ') || 'khớp'}</span> · Công: <span style={o.late_in || !o.checked_in ? red : undefined}>{!o.checked_in ? 'chưa ai chấm' : o.late_in ? `${o.late_in} vào trễ` : 'đúng giờ'}</span></div>
               </section>
             ))}
             {k.map((o) => (

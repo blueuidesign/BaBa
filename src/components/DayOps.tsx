@@ -17,15 +17,16 @@ const hmm = (m: number) => `${Math.floor(m / 60)} giờ ${String(m % 60).padStar
 export function DayOps({ outletId, date, part }: { outletId: string; date: string; part: 'top' | 'body' }) {
   const { data } = useLoad(async () => {
     const r = await fetchDayReport(outletId, date);
-    const [weighs, ret] = await Promise.all([
+    const [weighs, ret, cups] = await Promise.all([
       // 0181: mỗi nguyên liệu một dòng tổng quy gốc, kèm lượng đã cân và lệch (C7: hiện ở Báo cáo cuối ngày)
       r.end ? supabase.rpc('fn_day_end_weigh_detail', { p_day_end: r.end.id }) : Promise.resolve({ data: [] }),
-      r.end ? supabase.from('stock_transfers').select('stock_transfer_lines(qty)').eq('day_end_id', r.end.id).eq('hidden', false) : Promise.resolve({ data: [] })
+      r.end ? supabase.from('stock_transfers').select('stock_transfer_lines(qty)').eq('day_end_id', r.end.id).eq('hidden', false) : Promise.resolve({ data: [] }),
+      r.end ? supabase.rpc('fn_day_end_cup_detail', { p_day_end: r.end.id }) : Promise.resolve({ data: [] }) // 0217, HB05
     ]);
-    return { r, weighs: (weighs.data || []) as any[], returned: ((ret.data || []) as any[]).flatMap((t) => t.stock_transfer_lines || []).reduce((a: number, l: { qty: number }) => a + Number(l.qty), 0) };
+    return { r, weighs: (weighs.data || []) as any[], cups: (cups.data || []) as { product_id: string; name: string; net: number; short: number; extra: number; money: number }[], returned: ((ret.data || []) as any[]).flatMap((t) => t.stock_transfer_lines || []).reduce((a: number, l: { qty: number }) => a + Number(l.qty), 0) };
   }, [outletId, date]);
   if (!data) return null;
-  const { r } = data;
+  const { r, cups } = data;
   const e = r.end;
   const link = `/bao-cao-ngay?o=${outletId}&d=${date}`;
   if (part === 'top') return (
@@ -72,22 +73,41 @@ export function DayOps({ outletId, date, part }: { outletId: string; date: strin
         </section>
       )}
       {!data.weighs.length && e?.weigh_skipped && <section className="card" style={{ gap: 2 }}><div className="row between"><span className="strong">Đối chiếu nguyên liệu</span><span className="small strong">Không kiểm</span></div><span className="xs muted">Ngày này không bắt buộc kiểm. Lệch, nếu có, hiện ở ngày kiểm kế tiếp.</span></section>}
-      {data.weighs.length > 0 && (
+      {(data.weighs.length > 0 || cups.length > 0) && (() => {
+        const th = (a: string, b: string) => <div className="row xs muted" style={{ borderBottom: '1px solid var(--border)', padding: '4px 0' }}><span className="grow">{a}</span><span style={{ width: 72, textAlign: 'right' }}>{b}</span><span style={{ width: 72, textAlign: 'right' }}>Lệch</span></div>;
+        const base = data.weighs.filter((w) => w.baseline).length;
+        const money = (n: number) => `${n < 0 ? '−' : n > 0 ? '+' : ''}${Math.abs(n).toLocaleString('vi-VN')} đ`;
+        const ing = data.weighs.reduce((a, w) => a + Number(w.money || 0), 0), cup = cups.reduce((a, c) => a + Number(c.money || 0), 0), lack = cups.reduce((a, c) => a + c.short, 0);
+        return (
         <section className="card">
           <div className="row between"><span className="strong">Đối chiếu nguyên liệu</span><Link to={`/bao-cao/doi-chieu-kho?d=${date}`} className="small strong" style={{ color: 'var(--ink-brand)' }}>Xem hết ›</Link></div>
-          {row('Đã cân', `${data.weighs.length} loại · ${over.length ? `${over.length} vượt mức` : 'trong mức'}`, over.length ? bad : undefined)}
-          {data.weighs.some((w) => Number(w.money)) && row('Ước tính tiền lệch', `${data.weighs.reduce((a, w) => a + Number(w.money || 0), 0) < 0 ? '−' : '+'}${Math.abs(data.weighs.reduce((a, w) => a + Number(w.money || 0), 0)).toLocaleString('vi-VN')} đ`)}
-          <div className="row xs muted" style={{ borderBottom: '1px solid var(--border)', padding: '4px 0' }}><span className="grow">Nguyên liệu{data.weighs.some((w) => w.basis === 'raw') ? ' (quy gốc)' : ''}</span><span style={{ width: 64, textAlign: 'right' }}>Đã cân</span><span style={{ width: 64, textAlign: 'right' }}>Lệch</span></div>
+          {data.weighs.length > 0 && row('Đã cân', `${data.weighs.length} loại · ${over.length ? `${over.length} vượt mức` : base === data.weighs.length ? 'số khởi đầu' : 'trong mức'}`, over.length ? bad : undefined)}
+          {/* HB05 (Tùng 24/12 16:23): ly chia sẵn đếm theo ly, hiện riêng */}
+          {cups.length > 0 && row('Ly chia sẵn đã đếm', `${cups.length} món · ${lack ? `thiếu ${lack} ly` : 'không thiếu'}`, lack ? bad : undefined)}
+          {data.weighs.length > 0 && th(`Nguyên liệu${data.weighs.some((w) => w.basis === 'raw') ? ' (quy gốc)' : ''}`, 'Đã cân')}
           {data.weighs.map((w) => (
             <div key={w.ingredient_id} className="row small" style={{ padding: '2px 0' }}>
               <span className="grow">{w.name}{w.estimated ? <span className="xs muted"> ước tính</span> : null}</span>
-              <span className="num" style={{ width: 64, textAlign: 'right' }}>{Math.round(Number(w.net_qty)).toLocaleString('vi-VN')} {w.unit === 'ml' ? 'ml' : 'g'}</span>
-              <span className="num" style={{ width: 64, textAlign: 'right', ...(w.over ? bad : {}) }}>{Number(w.diff_qty) ? g(Number(w.diff_qty)).replace(' g', '') : '0'}</span>
+              <span className="num" style={{ width: 72, textAlign: 'right' }}>{Math.round(Number(w.net_qty)).toLocaleString('vi-VN')} {w.unit === 'ml' ? 'ml' : 'g'}</span>
+              <span className={w.baseline ? 'xs muted' : 'num'} style={{ width: 72, textAlign: 'right', ...(w.over ? bad : {}) }}>{w.baseline ? 'khởi đầu' : Number(w.diff_qty) ? g(Number(w.diff_qty)).replace(' g', '') : '0'}</span>
             </div>
           ))}
+          {base > 0 && <span className="xs muted">Khởi đầu: kho vừa đặt về 0 nên app lấy số cân làm tồn, chưa tính lệch.</span>}
+          {cups.length > 0 && <div style={{ marginTop: 6 }}>{th('Ly chia sẵn', 'Đếm được')}</div>}
+          {cups.map((c) => (
+            <div key={c.product_id} className="row small" style={{ padding: '2px 0' }}>
+              <span className="grow">{c.name}</span>
+              <span className="num" style={{ width: 72, textAlign: 'right' }}>{c.net} ly</span>
+              <span className="num" style={{ width: 72, textAlign: 'right', ...(c.short ? bad : {}) }}>{c.short ? `−${c.short}` : c.extra ? `dư ${c.extra}` : '0'}</span>
+            </div>
+          ))}
+          {(ing !== 0 || cup !== 0) && <div style={{ borderTop: '1px solid var(--border)', marginTop: 4, paddingTop: 2 }}>
+            {ing !== 0 && cup !== 0 && <>{row('Nguyên liệu lệch', money(ing))}{row('Ly thiếu', money(cup))}</>}
+            {row('Ước tính tiền lệch', <b>{money(ing + cup)}</b>)}
+          </div>}
           {data.returned > 0 && row('Trả về bếp', `${Math.round(data.returned).toLocaleString('vi-VN')} g`)}
-        </section>
-      )}
+        </section>);
+      })()}
     </>
   );
 }

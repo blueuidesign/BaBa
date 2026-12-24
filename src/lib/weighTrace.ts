@@ -3,9 +3,9 @@ import { supabase } from './supabase';
 /** Vì sao một nguyên liệu lệch (thiết kế DG04, migration 0203): từ lần cân trước tới lần này, các đơn đã trừ, phần mang sang, các ngày trước. */
 export type TraceSplit = Partial<Record<'waste' | 'sent' | 'count' | 'order_fix', number>>;
 export type TraceRow = { at: string; timed: boolean; since_date: string | null; since_at: string | null; prev: number | null; got: number | null; used: number; open: number | null;
-  split: TraceSplit; rest: number; expected: number; net: number; diff: number; limit: number; over: boolean; estimated: boolean; reason: string | null; note: string | null; by: string; money: number };
+  split: TraceSplit; rest: number; expected: number; net: number; diff: number; limit: number; over: boolean; baseline?: boolean; estimated: boolean; reason: string | null; note: string | null; by: string; money: number };
 export type TraceOrder = { id: string; at: string; date: string; qty: number; names: string | null };
-export type TraceDay = { date: string; expected: number; net: number; diff: number; over: boolean; estimated: boolean; reason: string | null };
+export type TraceDay = { date: string; expected: number; net: number; diff: number; over: boolean; baseline?: boolean; estimated: boolean; reason: string | null };
 export type WeighTrace = { name: string; unit: string; date: string; raw?: boolean; row: TraceRow | null; orders?: TraceOrder[]; after?: { sold: number; orders: number; other: number } | null; history: TraceDay[] };
 
 export async function fetchWeighTrace(outletId: string, ingredientId: string, date: string): Promise<WeighTrace> {
@@ -27,8 +27,9 @@ export function traceLines(r: TraceRow): { label: string; qty: number; kind: 'go
 }
 
 /** Nhãn một ngày: sổ âm nghĩa là đã bán nhiều hơn số ghi vào kho, nên phần thừa ngày đó không phải thừa thật. */
-export function dayBadge(d: Pick<TraceDay, 'expected' | 'diff' | 'over' | 'estimated'>): { text: string; tone: 'ok' | 'warn' | 'danger' | 'muted' } {
+export function dayBadge(d: Pick<TraceDay, 'expected' | 'diff' | 'over' | 'estimated' | 'baseline'>): { text: string; tone: 'ok' | 'warn' | 'danger' | 'muted' } {
   if (d.estimated) return { text: 'Ước tính', tone: 'muted' };
+  if (d.baseline) return { text: 'Số khởi đầu', tone: 'muted' };
   if (d.expected < 0) return { text: 'Chưa ghi hàng vào', tone: 'warn' };
   if (!d.over) return { text: 'Trong mức', tone: 'ok' };
   return { text: d.diff < 0 ? 'Thiếu' : 'Thừa', tone: 'danger' };

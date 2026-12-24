@@ -4,7 +4,7 @@ import { sumNet, type NetReport } from './profit';
 /** Tổng quan chuỗi (thiết kế BK01, BK03; migration 0112). */
 export type ChainBranch = {
   id: string; name: string; kitchen: false; revenue: number; cogs: number; parts: number; gift_qty: number; waste_qty: number; gift_cost: number; waste_cost: number;
-  sell_days: number; cash_diff: number; ended: number; ended_at: string | null; weigh_over: number; checked_in: number; late_in: number; diff_vnd: number;
+  sell_days: number; cash_diff: number; ended: number; ended_at: string | null; weigh_over: number; /** 0217: ly chia sẵn thiếu khi kiểm */ cup_short?: number; checked_in: number; late_in: number; diff_vnd: number;
 };
 export type ChainKitchen = { id: string; name: string; kitchen: true; deliveries: number; to_receive: number; waste_vnd: number; plan_at: string | null; diff_vnd: number };
 export type ChainOverview = { from: string; to: string; prev_revenue: number; outlets: (ChainBranch | ChainKitchen)[] };

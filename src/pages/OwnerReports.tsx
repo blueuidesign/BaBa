@@ -153,15 +153,16 @@ export function StockCheckReport() {
                 <tbody>
                   {shownRows.map((r) => { const pc = pctOfUse(r.diff, r.used); const c = r.over ? { color: 'var(--danger)', fontWeight: 600 } : undefined; return (
                     <tr key={r.ingredient_id} style={{ borderTop: '1px solid var(--border)' }}>
-                      <td style={{ padding: '6px 6px 6px 0', whiteSpace: 'normal' }}>{r.cup ? <span className="strong">{r.name} <span className="xs muted">ly chia sẵn</span></span> : <Link to={`/bao-cao/doi-chieu-kho/${r.ingredient_id}?o=${oid}&d=${date}`} className="strong" style={{ color: 'var(--ink-brand)', textDecoration: 'none', display: 'inline-block', padding: '4px 0' }}>{r.name} ›</Link>}{r.reason && <span className="xs muted" style={{ display: 'block' }}>{r.by}: {r.reason}</span>}</td>
+                      <td style={{ padding: '6px 6px 6px 0', whiteSpace: 'normal' }}>{r.cup ? <span className="strong">{r.name} <span className="xs muted">ly chia sẵn</span></span> : <Link to={`/bao-cao/doi-chieu-kho/${r.ingredient_id}?o=${oid}&d=${date}`} className="strong" style={{ color: 'var(--ink-brand)', textDecoration: 'none', display: 'inline-block', padding: '4px 0' }}>{r.name} ›</Link>}{r.baseline && <span className="xs muted" style={{ display: 'block' }}>Số khởi đầu, không tính lệch</span>}{r.reason && !r.baseline && <span className="xs muted" style={{ display: 'block' }}>{r.by}: {r.reason}</span>}</td>
                       <td className="num" style={{ textAlign: 'right', paddingLeft: 6 }}>{g(r.expected)}</td><td className="num" style={{ textAlign: 'right', paddingLeft: 6 }}>{g(r.net)}</td>
-                      <td className="num" style={{ textAlign: 'right', paddingLeft: 6, ...c }}>{r.diff ? `${r.diff > 0 ? '+' : '−'}${g(Math.abs(r.diff))} ${r.cup ? 'ly' : 'g'}` : r.extra ? `dư ${r.extra} ly` : '0'}</td>
-                      <td className="num" style={{ textAlign: 'right', paddingLeft: 6, ...c }}>{r.diff && pc != null ? `${pc.toLocaleString('vi-VN')}%` : ''}</td>
+                      <td className="num" style={{ textAlign: 'right', paddingLeft: 6, ...c }}>{r.baseline ? '–' : r.diff ? `${r.diff > 0 ? '+' : '−'}${g(Math.abs(r.diff))} ${r.cup ? 'ly' : 'g'}` : r.extra ? `dư ${r.extra} ly` : '0'}</td>
+                      <td className="num" style={{ textAlign: 'right', paddingLeft: 6, ...c }}>{!r.baseline && r.diff && pc != null ? `${pc.toLocaleString('vi-VN')}%` : ''}</td>
                     </tr>); })}
                 </tbody>
               </table>
               <span className="xs muted" style={{ display: 'block', marginTop: 6 }}>Bấm tên nguyên liệu để xem vì sao lệch. % tính trên lượng dùng trong ngày. Lẽ ra còn đã trừ phần nằm trong chai tồn. Nước đường, đường thốt nốt, hoa nhài kiểm ở mỗi lần nấu nước đường nên không có dòng.</span>
             </section>
+            {rows.some((r) => r.baseline) && <span className="small muted">Số khởi đầu là lần cân đầu tiên sau khi kho được đặt về 0. App lấy số cân làm tồn, từ lần kiểm sau mới so lệch.</span>}
             <section className="card">
               <div className="strong" style={{ marginBottom: 4 }}>Tiền của phần lệch</div>
               <div className="row between small"><span>Thiếu</span><span className="num">{signed(tot.short)} đ</span></div>
