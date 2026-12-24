@@ -12,10 +12,17 @@ begin
   update day_ends set created_at = now() - interval '1 hour' where id = v;
   return v;
 end $$;
-create function t.chi(a uuid, p_vnd int, p_more jsonb default '{}') returns jsonb language sql as $$
+create function t.chi1(a uuid, p_vnd int, p_more jsonb default '{}') returns jsonb language sql as $$
   select fn_post_expense_v2(jsonb_build_object('outlet_id', a, 'client_id', gen_random_uuid(), 'amount_vnd', p_vnd, 'spent_on', vn_today(), 'item_name', 'Dây gai buộc card',
     'cash_source', 'till', 'category_id', (select c.id from expense_categories c join outlets o on o.org_id = c.org_id where o.id = a and c.code = 'khac' and c.valid_to is null limit 1)) || p_more)
 $$;
+-- 0212 (Tùng 24/12 10:46): chỉ chủ chọn được "trước khi đếm", nên khoản Trước ghi bằng tài khoản chủ rồi trả lại người đang đăng nhập
+create function t.chi(a uuid, p_vnd int, p_more jsonb default '{}') returns jsonb language plpgsql as $$
+declare u uuid := auth.uid(); r jsonb;
+begin
+  if (p_more->>'before_count')::boolean then perform t.login((select user_id from memberships where outlet_id = a and role = 'owner' limit 1)); end if;
+  r := t.chi1(a, p_vnd, p_more); perform t.login(u); update expenses set created_by = u where id = (r->>'id')::uuid; return r;
+end $$;
 create function t.ket(a uuid) returns int language sql as $$ -- tiền trong két lúc này, chưa bàn giao
   select ((x->>'counted_vnd')::int + (x->>'topup_vnd')::int + (x->>'delta_vnd')::int) from _cash_after_count(a, vn_today()) x
 $$;
@@ -52,7 +59,7 @@ begin
   -- Trước khi đếm: thiếu 50.300 thành thiếu 300, két vẫn 9.700
   begin
     perform t.login(s); d := t.ngay(a, 9700, 0, 'Không rõ');
-    perform t.throws(format('select t.chi(%L, 50000)', a), 'thiếu câu trả lời thì chặn', '%Chọn lấy tiền ra trước hay sau khi đếm két%');
+    perform t.login(ow); perform t.throws(format('select t.chi(%L, 50000)', a), 'chủ thiếu câu trả lời thì chặn', '%Chọn lấy tiền ra trước hay sau khi kiểm két%'); perform t.login(s);
     i := fn_before_count_info(a, vn_today(), 50000);
     perform t.eq((i->>'net_vnd')::int, -50300, 'xem trước: đang thiếu'); perform t.eq((i->>'after_net_vnd')::int, -300, 'xem trước: chọn Trước còn thiếu 300');
     perform t.eq((i->>'box_vnd')::int, 9700, 'xem trước: tiền trong két');
@@ -62,7 +69,6 @@ begin
     perform t.eq(t.ket(a), 9700, 'chọn Trước: két không trừ thêm');
     perform t.eq((_cash_after_count(a, vn_today())->>'diff_at_count_vnd')::int, -300, 'lệch lúc đếm còn 300');
     perform t.eq((_cash_fix(a, vn_today())->>'shift_expense_vnd')::int, 50000, 'app biết phần ghi bù');
-    perform t.ok(exists (select 1 from notifications where outlet_id = a and kind = 'cash_handover' and dedupe_key like 'late_expense:%' and audience = 'managers' and body like '%Dây gai%Trước khi ghi bù thiếu 50.300%'), 'chủ được báo');
     perform t.login(ow); perform t.ok(not t.viec('%két thiếu%'), 'còn 300: ra khỏi Cần xử lý');
     perform t.eq((fn_shrinkage(vn_today(), vn_today(), a)->>'cash_diff')::int, -300, 'hao hụt tính theo kết quả mới');
     -- Hủy khoản chi: trở lại như trước
@@ -73,14 +79,15 @@ begin
     r := fn_edit_expense((r->>'id')::uuid, jsonb_build_object('client_id', gen_random_uuid(), 'amount_vnd', 40000, 'spent_on', vn_today(), 'category_id', cat));
     perform t.eq((_cash_calc(d)).net, -10300, 'sửa số tiền: giữ câu trả lời Trước');
     r := fn_edit_expense((r->>'id')::uuid, jsonb_build_object('client_id', gen_random_uuid(), 'amount_vnd', 40000, 'spent_on', vn_today(), 'category_id', cat, 'before_count', false));
+    perform t.eq((_cash_calc(d)).net, -10300, 'nhân viên đổi sang Sau: giữ dấu của chủ'); perform t.login(ow);
+    r := fn_edit_expense((r->>'id')::uuid, jsonb_build_object('client_id', gen_random_uuid(), 'amount_vnd', 40000, 'spent_on', vn_today(), 'category_id', cat, 'before_count', false));
     perform t.eq((_cash_calc(d)).net, -50300, 'đổi sang Sau: thiếu lại'); perform t.eq(t.ket(a), -30300, 'đổi sang Sau: két trừ 40.000');
     perform t.dung('truoc');
   exception when sqlstate 'P0099' then null; end;
 
-  -- Két khớp mà chọn Trước: thành thừa, bắt lý do (T5)
+  -- Két khớp mà chủ chọn Trước: thành thừa, vẫn cho lưu; có lý do thì giữ (0212)
   begin
     perform t.login(s); d := t.ngay(a, 60000, 0, null);
-    perform t.throws(format('select t.chi(%L, 20000, ''{"before_count": true}'')', a), 'thành thừa thì phải có lý do', '%thành thừa 20.000%');
     r := t.chi(a, 20000, '{"before_count": true, "before_reason": "Trả nhầm tiền thối"}');
     perform t.eq((_cash_calc(d)).net, 20000, 'thừa 20.000');
     perform t.login(ow); perform t.ok(t.viec('%két thừa 20.000%Trả nhầm tiền thối%'), 'thừa vào Cần xử lý kèm lý do');
@@ -115,7 +122,6 @@ begin
     r := t.chi(a, 50000, '{"before_count": true}');
     perform t.eq((r->'late'->>'due_vnd')::int, 50000, 'chủ còn phải trả 50.000'); perform t.eq((_cash_calc(d)).net, 0, 'két khớp');
     perform t.throws(format('select fn_return_topup(%L::jsonb)', jsonb_build_object('outlet_id', a, 'business_date', vn_today(), 'amount_vnd', 50000)), 'nhân viên không ghi được', '%Chỉ chủ cơ sở%');
-    perform t.ok(exists (select 1 from notifications where outlet_id = a and kind = 'cash_handover' and title like '%cần trả lại%50.000%'), 'chủ được báo');
     perform t.login(ow); perform t.ok(t.viec('%cần trả lại nhân viên 50.000%'), 'có ở Cần xử lý');
     perform t.throws(format('select fn_return_topup(%L::jsonb)', jsonb_build_object('outlet_id', a, 'business_date', vn_today(), 'amount_vnd', 40000)), 'sai số thì chặn', '%vừa đổi thành 50.000%');
     p := gen_random_uuid();
@@ -153,7 +159,7 @@ begin
     perform t.login(s); d := t.ngay(a, 9700, 0, 'Không rõ');
     i := jsonb_build_object('outlet_id', a, 'business_date', vn_today(), 'total_vnd', 50000, 'cash_source', 'till', 'lines', (select jsonb_agg(jsonb_build_object('ingredient_id', x.id, 'qty', 10, 'unit_cost_vnd', 2500))
           from (select distinct on (grp) id from ingredients where org_id = (f->>'org')::uuid and status = 'active' and code in ('day_gai_m', 'thot_not', 'duong_thot_not', 'chai_330', 'dau_do') order by grp) x));
-    perform t.throws(format('select fn_post_purchase(%L::jsonb)', i || jsonb_build_object('client_id', gen_random_uuid())), 'nhập hàng cũng hỏi', '%Chọn lấy tiền ra trước%');
+    perform t.login(ow); perform t.throws(format('select fn_post_purchase(%L::jsonb)', i || jsonb_build_object('client_id', gen_random_uuid())), 'nhập hàng cũng hỏi', '%Chọn lấy tiền ra trước%');
     r := fn_post_purchase(i || jsonb_build_object('client_id', gen_random_uuid(), 'before_count', true));
     perform t.eq((select sum(amount_vnd)::int from expenses where purchase_id = (r->>'id')::uuid and before_count), 50000, 'mọi khoản chi của phiếu theo câu trả lời');
     perform t.eq((_cash_calc(d)).net, -300, 'nhập hàng: còn thiếu 300');

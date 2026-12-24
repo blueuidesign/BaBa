@@ -1,3 +1,4 @@
+import type { TimingMark } from './cashTiming';
 import { supabase } from './supabase';
 import { fetchAttendance, type AttRow } from './attendance';
 import { fetchCashGives, givenSplit, type CashGive } from './cashGive';
@@ -106,10 +107,10 @@ export type CashFixEdit = { id: string; kind: 'handover' | 'give' | 'open'; key:
 /** 0206 (Tùng 23/12 16:52, SD06, SD14): khoản chi từ két ghi sau khi đếm mà tiền đã lấy ra trước khi đếm; phần bù dư đã trả lại */
 export type LateExpense = { id: string; name: string; vnd: number; at: string; by: string | null; reason: string | null };
 export type TopupReturn = { source: 'till' | 'owner'; vnd: number; at: string; by: string | null };
-export type CashFix = { shift_expense_vnd?: number; late?: LateExpense[]; /** Tiền bù thật tính cho lần đếm (đếm + bàn giao, đã trừ phần dư) */ bu_vnd?: number;
+export type CashFix = { /** 0212: tiền mặt của đơn và các khoản chủ đã đổi thành trước khi kiểm (SD34) */ expected_cash_vnd?: number; marks?: TimingMark[]; shift_expense_vnd?: number; late?: LateExpense[]; /** Tiền bù thật tính cho lần đếm (đếm + bàn giao, đã trừ phần dư) */ bu_vnd?: number;
   excess_vnd?: number; due_vnd?: number; returns?: TopupReturn[]; cash_open_vnd: number; cash_given_vnd: number; cash_taken_vnd: number; edits: CashFixEdit[];
   /** Lý do chủ ghi cho lệch mới, sau lần sửa cuối */ note: { reason: string; at: string; by: string | null } | null };
-const FIX_KEYS = ['cash_open_vnd', 'cash_given_vnd', 'cash_taken_vnd', 'shift_expense_vnd'] as const;
+const FIX_KEYS = ['cash_open_vnd', 'cash_given_vnd', 'cash_taken_vnd', 'shift_expense_vnd', 'expected_cash_vnd'] as const;
 const LIVE_KEYS = ['cash_open_vnd', 'cash_given_open_vnd', 'cash_given_vnd', 'shift_expense_vnd', 'cash_taken_vnd', 'expected_cash_vnd', 'expected_transfer_vnd'] as const;
 export type CashSnap = { [K in (typeof LIVE_KEYS)[number]]?: number | null };
 /** Số tính lại của các bản ghi cuối ngày trong khoảng ngày; khóa `outlet|ngày`. Lỗi thì trả rỗng (màn dùng số chụp như cũ). */
@@ -130,16 +131,16 @@ export function withLive<E extends CashSnap>(e: E, l: CashLive | undefined): E &
   const snap: CashSnap = {};
   for (const k of LIVE_KEYS) snap[k] = e[k] ?? null;
   // 0173 (Tùng 13/12 20:35, S8): số đã sửa thay vào số cũ ở kết quả lúc đếm; `snap` giữ số trước khi sửa
-  const fix = l.fix && (l.fix.edits.length || l.fix.late?.length || l.fix.returns?.length) ? l.fix : null;
+  const fix = l.fix && (l.fix.edits.length || l.fix.late?.length || l.fix.marks?.length || l.fix.returns?.length) ? l.fix : null;
   if (!fix) return { ...e, snap };
   const out = { ...e, snap, fix } as E & { snap?: CashSnap; fix?: CashFix | null };
   for (const k of FIX_KEYS) if (fix[k]) (out as CashSnap)[k] = (e[k] ?? 0) + (fix[k] ?? 0);
   return out;
 }
 /** Lệch lúc đếm có đổi do sửa lịch sử tiền mặt (0173) hoặc ghi bù khoản chi trước khi đếm (0206) */
-export const fixChanged = (e: { fix?: CashFix | null }) => !!e.fix && (e.fix.edits.length > 0 || !!e.fix.late?.length);
+export const fixChanged = (e: { fix?: CashFix | null }) => !!e.fix && (e.fix.edits.length > 0 || !!e.fix.late?.length || !!e.fix.marks?.length);
 /** "sửa" hay "ghi bù": chữ dùng ở dòng Trước khi … */
-export const fixVerb = (f: CashFix) => (!f.late?.length ? 'sửa' : f.edits.length ? 'sửa, ghi bù' : 'ghi bù');
+export const fixVerb = (f: CashFix) => [f.edits.length ? 'sửa' : '', f.late?.length ? 'ghi bù' : '', f.marks?.length ? 'đổi' : ''].filter(Boolean).join(', ') || 'sửa';
 /** Tiền nhân viên bù thật cho lần đếm: máy chủ tính khi có ghi bù (đã trừ phần dư), còn lại như 0205 */
 export const buVnd = (e: { cash_topup_vnd?: number | null; fix?: CashFix | null }, diff: number | null, later: HandShort[]) =>
   e.fix?.bu_vnd ?? (e.cash_topup_vnd || 0) + laterTopupFor(diff, e.cash_topup_vnd, later);

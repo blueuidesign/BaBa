@@ -6,7 +6,7 @@ import { supabase } from './supabase';
  * hoặc sang két đầu ngày hôm sau. Đơn chưa đánh dấu cách nhận tiền coi như chưa có trong két (Tùng 20:35).
  */
 export type AfterKind = 'new' | 'edit_new' | 'edit_old' | 'cancel' | 'marked' | 'unmark' | 'expense' | 'expense_off' | 'topup_back' | `other:${string}`;
-export type AfterItem = { kind: AfterKind; at: string | null; order_id: string | null; seq: number | null; edit_from: number | null; placed_at: string | null; amount_vnd: number; /** 0206: tên khoản chi, tên người lấy lại tiền bù */ name?: string | null };
+export type AfterItem = { kind: AfterKind; at: string | null; order_id: string | null; seq: number | null; edit_from: number | null; placed_at: string | null; amount_vnd: number; /** 0212: khóa bản ghi để mở đúng màn sửa */ ref_kind?: 'order' | 'expense' | 'give' | null; ref_id?: string | null; /** 0206: tên khoản chi, tên người lấy lại tiền bù */ name?: string | null };
 export type AfterCount = {
   counted_at: string; counted_vnd: number | null; /** 0201: tiền nhân viên bù lúc đếm */ topup_vnd?: number; box_at_count_vnd: number; diff_at_count_vnd: number | null;
   items: AfterItem[]; delta_vnd: number; /** 0206: tiền nhân viên bù thật tính cho lần đếm, đã trừ phần bù dư */ bu_vnd?: number; handover_at: string | null; pending_vnd: number;

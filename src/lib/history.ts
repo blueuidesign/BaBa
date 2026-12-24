@@ -138,7 +138,7 @@ export const EDIT_HERE: HistoryKind[] = ['photo'];
 export function editLink(r: Pick<HistoryRow, 'kind' | 'id' | 'date' | 'status'>): { to: string; text: string } | null {
   switch (r.kind) {
     case 'order': return r.status === 'reversal' ? null : { to: `/bao-cao/don/${r.id}`, text: 'Mở đơn để sửa, hủy' };
-    case 'expense': return { to: '/chi-phi', text: 'Mở Chi phí để sửa, hủy' };
+    case 'expense': return r.status === 'active' ? { to: `/chi-phi?sua=${r.id}`, text: 'Sửa, hủy khoản chi' } : { to: '/chi-phi', text: 'Mở Chi phí' };
     case 'purchase': return { to: '/kho/nhap/phieu', text: 'Mở Phiếu đã nhập để sửa, hủy' };
     case 'waste': return { to: '/kho/huy/phieu', text: 'Mở Phiếu hủy hàng để hoàn tác' };
     case 'close': return { to: `/cuoi-ngay?ngay=${r.date}`, text: 'Mở Ghi cuối ngày để sửa, hoàn tác' };

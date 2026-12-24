@@ -12,16 +12,15 @@ export type BeforeInfo = {
   /** Phần nhân viên bù dư nếu chọn Trước; chủ trả hay tự lấy lại từ két */
   excess_vnd: number; from_owner: boolean; handover_at: string | null;
   box_vnd: number; answer: boolean | null; reason: string | null;
+  /** 0212 (Tùng 24/12 10:46): chỉ chủ và admin chọn được trước hay sau; nhân viên luôn là sau khi kiểm, chỉ thấy lời nhắc */ can_pick?: boolean;
 };
-/** Chọn Trước mà két thành thừa quá mức bỏ qua: phải có lý do (T5, SD09) */
-export const needsReason = (i: BeforeInfo) => i.after_net_vnd > i.ignore_vnd;
-export function beforeProblem(i: BeforeInfo | null, before: boolean | null, reason: string): string | null {
-  if (!i) return null;
+/** Chọn Trước mà két thành thừa quá mức bỏ qua: báo có thể chọn nhầm, vẫn cho lưu (0212) */
+export const goesOver = (i: BeforeInfo) => i.after_net_vnd > i.ignore_vnd;
+export function beforeProblem(i: BeforeInfo | null, before: boolean | null): string | null {
+  if (!i || i.can_pick === false) return null;
   if (before == null) return 'Chọn lấy tiền ra trước hay sau khi đếm két.';
-  if (before && needsReason(i) && !reason) return 'Chọn lý do két thừa, hoặc chọn Sau khi đếm nếu lúc đếm tiền này vẫn còn trong két.';
   return null;
 }
-export const LATE_REASONS = ['Thối nhầm', 'Không rõ', 'Khác'];
 /** "đang thiếu" / "đang thừa" / "khớp" kèm số tiền, dùng cho bảng tính dưới lựa chọn Trước */
 export const stateRow = (d: number): [string, string] => (d === 0 ? ['Két lúc đếm', 'khớp'] : [`Két lúc đếm đang ${d < 0 ? 'thiếu' : 'thừa'}`, vnd(Math.abs(d))]);
 export const resultRow = (d: number, ignore: number): [string, string] => (d === 0 ? ['Két lúc đếm', 'khớp'] : [d < 0 ? 'Còn thiếu' : d > ignore ? 'Két thành thừa' : 'Còn thừa', vnd(Math.abs(d))]);

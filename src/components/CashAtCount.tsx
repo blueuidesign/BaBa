@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 import { Icon } from './ui';
 import { vnd } from '../lib/format';
+import { timingPath } from '../lib/cashTiming';
 import { afterLabel, afterTag, afterTime, handoverHM, type AfterCount } from '../lib/afterCount';
 
 /**
@@ -36,8 +37,10 @@ export function AfterCountPart({ a, date, outAt, onRecount }: { a: AfterCount; d
           <span style={{ flex: 1, minWidth: 0 }} className="small">{afterLabel(x)}{tag && <><br /><span className="xs" style={{ background: '#f2f2f2', borderRadius: 6, padding: '1px 6px' }}>{tag}</span></>}</span>
           <b className="num small" style={{ whiteSpace: 'nowrap', color: x.amount_vnd < 0 ? 'var(--danger)' : undefined }}>{x.amount_vnd > 0 ? '+' : '−'}{vnd(Math.abs(x.amount_vnd)).replace(' đ', '')}</b>
         </>);
-        return x.order_id
-          ? <Link key={i} to={`/hoa-don?d=${date}`} className="row" style={{ gap: 8, minHeight: 44, color: 'inherit', textDecoration: 'none', alignItems: 'center' }}>{body}<Icon name="chev" size={16} /></Link>
+        // SD34: chạm một khoản là mở đúng màn sửa của khoản đó
+        const to = timingPath(x.order_id ? 'order' : x.ref_kind, x.order_id || x.ref_id);
+        return to
+          ? <Link key={i} to={to} className="row" style={{ gap: 8, minHeight: 44, color: 'inherit', textDecoration: 'none', alignItems: 'center' }}>{body}<Icon name="chev" size={16} /></Link>
           : <div key={i} className="row" style={{ gap: 8, minHeight: 36, alignItems: 'center' }}>{body}</div>;
       })}
       {!settled && (<>
