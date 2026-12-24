@@ -10,7 +10,7 @@ Sổ ghi thông tin gốc, theo quy tắc trong `CLAUDE.md` (Tùng 07/12/2026): 
 
 | Ngày | Ai | Nội dung |
 | --- | --- | --- |
-| 24/12/2026 11:46 | Tùng (test) | Chọn "Bấm trên máy tính của bạn" cho phần test trên app thật (Tùng tự đăng nhập tài khoản test, chỉ ba cơ sở test) | Đang nhờ kết nối máy tính |
+| 24/12/2026 11:46 | Tùng (test) | Chọn "Bấm trên máy tính của bạn" cho phần test trên app thật (Tùng tự đăng nhập tài khoản test, chỉ ba cơ sở test) | Đã bấm trọn một ngày bán ở Test - Hạ Long (hàng từ Bếp test): số khớp số tính tay, trừ hai lỗi két sửa ở 0213. Ba cơ sở thật không đổi |
 | 24/12/2026 10:04 | Tùng (test) | "lập kế hoachj test đầy đủ nhé, bạn nhớ phải test ở chi nhanh nào chưa?" | Đã lập kế hoạch 77 ca, chờ duyệt. Chỉ test ở Bếp test, Test - Hạ Long, Quầy Hồng Gai |
 | 24/12/2026 10:39 | Tùng (việc 26) | "bạn đưa lên app luôn nhé" | Thay lời hẹn sau 12:00: chạy 0210 và merge PR 302 ngay |
 | 24/12/2026 10:08 | Tùng (việc 26) | "nếu không làm xong trước 10:20 thì đừng đẩy lên app, để đến 12h hãng đẩy, vì nhân viên giờ đang thao tác" | Không kịp 10:20: đẩy sau 12:00 ngày 24/12 |
