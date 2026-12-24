@@ -338,7 +338,7 @@ function RevenueInner({ chips }: { chips?: ReactNode }) {
             </div>
 
             {canManage && range === 'month' && !picked && outlet.model !== 'KITCHEN' && <UnpaidOrders from={from} to={to} off={off} onOpen={() => { if (viewing) selectOutlet(outlet.id); }} />}
-            {range === 'month' && !picked && outlet.model !== 'KITCHEN' && <GiftPackReport from={from} to={to} />}
+            {(range === 'day' || range === 'month') && !picked && outlet.model !== 'KITCHEN' && <GiftPackReport from={from} to={to} />}
             {!picked && data!.discount > 0 && (
               <Link to={`/bao-cao/giam-gia?tu=${from}&den=${lastDay}`} className="card list-row" style={{ textDecoration: 'none', color: 'inherit' }}>
                 <span className="grow small">Giảm giá trong kỳ <span className="muted">· card, phần trăm, theo tiền</span></span>
