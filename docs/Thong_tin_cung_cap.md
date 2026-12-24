@@ -10,6 +10,7 @@ Sổ ghi thông tin gốc, theo quy tắc trong `CLAUDE.md` (Tùng 07/12/2026): 
 
 | Ngày | Ai | Nội dung |
 | --- | --- | --- |
+| 24/12/2026 17:12 | Tùng (việc 27) | "Gộp A1, A3, A4, A5. Gộp thêm: B1, B2, B5" (danh sách khách trùng gửi 15:58) | Đã gộp 9 hồ sơ vào 6 khách trên production 24/12: C trúc cafe, Thầy, Hà, C Phụng, Chị thuý baba, Tí em. Đơn không đổi. A2, B3, B4, B6, C giữ nguyên |
 | 24/12/2026 16:28 | Tùng (test) | "liệt kê các case cần tôi confirm nhé" | Đã gửi 4 quy tắc cần chốt (D5, B10, D1, K3) và 3 việc cần người làm |
 | 24/12/2026 16:26 | Tùng (việc 27) | "chạy đi" (cho phép chạy migration trên production) | Đã chạy 16:28, đơn cũ giữ nguyên, 72 khách thật và 1 khách test |
 | 24/12/2026 16:23 | Tùng (test) | "ảnh HB05 là ổn đấy, đếm theo ly phải hiện riêng như vậy. Xem có ảnh hưởng đến chỗ nào khác không" | Đã làm (0218): báo cáo ngày, và ba chỗ khác cũng thiếu ly: Tổng quan chuỗi, báo cáo nhân viên, Báo cáo của tôi |
