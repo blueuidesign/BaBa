@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useApp } from '../lib/app';
 import { useLoad } from '../lib/data';
-import { ddmm, timeHM, uuid, vnToday } from '../lib/format';
+import { ddmm, timeHM, uuid, vnToday, vnDay } from '../lib/format';
 import { Empty, Header, Icon, Loading, Stepper } from '../components/ui';
 import { applyDefault, cookTable, cupsOf, fetchDeliveryPlan, fetchPlanCups, lockDeliveryPlan, type FreshSkip, outletCups, outletExtras, productHint, syrupMl, syrupMode, syrupRaw, syrupSuggest, type PackChoice, type PlanCups, type SyrupChoice } from '../lib/deliveryPlan';
 import { qtyLabel } from '../lib/transfers';
@@ -263,7 +263,7 @@ export default function DeliveryPlan() {
             );
           })()}
           {editOf && <span className="xs muted">Đang sửa một kế hoạch đã chốt. Chốt bản này thì bản cũ được thay; mẻ nấu và phiếu giao của bản cũ chuyển sang bản này.</span>}
-          {!editOf && plan.active_plan && <span className="xs muted">Bếp đang có kế hoạch {plan.active_plan.by} chốt {timeHM(plan.active_plan.created_at)} ngày {ddmm(plan.active_plan.created_at.slice(0, 10))}. Chốt bản này thì kế hoạch đó được thay.</span>}
+          {!editOf && plan.active_plan && <span className="xs muted">Bếp đang có kế hoạch {plan.active_plan.by} chốt {timeHM(plan.active_plan.created_at)} ngày {ddmm(vnDay(plan.active_plan.created_at))}. Chốt bản này thì kế hoạch đó được thay.</span>}
         </main>
         <div className="bar no-nav">
           {err && <span className="err">{err}</span>}

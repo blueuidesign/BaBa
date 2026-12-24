@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Link, useLocation, useParams } from 'react-router-dom';
 import { useApp } from '../lib/app';
 import { useLoad } from '../lib/data';
-import { ddmm, timeHM } from '../lib/format';
+import { ddmm, timeHM, vnDay } from '../lib/format';
 import { Empty, Header, Icon, Loading, Nav, reasonDialog, useToast } from '../components/ui';
 import { supabase } from '../lib/supabase';
 import { fetchBoxes, type Box } from '../lib/settings';
@@ -37,7 +37,7 @@ function rowText(t: Transfer) {
     if (t.kind === 'return_other') return `Trả về${t.note ? `: ${t.note}` : ''} · ${n} · không phải vì hết hạn`;
     return `Trả về vì sắp hết hạn · ${n}${grams ? ` · ${g(grams)} g` : ''}`;
   }
-  if (t.received_at) return `${n} · nhận ${timeHM(t.received_at)} ${ddmm(t.received_at.slice(0, 10))}${reweighed ? ` · ${reweighed} dòng đếm lại khác` : ''}`;
+  if (t.received_at) return `${n} · nhận ${timeHM(t.received_at)} ${ddmm(vnDay(t.received_at))}${reweighed ? ` · ${reweighed} dòng đếm lại khác` : ''}`;
   return `${n} · gửi ${timeHM(t.created_at)} ${ddmm(t.business_date)}`;
 }
 
@@ -82,7 +82,7 @@ export function TransferList() {
                     </div>
                     <span className="small" style={{ display: 'block' }}>{rowText(t)}</span>
                     <span className="xs muted" style={{ display: 'block' }}>
-                      {t.code}{t.kind !== 'deliver' && t.received_at ? ` · ${t.to_model === 'KITCHEN' ? 'bếp' : t.to_name} nhận ${timeHM(t.received_at)} ${ddmm(t.received_at.slice(0, 10))}` : ''}
+                      {t.code}{t.kind !== 'deliver' && t.received_at ? ` · ${t.to_model === 'KITCHEN' ? 'bếp' : t.to_name} nhận ${timeHM(t.received_at)} ${ddmm(vnDay(t.received_at))}` : ''}
                     </span>
                   </Link>
                 );
@@ -251,7 +251,7 @@ export function TransferDetail() {
     const rest = t.lines.length - disputedLines.length;
     return (
       <div className="screen">
-        <Header title="Chốt số" sub={`${t.code} · ${t.to_name} nhận ${t.received_at ? `${timeHM(t.received_at)} ${ddmm(t.received_at.slice(0, 10))}` : ''}`} back="/giao-hang" />
+        <Header title="Chốt số" sub={`${t.code} · ${t.to_name} nhận ${t.received_at ? `${timeHM(t.received_at)} ${ddmm(vnDay(t.received_at))}` : ''}`} back="/giao-hang" />
         {toast.node}
         <main className="main no-nav with-bar">
           <div className="alert warn small" role="note"><Icon name="warn" size={18} sw={2} />
@@ -324,7 +324,7 @@ export function TransferDetail() {
                 {t.events.map((e, i) => (
                   <div key={i} className="row" style={{ gap: 8, alignItems: 'flex-start', padding: '3px 0' }}>
                     <span aria-hidden style={{ width: 8, height: 8, borderRadius: 4, background: 'var(--brand)', marginTop: 6, flexShrink: 0 }} />
-                    <span className="small">{timeHM(e.at)} {ddmm(e.at.slice(0, 10))} · {e.by} {EVENT_TEXT(e, t)}{e.note && e.kind !== 'sent' ? ` · "${e.note}"` : ''}</span>
+                    <span className="small">{timeHM(e.at)} {ddmm(vnDay(e.at))} · {e.by} {EVENT_TEXT(e, t)}{e.note && e.kind !== 'sent' ? ` · "${e.note}"` : ''}</span>
                   </div>
                 ))}
                 {(t.state === 'sent' || t.state === 'disputed') && (

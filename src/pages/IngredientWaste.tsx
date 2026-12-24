@@ -52,7 +52,7 @@ export default function IngredientWaste() {
 
 
   const c = damageCount(damage);
-  const total = damageTotal(damage, costsAll);
+  const total = damageTotal(damage, costsAll, catalog?.ingredientById || {});
   const why = !c.total ? 'Chọn mục cần hủy' : c.unweighed.length ? `Còn ${c.unweighed.length} mục chưa cân đúng: kiểm lại hộp và số cân, hoặc bỏ dòng đó` : c.missing ? `Chọn lý do cho ${c.missing} mục` : null;
   const days = Array.from({ length: 7 }, (_, k) => addDays(today, -k));
   const otherMonth = date.slice(0, 7) !== today.slice(0, 7);

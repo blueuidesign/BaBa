@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ddmm, timeHM, vnd } from '../lib/format';
+import { ddmm, timeHM, vnd, vnDay } from '../lib/format';
 import { fetchOrgSettings } from '../lib/settings';
 import { markLabel, timingPath, whenText } from '../lib/cashTiming';
 import { recordPath, saveCashFixNote } from '../lib/cashRecord';
@@ -52,7 +52,7 @@ export function CashFixPart({ e, outletId, date, canManage, onSaved }: {
       {d0 != null && d0 !== d && <span className="small"><b>Trước khi {fixVerb(fix)}: {diffText(d0).toUpperCase()}</b></span>}
       {/* SD06: khoản chi trước khi đếm, ghi bù sau */}
       {(fix.late || []).map((x) => <Link key={x.id} to={`/lich-su/expense/${x.id}`} className="xs" style={{ color: 'inherit', textDecoration: 'none', display: 'flex', justifyContent: 'space-between', gap: 6 }}>
-        <span>{x.name} {vnd(x.vnd)}: chi trước khi đếm, <b>{x.by || 'nhân viên'} ghi bù lúc {timeHM(x.at)}</b>{x.at.slice(0, 10) !== e.created_at.slice(0, 10) ? ` ngày ${ddmm(x.at.slice(0, 10))}` : ''}{x.reason ? ` · lý do két thừa: ${x.reason}` : ''}</span><span className="muted">›</span>
+        <span>{x.name} {vnd(x.vnd)}: chi trước khi đếm, <b>{x.by || 'nhân viên'} ghi bù lúc {timeHM(x.at)}</b>{vnDay(x.at) !== vnDay(e.created_at) ? ` ngày ${ddmm(vnDay(x.at))}` : ''}{x.reason ? ` · lý do két thừa: ${x.reason}` : ''}</span><span className="muted">›</span>
       </Link>)}
       {/* SD34: khoản ghi sau mà chủ đã đổi thành trước khi kiểm; chạm mở màn sửa của khoản đó */}
       {!!fix.marks?.length && <span className="xs strong muted" style={{ letterSpacing: '.3px', marginTop: 2 }}>GHI SAU, TÍNH LÀ TRƯỚC KHI KIỂM</span>}
@@ -66,7 +66,7 @@ export function CashFixPart({ e, outletId, date, canManage, onSaved }: {
       {!!fix.marks?.length && <span className="xs muted">Đã nằm trong số lẽ ra ở trên, không cộng trừ vào két lần nữa.</span>}
       {fix.edits.map((x) => (
         <Link key={x.id} to={recordPath(x.kind, x.record_id)} className="xs" style={{ color: 'inherit', textDecoration: 'none', display: 'flex', justifyContent: 'space-between', gap: 6 }}>
-          <span>{x.cancel ? 'Đã hủy' : 'Đã sửa'} {KIND[x.kind]} {timeHM(x.orig_at)}: {x.cancel ? vnd(x.old_vnd) : `${vnd(x.old_vnd).replace(' đ', '')} → ${vnd(x.new_vnd)}`} · {ddmm(x.at.slice(0, 10))} {timeHM(x.at)}{x.by ? ` · ${x.by}` : ''} · {x.reason}</span>
+          <span>{x.cancel ? 'Đã hủy' : 'Đã sửa'} {KIND[x.kind]} {timeHM(x.orig_at)}: {x.cancel ? vnd(x.old_vnd) : `${vnd(x.old_vnd).replace(' đ', '')} → ${vnd(x.new_vnd)}`} · {ddmm(vnDay(x.at))} {timeHM(x.at)}{x.by ? ` · ${x.by}` : ''} · {x.reason}</span>
           <span className="muted">›</span>
         </Link>
       ))}
@@ -94,7 +94,7 @@ export function TopupBack({ e, later, outletId, date, canManage, inBox }: { e: {
       {!!f.due_vnd && (canManage
         ? <Link to={`/tien-mat/tra-bu?o=${outletId}&d=${date}`} className="row between small strong" style={{ color: 'var(--warn)', minHeight: 40, textDecoration: 'none' }}><span>Chủ cần trả lại phần bù dư</span><span className="num">{vnd(f.due_vnd)} ›</span></Link>
         : <span className="small strong" style={{ color: 'var(--warn)' }}>Chủ cơ sở cần trả lại {vnd(f.due_vnd)} bù dư</span>)}
-      {!f.due_vnd && <div className="row between small" style={{ borderTop: '1px solid var(--border)', paddingTop: 4 }}><b>Nhân viên bù thật</b><b className="num">{vnd(f.bu_vnd || 0)}</b></div>}
+      {!f.due_vnd && <div className="row between small" style={{ borderTop: '1px solid var(--border)', paddingTop: 4 }}><b>Nhân viên bù thật</b><b className="num">{vnd((e.cash_topup_vnd || 0) + later.reduce((a, h) => a + (h.topup_vnd || 0), 0) - (f.returns || []).reduce((a, r) => a + r.vnd, 0))}</b></div>}
       {!!f.late?.length && <span className="xs muted">Bù dư vì ghi trễ khoản {f.late.map((x) => `${x.name} ${vnd(x.vnd)}`).join(', ')}</span>}
       {inBox != null && <div className="row between small" style={{ borderTop: '1px solid var(--border)', paddingTop: 4 }}><b>Trong két bây giờ lẽ ra</b><b className="num">{vnd(inBox)}</b></div>}
     </div>

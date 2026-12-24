@@ -32,6 +32,8 @@ export type Ingredient = {
   soaked_of?: string | null;
   frozen_of?: string | null; /** 0207: mặt hàng này là ly chia sẵn của món nào */ cup_of?: string | null; cup_state?: 'fresh' | 'frozen' | null;
   needs_soak?: boolean;
+  /** Hàng bếp nấu (0102); tỷ lệ sẵn dùng/gốc (0122, 0174); các dạng có thể có và tên dạng sẵn dùng (0181, 0194) */
+  cooked_at_kitchen?: boolean; cook_ratio?: number | null; weigh_states?: string[] | null; ready_label?: string | null;
 };
 export type BatchRecipe = { id: string; code: string; name: string; output_ingredient_id: string; output_qty: number; note: string | null; items: { ingredient_id: string; qty: number }[] };
 export type PackagingRule = { ingredient_id: string; qty_per_unit: number; consume_at: string; product_kind: string };

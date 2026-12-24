@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useApp } from '../lib/app';
 import { useLoad } from '../lib/data';
-import { ddmm, timeHM, uuid, vnToday } from '../lib/format';
+import { ddmm, timeHM, uuid, vnToday, vnDay } from '../lib/format';
 import { Empty, Header, Icon, Loading, useToast } from '../components/ui';
 import { MiniStep } from '../components/WeighParts';
 import { col, line, linkBtn, muted, Sec } from '../components/TransferBody';
@@ -97,7 +97,7 @@ function TaskCard({ t, canManage, done }: { t: StockTask; canManage: boolean; do
   const v = Number(n.replace(',', '.') || 0);
   return (
     <section className="card" style={{ gap: 10 }}>
-      <span style={col}><span className="strong">{taskTitle(t)}</span><span className="xs muted">{t.by} nhờ lúc {timeHM(t.at)} {ddmm(t.at.slice(0, 10))}{t.cooked_on ? ` · phần làm ngày ${ddmm(t.cooked_on)}` : ''}</span>{t.note && <span className="small">"{t.note}"</span>}</span>
+      <span style={col}><span className="strong">{taskTitle(t)}</span><span className="xs muted">{t.by} nhờ lúc {timeHM(t.at)} {ddmm(vnDay(t.at))}{t.cooked_on ? ` · phần làm ngày ${ddmm(t.cooked_on)}` : ''}</span>{t.note && <span className="small">"{t.note}"</span>}</span>
       {t.action === 'freeze' && <>
         <div className="row between" style={{ minHeight: 44, gap: 8 }}><span className="small">{t.product_id ? 'Số ly đã cất đông' : 'Số gam đã cất đông'}</span>
           {t.product_id ? <MiniStep v={v} set={(x) => setN(String(x))} /> : <input className="input sm num" inputMode="decimal" aria-label="Số gam đã cất đông" value={n} onChange={(e) => setN(e.target.value.replace(/[^0-9.,]/g, ''))} style={{ width: 100, textAlign: 'right' }} />}</div>
@@ -129,7 +129,7 @@ export function StockTasks() {
               : <Empty icon="check" title="Không còn việc nào" text={canManage ? 'Nhờ nhân viên xử lý hàng sắp hết hạn ở màn Hàng sắp hết hạn.' : 'Chủ cơ sở nhờ việc mới thì hiện ở đây và ở Trang chủ.'}><Link to={canManage ? '/kho/het-han' : '/'} className="btn secondary">{canManage ? 'Xem hàng sắp hết hạn' : 'Về Trang chủ'}</Link></Empty>}
             {open.map((t) => <TaskCard key={t.id} t={t} canManage={canManage} done={(m) => { toast.show(m); reload(); }} />)}
             {open.some((t) => t.action !== 'sell') && <span className="xs muted">Bán mất rồi thì ghi đúng số còn lại. Số ít hơn chủ sẽ thấy.</span>}
-            {done.length > 0 && <Sec t="Đã làm">{done.map((t) => { const less = t.action !== 'sell' && t.done_qty != null && t.done_qty < t.qty; const body = <span className="grow" style={col}><span className="small">{taskTitle(t)}</span><span className="xs muted">{t.done_by}{t.done_at ? ` · ${timeHM(t.done_at)} ${ddmm(t.done_at.slice(0, 10))}` : ''}</span>{less && <span className="xs" style={{ color: 'var(--warn)' }}>Làm thật {f1(t.done_qty!)} {t.unit}</span>}</span>;
+            {done.length > 0 && <Sec t="Đã làm">{done.map((t) => { const less = t.action !== 'sell' && t.done_qty != null && t.done_qty < t.qty; const body = <span className="grow" style={col}><span className="small">{taskTitle(t)}</span><span className="xs muted">{t.done_by}{t.done_at ? ` · ${timeHM(t.done_at)} ${ddmm(vnDay(t.done_at))}` : ''}</span>{less && <span className="xs" style={{ color: 'var(--warn)' }}>Làm thật {f1(t.done_qty!)} {t.unit}</span>}</span>;
               const st = { minHeight: 46, borderTop: line, gap: 8, padding: '5px 0', color: 'inherit', textDecoration: 'none' } as const;
               return t.transfer_id ? <Link key={t.id} to={`/giao-hang/${t.transfer_id}`} className="row" style={st}>{body}<Icon name="chev" size={16} style={muted} /></Link> : <div key={t.id} className="row" style={st}>{body}</div>; })}</Sec>}
           </>

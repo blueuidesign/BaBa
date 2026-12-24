@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useApp } from '../lib/app';
 import { useLoad } from '../lib/data';
-import { ddmm, timeHM, uuid, vnd } from '../lib/format';
+import { ddmm, timeHM, uuid, vnd, vnDay } from '../lib/format';
 import { errorText, supabase } from '../lib/supabase';
 import { cancelCashRecord, diffAfter, editCashRecord, EDIT_REASONS, fetchCashRecord, recordPath, recordVnd, RECORD_KINDS, type CashRecord, type CashRecordKind } from '../lib/cashRecord';
 import { fetchOrgSettings } from '../lib/settings';
@@ -139,7 +139,7 @@ function Detail({ r, onChanged }: { r: CashRecord; onChanged: (msg: string) => v
         {sec('LỊCH SỬ')}
         {hist.map((h, i) => (
           <div key={i} style={{ display: 'flex', flexDirection: 'column' }}>
-            <span className="xs muted">{ddmm(h.at.slice(0, 10))} {timeHM(h.at)}{h.who ? ` · ${h.who}` : ''}</span>
+            <span className="xs muted">{ddmm(vnDay(h.at))} {timeHM(h.at)}{h.who ? ` · ${h.who}` : ''}</span>
             <span className="small" style={h.tone === 'bad' ? { color: 'var(--danger)' } : undefined}>{h.text}</span>
           </div>
         ))}

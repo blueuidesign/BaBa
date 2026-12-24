@@ -69,7 +69,7 @@ export async function fetchWeighItems(outletId: string, date: string): Promise<W
   if (error) throw error;
   return ((data as WeighItem[]) || []).map((i) => ({ ...i, ratio: Number(i.ratio ?? 1) || 1, skipped: Number(i.skipped || 0), estimate: (i.estimate || []).map((e) => ({ ...e, qty: Number(e.qty) })), states: i.states?.length ? i.states : ['goc'] }));
 }
-export async function checkWeighs(p: { outlet_id: string; business_date: string; lines: unknown[]; weighs: unknown[]; weighed_at?: string | null }): Promise<WeighCheck[]> {
+export async function checkWeighs(p: { outlet_id: string; business_date: string; lines: unknown[]; weighs: unknown[]; weighed_at?: string | null; /** 0214: hàng hỏng vừa ghi, chưa trừ sổ */ damage?: unknown[] }): Promise<WeighCheck[]> {
   const { data, error } = await supabase.rpc('fn_day_end_weigh_check', { p });
   if (error) throw error;
   return ((data as WeighCheck[]) || []).map((c) => ({

@@ -62,7 +62,7 @@ export function KitchenDayPanel({ kitchenId, date, chips, dayNav }: { kitchenId:
               {data.returns.length ? <>{data.returns.map((t) => <div key={t.id}>{line(`${t.from_name} · ${t.code}`, gtxt(t.grams))}</div>)}{note(`Cấp đông ${gtxt(data.frozen_in)}`)}</> : note('Không có')}
               {head('NẤU')}
               {data.cook.batches ? <>{line('Hạt lấy ra', gtxt(data.cook.raw))}{line('Nấu ra, cân sau khi nấu', gtxt(data.cook.cooked))}
-                {note(`${data.cook.batches} mẻ, ${data.cook.kinds} loại hạt${data.cook.cooking ? ` · ${data.cook.cooking} mẻ chưa cân sau` : ''} · tỷ lệ đang đặt 1:1`)}</> : note('Không nấu')}
+                {note(`${data.cook.batches} mẻ, ${data.cook.kinds} loại hạt${data.cook.cooking ? ` · ${data.cook.cooking} mẻ chưa cân sau` : ''}`)}</> : note('Không nấu')}
               {head('GIAO')}
               {data.deliveries.length ? data.deliveries.map((t) => <div key={t.id}>{line(`${t.to_name} · ${t.code} · ${t.lines} dòng`, gtxt(t.grams))}</div>) : note('Không giao')}
               {waiting > 0 && note(waiting === data.deliveries.length ? 'Chờ chi nhánh xác nhận' : `${waiting} phiếu ${ST.sent}`)}
@@ -162,7 +162,7 @@ export function KitchenReport() {
                   ))}</tbody>
                 </table>
               ) : <span className="small muted">Kỳ này chưa có mẻ cân trước, cân sau.</span>}
-              <span className="xs muted" style={{ display: 'block', marginTop: 6 }}>App đang tính giá vốn theo 1:1. Kỳ này nấu ra {ratioGap >= 0 ? 'nhiều' : 'ít'} hơn hạt gốc {g(Math.abs(ratioGap))} g; chỉ để xem, không cộng vào lãi.</span>
+              <span className="xs muted" style={{ display: 'block', marginTop: 6 }}>Giá vốn tính theo tỷ lệ của từng loại ở Thiết lập. Kỳ này nấu ra {ratioGap >= 0 ? 'nhiều' : 'ít'} hơn hạt gốc {g(Math.abs(ratioGap))} g; chỉ để xem, không cộng vào lãi.</span>
             </section>
           </>
         )}

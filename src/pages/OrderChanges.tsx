@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, Navigate } from 'react-router-dom';
 import { useApp } from '../lib/app';
 import { supabase } from '../lib/supabase';
-import { ddmm, timeHM, vnd } from '../lib/format';
+import { ddmm, timeHM, vnd, vnDay } from '../lib/format';
 import { Empty, Icon, Loading } from '../components/ui';
 
 const PAGE = 40;
@@ -71,7 +71,7 @@ export function OrderChangesList() {
                       <span className={`ico-box ${r.action === 'cancel' ? 'danger' : ''}`}><Icon name={r.action === 'cancel' ? 'trash' : 'history'} size={20} /></span>
                       <span className="grow" style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
                         <span className="strong">{title}</span>
-                        <span className="xs muted">{timeHM(r.at)} {ddmm(String(r.at).slice(0, 10))} · {who} · đơn ngày {ddmm(r.business_date)}</span>
+                        <span className="xs muted">{timeHM(r.at)} {ddmm(vnDay(r.at))} · {who} · đơn ngày {ddmm(r.business_date)}</span>
                         {r.action === 'cancel' && <span className="small">{lineText(o.lines)}{discOf(o)} · {vnd(o.total_vnd || 0)}</span>}
                         {r.action === 'edit' && (
                           <>

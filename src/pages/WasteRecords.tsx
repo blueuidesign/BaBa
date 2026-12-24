@@ -5,7 +5,7 @@ import { useLoad } from '../lib/data';
 import { ddmm, num, unitLabel, vnd, vnToday } from '../lib/format';
 import { addDays } from '../lib/period';
 import { Empty, Header, Loading, useToast } from '../components/ui';
-import { damageReasonLabel, partFromDb, partsText, reasonLabel } from '../components/DamageStep';
+import { isTwin, damageReasonLabel, partFromDb, partsText, reasonLabel } from '../components/DamageStep';
 import { usePeople } from '../lib/waste';
 
 type Rec = { id: string; business_date: string; reason_code: string; note: string | null; total_vnd: number; status: string; reversal_reason: string | null;
@@ -86,7 +86,7 @@ export default function WasteRecords() {
                   </div>
                   {(by || resp) && <span className="xs muted" style={{ display: 'block' }}>{by ? `Hủy: ${by}` : ''}{by && resp ? ' · ' : ''}{resp ? `Phụ trách: ${resp}` : ''}</span>}
                   <span className="xs muted" style={{ display: 'block' }}>
-                    {r.waste_record_lines.map((l) => `${all[l.ingredient_id]?.name || 'Nguyên liệu'}${l.cooked ? ' đã nấu' : ''} ${num(Number(l.qty), 1)} ${unitLabel(all[l.ingredient_id]?.unit || 'g')}${l.reason_code ? ` (${damageReasonLabel(l.reason_code).toLowerCase()}${l.note ? `: ${l.note}` : ''})` : ''}${(() => { const ps = (r.waste_record_parts || []).filter((x) => x.ingredient_id === l.ingredient_id && !!x.cooked === !!l.cooked).sort((a, b) => a.seq - b.seq); return ps.length ? ` [${partsText(ps.map(partFromDb))}]` : ''; })()}`).join(' · ')}
+                    {r.waste_record_lines.map((l) => `${all[l.ingredient_id]?.name || 'Nguyên liệu'}${l.cooked && !isTwin(all[l.ingredient_id]) ? ' (sẵn dùng)' : ''} ${num(Number(l.qty), 1)} ${unitLabel(all[l.ingredient_id]?.unit || 'g')}${l.reason_code ? ` (${damageReasonLabel(l.reason_code).toLowerCase()}${l.note ? `: ${l.note}` : ''})` : ''}${(() => { const ps = (r.waste_record_parts || []).filter((x) => x.ingredient_id === l.ingredient_id && !!x.cooked === !!l.cooked).sort((a, b) => a.seq - b.seq); return ps.length ? ` [${partsText(ps.map(partFromDb))}]` : ''; })()}`).join(' · ')}
                     {r.day_end_id && r.status === 'active' ? ` · sửa, hoàn tác ở Ghi cuối ngày ${ddmm(r.business_date)}` : ''}{r.reversal_reason ? ` · lý do hoàn tác: ${r.reversal_reason}` : ''}
                   </span>
                   {canUndo && (undo?.id === r.id ? (
