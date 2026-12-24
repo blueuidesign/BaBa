@@ -10,6 +10,7 @@ Sổ ghi thông tin gốc, theo quy tắc trong `CLAUDE.md` (Tùng 07/12/2026): 
 
 | Ngày | Ai | Nội dung |
 | --- | --- | --- |
+| 24/12/2026 14:14 | Tùng (việc 19) | "thiết kế đi, và tính toán việc tác động đến kiểm tiền, báo cáo, bàn giao tiền" (Chọn ngày bán khi ghi đơn; Hà: "Cài thêm chế độ ngày giúp e") | Đã thiết kế NB01–NB08, chạy thử tác động trên bản sao; chờ duyệt D1–D4 trong `docs/phan-tich/Thiet_ke_chon_ngay_ban_v0.1.md`. Chưa code |
 | 24/12/2026 13:57 | Tùng (test) | "vậy hãy sửa đi nhé" (trả lời báo cáo test: đẩy bản sửa bàn giao tiền, sửa các lỗi còn lại, tách cơ sở test) | 0213 đã chạy production, PR 299 merged. 0214: hủy hàng sẵn dùng trừ đúng kho, Đối chiếu tính hàng hỏng vừa ghi, hủy đơn sau khi đếm lúc hết ly, tách cơ sở test (`outlets.is_test`), giờ trước 07:00, chữ hiển thị |
 | 24/12/2026 11:46 | Tùng (test) | Chọn "Bấm trên máy tính của bạn" cho phần test trên app thật (Tùng tự đăng nhập tài khoản test, chỉ ba cơ sở test) | Đã bấm trọn một ngày bán ở Test - Hạ Long (hàng từ Bếp test): số khớp số tính tay, trừ hai lỗi két sửa ở 0213. Ba cơ sở thật không đổi |
 | 24/12/2026 10:04 | Tùng (test) | "lập kế hoachj test đầy đủ nhé, bạn nhớ phải test ở chi nhanh nào chưa?" | Đã lập kế hoạch 77 ca, chờ duyệt. Chỉ test ở Bếp test, Test - Hạ Long, Quầy Hồng Gai |
