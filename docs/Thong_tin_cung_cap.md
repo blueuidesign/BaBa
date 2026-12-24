@@ -10,6 +10,7 @@ Sổ ghi thông tin gốc, theo quy tắc trong `CLAUDE.md` (Tùng 07/12/2026): 
 
 | Ngày | Ai | Nội dung |
 | --- | --- | --- |
+| 24/12/2026 10:39 | Tùng (việc 26) | "bạn đưa lên app luôn nhé" | Thay lời hẹn sau 12:00: chạy 0210 và merge PR 302 ngay |
 | 24/12/2026 10:08 | Tùng (việc 26) | "nếu không làm xong trước 10:20 thì đừng đẩy lên app, để đến 12h hãng đẩy, vì nhân viên giờ đang thao tác" | Không kịp 10:20: đẩy sau 12:00 ngày 24/12 |
 | 24/12/2026 10:07 | Tùng (việc 26) | "nhớ là có những đơn chưa thu được tiền thật thì vẫn có thể để lại nhé" | Ô nhắc chỉ nhắc, không khóa nút Tiếp theo; đơn chưa đánh dấu không tính vào két |
 | 24/12/2026 10:07 | Tùng (việc 26) | "được, hãy làm đi nhé" (duyệt KF01–KF07, gồm: máy khác ghi vào két giữa chừng thì chưa cho lưu, bắt đếm lại) | Đã code: 0210, PR 302 |

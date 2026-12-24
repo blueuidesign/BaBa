@@ -1,6 +1,6 @@
 # Kiểm tiền lên đầu Ghi cuối ngày · v0.3 · 24/12/2026
 
-Nguồn: Tùng 24/12 09:43, 09:58, 10:03 (việc 26). Trạng thái: **Tùng duyệt 24/12 10:07, đã code (0210, PR 302), đẩy lên app sau 12:00 ngày 24/12**. Màn KF01–KF07.
+Nguồn: Tùng 24/12 09:43, 09:58, 10:03 (việc 26). Trạng thái: **Tùng duyệt 24/12 10:07, đã code (0210, PR 302), lên app 24/12 theo lời Tùng 10:39**. Màn KF01–KF07.
 
 ## Tùng đã chốt (24/12 09:58)
 
