@@ -42,7 +42,7 @@ export async function fetchKet(oid: string, date: string): Promise<Ket> {
     const lines: KetLine[] = [{ label: 'Đếm được lúc Kiểm tiền', sign: '', vnd: e.cash_counted_vnd, sub: `Ghi cuối ngày ${hm(e.created_at)}${e.created_by && who.get(e.created_by) ? ` · ${who.get(e.created_by)}` : ''}` }];
     if (e.cash_topup_vnd) lines.push({ label: 'Nhân viên bù tiền thiếu', sign: '+', vnd: e.cash_topup_vnd });
     // 0171 (Tùng 12/12 20:25): tiền mặt đổi sau lúc đếm vẫn nằm trong két tới lần bàn giao hoặc sang két đầu ngày mai.
-    // 0209: đi theo thứ tự thời gian; bàn giao có đếm lại thì phần đếm lệch thành một dòng, sau đó két còn đúng số chủ đưa lại.
+    // 0210: đi theo thứ tự thời gian; bàn giao có đếm lại thì phần đếm lệch thành một dòng, sau đó két còn đúng số chủ đưa lại.
     const { steps, total } = tillAfter({ business_date: date, ...e }, oid, after?.items || [], gives, mine);
     for (const s of steps) {
       if (s.kind === 'item') lines.push({ label: afterLabel(s.item), sign: s.vnd > 0 ? '+' : '−', vnd: Math.abs(s.vnd), sub: s.item.at ? `Sau khi đếm · ${hm(s.item.at)}` : 'Sau khi đếm' });

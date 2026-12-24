@@ -3,7 +3,7 @@ import type { CashGive } from './cashGive';
 import type { CashHandover } from './cash';
 
 /**
- * Tiền trong két kể từ lần đếm cuối ngày (0209, Tùng 23/12). Dùng chung cho "Trong két còn", quỹ và ước lượng két đầu ngày,
+ * Tiền trong két kể từ lần đếm cuối ngày (0210, Tùng 23/12). Dùng chung cho "Trong két còn", quỹ và ước lượng két đầu ngày,
  * để ba nơi không bao giờ ra ba số.
  * Đi theo thứ tự thời gian: khoản tiền mặt ghi sau lúc đếm, chủ giao thêm, các lần giao chủ.
  * Lần bàn giao có đếm lại (counted_vnd) là một mốc: sau lần đó trong két chỉ còn đúng số chủ đưa lại,

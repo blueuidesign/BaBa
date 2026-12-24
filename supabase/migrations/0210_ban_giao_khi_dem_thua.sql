@@ -1,4 +1,4 @@
--- 0209 (Tùng 23/12): bàn giao khi đếm được khác số lẽ ra trong két. Không đổi bản ghi nào.
+-- 0210 (Tùng 23/12): bàn giao khi đếm được khác số lẽ ra trong két. Không đổi bản ghi nào.
 -- 1. fn_declare_cash_handover so v_topup > v_lack cả khi không bù; đếm thừa thì v_lack âm nên lần giao bị chặn.
 --    Đúng quy tắc 0155 (Tùng 11/12 10:44): đưa nhiều hơn két vẫn ghi, hiện ở Cần xử lý.
 -- 2. Lần bàn giao thứ hai trong ngày: phần thiếu, thừa đã đếm ra ở lần trước không còn trong két, phải tính vào số lẽ ra.

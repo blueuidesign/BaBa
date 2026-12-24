@@ -22,7 +22,7 @@ export function GiftPackBox({ on, onChange }: { on: boolean; onChange: (v: boole
   );
 }
 
-/** Báo cáo tháng (thiết kế TQ04): số phần quà đã tặng trong kỳ. to là ngày sau ngày cuối kỳ. */
+/** Báo cáo ngày (Tùng 24/12 09:41) và báo cáo tháng (thiết kế TQ04): số phần quà đã tặng trong kỳ. to là ngày sau ngày cuối kỳ. */
 export function GiftPackReport({ from, to }: { from: string; to: string }) {
   const { data } = useLoad(async (oid) => {
     const count = (n: 0 | 1) => supabase.from('orders').select('id', { count: 'exact', head: true }).eq('outlet_id', oid).eq('status', 'active')

@@ -68,7 +68,7 @@ export default function StartDay({ kind = 'in' }: { kind?: 'in' | 'out' }) {
     // 0148 (Tùng 10/12 20:29): két đầu ca đếm gộp tiền chủ giao hôm nay, ghi rõ chủ giao bao nhiêu
     const given = gives.filter((g) => g.outlet_id === oid && g.state !== 'cancelled').reduce((a, g) => a + g.effective_vnd, 0);
     // 0171 (Tùng 12/12 20:25): tiền mặt đổi sau lúc đếm hôm trước (bán thêm, đánh dấu tiền mặt…) vẫn nằm trong két, chuyển sang hôm nay
-    // 0209: cùng cách tính với "Trong két còn" (src/lib/till.ts), gồm lần giao trước khi báo cáo được ghi lại và phần đếm lệch lúc bàn giao
+    // 0210: cùng cách tính với "Trong két còn" (src/lib/till.ts), gồm lần giao trước khi báo cáo được ghi lại và phần đếm lệch lúc bàn giao
     const hint = end ? openEstimate(end, oid, (await fetchAfterCount(oid, end.business_date))?.items || [], await fetchCashGives(oid, end.business_date, end.business_date).catch(() => [] as CashGive[]), hand, given) : null;
     return { ended: !!endToday.data?.length, given: gives.filter((g) => g.outlet_id === oid && g.state !== 'cancelled').reduce((a, g) => a + g.effective_vnd, 0), st, pending, me: rows.find((r) => r.user_id === profile?.id && !!r.in_id) || null, cashOpen: (open.data || [])[0]?.amount_vnd as number | undefined, hint };
   }, [ver, profile?.id]);
