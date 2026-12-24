@@ -1,11 +1,25 @@
-# Kiểm tiền lên đầu Ghi cuối ngày · v0.2 · 24/12/2026
+# Kiểm tiền lên đầu Ghi cuối ngày · v0.3 · 24/12/2026
 
-Nguồn: Tùng 24/12 09:43 và 09:58 (việc 26). Trạng thái: **chờ duyệt bản 2, chưa code**. Màn KF01–KF05.
+Nguồn: Tùng 24/12 09:43, 09:58, 10:03 (việc 26). Trạng thái: **chờ duyệt bản 3, chưa code**. Màn KF01–KF07.
 
 ## Tùng đã chốt (24/12 09:58)
 
 - **Thứ tự:** Kiểm tiền → Chai tồn → Chai hủy → Hủy hàng hỏng → Kiểm nguyên liệu tồn (ngày phải kiểm) → Xác nhận.
 - **Không lưu tạm phần kiểm tiền.** Mỗi lần thoát màn Ghi cuối ngày đều phải kiểm lại tiền, không giữ số cũ.
+
+- **Ô nhắc nền vàng ở màn Kiểm tiền** (24/12 10:03), hỏi: "Bạn đã ghi đủ chi phí chưa?" và "Bạn đã đánh dấu đủ tiền mặt đã nhận cho từng đơn chưa?".
+
+## Ô nhắc vàng (KF01, KF06, KF07)
+
+- Nằm trên cùng, trước ô gõ số tiền, luôn hiện. Mỗi câu kèm số thật trong ngày (đã ghi mấy khoản chi, còn mấy đơn chưa đánh dấu) để không thành câu chữ đọc lướt. Không hiện số tiền trước khi đếm.
+- Nút mở bảng ngay tại chỗ (`ExpenseSheet` có sẵn; bảng đánh dấu đơn làm mới), không thoát màn nên số đã đếm không mất. Các link sang Hóa đơn ở phần "Không khớp thì làm lần lượt" cũng đổi sang bảng này.
+- Chỉ nhắc, không khóa nút Tiếp theo, vì có đơn khách chưa trả tiền thật.
+
+## Dữ kiện (production, chỉ đọc; Gò Dầu và Phan Văn Hớn, 09–23/12, 20 lần lưu cùng ngày)
+
+- 5/20 lần lúc đếm còn đơn chưa đánh dấu.
+- 6/20 lần có đơn tiền mặt ghi trong 30 phút trước khi lưu: ở thứ tự mới có thể phải đếm lại.
+- 4/20 lần có đơn tiền mặt mới ghi sau khi lưu: vẫn xử lý bằng danh sách "thay đổi sau khi đếm" (0171).
 
 ## Bỏ so với v0.1
 
@@ -18,7 +32,8 @@ Bỏ việc lưu giờ đếm két riêng (cột `cash_counted_at`) và quy tắ
 ## Cách hiểu đã báo Tùng
 
 - Lưu tạm của các phần khác (chai, hàng hỏng, nguyên liệu) giữ như cũ (Tùng 22/12 14:47, 20:51).
-- Mở đơn từ link trong màn Kiểm tiền cũng là thoát, quay lại phải đếm lại.
+- Bấm sang màn Hóa đơn là thoát, quay lại phải đếm lại; vì vậy v0.3 cho đánh dấu đơn ngay trong màn Kiểm tiền.
+- Chuyển sang app khác (nghe máy, Zalo) mà màn còn mở thì không tính là thoát; điện thoại tự tải lại app thì phải đếm lại.
 - Báo cáo đã lưu mà mở ra sửa thì vẫn hiện số tiền đã lưu, vì đó không phải số lưu tạm.
 - Sữa lẻ hôm trước chuyển từ bước Chai hủy sang bước Chai tồn, vì chọn "Tồn sang ngày mai" thì phần đó điền sang Sữa lẻ hôm nay, mà Chai tồn nay đứng trước.
 

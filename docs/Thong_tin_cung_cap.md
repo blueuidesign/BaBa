@@ -10,6 +10,7 @@ Sổ ghi thông tin gốc, theo quy tắc trong `CLAUDE.md` (Tùng 07/12/2026): 
 
 | Ngày | Ai | Nội dung |
 | --- | --- | --- |
+| 24/12/2026 10:03 | Tùng (việc 26) | "trong màn kiểm tiền cần có ô cảnh báo nền vàng hỏi lại nhân viên: bạn đã ghi đủ chi phí chưa? bạn đã đánh dấu đủ tiền mặt đã nhận cho từng đơn chưa?"; "bạn có nghĩ còn điều gì cần chú ý nữa không?" | Đã vẽ KF01, KF06, KF07, chờ duyệt, chưa code: `phan-tich/Thiet_ke_kiem_tien_len_dau_v0.3.md` |
 | 24/12/2026 09:41 | Tùng (tặng quà) | "ở chức năng báo cáo quà đã tặng, hiện đã có ở báo cáo tháng, cần thêm vào báo cáo ngày nữa nhé, hiển thị tương tự" | Đã làm: thẻ Quà đã tặng hiện cả ở Báo cáo, tab Ngày |
 | 24/12/2026 09:10 | Tùng | "chưa cần lớp chặn, còn việc gì khác không" (trả lời câu hỏi bổ sung lớp chặn Buffet quá 200 g ở database) | Gỡ trigger của 0179 ở database (0209); màn Buffet vẫn chặn quá 200 g và số lẻ như từ 16/12 |
 | 23/12/2026 22:36 | Tùng (tặng quà) | "duyệt, làm đi" (thiết kế TQ01–TQ06, quy tắc Q1–Q6) | Đã code: 0208, PR 297 |
@@ -465,7 +466,7 @@ Sổ ghi thông tin gốc, theo quy tắc trong `CLAUDE.md` (Tùng 07/12/2026): 
 
 | Nội dung | Hiện trạng trong app | Chờ ai | Câu hỏi |
 | --- | --- | --- | --- |
-| 24/12/2026 09:58 | Tùng (Kiểm tiền lên đầu) | "thứ tự càn là Kiểm tiền -> Chai tồn -> chai huỷ -> huỷ hàng hỏng -> kiểm nguyên liệu tồn -> xác nhận." "tôi không cho phép lưu tạm dữ liệu kiểm tiền kiểu vậy. Mỗi lần thoát màn hình ghi cuối ngày thì đều phải kiểm lại tiền, không lưu số cũ." | Thiết kế bản 2 KF01–KF05, `docs/phan-tich/Thiet_ke_kiem_tien_len_dau_v0.2.md`; chờ duyệt, chưa code |
+| 24/12/2026 09:58 | Tùng (Kiểm tiền lên đầu) | "thứ tự càn là Kiểm tiền -> Chai tồn -> chai huỷ -> huỷ hàng hỏng -> kiểm nguyên liệu tồn -> xác nhận." "tôi không cho phép lưu tạm dữ liệu kiểm tiền kiểu vậy. Mỗi lần thoát màn hình ghi cuối ngày thì đều phải kiểm lại tiền, không lưu số cũ." | Thiết kế bản 2 KF01–KF05, `docs/phan-tich/Thiet_ke_kiem_tien_len_dau_v0.3.md`; chờ duyệt, chưa code |
 | 24/12/2026 09:43 | Tùng (Kiểm tiền lên đầu) | "chuyển bước kiểm tiền lên đầu quy trình ghi cuối ngày nhé. đưa cả các item này vao todo list" | Việc 26. Đã thiết kế, xem dòng 09:58 |
 | Tem dán ly trên chai | Bao bì chai trong app tính "Tem 2 mặt" 650 đ (theo bảng giá Hà gửi 13/11); cốc "Tem 1 mặt" 325 đ. Tùng 08/12: tem 325 đ/chiếc, 1 chai dán 1 tem, 1 ly cũng vậy | Tùng | Sửa giá vốn bao bì chai từ 3.177 đ xuống 2.852 đ (tem 325 đ)? Áp dụng từ ngày nào? |
 | Giá vật tư | Ly 1.400 đ, ống hút 140 đ, card 242 đ, dây 285 đ, lót ly 84 đ, chai 2.000 đ; nguồn như trên | Tùng | Các giá này đúng không? Đúng thì ghi thành giá chuẩn từng vật tư |
