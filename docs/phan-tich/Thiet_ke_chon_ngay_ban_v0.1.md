@@ -1,6 +1,6 @@
-# Chọn ngày bán khi ghi đơn · v0.1 · 24/12/2026 · Tùng duyệt 24/12 17:09, 17:11 · chờ lệnh code
+# Chọn ngày bán khi ghi đơn · v0.1 · 24/12/2026 · Tùng duyệt 24/12 17:09, 17:11 · đã code (0219, PR 306)
 
-Việc 19. Hà: "Cài thêm chế độ ngày giúp e" (kèm ảnh màn Rà soát đơn). Tùng 24/12 14:14: "thiết kế đi, và tính toán việc tác động đến kiểm tiền, báo cáo, bàn giao tiền". Chưa code.
+Việc 19. Hà: "Cài thêm chế độ ngày giúp e" (kèm ảnh màn Rà soát đơn). Tùng 24/12 14:14: "thiết kế đi, và tính toán việc tác động đến kiểm tiền, báo cáo, bàn giao tiền".
 
 ## Kết luận
 
