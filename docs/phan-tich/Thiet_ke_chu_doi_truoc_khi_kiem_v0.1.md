@@ -30,6 +30,8 @@ Báo cáo ngày (SD34) liệt kê khoản ghi sau khi kiểm, chạm một dòng
 
 Không có nút: Bàn giao tiền cuối ca (làm trên tiền đang có trong két), két đầu ngày (luôn trước), tiền nhân viên bù (gắn với lần đếm), chuyển khoản, đơn tặng, chi không lấy từ két. Nhân viên bù thành dư thì trả lại như 0206.
 
+Ở màn Sửa đơn, Sửa khoản chi, Sửa phiếu nhập (Tùng 24/12 10:49): chủ đổi riêng trước/sau rồi lưu được, không cần đổi số tiền hay món. Khoản cũ chưa có câu trả lời (`before_count` null) mà ghi sau lúc kiểm, còn trong 7 ngày, cũng đổi được; hiện `fn_before_count_info` trả null với loại này nên phải sửa.
+
 ## Nhân viên (SD35, SD36)
 
 - Ghi khoản chi, nhập hàng từ két sau khi kiểm: không còn câu hỏi, app tính là sau khi kiểm. Màn ghi rõ két đã kiểm lúc mấy giờ và nhờ chủ sửa nếu đã chi từ trước.
