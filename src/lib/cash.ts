@@ -13,6 +13,7 @@ export type CashHandover = {
   created_by: string | null; created_by_name: string | null; created_at: string;
   state: CashState; can_manage: boolean; events: CashEvent[];
   /** 0173: bản sửa của lần giao nào (bản cũ hủy, giữ giờ gốc) */ edit_of?: string | null;
+  /** 0216: bản giữ lại sau khi hủy lần bàn giao có tiền bù (đưa chủ 0): taken = nhân viên đã lấy lại, left = tiền bù vẫn trong két */ cancel_topup?: 'taken' | 'left' | null;
 };
 
 export async function fetchCashHandovers(outletId: string | null, from: string | null, to: string | null = null): Promise<CashHandover[]> {

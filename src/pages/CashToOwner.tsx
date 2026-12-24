@@ -8,13 +8,15 @@ import { supabase } from '../lib/supabase';
 import { useLoad } from '../lib/data';
 import { ddmm, timeHM, vnd, vnToday, weekdayLabel } from '../lib/format';
 import CashGiveForm from '../components/CashGiveForm';
+import CancelHandover from '../components/CancelHandover';
+import { asksTopup } from '../lib/cancelTopup';
 import CashHistory from '../components/CashHistory';
 import { Empty, Header, Loading } from '../components/ui';
 import { handLech } from '../lib/till';
 import { fetchAfterCount } from '../lib/afterCount';
 import { fetchKet } from '../lib/ket';
 import { fetchOrgSettings } from '../lib/settings';
-import { fetchCashHandovers, handbackText, isWaiting, receivedOf, STATE_LABEL } from '../lib/cash';
+import { fetchCashHandovers, handbackText, isWaiting, receivedOf, STATE_LABEL, type CashHandover } from '../lib/cash';
 
 /**
  * Bàn giao tiền (BG02, BG03; Tùng 11/12 10:35), trước đây là Giao tiền cho chủ (thiết kế GH01, GH03, GH04; Tùng 11/12 08:48, 08:51, 09:16, 09:22, 09:46): ghi số tiền muốn giao, giao giữa ca
@@ -31,6 +33,7 @@ export default function CashToOwner({ history = false }: { history?: boolean }) 
   const toast = useToast();
   const today = vnToday();
   const [ver, setVer] = useState(0);
+  const [asking, setAsking] = useState<CashHandover | null>(null);
   const [tab, setTab] = useState<'wait' | 'hist'>('wait');
   const { data, loading, error, reload: again } = useLoad(async () => {
     const oid = outlet?.id;
@@ -107,7 +110,7 @@ export default function CashToOwner({ history = false }: { history?: boolean }) 
               <section key={h.id} className="card tight" style={{ padding: '10px 14px' }}>
                 <div className="row between"><span className="strong">{weekdayLabel(h.business_date)} · {h.handback ? 'Bàn giao' : 'Giao cho chủ'}</span><span className="num strong">{vnd(h.declared_vnd)}</span></div>
                 <span className="xs muted" style={{ display: 'block' }}>{timeHM(h.created_at)} · {h.created_by_name || 'Nhân viên'} {handbackText(h) ? `· ${handbackText(h)}, chủ giữ` : `báo giao${h.in_shift ? ' giữa ca' : `, để lại ${vnd(h.keep_vnd)}`}`} · <b style={{ color: 'var(--warn)' }}>Chờ chủ nhận</b></span>
-                {h.created_by === session?.user.id && <button type="button" className="xs strong" style={{ background: 'none', border: 0, padding: 0, color: 'var(--danger)', cursor: 'pointer', alignSelf: 'flex-start' }} onClick={() => cancel(h.id, h.declared_vnd)}>Báo nhầm? Hủy</button>}
+                {h.created_by === session?.user.id && <button type="button" className="xs strong" style={{ background: 'none', border: 0, padding: 0, color: 'var(--danger)', cursor: 'pointer', alignSelf: 'flex-start' }} onClick={() => (asksTopup(h) ? setAsking(h) : cancel(h.id, h.declared_vnd))}>Báo nhầm? Hủy</button>}
               </section>
             )))}
             {tab === 'hist' && <CashHistory outletIds={[outlet.id]} ver={ver} renderHandover={(h) => {
@@ -125,6 +128,7 @@ export default function CashToOwner({ history = false }: { history?: boolean }) 
           </>
         )}
       </main>
+      {asking && <CancelHandover id={asking.id} outletId={asking.outlet_id} date={asking.business_date} mine onClose={() => setAsking(null)} onDone={() => { setAsking(null); toast.show('Đã hủy lần giao'); reload(); }} />}
     </div>
   );
 }

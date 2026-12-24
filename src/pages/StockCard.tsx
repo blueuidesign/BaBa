@@ -10,7 +10,7 @@ import { cardDay, fetchStockCard, moveLabel } from '../lib/stockCard';
 const unitTxt = (u: string) => (u === 'cai' ? 'cái' : u);
 /** Thẻ kho một mặt hàng trong một ngày (thiết kế BK06): đầu ngày, phát sinh, cuối ngày, số cân và lệch, từ lúc nhận tới lúc trả, lịch sử. */
 export default function StockCard() {
-  const { outlet } = useApp();
+  const { outlet, canManage } = useApp();
   const { id = '' } = useParams();
   const [params] = useSearchParams();
   const today = vnToday();
@@ -52,6 +52,8 @@ export default function StockCard() {
                   {row('Lệch', `${q(w.diff)}${w.vnd != null && w.vnd !== 0 ? ` · ${Math.abs(w.vnd).toLocaleString('vi-VN')} đ` : ''}`,
                     { red: w.over, sub: w.reason ? `${w.by ? `${w.by}: ` : ''}${w.reason}${w.note ? ` · ${w.note}` : ''}` : w.over ? 'Vượt mức' : `Trong mức cho phép (${Math.round(w.limit)} ${u})` })}
                 </>
+              ) : data.group ? (
+                <div className="xs muted" style={{ paddingTop: 6 }}>Đã kiểm nguyên liệu lúc {timeHM(data.group.at)}{data.group.by ? ` · ${data.group.by}` : ''}, tính chung mọi dạng của nguyên liệu này. Sổ cuối ngày là số sau khi chỉnh.{canManage && <> <Link to={`/bao-cao/doi-chieu-kho/${data.group.id}?o=${outlet.id}&d=${date}`} style={{ color: data.group.over ? 'var(--danger)' : 'var(--ink-brand)' }}>Xem lệch bao nhiêu, vì sao ›</Link></>}</div>
               ) : <span className="xs muted" style={{ display: 'block', paddingTop: 6 }}>Ngày này chưa cân lúc ghi cuối ngày. Sổ cuối ngày là số app tính.</span>}
             </section>
             {s && (
@@ -61,7 +63,8 @@ export default function StockCard() {
                 {s.by_reason.sale_packaging ? row(`Bán từ ${ddmm(s.from)}`, q(s.by_reason.sale_packaging)) : null}
                 {s.by_reason.card_return ? row('Khách trả card', q(s.by_reason.card_return)) : null}
                 {s.by_reason.waste ? row('Hủy', q(s.by_reason.waste)) : null}
-                {(s.by_reason.count_adjust || s.by_reason.transfer_adjust) ? row('Chênh lệch khi cân', q((s.by_reason.count_adjust || 0) + (s.by_reason.transfer_adjust || 0))) : null}
+                {s.by_reason.count_adjust ? row('Chênh lệch khi cân', q(s.by_reason.count_adjust)) : null}
+                {['transfer_adjust', 'freeze_out', 'freeze_in', 'thaw_out', 'thaw_in', 'batch_use', 'batch_in', 'purchase', 'reversal'].map((r) => (s.by_reason[r] ? <div key={r}>{row(moveLabel(r, null), q(s.by_reason[r]))}</div> : null))}
                 {s.by_reason.count_reset ? row('Kiểm lại từ đầu', q(s.by_reason.count_reset)) : null}
                 {s.returns.map((l) => <div key={l.code}>{row(`Trả về bếp ${ddmm(l.date)} · ${l.code}`, q(-l.qty))}</div>)}
                 {row(d.inBottles > 0 ? 'Còn lại, nằm trong chai tồn' : 'Còn lại trên sổ', q(data.end, false), { strong: true })}

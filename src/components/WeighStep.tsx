@@ -91,7 +91,7 @@ export default function WeighStep({ items, input, setInput, cups, setCups, cupBo
   const why1 = (c: { reason?: string; note?: string } | undefined) => (c?.reason === 'Khác' ? (c.note || '').trim() : [c?.reason, c?.note?.trim()].filter(Boolean).join(': '));
   const withReasons = (ws: unknown[]) => ws.map((x) => { const { ingredient_id: id, product_id: pid } = x as { ingredient_id?: string; product_id?: string }; if (pid) return { ...(x as object), reason: why1(cups[pid]) }; return id && input[id] ? { ...(x as object), reason: input[id].reason, note: input[id].note } : x; });
   if (check) {
-    const over = check.filter((c) => c.over && !c.estimated), ok = check.filter((c) => !c.over && !c.estimated && (c.net_qty || c.expected_qty)), est = check.filter((c) => c.estimated);
+    const over = check.filter((c) => c.over && !c.estimated), ok = check.filter((c) => !c.over && !c.estimated && !c.baseline && (c.net_qty || c.expected_qty)), base = check.filter((c) => c.baseline), est = check.filter((c) => c.estimated);
     const missing = over.filter((c) => !(input[c.ingredient_id]?.reason || '').trim() || (input[c.ingredient_id]?.reason === 'Khác' && !(input[c.ingredient_id]?.note || '').trim())).length + cupCheck.filter((c) => c.short && !why1(cups[c.product_id])).length;
     const short = cupCheck.filter((c) => c.short), extra = cupCheck.filter((c) => c.extra), even = cupCheck.filter((c) => !c.short && !c.extra);
     const found = (c: CupCheck) => `Đếm được ${c.fresh + c.frozen} ly${c.left ? `, cộng ${c.left} chai tồn` : ''} · lẽ ra còn ${c.expected} ly`;
@@ -126,6 +126,7 @@ export default function WeighStep({ items, input, setInput, cups, setCups, cupBo
             {over.length > 0 && <span className="badge danger">{over.length} vượt mức</span>}
             {short.length > 0 && <span className="badge danger">thiếu {short.reduce((a, c) => a + c.short, 0)} ly</span>}
             {est.length > 0 && <span className="badge muted">{est.length} ước tính</span>}
+            {base.length > 0 && <span className="badge muted">{base.length} số khởi đầu</span>}
           </div>
           <span className="xs muted">Mỗi nguyên liệu: app quy mọi trạng thái về <b>gam gốc</b>, cộng lại rồi so với lẽ ra còn. Không so từng trạng thái.{over.some((c) => c.default_reason) ? ' Dòng vượt mức được chọn sẵn lý do, đổi được.' : ''}</span>
           {cupCheck.length > 0 && (
@@ -194,6 +195,15 @@ export default function WeighStep({ items, input, setInput, cups, setCups, cupBo
                   <strong className="num" style={{ color: 'var(--ok)' }}>{diffLabel(c.diff_qty, u)}</strong>
                 </div>
               ); })}
+            </section>
+          )}
+          {base.length > 0 && (
+            <section className="card tight">
+              <div className="h2" style={{ padding: '12px 0 2px' }}>Số khởi đầu</div>
+              {base.map((c) => (
+                <div key={c.ingredient_id} className="list-row"><span className="grow strong">{c.name}</span><strong className="num">{f1(c.net_qty)} {c.unit === 'ml' ? 'ml' : 'g'}</strong></div>
+              ))}
+              <span className="xs muted" style={{ display: 'block', padding: '8px 0 12px' }}>Kho đã được đặt về 0 nên lần này chưa có số để so. App lấy số vừa cân làm tồn, từ lần sau mới so lệch.</span>
             </section>
           )}
           {est.length > 0 && (
@@ -296,12 +306,12 @@ export default function WeighStep({ items, input, setInput, cups, setCups, cupBo
 
 /** Quy đổi dùng ở màn Xác nhận: tổng thiếu, tổng thừa (g gốc), ước tính tiền. */
 export function checkTotals(check: WeighCheck[]) {
-  const g = check.filter((c) => c.unit === 'g');
+  const g = check.filter((c) => c.unit === 'g' && !c.baseline);
   return {
     over: check.filter((c) => c.over).length,
     lack: g.filter((c) => c.diff_qty < 0).reduce((a, c) => a + c.diff_qty, 0),
     extra: g.filter((c) => c.diff_qty > 0).reduce((a, c) => a + c.diff_qty, 0),
-    money: check.reduce((a, c) => a + c.money, 0)
+    money: check.reduce((a, c) => a + (c.baseline ? 0 : c.money), 0)
   };
 }
 

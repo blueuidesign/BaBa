@@ -3,6 +3,9 @@ import { byDay, byItem, daysBetween, moneyTotals, pctOfUse, type CheckRow } from
 
 const r = (o: Partial<CheckRow>): CheckRow => ({ date: '2026-12-11', ingredient_id: 'hd', name: 'Hạt điều', unit: 'g', expected: 760, net: 732, diff: -28, used: 190, limit: 10, over: true, reason: null, note: null, by: 'Lan', money: -3920, ...o });
 describe('đối chiếu kho (BK04, BK05)', () => {
+  it('số khởi đầu (0218) không cộng vào lệch dồn', () => {
+    expect(byItem([r({ diff: 500, money: 0, over: false, baseline: true }), r({})])[0]).toMatchObject({ diff: -28, money: -3920, overs: 1 });
+  });
   it('phần trăm tính trên lượng dùng trong ngày', () => {
     expect(pctOfUse(-28, 190)).toBe(14.7);
     expect(pctOfUse(5, 0)).toBeNull();

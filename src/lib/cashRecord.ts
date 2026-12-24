@@ -1,5 +1,6 @@
 import { supabase, errorText } from './supabase';
 import { uuid } from './format';
+import type { TopupAt } from './cancelTopup';
 
 /**
  * Sửa, hủy lịch sử tiền mặt (0173; Tùng 13/12 20:35–20:36, thiết kế ST01–ST09): chủ cơ sở và admin.
@@ -11,12 +12,12 @@ export const EDIT_REASONS = ['Gõ nhầm số', 'Ghi thử', 'Ghi trùng', 'Khá
 
 export type CashRecord = {
   kind: CashRecordKind; id: string; outlet_id: string; outlet: string; business_date: string; at: string; by: string | null;
-  /** handover */ box_vnd?: number; keep_vnd?: number; declared_vnd?: number; self_received?: boolean; in_shift?: boolean; handback?: boolean; recorded_late?: boolean; /** 0205 */ topup_vnd?: number; short_reason?: string | null; short_counted_vnd?: number | null; short_expected_vnd?: number | null;
+  /** handover */ box_vnd?: number; keep_vnd?: number; declared_vnd?: number; self_received?: boolean; in_shift?: boolean; handback?: boolean; recorded_late?: boolean; /** 0205 */ topup_vnd?: number; short_reason?: string | null; short_counted_vnd?: number | null; short_expected_vnd?: number | null; /** 0216: đã hủy, tiền bù đang ở đâu */ cancel_topup?: 'taken' | 'left' | null; can_rechoose?: boolean;
   /** give, open */ amount_vnd?: number; effective_vnd?: number; received_vnd?: number | null; received_at?: string | null; expected_vnd?: number | null;
   state: string; edited: boolean; can_edit: boolean;
   counted_at: string | null; before_count: boolean; affects_count: boolean; counted_vnd: number | null; diff_at_count: number | null;
   versions: { id: string; box_vnd?: number; keep_vnd?: number; declared_vnd?: number; amount_vnd?: number }[];
-  edits: { at: string; by: string | null; reason: string; old_vnd: number; new_vnd: number; cancel: boolean; old_id: string; new_id: string | null }[];
+  edits: { at: string; by: string | null; reason: string; old_vnd: number; new_vnd: number; cancel: boolean; topup_at?: 'taken' | 'left' | null; old_id: string; new_id: string | null }[];
   events: { kind: string; received_vnd: number | null; note: string | null; at: string; by: string | null }[];
   first_at: string; orig_id: string;
 };
@@ -46,8 +47,8 @@ export async function editCashRecord(kind: CashRecordKind, p: Record<string, unk
   return error ? errorText(error) : (data as { id: string });
 }
 
-export async function cancelCashRecord(kind: 'handover' | 'give', id: string, reason: string): Promise<string | null> {
-  const { error } = await supabase.rpc('fn_cancel_cash_record', { p: { kind, id, reason, client_id: uuid() } });
+export async function cancelCashRecord(kind: 'handover' | 'give', id: string, reason: string, topupAt?: TopupAt): Promise<string | null> {
+  const { error } = await supabase.rpc('fn_cancel_cash_record', { p: { kind, id, reason, topup_at: topupAt, client_id: uuid() } });
   return error ? errorText(error) : null;
 }
 

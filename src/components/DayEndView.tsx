@@ -14,7 +14,7 @@ import { partsText, type DamagePart } from './DamageStep';
  * Số lấy đúng như lúc lưu (day_ends, day_end_weighs, day_end_weigh_parts); "bán X" trên ô món tính theo đơn hiện tại (E3).
  * Không có ô nhập, không có nút lưu: muốn đổi số thì về màn tổng hợp bấm Sửa (chủ, hoặc nhân viên khi chủ cho sửa).
  */
-export type SavedWeigh = { ingredient_id: string; gross_qty: number | null; tare_qty: number | null; net_qty: number; expected_qty: number; diff_qty: number; used_qty: number; limit_qty: number; over: boolean; reason: string | null; note: string | null; estimated?: boolean; since_date?: string | null;
+export type SavedWeigh = { ingredient_id: string; gross_qty: number | null; tare_qty: number | null; net_qty: number; expected_qty: number; diff_qty: number; used_qty: number; limit_qty: number; over: boolean; baseline?: boolean; reason: string | null; note: string | null; estimated?: boolean; since_date?: string | null;
   ingredients: { name: string; unit: string; grp: string; sort_order: number | null } | null };
 export type SavedPart = { ingredient_id: string; state: string; box_label: string | null; tare_each: number; box_count: number; gross_qty: number; net_qty: number; raw_qty: number; product_id: string | null; cups: number | null };
 /** Ly chia sẵn đếm được cuối ngày (0207). Bản ghi trước 0207 nằm ở SavedPart, trạng thái ly_. */
@@ -39,7 +39,7 @@ export function weighRows(ws: SavedWeigh[], ps: SavedPart[]) {
 export type WRow = ReturnType<typeof weighRows>[number];
 /** Tổng thiếu, thừa (g gốc, không cộng ml) và số loại vượt mức */
 export function weighTotals(rows: WRow[]) {
-  const g = rows.filter((r) => r.unit === 'g');
+  const g = rows.filter((r) => r.unit === 'g' && !r.baseline);
   return { over: rows.filter((r) => r.over).length, lack: g.filter((r) => n0(r.diff_qty) < 0).reduce((a, r) => a + n0(r.diff_qty), 0), extra: g.filter((r) => n0(r.diff_qty) > 0).reduce((a, r) => a + n0(r.diff_qty), 0),
     withQty: rows.filter((r) => r.own.length > 0 || (!r.parts.length && n0(r.net_qty) > 0)).length };
 }
@@ -302,12 +302,13 @@ function CheckView({ skipped, rows, saved, nameOf }: { skipped: boolean; rows: W
   const shown = rows.filter((r) => r.over || n0(r.net_qty) || n0(r.expected_qty));
   const list = [...shown.filter((r) => r.over), ...shown.filter((r) => !r.over)];
   const zero = rows.length - shown.length;
-  const nOk = shown.filter((r) => !r.over).length;
+  const nOk = shown.filter((r) => !r.over && !r.baseline).length, nBase = shown.filter((r) => r.baseline).length;
   return (
     <>
       <div className="row" style={{ gap: 6, flexWrap: 'wrap' }}>
         <span className="badge ok">{nOk} trong mức</span>
         <span className="badge danger">{rows.filter((r) => r.over).length} vượt mức</span>
+        {nBase > 0 && <span className="badge muted">{nBase} số khởi đầu</span>}
         {zero > 0 && <span className="badge muted">{zero} loại 0, lẽ ra 0</span>}
       </div>
       {saved.length > 0 && (
@@ -322,7 +323,7 @@ function CheckView({ skipped, rows, saved, nameOf }: { skipped: boolean; rows: W
         const d = n0(r.diff_qty);
         return (
           <section key={r.ingredient_id} className="card" style={{ gap: 4, border: r.over ? '1.5px solid var(--danger)' : undefined }}>
-            <div className="row between"><strong>{r.name}</strong>{r.over ? <span className="badge danger">{d > 0 ? 'Thừa' : 'Thiếu'}, vượt mức</span> : r.estimated ? <span className="badge muted">Ước tính</span> : <span className="badge ok">Trong mức</span>}</div>
+            <div className="row between"><strong>{r.name}</strong>{r.over ? <span className="badge danger">{d > 0 ? 'Thừa' : 'Thiếu'}, vượt mức</span> : r.baseline ? <span className="badge muted">Số khởi đầu</span> : r.estimated ? <span className="badge muted">Ước tính</span> : <span className="badge ok">Trong mức</span>}</div>
             {!r.parts.length && <div className="row between small"><span>Cân được</span><span className="num">{f1(n0(r.net_qty))} {r.unit}</span></div>}
             {r.parts.length > 0 && ps.length === 0 && <div className="row between small"><span>Cân được</span><span className="num">0 {r.unit} · đã dùng hết</span></div>}
             {ps.map((x, i) => {
@@ -331,9 +332,9 @@ function CheckView({ skipped, rows, saved, nameOf }: { skipped: boolean; rows: W
             })}
             <div className="row between small" style={{ borderTop: '1px solid var(--border)', paddingTop: 4 }}><b>Tổng quy gốc</b><b className="num">{f1(n0(r.net_qty))} {r.unit}</b></div>
             <div className="row between small"><span>Lẽ ra còn</span><span className="num">{f1(n0(r.expected_qty))} {r.unit}</span></div>
-            <div className="row between small"><span>Lệch</span><strong className="num" style={{ color: r.over ? 'var(--danger)' : 'var(--ok)' }}>{d === 0 ? 'khớp' : `${d > 0 ? 'thừa' : 'thiếu'} ${f1(Math.abs(d))} ${r.unit}`}</strong></div>
+            <div className="row between small"><span>Lệch</span><strong className="num" style={{ color: r.over ? 'var(--danger)' : r.baseline ? undefined : 'var(--ok)' }}>{r.baseline ? 'không tính, kho vừa đặt về 0' : d === 0 ? 'khớp' : `${d > 0 ? 'thừa' : 'thiếu'} ${f1(Math.abs(d))} ${r.unit}`}</strong></div>
             <span className="xs muted">Mức cho qua lúc đó: {f1(n0(r.limit_qty))} {r.unit} ({r.since_date ? `từ ${ddmm(r.since_date)}` : 'hôm đó'} dùng {f1(n0(r.used_qty))} {r.unit} gốc).</span>
-            {(r.reason || r.note) && <span className="small"><b>Lý do</b> · {[r.reason, r.note].filter(Boolean).join(' · ')}</span>}
+            {(r.reason || r.note) && !r.baseline && <span className="small"><b>Lý do</b> · {[r.reason, r.note].filter(Boolean).join(' · ')}</span>}
           </section>
         );
       })}
