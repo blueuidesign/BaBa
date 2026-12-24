@@ -5,6 +5,7 @@ export type StockCard = {
   name: string; unit: string; date: string; unit_cost: number | null; cards?: { given: number; returned: number } | null; start: number; end: number;
   day: { reason: string; ref: string | null; qty: number; refs: number }[];
   weigh: null | { gross: number; tare: number; net: number; expected: number; diff: number; used: number; limit: number; over: boolean; reason: string | null; note: string | null; at: string; by: string | null; vnd: number | null; book: number };
+  /** 0215: ngày đó kiểm theo nguyên liệu (mọi dạng cộng lại, 0181), số so sánh nằm ở Đối chiếu kho */ group?: null | { id: string; at: string; by: string | null; over: boolean };
   since: null | { from: string; lots: { code: string; date: string; qty: number }[]; by_reason: Record<string, number>; returns: { code: string; date: string; qty: number }[] };
   history: { at: string; reason: string; ref: string | null; qty: number; by: string | null }[];
 };
@@ -32,6 +33,10 @@ export function moveLabel(reason: string, ref: string | null, refs = 0): string 
     case 'transfer_out': return 'Chuyển đi';
     case 'transfer_adjust': return 'Chỉnh khi chốt khối lượng phiếu';
     case 'card_return': return refs ? `Khách trả card · ${refs} đơn` : 'Khách trả card';
+    case 'thaw_out': return 'Lấy ra rã đông';
+    case 'thaw_in': return 'Rã đông xong';
+    case 'freeze_out': return 'Cất vào tủ đông';
+    case 'freeze_in': return 'Nhận vào tủ đông';
     case 'purchase': return 'Nhập hàng';
     case 'batch_in': return 'Nấu ra';
     case 'batch_use': return 'Lấy đi nấu';
@@ -43,11 +48,11 @@ export function moveLabel(reason: string, ref: string | null, refs = 0): string 
 
 /**
  * Chia phát sinh trong ngày thành phần trước lúc cân (bán, hủy, nhận…) và phần app ghi lúc lưu cuối ngày
- * (chỉnh theo số cân, trả về bếp). Phần nằm trong chai tồn = sổ lúc cân − số lẽ ra còn trong hộp.
+ * (chỉnh theo số cân, trả về bếp). Ngày kiểm theo nguyên liệu (`group`) không có số cân riêng của mặt hàng này nên mọi dòng ở phần trong ngày, sổ cuối ngày là số sau khi chỉnh. Phần nằm trong chai tồn = sổ lúc cân − số lẽ ra còn trong hộp.
  */
 export function cardDay(c: StockCard) {
   // Khi đã cân: phiếu trả về bếp lập lúc lưu cuối ngày nằm ở phần "Từ lúc nhận đến lúc trả", không ở phần trong ngày
-  const after = (x: StockCard['day'][number]) => (x.reason === 'count_adjust' && x.ref === 'day_ends') || (!!c.weigh && x.reason === 'transfer_out');
+  const after = (x: StockCard['day'][number]) => !!c.weigh && ((x.reason === 'count_adjust' && x.ref === 'day_ends') || x.reason === 'transfer_out');
   const before = c.day.filter((x) => !after(x));
   const book = c.weigh ? c.weigh.book : c.start + before.reduce((t, x) => t + x.qty, 0);
   const inBottles = c.weigh ? Math.max(0, c.weigh.book - c.weigh.expected) : 0;

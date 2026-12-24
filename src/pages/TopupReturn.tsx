@@ -26,6 +26,7 @@ export default function TopupReturn() {
   const [ver, setVer] = useState(0);
   const clientId = useMemo(uuid, [ver]);
   const { data: x, loading, error } = useLoad(async () => {
+    if (!oid || !date) return null;
     const { data, error } = await supabase.rpc('fn_topup_due', { p_outlet: oid, p_date: date });
     if (error) throw error;
     return data as Due | null;

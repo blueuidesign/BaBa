@@ -82,7 +82,7 @@ export function ShrinkageReport() {
 export function StockValueReport() {
   const [date, setDate] = useState(vnToday());
   const [open, setOpen] = useState<string | null>(null);
-  const { outlet, chain, scopeId } = useApp();
+  const { outlet, chain, scopeId, canManage } = useApp();
   const { data, loading, error } = useLoad(() => fetchStockValue(date, scopeId), [date, scopeId]);
   const list = (pred: (i: NonNullable<typeof data>['items'][number]) => boolean) => data!.items.filter(pred).slice(0, 40);
   const detail = (key: string, pred: (i: NonNullable<typeof data>['items'][number]) => boolean) => open === key && (
@@ -105,7 +105,7 @@ export function StockValueReport() {
           <button type="button" className="chip" aria-label="Ngày sau" disabled={date >= vnToday()} onClick={() => setDate(plus(date, 1))}>›</button>
           {date !== vnToday() && <button type="button" className="chip" onClick={() => setDate(vnToday())}>Hôm nay</button>}
         </div>
-        {loading && !data ? <Loading /> : error ? <Empty icon="warn" title="Chưa tải được giá trị hàng tồn" text={`${error}. Kiểm tra mạng rồi mở lại.`} /> : !data ? null : (
+        {!canManage ? <Empty icon="warn" title="Chỉ chủ cơ sở xem được" text="Giá trị hàng tồn có giá vốn nên nhân viên không xem. Số lượng từng loại xem ở Tồn kho."><Link to="/kho" className="btn secondary">Mở Tồn kho</Link></Empty> : loading && !data ? <Loading /> : error ? <Empty icon="warn" title="Chưa tải được giá trị hàng tồn" text={`${error}. Kiểm tra mạng rồi mở lại.`} /> : !data ? null : (
           <>
             <section className="card">
               <span className="small muted">Tổng hàng đang có, theo giá chuẩn</span>
