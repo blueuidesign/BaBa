@@ -465,7 +465,8 @@ Sổ ghi thông tin gốc, theo quy tắc trong `CLAUDE.md` (Tùng 07/12/2026): 
 
 | Nội dung | Hiện trạng trong app | Chờ ai | Câu hỏi |
 | --- | --- | --- | --- |
-| 24/12/2026 09:43 | Tùng (Kiểm tiền lên đầu) | "chuyển bước kiểm tiền lên đầu quy trình ghi cuối ngày nhé. đưa cả các item này vao todo list" | Việc 26. Đã thiết kế KF01–KF04, chờ duyệt Đ1–Đ3 trong `docs/phan-tich/Thiet_ke_kiem_tien_len_dau_v0.1.md`; chưa code |
+| 24/12/2026 09:58 | Tùng (Kiểm tiền lên đầu) | "thứ tự càn là Kiểm tiền -> Chai tồn -> chai huỷ -> huỷ hàng hỏng -> kiểm nguyên liệu tồn -> xác nhận." "tôi không cho phép lưu tạm dữ liệu kiểm tiền kiểu vậy. Mỗi lần thoát màn hình ghi cuối ngày thì đều phải kiểm lại tiền, không lưu số cũ." | Thiết kế bản 2 KF01–KF05, `docs/phan-tich/Thiet_ke_kiem_tien_len_dau_v0.2.md`; chờ duyệt, chưa code |
+| 24/12/2026 09:43 | Tùng (Kiểm tiền lên đầu) | "chuyển bước kiểm tiền lên đầu quy trình ghi cuối ngày nhé. đưa cả các item này vao todo list" | Việc 26. Đã thiết kế, xem dòng 09:58 |
 | Tem dán ly trên chai | Bao bì chai trong app tính "Tem 2 mặt" 650 đ (theo bảng giá Hà gửi 13/11); cốc "Tem 1 mặt" 325 đ. Tùng 08/12: tem 325 đ/chiếc, 1 chai dán 1 tem, 1 ly cũng vậy | Tùng | Sửa giá vốn bao bì chai từ 3.177 đ xuống 2.852 đ (tem 325 đ)? Áp dụng từ ngày nào? |
 | Giá vật tư | Ly 1.400 đ, ống hút 140 đ, card 242 đ, dây 285 đ, lót ly 84 đ, chai 2.000 đ; nguồn như trên | Tùng | Các giá này đúng không? Đúng thì ghi thành giá chuẩn từng vật tư |
 | Số túi mỗi kg | Túi 1 ly, 2 ly đều tính 350 đ/túi | Hà đếm | Một kg túi 1 ly và túi 2 ly có bao nhiêu túi? |
