@@ -20,7 +20,7 @@ export default function CashHistory({ outletIds, ver, renderHandover }: { outlet
     // Chủ giao tiền mặt (0148, Tùng 10/12 20:53): gộp, bỏ trùng khi chọn bếp (bếp trả cả phiếu của chi nhánh)
     const gives = [...new Map(gl.flat().filter((g) => outletIds.includes(g.outlet_id)).map((g) => [g.id, g])).values()];
     // Chỉ các cơ sở trong phạm vi đang chọn (Tùng 09/12 16:26)
-    return { rows: rows.filter((r) => outletIds.includes(r.outlet_id) && (r.state !== 'cancelled' || r.events.length > 1)), opens: opens.filter((o) => outletIds.includes(o.outlet_id)), gives };
+    return { rows: rows.filter((r) => outletIds.includes(r.outlet_id) && !r.cancel_topup && (r.state !== 'cancelled' || r.events.length > 1)), opens: opens.filter((o) => outletIds.includes(o.outlet_id)), gives };
   }, [month, outletIds.join(','), ver]);
   const thisMonth = vnToday().slice(0, 7);
   const rows = (data?.rows || []).filter((r) => !only || r.outlet_id === only);

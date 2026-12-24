@@ -80,7 +80,9 @@ export default function CashGiveForm({ outletId, box, keepDefault, canManage, on
             {box.items.map((x, i) => (
               <div key={i} className="row between small"><span className="muted">{afterLabel(x)}{x.at ? ` · ${timeHM(x.at)}` : ''}</span><span className="num" style={{ whiteSpace: 'nowrap' }}>{x.amount_vnd > 0 ? '+' : '−'}{vnd(Math.abs(x.amount_vnd))}</span></div>
             ))}
-            {box.after > 0 && <div className="row between small"><span className="muted">Đã giao sau lúc ghi cuối ngày</span><span className="num" style={{ whiteSpace: 'nowrap' }}>−{vnd(box.after)}</span></div>}
+            {box.after > 0 && <div className="row between small"><span className="muted">Đã giao, thiếu thêm sau lúc ghi cuối ngày</span><span className="num" style={{ whiteSpace: 'nowrap' }}>−{vnd(box.after)}</span></div>}
+            {/* 0216: lần bàn giao đã hủy nhưng tiền bù vẫn để trong két */}
+            {box.after < 0 && <div className="row between small"><span className="muted">Nhân viên bù lúc bàn giao, còn trong két</span><span className="num" style={{ whiteSpace: 'nowrap' }}>+{vnd(-box.after)}</span></div>}
             {box.lack > box.ignore && box.topup + box.laterTopup > 0 && (
               <div className="xs" style={{ background: '#e6f2ea', color: 'var(--ink-brand)', borderRadius: 10, padding: '8px 10px' }}>
                 <b>Kiểm tiền thiếu {vnd(box.lack)}, {box.known ? `đã bù ${vnd(box.lack - box.known)}, còn thiếu ${vnd(box.known)}` : `đã bù đủ${box.at && !box.laterTopup ? ` lúc ${timeHM(box.at)}` : ''}`}.</b>{box.reason ? ` Lý do: ${box.reason}.` : ''}{box.known > box.ignore ? '' : ' Không cần bù thêm.'}

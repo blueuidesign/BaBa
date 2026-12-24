@@ -6,6 +6,8 @@ import { ddmm, timeHM, uuid, vnd, vnDay } from '../lib/format';
 import { errorText, supabase } from '../lib/supabase';
 import { cancelCashRecord, diffAfter, editCashRecord, EDIT_REASONS, fetchCashRecord, recordPath, recordVnd, RECORD_KINDS, type CashRecord, type CashRecordKind } from '../lib/cashRecord';
 import { fetchOrgSettings } from '../lib/settings';
+import CancelHandover from '../components/CancelHandover';
+import { TOPUP_AT_DONE } from '../lib/cancelTopup';
 import { CashTimingCard, useCashTiming } from '../components/CashTiming';
 import { Empty, Header, Loading, MoneyInput, reasonDialog, useToast } from '../components/ui';
 
@@ -60,6 +62,7 @@ function Detail({ r, onChanged }: { r: CashRecord; onChanged: (msg: string) => v
   const [err, setErr] = useState<string | null>(null);
   const timing = useCashTiming(r.kind === 'open' ? null : r.kind, r.id, r); // SD31, SD32
   const cancelled = r.state === 'cancelled';
+  const asks = r.kind === 'handover' && !r.in_shift && !!r.topup_vnd; // HB01: có tiền bù thì hỏi tiền bù đang ở đâu
   const reason = pick == null ? '' : pick === 'Khác' ? more.trim() : more.trim() ? `${pick}: ${more.trim()}` : pick;
   const cur = recordVnd(r);
   const after = r.kind !== 'open' ? diffAfter(r, -cur) : null;
@@ -91,7 +94,7 @@ function Detail({ r, onChanged }: { r: CashRecord; onChanged: (msg: string) => v
   const hist: H[] = [
     { at: r.first_at, who: r.by, text: `Ghi ${v0Text}${r.kind === 'handover' && r.self_received ? '. Chủ tự giao nên ghi đã nhận ngay.' : ''}` },
     ...r.edits.map((e) => ({ at: e.at, who: e.by, tone: e.cancel ? 'bad' as const : undefined,
-      text: e.cancel ? `Hủy ${vnd(e.old_vnd)} · lý do: ${e.reason}` : `Sửa ${vnd(e.old_vnd)} → ${vnd(e.new_vnd)} · lý do: ${e.reason}` })),
+      text: e.cancel ? `${e.old_vnd ? `Hủy ${vnd(e.old_vnd)}` : 'Chọn lại'}${e.topup_at ? ` · tiền bù ${TOPUP_AT_DONE[e.topup_at]}` : e.old_vnd ? '' : ' · chưa từng bù'} · lý do: ${e.reason}` : `Sửa ${vnd(e.old_vnd)} → ${vnd(e.new_vnd)} · lý do: ${e.reason}` })),
     ...r.events.filter((e) => e.kind !== 'cancelled' || !r.edits.some((x) => x.cancel)).map((e) => ({ at: e.at, who: e.by, tone: e.kind === 'cancelled' ? 'bad' as const : undefined,
       text: e.kind === 'received' ? `Nhận ${vnd(e.received_vnd)}` : e.kind === 'short' || e.kind === 'over' ? `Nhận ${vnd(e.received_vnd)}${e.note ? ` · "${e.note}"` : ''}`
         : e.kind === 'unreceived' ? `Đổi thành chưa nhận${e.note ? ` · "${e.note}"` : ''}` : `Hủy${e.note ? ` · "${e.note}"` : ''}` }))
@@ -110,6 +113,7 @@ function Detail({ r, onChanged }: { r: CashRecord; onChanged: (msg: string) => v
           {line('Đưa chủ', <span style={cancelled ? { textDecoration: 'line-through' } : undefined}>{vnd(r.box_vnd)}</span>)}
           {line('Để lại két', <span style={cancelled ? { textDecoration: 'line-through' } : undefined}>{vnd(r.keep_vnd)}</span>)}
           {line('Chủ giữ', <span style={cancelled ? { textDecoration: 'line-through' } : undefined}>{vnd(r.declared_vnd)}</span>, true)}
+          {cancelled && !!r.topup_vnd && r.cancel_topup && <span className="xs muted">Tiền bù {vnd(r.topup_vnd)}: {TOPUP_AT_DONE[r.cancel_topup]}.</span>}
         </>) : r.kind === 'give' ? (<>
           {line('Chủ giao', <span style={cancelled ? { textDecoration: 'line-through' } : undefined}>{vnd(r.amount_vnd)}</span>, true)}
           {r.received_vnd != null && r.received_vnd !== r.amount_vnd && line('Chi nhánh nhận', vnd(r.received_vnd))}
@@ -146,7 +150,7 @@ function Detail({ r, onChanged }: { r: CashRecord; onChanged: (msg: string) => v
       </section>
 
       {err && <span className="err">{err}</span>}
-      {r.can_edit && !cancelling && (
+      {r.can_edit && (!cancelling || asks) && (
         <>
           {r.kind === 'handover' && !r.self_received && ['received', 'short', 'over'].includes(r.state) && (
             <button type="button" className="btn secondary" disabled={busy} onClick={unreceive}>Đổi thành chưa nhận</button>
@@ -158,7 +162,9 @@ function Detail({ r, onChanged }: { r: CashRecord; onChanged: (msg: string) => v
           <span className="xs muted">Không đổi được cơ sở hay ngày: ghi nhầm cơ sở thì hủy rồi ghi lại.{r.kind === 'open' ? ' Két đầu ngày không hủy được, chỉ sửa số.' : ''}</span>
         </>
       )}
-      {cancelling && r.kind !== 'open' && (
+      {r.can_rechoose && <button type="button" className="btn secondary" onClick={() => setCancelling(true)}>Chọn lại tiền bù đang ở đâu</button>}
+      {cancelling && asks && <CancelHandover id={r.id} outletId={r.outlet_id} date={r.business_date} onClose={() => setCancelling(false)} onDone={() => { setCancelling(false); onChanged(cancelled ? 'Đã đổi' : 'Đã hủy lần này'); }} />}
+      {cancelling && !asks && r.kind !== 'open' && (
         <section className="card" style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
           <span className="strong">Hủy {TITLE[r.kind]} {vnd(cur)}?</span>
           <span className="small">
