@@ -1,14 +1,13 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { supabase } from '../lib/supabase';
 import { ddmm, timeHM, vnd } from '../lib/format';
-import { LATE_REASONS, beforeProblem, needsReason, resultRow, stateRow, type BeforeInfo } from '../lib/beforeCount';
+import { beforeProblem, goesOver, resultRow, stateRow, type BeforeInfo } from '../lib/beforeCount';
 import { FundOption, Pair, col } from './FundBits';
 
 /** Hỏi máy chủ xem két ngày đó đã đếm chưa; chưa đếm, không lấy từ két thì `info` = null và không hiện gì. */
 export function useBeforeCount(till: string | null, date: string, vndNow: number, replaces?: string) {
   const [info, setInfo] = useState<BeforeInfo | null>(null);
   const [before, setBefore] = useState<boolean | null>(null);
-  const [reason, setReason] = useState('');
   const [day, setDay] = useState('');
   const last = useRef('');
   const key = `${till}|${date}`;
@@ -22,7 +21,7 @@ export function useBeforeCount(till: string | null, date: string, vndNow: number
         const i = (data as BeforeInfo | null) || null;
         setInfo(i);
         // Đổi két hoặc đổi ngày thì hỏi lại từ đầu; đang sửa khoản đã trả lời thì điền sẵn câu cũ
-        if (last.current !== key) { last.current = key; setDay(key); setBefore(i?.answer ?? null); setReason(i?.reason || ''); }
+        if (last.current !== key) { last.current = key; setDay(key); setBefore(i?.answer ?? null); }
       });
     }, last.current === key ? 250 : 0);
     return () => { live = false; clearTimeout(t); };
@@ -30,10 +29,10 @@ export function useBeforeCount(till: string | null, date: string, vndNow: number
   }, [key, vndNow, replaces]);
   const shown = till && day === key ? info : null;
   return {
-    info: shown, before, setBefore, reason, setReason, date,
-    payload: shown && before != null ? { before_count: before, before_reason: before && needsReason(shown) ? reason || null : null } : {},
-    problem: beforeProblem(shown, before, reason),
-    changed: !!shown && shown.answer != null && before !== shown.answer
+    info: shown, before, setBefore, date,
+    payload: shown && shown.can_pick !== false && before != null ? { before_count: before } : {},
+    problem: beforeProblem(shown, before),
+    changed: !!shown && shown.can_pick !== false && shown.answer != null && before !== shown.answer
   };
 }
 export type BeforeCountState = ReturnType<typeof useBeforeCount>;
@@ -45,7 +44,11 @@ const top = { borderTop: '1px solid var(--border)', paddingTop: 6 };
 export function BeforeCountAsk({ ask, vnd: amount, what }: { ask: BeforeCountState; vnd: number; what: string }) {
   const i = ask.info;
   if (!i) return null;
-  const over = needsReason(i), [sa, sb] = stateRow(i.diff_vnd), extra = i.excess_vnd;
+  // SD35: nhân viên không bị hỏi, không chọn được; khoản chủ đã đổi thành trước thì giữ dấu của chủ
+  if (i.can_pick === false) return i.answer
+    ? <Note><b>Két đã kiểm lúc {timeHM(i.counted_at)}.</b> Chủ cơ sở đã đổi khoản này thành chi trước khi kiểm. Bạn sửa thì app vẫn giữ như vậy.</Note>
+    : <Note><b>Két đã kiểm lúc {timeHM(i.counted_at)}.</b> Khoản này được tính là chi sau khi kiểm. Nếu đã chi từ trước, nhắn chủ cơ sở sửa lại.</Note>;
+  const over = goesOver(i), [sa, sb] = stateRow(i.diff_vnd), extra = i.excess_vnd;
   const [ra, rb] = resultRow(i.topup_vnd ? i.after_net_vnd : i.after_diff_vnd, i.ignore_vnd);
   return (
     <div className="field" role="radiogroup" aria-label="Lấy tiền ra trước hay sau khi đếm két?" style={{ gap: 10 }}>
@@ -63,14 +66,7 @@ export function BeforeCountAsk({ ask, vnd: amount, what }: { ask: BeforeCountSta
           {extra > 0 && (i.from_owner
             ? <><Note><b>Chủ cơ sở sẽ trả lại {vnd(extra)}.</b> {i.handover_at ? `Tiền đã bàn giao lúc ${timeHM(i.handover_at)}` : 'Tiền bù đã đưa chủ'}, phần bù dư nằm trong số đã giao. Đừng tự lấy từ két.</Note><span className="xs muted">Bấm Lưu thì app báo cho chủ cơ sở ngay.</span></>
             : <Note><b>Lấy lại {vnd(extra)} từ két.</b> Khoản thiếu là do chưa ghi chi, không phải mất tiền. Bấm Lưu thì app trừ {vnd(extra)} này khỏi két.</Note>)}
-          {over && (<>
-            <Note><b>Có thể chọn nhầm.</b> Nếu lúc đếm tiền này vẫn còn trong két thì chọn Sau khi đếm.</Note>
-            <div style={col(6)}>
-              <span className="small strong">Vẫn là trước khi đếm? Chọn lý do két thừa</span>
-              <div className="chips wrap">{LATE_REASONS.map((x) => <button key={x} type="button" className={`chip ${ask.reason === x ? 'on' : ''}`} aria-pressed={ask.reason === x} onClick={() => ask.setReason(x)}>{x}</button>)}</div>
-              <span className="xs muted">Chủ sẽ thấy lý do này ở Cần xử lý.</span>
-            </div>
-          </>)}
+          {over &&             <Note><b>Có thể chọn nhầm.</b> Nếu lúc đếm tiền này vẫn còn trong két thì chọn Sau khi đếm.</Note>}
         </>)}
       </FundOption>
       <FundOption on={ask.before === false} title="Sau khi đếm" sub="Lúc đếm, tiền này vẫn còn trong két." onPick={() => ask.setBefore(false)}>

@@ -3,7 +3,7 @@ import type { CashGive } from './cashGive';
 import type { CashHandover } from './cash';
 
 /**
- * Tiền trong két kể từ lần đếm cuối ngày (0210, Tùng 23/12). Dùng chung cho "Trong két còn", quỹ và ước lượng két đầu ngày,
+ * Tiền trong két kể từ lần đếm cuối ngày (0213, Tùng 23/12). Dùng chung cho "Trong két còn", quỹ và ước lượng két đầu ngày,
  * để ba nơi không bao giờ ra ba số.
  * Đi theo thứ tự thời gian: khoản tiền mặt ghi sau lúc đếm, chủ giao thêm, các lần giao chủ.
  * Lần bàn giao có đếm lại (counted_vnd) là một mốc: sau lần đó trong két chỉ còn đúng số chủ đưa lại,
@@ -22,7 +22,7 @@ export function tillAfter(end: TillEnd, oid: string, items: AfterItem[], gives: 
   const ev: { at: string; step: TillStep }[] = [];
   // Chủ giao đã nằm ở gives nên bỏ khỏi danh sách khoản đổi sau khi đếm
   for (const x of items) if (x.kind !== 'other:cash_given_vnd') ev.push({ at: x.at || end.created_at, step: { kind: 'item', item: x, vnd: x.amount_vnd } });
-  for (const g of gives) if (g.outlet_id === oid && g.business_date === end.business_date && g.state !== 'cancelled' && g.created_at > end.created_at) ev.push({ at: g.created_at, step: { kind: 'give', give: g, vnd: g.effective_vnd } });
+  for (const g of gives) if (g.outlet_id === oid && g.business_date === end.business_date && g.state !== 'cancelled' && g.created_at > end.created_at && !g.before_count) ev.push({ at: g.created_at, step: { kind: 'give', give: g, vnd: g.effective_vnd } });
   for (const h of hands) if (h.outlet_id === oid && h.business_date === end.business_date && !h.in_shift && h.state !== 'cancelled') ev.push({ at: h.created_at, step: { kind: 'hand', hand: h, lech: 0, vnd: 0 } });
   ev.sort((a, b) => Date.parse(a.at) - Date.parse(b.at));
   let total = base;

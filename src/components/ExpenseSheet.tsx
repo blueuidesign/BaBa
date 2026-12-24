@@ -78,7 +78,7 @@ export default function ExpenseSheet({
   const askVnd = items.reduce((a, x) => a + x.amount, 0) + (Number(amount) || 0);
   const ask = useBeforeCount(tillOf(src, outlet?.id), date, askVnd, existing?.id);
   // Chọn nguồn tiền xong thì tắt câu báo chưa chọn
-  useEffect(() => { setErr(null); }, [src.choice, src.till, ask.before, ask.reason]);
+  useEffect(() => { setErr(null); }, [src.choice, src.till, ask.before]);
   // 0191 (Tùng 22/12 14:04, CX01): chủ của cả hai cơ sở chuyển được khoản ghi tay sang cơ sở cùng bếp
   const [moveInfo, setMoveInfo] = useState<MoveInfo | null>(null);
   const [moving, setMoving] = useState(false);

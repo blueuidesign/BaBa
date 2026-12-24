@@ -6,7 +6,7 @@ import type { CupStock } from '../lib/stockOverview';
 import { Icon } from './ui';
 
 /**
- * Bảng "Hủy hàng hỏng": bước 3 của Ghi cuối ngày và màn Hủy hàng hỏng của chủ cơ sở (Z16 bản 2 07/12, HH01–HH06 08/12/2026).
+ * Bảng "Hủy hàng hỏng": bước 4 của Ghi cuối ngày và màn Hủy hàng hỏng của chủ cơ sở (Z16 bản 2 07/12, HH01–HH06 08/12/2026).
  * Ba tab trong một trang: Đã nấu · Gốc · Vật tư. Lý do chọn theo từng dòng, ô chi tiết tùy chọn mở bằng nút nhỏ.
  * Đã nấu nhập gam đã nấu, kho trừ tạm 1 g nấu = 1 g gốc (0077). Lưu cùng bản cuối ngày (fn_post_day_end, khóa "damage").
  */

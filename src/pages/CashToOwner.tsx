@@ -51,7 +51,7 @@ export default function CashToOwner({ history = false }: { history?: boolean }) 
     // 0205: tiền bù ở các lần đó nằm trong số giao chủ, không lấy từ két
     const later = e ? mine.filter((r) => r.business_date === today && !r.in_shift && r.state !== 'cancelled') : [];
     const laterTopup = later.reduce((a, r) => a + (r.topup_vnd || 0), 0);
-    const after = later.reduce((a, r) => a + r.declared_vnd - handLech(r, e!.created_at), 0) - laterTopup; // 0210: gồm phần đếm lệch ở lần bàn giao trước
+    const after = later.reduce((a, r) => a + r.declared_vnd - handLech(r, e!.created_at), 0) - laterTopup; // 0213: gồm phần đếm lệch ở lần bàn giao trước
     // 0205 (G1, G3): thiếu lúc kiểm tiền chưa bù; chưa ghi cuối ngày thì lẽ ra trong két tính như bước Kiểm tiền
     const lack = e && e.cash_counted_vnd != null ? Math.max(0, -(ac?.diff_at_count_vnd ?? 0)) : 0;
     const known = Math.max(0, lack - (ac?.bu_vnd ?? (e?.cash_topup_vnd || 0) + laterTopup));

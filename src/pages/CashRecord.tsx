@@ -6,6 +6,7 @@ import { ddmm, timeHM, uuid, vnd } from '../lib/format';
 import { errorText, supabase } from '../lib/supabase';
 import { cancelCashRecord, diffAfter, editCashRecord, EDIT_REASONS, fetchCashRecord, recordPath, recordVnd, RECORD_KINDS, type CashRecord, type CashRecordKind } from '../lib/cashRecord';
 import { fetchOrgSettings } from '../lib/settings';
+import { CashTimingCard, useCashTiming } from '../components/CashTiming';
 import { Empty, Header, Loading, MoneyInput, reasonDialog, useToast } from '../components/ui';
 
 const TITLE: Record<CashRecordKind, string> = { handover: 'lần giao tiền', give: 'lần chủ giao tiền', open: 'két đầu ngày' };
@@ -57,6 +58,7 @@ function Detail({ r, onChanged }: { r: CashRecord; onChanged: (msg: string) => v
   const [more, setMore] = useState('');
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
+  const timing = useCashTiming(r.kind === 'open' ? null : r.kind, r.id, r); // SD31, SD32
   const cancelled = r.state === 'cancelled';
   const reason = pick == null ? '' : pick === 'Khác' ? more.trim() : more.trim() ? `${pick}: ${more.trim()}` : pick;
   const cur = recordVnd(r);
@@ -117,6 +119,8 @@ function Detail({ r, onChanged }: { r: CashRecord; onChanged: (msg: string) => v
         </>)}
       </section>
 
+      <CashTimingCard t={timing} onSaved={onChanged} />
+
       <section className="card" style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
         {sec('ẢNH HƯỞNG TỚI')}
         <Link to={`/bao-cao-ngay?o=${r.outlet_id}&d=${r.business_date}`} className="row between small" style={{ textDecoration: 'none', color: 'inherit', minHeight: 36 }}>
@@ -124,6 +128,7 @@ function Detail({ r, onChanged }: { r: CashRecord; onChanged: (msg: string) => v
         </Link>
         <span className="xs muted">
           {!r.counted_at ? 'Chưa ghi cuối ngày: sửa xong thì lúc kiểm tiền app tính theo số mới.'
+            : timing?.before ? 'Đã đổi thành trước khi kiểm tiền nên tính vào kết quả lúc đếm. Sửa hoặc hủy thì kết quả đổi theo.'
             : r.affects_count ? `Ghi trước lúc đếm nên tính vào kết quả lúc đếm${r.diff_at_count != null ? ` (hiện ${diffWord(r.diff_at_count)})` : ''}. Sửa thì kết quả đổi theo.`
             : r.before_count ? 'Ghi trước lúc đếm két đầu ca hoặc là lần bàn giao cuối ngày: không đổi kết quả lúc đếm.'
             : 'Ghi sau lúc đếm: không đổi kết quả lúc đếm, chỉ đổi tiền trong két từ lúc đó.'}

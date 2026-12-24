@@ -75,7 +75,7 @@ export function todaySteps(a: { me: AttRow | null; st: AttSettings; pending: str
     // Đã ghi thì cả dòng bấm được, mở màn tổng hợp để xem lại; chủ và nhân viên đều xem (Tùng 18/12 09:01, 09:07, HN04)
     detail: ended ? '/cuoi-ngay' : undefined,
     late: !!me && !ended && nowHM > st.day_end_deadline,
-    sub: ended ? `Đã ghi${a.endedAt ? ` lúc ${hm(a.endedAt)}` : ''} · bấm để xem lại` : a.draftAt ? `Nhập dở lúc ${hm(a.draftAt)}, chưa gửi` : nowHM >= target ? `Đến giờ ghi (${target}): cân nguyên liệu, đếm tiền cuối ca` : `Ghi lúc ${target} (mở từ ${endOpen}, ghi trước ${target} thì báo chủ)`
+    sub: ended ? `Đã ghi${a.endedAt ? ` lúc ${hm(a.endedAt)}` : ''} · bấm để xem lại` : a.draftAt ? `Nhập dở lúc ${hm(a.draftAt)}, chưa gửi` : nowHM >= target ? `Đến giờ ghi (${target}): đếm tiền cuối ca, cân nguyên liệu` : `Ghi lúc ${target} (mở từ ${endOpen}, ghi trước ${target} thì báo chủ)`
   });
 
   // Chấm công cuối ngày (Tùng 11/12 15:14): mở từ checkout_open (08:00) nhưng ghi giờ kết thúc ca work_end (11:00); chấm trước giờ đó thì chờ chủ duyệt.

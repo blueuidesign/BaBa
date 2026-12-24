@@ -10,6 +10,7 @@ export type CashGive = {
   state: 'pending' | 'received' | 'short' | 'over' | 'cancelled'; effective_vnd: number; received_vnd: number | null; received_at: string | null; reason: string | null;
   can_cancel: boolean;
   /** 0173: bản sửa của lần chủ giao nào */ edit_of?: string | null;
+  /** 0212: ghi sau lúc kiểm két nhưng chủ đã đổi thành trước, nên đã nằm trong kết quả lúc kiểm */ before_count?: boolean;
 };
 
 export const GIVE_STATE: Record<CashGive['state'], string> = { pending: 'Chờ nhận', received: 'Đã nhận', short: 'Nhận thiếu', over: 'Nhận thừa', cancelled: 'Đã hủy' };

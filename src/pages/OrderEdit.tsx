@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { useApp } from '../lib/app';
 import { supabase, errorText } from '../lib/supabase';
@@ -9,6 +9,8 @@ import { allocate, cardBack, cardLabel, cardOff, discFromOrder, discLabel, discP
 import { useCardOff } from '../lib/cardOff';
 import { giftOn, useGiftProgram } from '../lib/giftPack';
 import { GiftPackBox } from '../components/GiftPack';
+import { CashTimingCard, useCashTiming } from '../components/CashTiming';
+import { markCashTiming } from '../lib/cashTiming';
 import DiscountPicker from '../components/DiscountPicker';
 import MoveDateSheet from '../components/MoveDateSheet';
 import BuffetSheet, { BUFFET_PRICE, BuffetTag, buffetSummary, type BuffetPick } from '../components/BuffetSheet';
@@ -55,6 +57,7 @@ export default function OrderEdit() {
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   useEffect(() => {
+    base.current = null;
     if (!o) return;
     setLines(o.order_lines.map((l: any) => {
       const container = l.container === 'coc' ? 'coc' : 'chai';
@@ -73,6 +76,12 @@ export default function OrderEdit() {
     setCust(o.customer_name || '');
     setGiftPack(o.gift_packs === 1);
   }, [o]);
+
+  // Sửa đơn sau khi kiểm két (0212, SD29): chủ chọn tiền mặt đổi trước hay sau khi kiểm, lưu cùng đơn
+  const [before, setBefore] = useState<boolean | null>(null);
+  const base = useRef<string | null>(null); // nội dung đơn lúc mở, để biết chủ chỉ đổi trước/sau hay có sửa đơn
+  const [cashNew, setCashNew] = useState<number | null>(null);
+  const timing = useCashTiming(canManage && o?.status === 'active' && cashNew != null ? 'order' : null, id, 0, cashNew ?? undefined);
 
   if (!outlet) return null;
   const prod = (pid: string) => catalog?.allProducts.find((p) => p.id === pid);
@@ -98,6 +107,10 @@ export default function OrderEdit() {
   const discN = otherOff + (discErr ? 0 : cardOff(card));
   const discParts = ks.reduce((a, b) => a + b, 0);
   const total = gross - discN;
+  const cashVnd = o && lines.length ? (pay === 'cash' ? Math.max(0, total) : 0) : null;
+  if (cashVnd !== cashNew) setCashNew(cashVnd);
+  const sig = JSON.stringify([lines, disc, cards, broken, giftPack, discWhy, pay, cust]);
+  if (o && lines.length && base.current == null) base.current = sig;
 
   function step(i: number, d: number) {
     setErr(null);
@@ -123,12 +136,22 @@ export default function OrderEdit() {
     if (discErr) return setErr(discErr);
     if (discN > gross) return setErr(`Giảm ${vnd(discN)} lớn hơn tiền đơn ${vnd(gross)}. Sửa lại số giảm giá.`);
     setBusy(true);
+    // Chỉ đổi trước/sau khi kiểm tiền (Tùng 24/12 10:49): không sinh đơn mới
+    if (timing && before != null && before !== timing.before && sig === base.current) {
+      const r = await markCashTiming(timing, before);
+      setBusy(false);
+      if (typeof r === 'string') return setErr(r);
+      bump();
+      nav(back, { replace: true });
+      return;
+    }
     const { data, error } = await supabase.rpc('fn_edit_order', {
       p_order: id,
       p: { lines: kept.map((l) => ({ product_id: l.pid, qty: l.qty, container: l.container, ...(l.less ? { sugar: 'less' } : {}),
         ...(l.custom ? { price: l.custom.price, ...(l.custom.combo ? { combo: l.custom.combo } : {}), custom: Object.entries(l.custom.items).filter(([, q]) => q > 0).map(([ingredient_id, qty]) => ({ ingredient_id, qty })) } : {}) })),
            ...(dSel ? { discount_vnd: 0, ...discPayload(dSel, parts, discWhy) } : { discount_vnd: oldDisc, discount_reason: discN > 0 ? discWhy.trim() || null : null }),
            card_count: card.count, card_returned: cardBack(card),
+           ...(timing ? { before_count: before ?? timing.before } : {}),
            ...(hasGiftPack ? { gift_packs: giftPack ? 1 : 0 } : {}),
            is_gift: isGift, payment_method: isGift ? '' : pay || '', customer_name: cust.trim() },
       p_reason: why.trim() || null
@@ -207,6 +230,7 @@ export default function OrderEdit() {
               </div>
               <span className="xs muted">{isGift ? 'Đơn tặng: tính 0 đ, hàng vẫn trừ.' : pay ? 'Bấm lại lần nữa để bỏ đánh dấu.' : 'Đang để chưa nhận tiền.'}</span>
             </section>
+            <CashTimingCard t={timing} picked={before ?? timing?.before} onPick={setBefore} />
 
             <section className="card">
               <div className="h2">Khách hàng</div>
