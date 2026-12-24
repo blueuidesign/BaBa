@@ -1,4 +1,4 @@
-# Chọn ngày bán khi ghi đơn · v0.1 · 24/12/2026 · chờ Tùng duyệt
+# Chọn ngày bán khi ghi đơn · v0.1 · 24/12/2026 · D1–D3 Tùng duyệt 24/12 17:09, D4 chờ duyệt
 
 Việc 19. Hà: "Cài thêm chế độ ngày giúp e" (kèm ảnh màn Rà soát đơn). Tùng 24/12 14:14: "thiết kế đi, và tính toán việc tác động đến kiểm tiền, báo cáo, bàn giao tiền". Chưa code.
 
@@ -49,7 +49,9 @@ Báo cáo ngày, tuần, tháng của ngày bán đều tăng theo. Ghi bù vào
 
 Ngày cũ chưa kiểm két thì chỉ còn hai lựa chọn: hôm đó, hoặc hôm nay. Số trên ảnh là số mẫu.
 
-## Cần Tùng duyệt
+## Các điểm duyệt
+
+D1–D3: Tùng duyệt 24/12 17:09. D4: chờ duyệt.
 
 - **D1. Ai được chọn ngày cũ.** Chỉ chủ cơ sở và admin, trong 7 ngày gần nhất, bằng đúng quyền Đổi ngày hiện nay. Nhân viên chỉ ghi hôm nay, máy chủ cũng chặn. Ngoại lệ: đơn đang gửi dở lúc mất mạng qua nửa đêm vẫn được nhận.
 - **D2. Tiền mặt tính vào két nào.** Theo lúc khách trả, với ba lựa chọn ở NB03. "Hôm nay" thì tiền vào két hôm nay, doanh thu vẫn ở ngày bán. Áp dụng luôn khi đánh dấu tiền mặt cho đơn cũ chưa nhận tiền. Duyệt mục này là duyệt luôn phần Tiền thu về ngày cũ gửi 22/12 (TT01–TT04, V1, V2, V4), trừ một điểm: app không chọn sẵn "hôm nay" như bản 22/12.
