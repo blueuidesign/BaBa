@@ -10,7 +10,9 @@ Sổ ghi thông tin gốc, theo quy tắc trong `CLAUDE.md` (Tùng 07/12/2026): 
 
 | Ngày | Ai | Nội dung |
 | --- | --- | --- |
-| 24/12/2026 14:33 | Tùng (test) | "còn case nào chưa test thì test đi nhé" | Đã test 33 case còn lại trên bản sao và Test - Hạ Long. Bản sửa lỗi ở migration 0215, chờ Tùng cho đẩy |
+| 24/12/2026 16:08 | Tùng (test) | "I2 sai gì?" | Đã giải thích: báo cáo ngày thiếu phần ly chia sẵn nên lệch kho khác Đối chiếu kho. Thiết kế sửa HB05, chờ duyệt |
+| 24/12/2026 16:07 | Tùng (test) | "M16 làm theo đề xuất sửa của bạn" (hủy lần bàn giao có tiền bù thì hỏi nhân viên đã lấy lại tiền bù chưa) | Đã thiết kế HB01–HB04, chờ duyệt, chưa code |
+| 24/12/2026 14:33 | Tùng (test) | "còn case nào chưa test thì test đi nhé" | Đã test 33 case còn lại trên bản sao và Test - Hạ Long. Bản sửa lỗi 0215 đã lên production 24/12 15:54 (PR 307), Tùng cho đẩy 15:53 |
 | 24/12/2026 14:08 | Tùng (test) | "bạn hãy lập một file liệt kê các case cần test, đã test, có kèm trên đầu một bản kế hoạch các loại case để theo dõi một cách thông minh giúp dễ nhận biết các nhóm case nào đã test, kết quả ra sao, chiến lược test ra sao, giúp tôi dễ biết được chiến lược test để cover những case phức tạp"; "làm kế hoạch đó trên một artifact" | Đã làm: artifact "Bảng theo dõi test Kho BaBa" https://claude.ai/artifact/RuxYy2tyxhcodw1qS7Bjqz, 109 case, 12 nhóm |
 | 24/12/2026 13:57 | Tùng (test) | "vậy hãy sửa đi nhé" (trả lời báo cáo test: đẩy bản sửa bàn giao tiền, sửa các lỗi còn lại, tách cơ sở test) | 0213, 0214 đã chạy production, PR 299, 303 merged. 0214: hủy hàng sẵn dùng trừ đúng kho, Đối chiếu tính hàng hỏng vừa ghi, hủy đơn sau khi đếm lúc hết ly, tách cơ sở test (`outlets.is_test`), giờ trước 07:00, chữ hiển thị |
 | 24/12/2026 11:46 | Tùng (test) | Chọn "Bấm trên máy tính của bạn" cho phần test trên app thật (Tùng tự đăng nhập tài khoản test, chỉ ba cơ sở test) | Đã bấm trọn một ngày bán ở Test - Hạ Long (hàng từ Bếp test): số khớp số tính tay, trừ hai lỗi két sửa ở 0213. Ba cơ sở thật không đổi |
