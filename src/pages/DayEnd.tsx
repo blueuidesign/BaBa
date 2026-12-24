@@ -20,15 +20,15 @@ import { fetchAttSettings, fetchAttendance, fetchPendingDay } from '../lib/atten
 import { LINES, useApp } from '../lib/app';
 import { supabase, errorText } from '../lib/supabase';
 import { useLoad, fetchStock } from '../lib/data';
-import { ddmm, num, timeHM, unitLabel, uuid, vnd, vnToday } from '../lib/format';
+import { ddmm, num, timeHM, unitLabel, uuid, vnd, vnToday, vnDay } from '../lib/format';
 import { Bottle, Header, Icon, Loading, MoneyInput, Nav, confirmDialog, useToast } from '../components/ui';
-import DamageStep, { damageCount, damageKey, damageReasonLabel, parseDamageKey, partFromDb, partsText, type Damage } from '../components/DamageStep';
+import DamageStep, { isTwin, damageCount, damageKey, damageReasonLabel, parseDamageKey, partFromDb, partsText, type Damage } from '../components/DamageStep';
 import WhoFields from '../components/WhoFields';
 import WeighStep, { checkTotals } from '../components/WeighStep';
 import DayEndView, { weighRows, weighTotals, type SavedCup } from '../components/DayEndView';
 import { PART_LABEL, cupTotal, fetchWeighItems, fetchWeighSchedule, itemNet, returnSummary, weighSig, type CupCheck, type CupCount, type WeighCheck, type WeighInput } from '../lib/weigh';
 import { fetchStockOverview } from '../lib/stockOverview';
-import { cupDamage, cupQty, damageLines, damageTotal, defaultWho, usePeople, useWasteCosts } from '../lib/waste';
+import { cupDamage, damageLines, damageSig, damageTotal, defaultWho, usePeople, useWasteCosts } from '../lib/waste';
 import { DayEndParts, DraftLine } from '../components/DayEndDraft';
 import { PART_NAME, changeText, clearDraft, draftFits, draftKey, hasInput, lastMove, missingParts, partOrder, purgeDrafts, readDraft, snapChanges, writeDraft, type DayChange, type DayDraftForm, type DayEndStep, type DaySnap, type StockMove } from '../lib/dayDraft';
 import { holdReload } from '../lib/appUpdate';
@@ -332,7 +332,7 @@ export default function DayEnd() {
   const nDamage = dc.total;
   const damageLabel = `${nDamage} mục hỏng`;
   // Tên dòng hàng hỏng: nguyên liệu đã nấu ghi rõ "đã nấu"
-  const damageName = (id: string, cooked: boolean) => `${ingById[id]?.name || 'Nguyên liệu đã bỏ'}${cooked ? ' (đã nấu)' : ''}`;
+  const damageName = (id: string, cooked: boolean) => `${ingById[id]?.name || 'Nguyên liệu đã bỏ'}${cooked && !isTwin(ingById[id]) ? ' (sẵn dùng)' : ''}`;
   const qtyText = (id: string, q: number) => `${num(q)} ${unitLabel(ingById[id]?.unit || '')}`;
   const hasMoney = cash !== '';
   // Kiểm tiền chỉ đối chiếu tiền mặt (Tùng 10/12 19:47; 0145). Hai cách nhập: tổng trong hộp, hoặc số thu được (app cộng két đầu ca).
@@ -526,10 +526,10 @@ export default function DayEnd() {
         <Header title="Báo cáo cuối ngày" back={fromHist ? true : '/'} sub={`${outlet.name} · ${ddmm(date)}`} />
         <main className="main">
           {gone ? (
-            <div className="alert warn small" role="status"><Icon name="warn" size={18} sw={2} /><span><b>Bản ghi này không còn hiệu lực.</b> Đã được sửa (thay bằng bản mới) hoặc hoàn tác{ex.reversed_at ? ` lúc ${timeHM(ex.reversed_at)} ${ddmm(String(ex.reversed_at).slice(0, 10))}` : ''}{ex.reversed_by ? ` bởi ${pName(ex.reversed_by) || '—'}` : ''}. Chỉ xem, số như lúc lưu.</span></div>
+            <div className="alert warn small" role="status"><Icon name="warn" size={18} sw={2} /><span><b>Bản ghi này không còn hiệu lực.</b> Đã được sửa (thay bằng bản mới) hoặc hoàn tác{ex.reversed_at ? ` lúc ${timeHM(ex.reversed_at)} ${ddmm(vnDay(ex.reversed_at))}` : ''}{ex.reversed_by ? ` bởi ${pName(ex.reversed_by) || '—'}` : ''}. Chỉ xem, số như lúc lưu.</span></div>
           ) : !fromHist && dateNav}
           {dropped && <div className="alert warn small" role="alert"><Icon name="warn" size={18} sw={2} /><span><b>Ngày này đã được lưu trong lúc bạn nhập dở.</b> {byName || 'Người khác'} lưu lúc {timeHM(ex.created_at)}. Số nhập dở trên máy này không dùng nữa, dưới đây là bản đã lưu.</span></div>}
-          <span className="xs muted">{byName ? `${byName} ghi` : 'Ghi'} lúc {timeHM(ex.created_at)}{ex.created_at.slice(0, 10) !== date ? ` ngày ${ddmm(ex.created_at.slice(0, 10))}` : ''}.{canEditEx ? ' Bấm Sửa để đổi số; bản cũ được giữ trong lịch sử.' : ''}</span>
+          <span className="xs muted">{byName ? `${byName} ghi` : 'Ghi'} lúc {timeHM(ex.created_at)}{vnDay(ex.created_at) !== date ? ` ngày ${ddmm(vnDay(ex.created_at))}` : ''}.{canEditEx ? ' Bấm Sửa để đổi số; bản cũ được giữ trong lịch sử.' : ''}</span>
           <button type="button" className="btn secondary block" style={{ gap: 8 }} onClick={() => { setView(0); window.scrollTo(0, 0); }}><Icon name="history" size={18} sw={2} /> Xem từng bước như lúc ghi</button>
           {/* 0171 (Tùng 12/12 19:37–20:38, BL05–BL09): kết quả là phép so lúc đếm; thay đổi sau khi đếm tách riêng, không tính thiếu thừa */}
           <section className="card">
@@ -813,7 +813,7 @@ export default function DayEnd() {
   if (step === 6 && needWeigh)
     return (
       <WeighStep top={draftLine} items={weighItems} input={weighIn} setInput={(v) => { if (weighSig(weighItems, v) !== weighSig(weighItems, weighIn)) touchWeigh(); setWeighIn(v); setWeighSend(null); }} cups={cups} setCups={(v) => { if (cupSig(v) !== cupSig(cups)) { touchWeigh(); setWeighSend(null); } setCups(v); }} cupBook={cupBook} products={products}
-        damaged={cupDamage(damage, data?.damage || [], !!editId, ingById)}
+        damaged={cupDamage(damage, data?.damage || [], !!editId, ingById)} damage={damageLines(damage)}
         outletId={outlet!.id} date={date} schedule={sched} weighAt={weighAt} setWeighAt={(v) => { setWeighAt(v); setWeighSend(null); }}
         onSkipAll={() => { setWeighOpt(false); setWeighAt(null); setWeighIn({}); setCups({}); setCupCheck([]); setWeighCheck(null); setWeighSend(null); setErr(null); setStep(missingParts(done, false, false)[0] ?? 5); }}
         lines={[...new Set([...Object.keys(waste), ...Object.keys(left)])].map((pid) => ({ product_id: pid, waste_qty: waste[pid] || 0, left_qty: left[pid] || 0 }))}
@@ -953,14 +953,14 @@ export default function DayEnd() {
           {draftLine}
           {!catalog ? <Loading /> : (
             <>
-              <DamageStep ingredients={catalog.ingredients} onHand={onHand} value={damage} costs={costs} outletId={outlet!.id} cups={cupBook} onChange={(d) => { setErr(null); if (JSON.stringify(cupQty(d)) !== JSON.stringify(cupQty(damage))) setWeighSend(null); setDamage(d); }} />
+              <DamageStep ingredients={catalog.ingredients} onHand={onHand} value={damage} costs={costs} outletId={outlet!.id} cups={cupBook} onChange={(d) => { setErr(null); if (damageSig(d) !== damageSig(damage)) setWeighSend(null); /* số hủy đổi thì lẽ ra còn đổi theo, phải Đối chiếu lại */ setDamage(d); }} />
               {nDamage > 0 && <WhoFields people={people} by={whoNow.by} resp={whoNow.resp} onChange={setWho} />}
             </>
           )}
         </main>
         <div className="bar">
           {err && <span className="err">{err}</span>}
-          {nDamage > 0 && <div className="row between small"><span className="muted">{damageLabel}</span><strong className="num">≈ {vnd(damageTotal(damage, costs))}</strong></div>}
+          {nDamage > 0 && <div className="row between small"><span className="muted">{damageLabel}</span><strong className="num">≈ {vnd(damageTotal(damage, costs, ingById))}</strong></div>}
           {nDamage === 0
             ? <button className="btn secondary lg block" onClick={() => finish(3, after(3))}>Không có hàng hỏng · Tiếp</button>
             : <button className="btn lg block" onClick={() => {
@@ -1021,7 +1021,7 @@ export default function DayEnd() {
           <span className="xs muted">{nWaste ? `Lưu xong, kho trừ nguyên liệu và bao bì của ${nWaste} chai này theo công thức.` : 'Không hủy chai nào.'}</span>
         </section>
         <section className="card">
-          <div className="row"><span className="h2 grow">Hủy hàng hỏng</span>{nDamage > 0 && <strong style={{ color: 'var(--danger)' }}>≈ {vnd(damageTotal(damage, costs))}</strong>}{editBtn(3)}</div>
+          <div className="row"><span className="h2 grow">Hủy hàng hỏng</span>{nDamage > 0 && <strong style={{ color: 'var(--danger)' }}>≈ {vnd(damageTotal(damage, costs, ingById))}</strong>}{editBtn(3)}</div>
           {nDamage === 0 ? <span className="small muted">Không có.</span> : (
             <>
               {Object.entries(damage).map(([k, x]) => { const { kind, id } = parseDamageKey(k); return (
@@ -1049,7 +1049,7 @@ export default function DayEnd() {
           const t = checkTotals(cs);
           // dòng cân 0, lẽ ra 0 (bấm Hết loại không có) không hiện cho gọn
           const rows = [...cs.filter((c) => c.over), ...cs.filter((c) => !c.over && (c.net_qty || c.expected_qty))];
-          const f1 = (n: number) => (Math.round(n * 10) / 10).toLocaleString('vi-VN');
+          const f1 = (n: number) => (Math.round(n * 10) / 10).toLocaleString('vi-VN').replace('-', '−');
           const sv = (n: number) => `${n < 0 ? '−' : n > 0 ? '+' : ''}${Math.abs(n).toLocaleString('vi-VN')} đ`;
           const nc = cupTotal(cups), cShort = cupCheck.filter((c) => c.short), cExtra = cupCheck.filter((c) => c.extra), nShort = cShort.reduce((a, c) => a + c.short, 0);
           // Thẻ đúng thứ tự các bước, mặc định thu gọn chỉ còn "N loại vượt mức" chữ nhỏ (Tùng 17/12 10:15)
@@ -1058,7 +1058,7 @@ export default function DayEnd() {
               <div className="row" style={{ cursor: 'pointer' }} onClick={() => setDiffOpen(!diffOpen)}>
                 <span className="grow" style={{ display: 'flex', flexDirection: 'column' }}>
                   <span className="h2">Chênh lệch nguyên liệu</span>
-                  <span className="xs" style={{ color: t.over || nShort ? 'var(--danger)' : 'var(--ink-muted)', fontWeight: t.over || nShort ? 700 : 400 }}>{weighAt && weighCheck ? `Đong lúc ${timeHM(weighAt)} · ` : ''}{!weighCheck ? 'Chưa đối chiếu' : `${nShort ? `Thiếu ${nShort} ly · ` : ''}${t.over ? `${t.over} loại vượt mức` : 'Không có loại nào vượt mức'}`}{weighCheck ? ` · ${cs.length - t.over} loại trong mức${cs.some((c) => c.estimated) ? ` · ${cs.filter((c) => c.estimated).length} loại ước tính` : ''}` : ''}</span>
+                  <span className="xs" style={{ color: t.over || nShort ? 'var(--danger)' : 'var(--ink-muted)', fontWeight: t.over || nShort ? 700 : 400 }}>{weighAt && weighCheck ? `Đong lúc ${timeHM(weighAt)} · ` : ''}{!weighCheck ? 'Chưa đối chiếu' : `${nShort ? `Thiếu ${nShort} ly · ` : ''}${t.over ? `${t.over} loại vượt mức` : 'Không có loại nào vượt mức'}`}{weighCheck ? ` · ${cs.filter((c) => !c.over && !c.estimated).length} loại trong mức${cs.some((c) => !c.over && c.estimated) ? ` · ${cs.filter((c) => !c.over && c.estimated).length} loại ước tính` : ''}` : ''}</span>
                 </span>
                 <Icon name="chev" size={16} style={{ color: 'var(--ink-muted)', transform: diffOpen ? 'rotate(-90deg)' : 'rotate(90deg)' }} />
                 {editBtn(6)}

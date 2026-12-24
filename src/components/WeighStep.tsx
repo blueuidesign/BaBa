@@ -10,7 +10,7 @@ import { BoxLine, MiniStep, SyrupCount, loadBox, saveBox } from './WeighParts';
 import { ddmm, timeHM } from '../lib/format';
 import type { CupStock } from '../lib/stockOverview';
 
-const f1 = (n: number) => (Math.round(n * 10) / 10).toLocaleString('vi-VN');
+const f1 = (n: number) => (Math.round(n * 10) / 10).toLocaleString('vi-VN').replace('-', '−');
 const vnd = (n: number) => `${n < 0 ? '−' : n > 0 ? '+' : ''}${Math.abs(n).toLocaleString('vi-VN')} đ`;
 const sgn = (n: number) => `${n < 0 ? '−' : '+'}${f1(Math.abs(n))}`;
 const addDays = (d: string, n: number) => new Date(Date.parse(`${d}T00:00:00Z`) + n * 86400000).toISOString().slice(0, 10);
@@ -24,9 +24,9 @@ const LINES: [string, string][] = [['xanh', 'Mầm Xanh'], ['sang', 'Mầm Sáng
  * Hai phần: cân nguyên liệu để chung (trạng thái → hộp → số hộp → tổng cân) và đếm ly chia sẵn. Ly có sổ riêng, so ly với ly (0207, R3).
  * Đối chiếu so TỔNG quy về gam gốc của mỗi nguyên liệu, không so từng trạng thái (Tùng 17/12 09:41).
  */
-export default function WeighStep({ items, input, setInput, cups, setCups, cupBook, damaged, products, outletId, date, schedule, weighAt, setWeighAt, lines, sub, right, top, onBack, onNext, onSkipAll }: {
+export default function WeighStep({ items, input, setInput, cups, setCups, cupBook, damaged, damage, products, outletId, date, schedule, weighAt, setWeighAt, lines, sub, right, top, onBack, onNext, onSkipAll }: {
   items: WeighItem[]; input: Record<string, WeighInput>; setInput: (v: Record<string, WeighInput>) => void;
-  cups: Record<string, CupCount>; setCups: (v: Record<string, CupCount>) => void; /** Ly đang có trên sổ: bắt buộc đếm */ cupBook: CupStock[]; /** Số ly vừa ghi hủy, chưa lưu */ damaged: Record<string, number>; products: Product[];
+  cups: Record<string, CupCount>; setCups: (v: Record<string, CupCount>) => void; /** Ly đang có trên sổ: bắt buộc đếm */ cupBook: CupStock[]; /** Hàng hỏng vừa ghi ở bước trước, chưa trừ sổ (0214) */ damage: unknown[]; /** Số ly vừa ghi hủy, chưa lưu */ damaged: Record<string, number>; products: Product[];
   outletId: string; date: string; schedule: WeighSchedule | null; /** 0196: giờ đong; null = ghi bù ngày cũ, không xét giờ */ weighAt: string | null; setWeighAt: (v: string) => void; lines: unknown[]; sub: string; right?: React.ReactNode; top?: React.ReactNode; onBack: () => void; onNext: (check: WeighCheck[], weighs: unknown[], cupCheck: CupCheck[]) => void; onSkipAll: () => void;
 }) {
   const [tab, setTab] = useState<0 | 1>(0);
@@ -71,7 +71,7 @@ export default function WeighStep({ items, input, setInput, cups, setCups, cupBo
     setBusy(true); setErr(null);
     try {
       const q = { outlet_id: outletId, business_date: date, lines, weighs: b.weighs, weighed_at: at };
-      const [c, cc] = await Promise.all([checkWeighs(q), checkCups(q, damaged)]);
+      const [c, cc] = await Promise.all([checkWeighs({ ...q, damage }), checkCups(q, damaged)]);
       setAfter(at ? await fetchSoldAfter(outletId, date, at, (id) => products.find((p) => p.id === id)?.short_name || 'món khác').catch(() => []) : []);
       if (at && at !== weighAt) setWeighAt(at);
       setEditAt(null);

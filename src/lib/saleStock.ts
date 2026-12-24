@@ -26,7 +26,7 @@ export type StockMark = { kind: 'out' | 'low'; text: string; cupsLeft: number };
 export function stockMark(s: ProductStock | undefined, inCart: number, lowCups: number): StockMark | null {
   if (!s) return null;
   const left = s.cups - inCart;
-  if (left <= 0) return { kind: 'out', text: `Hết ${s.name.toLowerCase()}`, cupsLeft: Math.max(0, left) };
+  if (left <= 0) return { kind: 'out', text: `Hết ${s.name.toLowerCase().replace(/ khô$/, '')}`, cupsLeft: Math.max(0, left) };
   if (left <= lowCups) return { kind: 'low', text: `Còn ~${left} ly`, cupsLeft: left };
   return null;
 }

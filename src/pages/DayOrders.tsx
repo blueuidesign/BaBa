@@ -33,7 +33,7 @@ export default function Invoices() {
 
   const [rows, setRows] = useState<any[] | null>(null);
   const [more, setMore] = useState(false);
-  const [days, setDays] = useState<Record<string, { orders: number; parts: number; revenue: number }>>({});
+  const [days, setDays] = useState<Record<string, { orders: number; parts: number; gifts: number; revenue: number }>>({});
   const [unpaid, setUnpaid] = useState<{ n: number; vnd: number } | null>(null);
   const [near, setNear] = useState<{ d: string; n: number } | null>(null); // ngày không có đơn: ngày bán gần nhất trước đó (HD03)
   const turn = useRef(0); // bấm ‹ › nhanh: bỏ kết quả của kỳ đã rời đi
@@ -68,11 +68,11 @@ export default function Invoices() {
     }
     setMore(got.length === PAGE);
     if (offset === 0) {
-      let dq = supabase.from('v_daily_sales').select('business_date,orders_count,bottles,revenue_vnd').eq('outlet_id', outlet.id).lte('business_date', to);
+      let dq = supabase.from('v_daily_sales').select('business_date,orders_count,gift_orders_count,bottles,gift_bottles,revenue_vnd').eq('outlet_id', outlet.id).lte('business_date', to);
       if (from) dq = dq.gte('business_date', from);
       const { data: ds } = await dq;
       if (my !== turn.current) return;
-      setDays(Object.fromEntries(((ds || []) as any[]).map((x) => [x.business_date, { orders: x.orders_count, parts: x.bottles, revenue: x.revenue_vnd }])));
+      setDays(Object.fromEntries(((ds || []) as any[]).map((x) => [x.business_date, { orders: x.orders_count, parts: x.bottles - x.gift_bottles, gifts: x.gift_orders_count, revenue: x.revenue_vnd }])));
       // Chưa nhận: đơn chưa đánh dấu nhận tiền và không phải đơn tặng, trong cùng khoảng ngày
       let n = 0, v = 0;
       for (let off = 0; ; off += 1000) {
@@ -121,7 +121,7 @@ export default function Invoices() {
     if (flt) p.set('chua-nhan', '1');
     setSp(p, { replace: true });
   };
-  const sum = Object.values(days).reduce((a, x) => ({ orders: a.orders + x.orders, parts: a.parts + x.parts, revenue: a.revenue + x.revenue }), { orders: 0, parts: 0, revenue: 0 });
+  const sum = Object.values(days).reduce((a, x) => ({ orders: a.orders + x.orders, parts: a.parts + x.parts, gifts: a.gifts + x.gifts, revenue: a.revenue + x.revenue }), { orders: 0, parts: 0, gifts: 0, revenue: 0 });
 
   /** Đánh dấu cho đơn CHƯA đánh dấu. Đơn đã đánh dấu thì muốn đổi phải vào Sửa đơn (chủ cơ sở). */
   async function mark(o: any, k: 'cash' | 'transfer' | 'gift') {
@@ -204,7 +204,7 @@ export default function Invoices() {
           <>
             <section className="card" style={{ display: 'flex', flexDirection: 'row', alignItems: 'stretch', gap: 14 }}>
               <div style={{ display: 'flex', flexDirection: 'column', gap: 2, minWidth: 0, flex: only ? '0 0 auto' : 1, opacity: only ? 0.45 : 1 }}>
-                <span className="small strong muted">{sum.orders} đơn · {sum.parts} phần</span>
+                <span className="small strong muted">{sum.orders} đơn · {sum.parts} phần{sum.gifts ? ` · ${sum.gifts} đơn tặng` : ''}</span>
                 <span style={{ fontSize: sum.revenue >= 1000000 ? 20 : 26, lineHeight: '34px', fontWeight: 700, whiteSpace: 'nowrap' }} className="num">{vnd(sum.revenue)}</span>
               </div>
               {unpaid && !only && <span aria-hidden style={{ width: 1, alignSelf: 'stretch', background: 'var(--border)' }} />}

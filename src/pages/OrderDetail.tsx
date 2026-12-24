@@ -3,7 +3,7 @@ import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { useApp } from '../lib/app';
 import { supabase, errorText } from '../lib/supabase';
 import { useLoad } from '../lib/data';
-import { timeHM, vnd, vnToday } from '../lib/format';
+import { timeHM, vnd, vnToday, vnDay } from '../lib/format';
 import { pctOf, savedDiscRows, showLineDisc } from '../lib/discount';
 import { BuffetTag, buffetSummary } from '../components/BuffetSheet';
 import { CashTimingCard, useCashTiming } from '../components/CashTiming';
@@ -115,7 +115,7 @@ export default function OrderDetail() {
             {(o.reversedBy || o.status === 'reversal') && (
               <section className="card" style={{ display: 'grid', gap: 4, borderLeft: '3px solid var(--warn)' }}>
                 <span className="strong" style={{ color: 'var(--warn)' }}>{o.status === 'reversal' ? 'Bản ghi hủy đơn' : 'Đã hủy'}</span>
-                {o.reversedBy && <span className="small">{timeHM(o.reversedBy.created_at || o.reversedBy.placed_at)} {d(String(o.reversedBy.created_at || o.reversedBy.placed_at).slice(0, 10))} · {person(o.reversedBy.created_by)}</span>}
+                {o.reversedBy && <span className="small">{timeHM(o.reversedBy.created_at || o.reversedBy.placed_at)} {d(vnDay(o.reversedBy.created_at || o.reversedBy.placed_at))} · {person(o.reversedBy.created_by)}</span>}
                 {(o.reversedBy?.reversal_reason || o.reversal_reason) && <span className="small">Lý do: "{o.reversedBy?.reversal_reason || o.reversal_reason}"</span>}
                 {o.reversal_of && <Link to={`/bao-cao/don/${o.reversal_of}?from=lich-su`} className="small strong" style={{ color: 'var(--ink-brand)' }}>Xem đơn bị hủy ›</Link>}
                 <span className="xs muted">Đơn hủy không tính doanh thu; hàng đã trừ được cộng lại vào kho. "Sửa đơn" là hủy đơn cũ rồi ghi đơn mới.</span>

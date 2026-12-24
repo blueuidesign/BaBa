@@ -2,7 +2,7 @@ import { Link } from 'react-router-dom';
 import { useState } from 'react';
 import { useApp } from '../lib/app';
 import { useLoad } from '../lib/data';
-import { ddmm, timeHM, vnd } from '../lib/format';
+import { ddmm, timeHM, vnd, vnDay } from '../lib/format';
 import { Header, Loading, useToast } from '../components/ui';
 import GiftSetup from '../components/GiftSetup';
 import { fetchOrgSettings, saveBox, setOrgSetting, settingLabel, type Box } from '../lib/settings';
@@ -272,7 +272,7 @@ export default function Settings() {
                 <div className="strong" style={{ marginBottom: 4 }}>Lịch sử thay đổi</div>
                 {s.log.map((l, i) => (
                   <span key={i} className="xs muted" style={{ display: 'block', padding: '2px 0' }}>
-                    {timeHM(l.at)} {ddmm(l.at.slice(0, 10))} · {l.by}: {settingLabel(l.key, s.outlets)} {l.old ?? '—'} → {l.new ?? 'bỏ'}
+                    {timeHM(l.at)} {ddmm(vnDay(l.at))} · {l.by}: {settingLabel(l.key, s.outlets)} {l.old ?? '—'} → {l.new ?? 'bỏ'}
                   </span>
                 ))}
               </section>

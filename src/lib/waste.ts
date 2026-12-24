@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { supabase } from './supabase';
-import { parseDamageKey, partNet, partsQty, type Damage } from '../components/DamageStep';
+import { parseDamageKey, partNet, partsQty, type Damage, type DamageKind } from '../components/DamageStep';
 
 /** Người chọn được ở màn hủy hàng hỏng: nhân viên và chủ cơ sở (0082 fn_outlet_people) */
 export type Person = { user_id: string; name: string; role: string };
@@ -30,9 +30,13 @@ export function useWasteCosts(outletId: string | undefined, date: string) {
   return costs;
 }
 
-/** Tiền ước tính của cả bảng hàng hỏng (đã nấu tính 1 g = 1 g gốc) */
-export const damageTotal = (d: Damage, costs: Record<string, number>) =>
-  Math.round(Object.entries(d).reduce((a, [k, x]) => a + (x.qty > 0 ? x.qty * (costs[parseDamageKey(k).id] || 0) : 0), 0));
+/** Tiền ước tính của cả bảng hàng hỏng */
+export const damageTotal = (d: Damage, costs: Record<string, number>, ings: Record<string, { cook_ratio?: number | null }>) =>
+  Math.round(Object.entries(d).reduce((a, [k, x]) => { const { kind, id } = parseDamageKey(k); return a + (x.qty > 0 ? x.qty * (unitCost(kind, costs[id], ings[id]) || 0) : 0); }, 0));
+/** Giá một đơn vị của dòng hủy: dạng sẵn dùng của hàng gốc (thanh long đã gọt) = giá gốc ÷ tỷ lệ sẵn dùng/gốc, như 0214 ở database. */
+export const unitCost = (kind: DamageKind, cost: number | undefined, i: { cook_ratio?: number | null } | undefined) => (cost == null ? undefined : kind === 'cooked' ? cost / (Number(i?.cook_ratio) || 1) : cost);
+/** Dấu của số hủy, để biết người ghi vừa đổi số hay chỉ chọn lý do. */
+export const damageSig = (d: Damage) => JSON.stringify(Object.entries(d).filter(([, x]) => x.qty > 0).map(([k, x]) => [k, x.qty]).sort());
 
 /** Dòng gửi lên DB */
 /** Dòng gửi lên DB. Dòng cân theo hộp gửi kèm từng lần cân (0188); qty = cộng các lần cân. */

@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useApp } from '../lib/app';
 import { useLoad } from '../lib/data';
-import { ddmm, timeHM, uuid } from '../lib/format';
+import { ddmm, timeHM, uuid, vnDay } from '../lib/format';
 import { confirmDialog, Empty, Header, Loading, useToast } from '../components/ui';
 import { parseWeight } from '../lib/cookBatch';
 import {
@@ -54,7 +54,7 @@ export default function Prep() {
       </div>
     );
 
-  const head = <Header title="Chế biến" sub={plan ? `Kế hoạch ${ddmm(plan.created_at.slice(0, 10))} · ${plan.cups} ly · ${plan.outlets.join(', ')}` : outlet.name} back="/"
+  const head = <Header title="Chế biến" sub={plan ? `Kế hoạch ${ddmm(vnDay(plan.created_at))} · ${plan.cups} ly · ${plan.outlets.join(', ')}` : outlet.name} back="/"
     right={<Link to="/bep/me-nau" className="btn quiet">Lịch sử</Link>} />;
   if (loading && !plan) return <div className="screen">{head}<main className="main no-nav"><Loading /></main></div>;
   if (!plan)

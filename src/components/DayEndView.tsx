@@ -23,7 +23,7 @@ export type DamageRow = { ingredient_id: string; qty: number; reason: string | n
 
 export const VIEW_STEPS = ['Kiểm tiền', 'Chai tồn', 'Chai hủy', 'Hàng hỏng', 'Nguyên liệu tồn', 'Đối chiếu'] as const;
 
-const f1 = (n: number) => (Math.round(n * 10) / 10).toLocaleString('vi-VN');
+const f1 = (n: number) => (Math.round(n * 10) / 10).toLocaleString('vi-VN').replace('-', '−');
 const n0 = (x: unknown) => Number(x) || 0;
 
 /** Gom số cân theo nguyên liệu, đúng thứ tự nhóm như màn Cân */

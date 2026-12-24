@@ -35,7 +35,7 @@ export function kitchenDayText(r: KitchenDay): string {
   L.push('', 'NẤU');
   if (r.cook.batches) {
     L.push(`Hạt lấy ra: ${g(r.cook.raw)}`, `Nấu ra, cân sau khi nấu: ${g(r.cook.cooked)}`);
-    L.push(`${r.cook.batches} mẻ, ${r.cook.kinds} loại hạt${r.cook.cooking ? ` · ${r.cook.cooking} mẻ chưa cân sau` : ''} · tỷ lệ đang đặt 1:1`);
+    L.push(`${r.cook.batches} mẻ, ${r.cook.kinds} loại hạt${r.cook.cooking ? ` · ${r.cook.cooking} mẻ chưa cân sau` : ''}`);
   } else L.push('Không nấu');
   L.push('', 'GIAO');
   if (r.deliveries.length) r.deliveries.forEach((t) => L.push(`${t.to_name} · ${t.code} · ${t.lines} dòng: ${g(t.grams)} · ${ST[t.state] || t.state}`)); else L.push('Không giao');

@@ -20,6 +20,9 @@ export function vnToday(offsetDays = 0): string {
   return now.toISOString().slice(0, 10);
 }
 
+/** Ngày Việt Nam (YYYY-MM-DD) của một mốc giờ. Đừng cắt 10 ký tự đầu của mốc giờ: đó là ngày quốc tế, trước 07:00 sáng sẽ lùi một ngày. */
+export const vnDay = (iso: string) => new Date(Date.parse(iso) + 7 * 3600_000).toISOString().slice(0, 10);
+
 export function ddmm(d: string) {
   const [, m, day] = d.split('-');
   return `${day}/${m}`;
