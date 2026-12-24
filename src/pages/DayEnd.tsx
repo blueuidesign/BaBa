@@ -544,7 +544,7 @@ export default function DayEnd() {
                 <HandoverShort rows={[...(data?.taken.rows || []), ...(data?.laterBu || [])]} />
                 {ex.cash_diff_reason && <span className="xs muted">Lý do lệch: {ex.cash_diff_reason}</span>}
                 {/* 0173: chủ đã sửa lịch sử tiền mặt sau lúc đếm, số trên đã thay */}
-                {ex.fix && (() => { const d0 = snapDiff(ex); return d0 != null && d0 !== exDiff ? <span className="xs muted">{ex.fix!.late?.length ? `Đã ghi bù khoản chi trước khi đếm: ${ex.fix!.late.map((x) => `${x.name} ${vnd(x.vnd)}`).join(', ')}` : 'Chủ đã sửa lịch sử tiền mặt sau lúc đếm'} · trước khi {fixVerb(ex.fix!)} {diffText(d0)}</span> : null; })()}
+                {ex.fix && (() => { const d0 = snapDiff(ex); return d0 != null && d0 !== exDiff ? <span className="xs muted">{ex.fix!.late?.length ? `Đã ghi bù khoản chi trước khi đếm: ${ex.fix!.late.map((x) => `${x.name} ${vnd(x.vnd)}`).join(', ')}` : ex.fix!.marks?.length ? 'Chủ đã đổi khoản ghi sau thành trước khi kiểm' : 'Chủ đã sửa lịch sử tiền mặt sau lúc đếm'} · trước khi {fixVerb(ex.fix!)} {diffText(d0)}</span> : null; })()}
                 {ex.fix && <TopupBack e={ex} later={data?.laterBu || []} outletId={outlet.id} date={date} canManage={canManage} />}
                 {data?.after && <UnpaidAtCount a={data.after} date={date} />}
                 {data?.after && <AfterCountPart a={data.after} date={date} outAt={data.outAt} onRecount={canEditEx ? () => startEdit(ex) : undefined} />}

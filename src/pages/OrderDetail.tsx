@@ -6,6 +6,7 @@ import { useLoad } from '../lib/data';
 import { timeHM, vnd, vnToday } from '../lib/format';
 import { pctOf, savedDiscRows, showLineDisc } from '../lib/discount';
 import { BuffetTag, buffetSummary } from '../components/BuffetSheet';
+import { CashTimingCard, useCashTiming } from '../components/CashTiming';
 import CardReturned from '../components/CardReturned';
 import { GiftThumb } from '../components/GiftPack';
 import { usePeople } from '../lib/waste';
@@ -33,6 +34,8 @@ export default function OrderDetail() {
     },
     [id, ver]
   );
+  // Tiền mặt ghi sau khi kiểm két: chủ đổi được thành trước khi kiểm (0212, SD27, SD30, SD36)
+  const timing = useCashTiming(o && o.status !== 'reversal' ? 'order' : null, o?.id, o);
   if (!outlet) return null;
   // Mở từ Trang chủ thì quay lại Trang chủ; mở từ Báo cáo thì về danh sách đơn của ngày đó
   const fromParam = new URLSearchParams(useLocation().search).get('from');
@@ -89,6 +92,7 @@ export default function OrderDetail() {
   return (
     <div className="screen">
       <Header title={o ? `Đơn số ${o.seq_in_day}` : 'Chi tiết đơn'} sub={outlet.name} back={back} />
+      {toast.node}
       <main className="main">
         {loading && !o ? (
           <Loading />
@@ -117,6 +121,8 @@ export default function OrderDetail() {
                 <span className="xs muted">Đơn hủy không tính doanh thu; hàng đã trừ được cộng lại vào kho. "Sửa đơn" là hủy đơn cũ rồi ghi đơn mới.</span>
               </section>
             )}
+
+            <CashTimingCard t={timing} onSaved={(m) => { toast.show(m); bump(); setVer((v) => v + 1); }} />
 
             <section className="card tight">
               <div className="h2" style={{ padding: '12px 0 2px' }}>Món</div>

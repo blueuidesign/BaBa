@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Link, Navigate, useNavigate } from 'react-router-dom';
+import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom';
 import { useApp } from '../lib/app';
 import { supabase } from '../lib/supabase';
 import { useLoad } from '../lib/data';
@@ -43,6 +43,8 @@ export default function Expenses({ openNew = false }: { openNew?: boolean }) {
   const { outlet, canManage, bump, dataVersion, session } = useApp();
   const nav = useNavigate();
   const toast = useToast();
+  // Nhân viên sửa, hủy khoản chi do chính mình ghi trong 7 ngày (Tùng 11/12 10:06); chủ mọi khoản
+  const mayEdit = (r: ExpenseRow) => r.status === 'active' && (canManage || (r.created_by === session?.user.id && r.spent_on >= addDays(vnToday(), -6)));
   // Kỳ đang xem giữ trong phiên để bấm Chi tiết rồi quay lại vẫn đúng kỳ
   const saved = (() => { try { return JSON.parse(sessionStorage.getItem('chi-phi-ky') || 'null'); } catch { return null; } })();
   const [range, setRange] = useState<Range>(saved?.range || (canManage ? 'month' : 'week'));
@@ -59,6 +61,9 @@ export default function Expenses({ openNew = false }: { openNew?: boolean }) {
   const [fltOpen, setFltOpen] = useState(false);
   const [sheet, setSheet] = useState<{ row: ExpenseRow | null } | null>(openNew ? { row: null } : null);
   const [cats, setCats] = useState<ExpCat[]>([]);
+  // ?sua=<id>: mở thẳng bảng sửa khoản đó, vào từ Lịch sử bản ghi, báo cáo ngày (SD34)
+  const [sp, setSp] = useSearchParams();
+  const editId = sp.get('sua');
   const [showAll, setShowAll] = useState(false);
 
   useEffect(() => {
@@ -104,6 +109,17 @@ export default function Expenses({ openNew = false }: { openNew?: boolean }) {
     const { data } = await supabase.rpc('fn_expense_people', { p_outlet: oid });
     return ((data || []) as { user_id: string; name: string }[]);
   }, [dataVersion]);
+  useEffect(() => {
+    if (!editId || !outlet) return;
+    let live = true;
+    supabase.from('expenses').select('*,in_till,move:expense_move').eq('id', editId).eq('outlet_id', outlet.id).eq('status', 'active').maybeSingle().then(({ data: row }) => {
+      if (!live) return;
+      if (row && mayEdit(row as unknown as ExpenseRow)) setSheet({ row: row as unknown as ExpenseRow });
+      else toast.show('Khoản này không sửa được: đã sửa, đã hủy hoặc ghi ở cơ sở khác');
+      setSp((x) => { x.delete('sua'); return x; }, { replace: true });
+    });
+    return () => { live = false; };
+  }, [editId, outlet?.id]);
   const nameOf = useMemo(() => Object.fromEntries((people || []).map((p) => [p.user_id, p.name])), [people]);
 
   const catById = useMemo(() => Object.fromEntries(cats.map((c) => [c.id, c])), [cats]);
@@ -285,8 +301,7 @@ export default function Expenses({ openNew = false }: { openNew?: boolean }) {
                     <span className="num">{vnd(rows.filter((r) => r.status === 'active').reduce((s, r) => s + r.amount_vnd, 0))}</span>
                   </div>
                   {rows.map((r) => {
-                    // Nhân viên sửa, hủy khoản chi do chính mình ghi trong 7 ngày (Tùng 11/12 10:06); chủ mọi khoản
-                    const gone = r.status !== 'active' || !(canManage || (r.created_by === session?.user.id && r.spent_on >= addDays(vnToday(), -6)));
+                    const gone = !mayEdit(r);
                     return (
                       <button key={r.id} type="button" className="list-row" disabled={gone}
                         style={{ border: 0, borderBottom: '1px solid var(--border)', background: 'transparent', width: '100%', textAlign: 'left', cursor: gone ? 'default' : 'pointer', opacity: 1, color: 'var(--ink)' }}

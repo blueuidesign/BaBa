@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { beforeProblem, needsReason, resultRow, stateRow, type BeforeInfo } from '../beforeCount';
+import { beforeProblem, goesOver, resultRow, stateRow, type BeforeInfo } from '../beforeCount';
 import { buVnd, cashDiff, fixChanged, fixVerb, snapDiff, withLive, type CashFix, type CashLive } from '../dayReport';
 import { afterLabel, type AfterItem } from '../afterCount';
 import { isWriteFn } from '../supabase';
@@ -10,17 +10,19 @@ const info: BeforeInfo = { counted_at: '2026-12-21T05:37:00Z', outlet: 'Phan Vă
 
 describe('câu hỏi trước hay sau khi đếm', () => {
   it('chưa đếm két thì không hỏi; đã đếm mà chưa chọn thì chặn', () => {
-    expect(beforeProblem(null, null, '')).toBeNull();
-    expect(beforeProblem(info, null, '')).toContain('trước hay sau');
-    expect(beforeProblem(info, true, '')).toBeNull();
-    expect(beforeProblem(info, false, '')).toBeNull();
+    expect(beforeProblem(null, null)).toBeNull();
+    expect(beforeProblem(info, null)).toContain('trước hay sau');
+    expect(beforeProblem(info, true)).toBeNull();
+    expect(beforeProblem(info, false)).toBeNull();
   });
-  it('chọn Trước mà két thành thừa quá mức thì phải có lý do; chọn Sau thì không', () => {
+  it('chọn Trước mà két thành thừa quá mức thì báo, vẫn cho lưu (0212)', () => {
     const over = { ...info, diff_vnd: 0, net_vnd: 0, after_diff_vnd: 60000, after_net_vnd: 60000 };
-    expect(needsReason(over)).toBe(true);
-    expect(beforeProblem(over, true, '')).toContain('lý do két thừa');
-    expect(beforeProblem(over, true, 'Không rõ')).toBeNull();
-    expect(beforeProblem(over, false, '')).toBeNull();
+    expect(goesOver(over)).toBe(true);
+    expect(beforeProblem(over, true)).toBeNull();
+  });
+  it('nhân viên không bị hỏi, không bị chặn (Tùng 24/12 10:46)', () => {
+    expect(beforeProblem({ ...info, can_pick: false }, null)).toBeNull();
+    expect(beforeProblem({ ...info, can_pick: true }, null)).toContain('trước hay sau');
   });
   it('chữ trong bảng tính', () => {
     expect(stateRow(-60300)[0]).toBe('Két lúc đếm đang thiếu');

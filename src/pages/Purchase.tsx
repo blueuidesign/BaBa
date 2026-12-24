@@ -38,7 +38,7 @@ export default function Purchase() {
   // 0206 (SD13): phiếu lấy tiền két, két ngày đó đã đếm thì hỏi như ở Thêm khoản chi
   const ask = useBeforeCount(total > 0 ? tillOf(src, outlet?.id) : null, date, total, editId || undefined);
   // Chọn nguồn tiền xong thì tắt câu báo chưa chọn
-  useEffect(() => { setErr(null); }, [src.choice, src.till, ask.before, ask.reason]);
+  useEffect(() => { setErr(null); }, [src.choice, src.till, ask.before]);
   const [lastSaved, setLastSaved] = useState<{ sig: string; at: number } | null>(() => JSON.parse(sessionStorage.getItem('kho-baba-last-purchase') || 'null'));
 
   // Nhập đồ đã nấu (Tùng 09/12 20:18): hiếm dùng, để đưa vào kho đồ đã nấu từ trước. Hạn bán = ngày nấu + số ngày bán đồ nấu ở Thiết lập

@@ -5,11 +5,12 @@ import { useLoad } from '../lib/data';
 import { errorText, supabase } from '../lib/supabase';
 import { ddmm, timeHM, uuid, vnd } from '../lib/format';
 import { Empty, Header, Loading } from '../components/ui';
+import { itemName, type TimingKind } from '../lib/cashTiming';
 import { Pair, col } from '../components/FundBits';
 
 type Line = { at: string; by: string | null; vnd: number };
 type Due = { outlet: string; counted_at: string; due_vnd: number; excess_vnd: number; diff_vnd: number; was_diff_vnd: number; fund_on: boolean; handover_at: string | null;
-  topups: (Line & { where: 'count' | 'handover' })[]; expenses: (Line & { id: string; name: string })[]; returns: (Line & { source: 'till' | 'owner' })[] };
+  topups: (Line & { where: 'count' | 'handover' })[]; expenses: (Line & { id: string; name: string })[]; /** 0212: khoản chủ đổi thành trước khi kiểm */ marks?: (Line & { kind: TimingKind; seq: number | null })[]; returns: (Line & { source: 'till' | 'owner' })[] };
 
 /**
  * Trả lại tiền bù dư (0206; việc 24, Tùng 23/12 16:52, 17:00; thiết kế SD12): nhân viên bù tiền thiếu, đã bàn giao, sau đó mới nhớ khoản chi.
@@ -44,6 +45,7 @@ export default function TopupReturn() {
     ...x.topups.map((t) => ({ at: t.at, k: 1, a: `${t.by || 'Nhân viên'} bù tiền túi${t.where === 'handover' ? ' lúc bàn giao' : ''}`, b: `+ ${vnd(t.vnd)}` })),
     ...(x.handover_at ? [{ at: x.handover_at, k: 2, a: 'Bàn giao cho chủ', b: 'gồm tiền bù' }] : []),
     ...x.expenses.map((e) => ({ at: e.at, k: 3, a: `${e.by || 'Nhân viên'} ghi ${e.name}`, b: vnd(e.vnd) })),
+    ...(x.marks || []).map((m) => ({ at: m.at, k: 3, a: `${m.by || 'Chủ'} đổi ${itemName(m)} thành trước khi kiểm`, b: vnd(Math.abs(m.vnd)) })),
     ...x.returns.map((r) => ({ at: r.at, k: 4, a: r.source === 'till' ? `${r.by || 'Nhân viên'} lấy lại từ két` : `${r.by || 'Chủ'} đã trả lại`, b: `− ${vnd(r.vnd)}` }))
   ].sort((a, b) => Date.parse(a.at) - Date.parse(b.at) || a.k - b.k);
   return (

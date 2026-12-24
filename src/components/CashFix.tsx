@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ddmm, timeHM, vnd } from '../lib/format';
 import { fetchOrgSettings } from '../lib/settings';
+import { markLabel, timingPath, whenText } from '../lib/cashTiming';
 import { recordPath, saveCashFixNote } from '../lib/cashRecord';
 import { diffText, fixVerb, snapDiff, type CashFix, type CashSnap } from '../lib/dayReport';
 import { reasonDialog } from './ui';
@@ -27,12 +28,12 @@ export function CashFixPart({ e, outletId, date, canManage, onSaved }: {
   const [err, setErr] = useState<string | null>(null);
   useEffect(() => { fetchOrgSettings(outletId).then((x) => setIgnore(Number(x.cash.diff_ignore_vnd ?? 1000))).catch(() => {}); }, [outletId]);
   const fix = e.fix;
-  if (!fix || (!fix.edits.length && !fix.late?.length && !fix.returns?.length)) return null;
+  if (!fix || (!fix.edits.length && !fix.late?.length && !fix.marks?.length && !fix.returns?.length)) return null;
   const d0 = snapDiff(e);
   const counted = e.cash_counted_vnd;
   const d = counted == null ? null : counted - ((e.cash_open_vnd || 0) + (e.cash_given_vnd || 0) + (e.expected_cash_vnd || 0) - (e.shift_expense_vnd || 0) - (e.cash_taken_vnd || 0));
-  // Phần lệch đổi do ghi bù khoản chi (0206) đã có lý do lúc ghi, không bắt chủ ghi thêm
-  const dEdit = d == null ? null : d - (fix.shift_expense_vnd || 0);
+  // Phần lệch đổi do ghi bù khoản chi (0206) hoặc chủ đổi trước/sau (0212) đã rõ vì sao, không bắt chủ ghi thêm
+  const dEdit = d == null ? null : d - (fix.shift_expense_vnd || 0) + (fix.marks || []).reduce((a, m) => a + m.vnd, 0);
   const needNote = fix.edits.length > 0 && dEdit != null && d0 != null && dEdit !== d0 && (Math.abs(d! + (fix.bu_vnd ?? e.cash_topup_vnd ?? 0)) > ignore || Math.abs(dEdit - d0) > ignore) && !fix.note;
 
   async function addNote() {
@@ -53,6 +54,16 @@ export function CashFixPart({ e, outletId, date, canManage, onSaved }: {
       {(fix.late || []).map((x) => <Link key={x.id} to={`/lich-su/expense/${x.id}`} className="xs" style={{ color: 'inherit', textDecoration: 'none', display: 'flex', justifyContent: 'space-between', gap: 6 }}>
         <span>{x.name} {vnd(x.vnd)}: chi trước khi đếm, <b>{x.by || 'nhân viên'} ghi bù lúc {timeHM(x.at)}</b>{x.at.slice(0, 10) !== e.created_at.slice(0, 10) ? ` ngày ${ddmm(x.at.slice(0, 10))}` : ''}{x.reason ? ` · lý do két thừa: ${x.reason}` : ''}</span><span className="muted">›</span>
       </Link>)}
+      {/* SD34: khoản ghi sau mà chủ đã đổi thành trước khi kiểm; chạm mở màn sửa của khoản đó */}
+      {!!fix.marks?.length && <span className="xs strong muted" style={{ letterSpacing: '.3px', marginTop: 2 }}>GHI SAU, TÍNH LÀ TRƯỚC KHI KIỂM</span>}
+      {(fix.marks || []).map((m) => (
+        <Link key={m.kind + m.id} to={timingPath(m.kind, m.id)!} className="row small" style={{ gap: 8, minHeight: 44, color: 'inherit', textDecoration: 'none', alignItems: 'center' }}>
+          <span className="xs muted" style={{ width: 38, flex: 'none' }}>{timeHM(m.at)}</span>
+          <span style={{ flex: 1, minWidth: 0 }}>{markLabel(m)}<br /><span className="xs" style={{ background: '#e6f2ea', color: 'var(--ink-brand)', borderRadius: 6, padding: '1px 6px' }}>{m.by || 'Chủ'} đổi lúc {whenText(m.marked_at, date)}</span></span>
+          <b className="num" style={{ whiteSpace: 'nowrap' }}>{m.vnd > 0 ? '+' : '−'}{vnd(Math.abs(m.vnd)).replace(' đ', '')}</b><span className="muted">›</span>
+        </Link>
+      ))}
+      {!!fix.marks?.length && <span className="xs muted">Đã nằm trong số lẽ ra ở trên, không cộng trừ vào két lần nữa.</span>}
       {fix.edits.map((x) => (
         <Link key={x.id} to={recordPath(x.kind, x.record_id)} className="xs" style={{ color: 'inherit', textDecoration: 'none', display: 'flex', justifyContent: 'space-between', gap: 6 }}>
           <span>{x.cancel ? 'Đã hủy' : 'Đã sửa'} {KIND[x.kind]} {timeHM(x.orig_at)}: {x.cancel ? vnd(x.old_vnd) : `${vnd(x.old_vnd).replace(' đ', '')} → ${vnd(x.new_vnd)}`} · {ddmm(x.at.slice(0, 10))} {timeHM(x.at)}{x.by ? ` · ${x.by}` : ''} · {x.reason}</span>

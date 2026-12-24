@@ -59,7 +59,7 @@ export async function fetchKet(oid: string, date: string): Promise<Ket> {
       }
     }
     // Chủ giao sau lúc ghi cuối ngày cũng nằm trong két
-    for (const g of gives.filter((g) => g.outlet_id === oid && g.business_date === date && g.state !== 'cancelled' && g.created_at > e.created_at)) {
+    for (const g of gives.filter((g) => g.outlet_id === oid && g.business_date === date && g.state !== 'cancelled' && g.created_at > e.created_at && !g.before_count)) {
       lines.push({ label: 'Chủ giao tiền mặt', sign: '+', vnd: g.effective_vnd, sub: `${g.by || 'Chủ'} · ${hm(g.created_at)}` });
       total += g.effective_vnd;
     }
