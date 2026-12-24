@@ -726,8 +726,8 @@ export default function Order() {
                   : x.when === 'after' ? <><Pair a={`Tiền mặt trong két ngày ${d}`} b={`+ ${vnd(saved.total)}`} /><Pair a={`Bàn giao ${d}`} b="không đổi" /></>
                     : <Pair a="Tiền trong két" b="không đổi" />}
             </div>
-            <button className="btn block" style={{ marginTop: 4 }} onClick={() => setSaved(null)}>Ghi tiếp cho {d}</button>
-            <button className="btn secondary block" onClick={() => { setSaved(null); setSaleDay(null); }}>Xong, về hôm nay</button>
+            <button className="btn block" style={{ marginTop: 4 }} onClick={() => { setSaved(null); window.scrollTo(0, 0); }}>Ghi tiếp cho {d}</button>
+            <button className="btn secondary block" style={{ marginBottom: 6 }} onClick={() => { setSaved(null); setSaleDay(null); }}>Xong, về hôm nay</button>
           </div>
         </>
       ); })()}
