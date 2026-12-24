@@ -573,6 +573,9 @@ html, body { touch-action: pan-x pan-y; }
 .scope-pick { padding: 10px 16px 0; }
 
 /* Xem ảnh toàn màn hình (PhotoViewer, Tùng 21/12/2026) */
+/* Màn Mất mạng phủ kín, màn bên dưới giữ nguyên */
+.app-live { display: contents; }
+.offline-cover { position: fixed; inset: 0; z-index: 90; background: var(--bg-100); overflow-y: auto; }
 .pv { position: fixed; inset: 0; z-index: 80; background: #0b0d0c; color: #fff; display: flex; flex-direction: column; touch-action: none; user-select: none; -webkit-user-select: none; }
 .pv-top { display: flex; align-items: center; gap: 8px; padding: calc(8px + env(safe-area-inset-top, 0px)) 8px 8px; }
 .pv-cap { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; text-align: center; }

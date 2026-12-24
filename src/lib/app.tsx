@@ -175,7 +175,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (online) return;
     const t = setInterval(() => void recheckOnline(), 5000);
-    return () => clearInterval(t);
+    // Có mạng lại: màn đang mở tải lại số liệu, vì lần tải lúc rớt mạng có thể đã hỏng
+    return () => { clearInterval(t); setDataVersion((v) => v + 1); };
   }, [online, recheckOnline]);
 
   useEffect(() => {
