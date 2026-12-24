@@ -10,6 +10,7 @@ import { AttendancePhotos } from '../components/AttendancePhotos';
 import { fetchAttendance, fetchAttSettings, fetchPendingDay, hoursLabel, minutesBetween, needsLateNote, serverHM, workFrom } from '../lib/attendance';
 import { fetchCashHandovers } from '../lib/cash';
 import { fetchAfterCount } from '../lib/afterCount';
+import { openEstimate } from '../lib/till';
 
 // 0170 (Tùng 12/12): đồng hồ theo giờ máy chủ, không theo giờ điện thoại
 const nowHM = () => serverHM();
@@ -64,14 +65,11 @@ export default function StartDay({ kind = 'in' }: { kind?: 'in' | 'out' }) {
     ]);
     // Ước lượng két (Tùng 11/12 09:22, 09:46): số đếm lúc ghi cuối ngày gần nhất − các lần giao chủ sau lúc đếm + tiền chủ giao hôm nay
     const end = lastEnd.data?.[0] as { business_date: string; cash_counted_vnd: number | null; cash_topup_vnd: number; created_at: string } | undefined;
-    const after = end ? hand.filter((h) => h.outlet_id === oid && h.state !== 'cancelled' && h.created_at > end.created_at).reduce((a, h) => a + h.declared_vnd, 0) : 0;
-    // 0205: tiền nhân viên bù ở các lần bàn giao đó nằm trong số giao chủ, không lấy từ két
-    const bu = end ? (end.cash_topup_vnd || 0) + hand.filter((h) => h.outlet_id === oid && h.state !== 'cancelled' && h.created_at > end.created_at).reduce((a, h) => a + (h.topup_vnd || 0), 0) : 0;
     // 0148 (Tùng 10/12 20:29): két đầu ca đếm gộp tiền chủ giao hôm nay, ghi rõ chủ giao bao nhiêu
     const given = gives.filter((g) => g.outlet_id === oid && g.state !== 'cancelled').reduce((a, g) => a + g.effective_vnd, 0);
     // 0171 (Tùng 12/12 20:25): tiền mặt đổi sau lúc đếm hôm trước (bán thêm, đánh dấu tiền mặt…) vẫn nằm trong két, chuyển sang hôm nay
-    const changed = end ? (await fetchAfterCount(oid, end.business_date))?.delta_vnd || 0 : 0;
-    const hint = end ? { date: end.business_date, prev: end.cash_counted_vnd || 0, topup: bu, after, given, changed, amount: Math.max(0, (end.cash_counted_vnd || 0) + bu + changed - after) + given } : null;
+    // 0213: cùng cách tính với "Trong két còn" (src/lib/till.ts), gồm lần giao trước khi báo cáo được ghi lại và phần đếm lệch lúc bàn giao
+    const hint = end ? openEstimate(end, oid, (await fetchAfterCount(oid, end.business_date))?.items || [], await fetchCashGives(oid, end.business_date, end.business_date).catch(() => [] as CashGive[]), hand, given) : null;
     return { ended: !!endToday.data?.length, given: gives.filter((g) => g.outlet_id === oid && g.state !== 'cancelled').reduce((a, g) => a + g.effective_vnd, 0), st, pending, me: rows.find((r) => r.user_id === profile?.id && !!r.in_id) || null, cashOpen: (open.data || [])[0]?.amount_vnd as number | undefined, hint };
   }, [ver, profile?.id]);
   // Tải xong mốc giờ thì đã có độ lệch đồng hồ mới: tính lại giờ ngay
@@ -228,6 +226,7 @@ export default function StartDay({ kind = 'in' }: { kind?: 'in' | 'out' }) {
                         <div className="row between small"><span>Lần đếm cuối ngày gần nhất ({ddmm(data.hint.date)})</span><span className="num">{vnd(data.hint.prev)}</span></div>
                         {data.hint.topup > 0 && <div className="row between small"><span>Nhân viên bù tiền thiếu</span><span className="num">+ {vnd(data.hint.topup)}</span></div>}
                         {data.hint.changed !== 0 && <div className="row between small"><span>Tiền mặt ghi sau lúc đếm</span><span className="num">{data.hint.changed > 0 ? '+' : '−'} {vnd(Math.abs(data.hint.changed))}</span></div>}
+                        {!!data.hint.lech && <div className="row between small"><span>Đếm lúc bàn giao {data.hint.lech < 0 ? 'thiếu' : 'thừa'}</span><span className="num">{data.hint.lech > 0 ? '+' : '−'} {vnd(Math.abs(data.hint.lech))}</span></div>}
                         {data.hint.after > 0 && <div className="row between small"><span>Đã giao chủ sau lúc đếm</span><span className="num">− {vnd(data.hint.after)}</span></div>}
                         {data.hint.given > 0 && <div className="row between small"><span>Chủ giao tiền mặt hôm nay</span><span className="num">+ {vnd(data.hint.given)}</span></div>}
                         <div className="row between"><span className="strong">Ước lượng có khoảng</span><span className="num strong" style={{ fontSize: 17 }}>{vnd(data.hint.amount)}</span></div>

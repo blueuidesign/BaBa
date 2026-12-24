@@ -9,7 +9,7 @@ export type CashHandover = {
   box_vnd: number; keep_vnd: number; declared_vnd: number; self_received: boolean; note: string | null;
   /** 0154: giao trước khi ghi cuối ngày (giữa ca); ghi ở bước Kiểm tiền vì quên ghi */ in_shift?: boolean; recorded_late?: boolean;
   /** 0155: ghi từ bước Bàn giao tiền: box_vnd = nhân viên đưa chủ, keep_vnd = chủ đưa lại, declared_vnd = chủ giữ */ handback?: boolean; box_avail_vnd?: number | null;
-  /** 0205: đếm được, tiền nhân viên bù (box_vnd = hai số cộng lại), lẽ ra trong két, lý do thiếu; null ở lần giao cũ */ counted_vnd?: number | null; topup_vnd?: number; expected_vnd?: number | null; short_reason?: string | null;
+  /** 0205: đếm được, tiền nhân viên bù (box_vnd = hai số cộng lại), lẽ ra trong két, lý do thiếu; null ở lần giao cũ */ counted_vnd?: number | null; topup_vnd?: number; expected_vnd?: number | null; /** phần thiếu đã biết lúc kiểm tiền, nằm trong expected_vnd */ known_short_vnd?: number; short_reason?: string | null;
   created_by: string | null; created_by_name: string | null; created_at: string;
   state: CashState; can_manage: boolean; events: CashEvent[];
   /** 0173: bản sửa của lần giao nào (bản cũ hủy, giữ giờ gốc) */ edit_of?: string | null;

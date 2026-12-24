@@ -90,7 +90,7 @@ export function moveText(reason: string): string {
  */
 export type StartDetail = {
   st: AttSettings; att: AttRow | null; open: CashRecord | null;
-  detail: { date?: string; prev?: number; topup?: number; changed?: number; after?: number; given?: number; amount?: number } | null;
+  detail: { date?: string; prev?: number; topup?: number; changed?: number; lech?: number; after?: number; given?: number; amount?: number } | null;
 };
 export async function fetchStartDay(outletId: string, date: string): Promise<StartDetail> {
   const [st, rows, opens] = await Promise.all([

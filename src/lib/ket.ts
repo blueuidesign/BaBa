@@ -2,6 +2,8 @@ import { supabase } from './supabase';
 import { fetchCashGives, givenSplit, type CashGive } from './cashGive';
 import { fetchCashHandovers, takenOf, type CashHandover } from './cash';
 import { afterLabel, fetchAfterCount } from './afterCount';
+import { tillAfter } from './till';
+import { vnd } from './format';
 
 /**
  * Trong két còn bao nhiêu (thiết kế TM29, TM30; Tùng 11/12 11:29, 11:35).
@@ -38,30 +40,22 @@ export async function fetchKet(oid: string, date: string): Promise<Ket> {
 
   if (e && e.cash_counted_vnd != null) {
     const lines: KetLine[] = [{ label: 'Đếm được lúc Kiểm tiền', sign: '', vnd: e.cash_counted_vnd, sub: `Ghi cuối ngày ${hm(e.created_at)}${e.created_by && who.get(e.created_by) ? ` · ${who.get(e.created_by)}` : ''}` }];
-    let total = e.cash_counted_vnd;
-    if (e.cash_topup_vnd) { lines.push({ label: 'Nhân viên bù tiền thiếu', sign: '+', vnd: e.cash_topup_vnd }); total += e.cash_topup_vnd; }
-    // 0171 (Tùng 12/12 20:25): tiền mặt đổi sau lúc đếm (bán thêm, đánh dấu tiền mặt, hủy đơn…) vẫn nằm trong két tới lần bàn giao
-    // hoặc sang két đầu ngày mai. Chủ giao sau lúc đếm tính ở vòng bên dưới.
-    for (const x of (after?.items || []).filter((x) => x.kind !== 'other:cash_given_vnd')) {
-      lines.push({ label: afterLabel(x), sign: x.amount_vnd > 0 ? '+' : '−', vnd: Math.abs(x.amount_vnd), sub: x.at ? `Sau khi đếm · ${hm(x.at)}` : 'Sau khi đếm' });
-      total += x.amount_vnd;
-    }
-    for (const h of mine.filter((x) => !x.in_shift).sort((a, b) => a.created_at.localeCompare(b.created_at))) {
-      if (h.handback) {
-        // 0205: tiền bù lúc bàn giao bỏ vào rồi đưa chủ luôn
-        if (h.topup_vnd) { lines.push({ label: 'Nhân viên bù lúc bàn giao', sign: '+', vnd: h.topup_vnd }); total += h.topup_vnd; }
-        lines.push({ label: 'Nhân viên đưa chủ', sign: '−', vnd: h.box_vnd ?? h.declared_vnd, sub: `Bàn giao ${hm(h.created_at)}` });
-        if (h.keep_vnd) lines.push({ label: 'Chủ đưa lại làm két', sign: '+', vnd: h.keep_vnd });
-        total += -(h.box_vnd ?? h.declared_vnd) + (h.keep_vnd || 0);
-      } else {
-        lines.push({ label: 'Giao chủ', sign: '−', vnd: h.declared_vnd, sub: `${hm(h.created_at)}` });
-        total -= h.declared_vnd;
+    if (e.cash_topup_vnd) lines.push({ label: 'Nhân viên bù tiền thiếu', sign: '+', vnd: e.cash_topup_vnd });
+    // 0171 (Tùng 12/12 20:25): tiền mặt đổi sau lúc đếm vẫn nằm trong két tới lần bàn giao hoặc sang két đầu ngày mai.
+    // 0213: đi theo thứ tự thời gian; bàn giao có đếm lại thì phần đếm lệch thành một dòng, sau đó két còn đúng số chủ đưa lại.
+    const { steps, total } = tillAfter({ business_date: date, ...e }, oid, after?.items || [], gives, mine);
+    for (const s of steps) {
+      if (s.kind === 'item') lines.push({ label: afterLabel(s.item), sign: s.vnd > 0 ? '+' : '−', vnd: Math.abs(s.vnd), sub: s.item.at ? `Sau khi đếm · ${hm(s.item.at)}` : 'Sau khi đếm' });
+      else if (s.kind === 'give') lines.push({ label: 'Chủ giao tiền mặt', sign: '+', vnd: s.vnd, sub: `${s.give.by || 'Chủ'} · ${hm(s.give.created_at)}` });
+      else {
+        const h = s.hand;
+        if (s.lech) lines.push({ label: s.lech < 0 ? 'Đếm lúc bàn giao thiếu' : 'Đếm lúc bàn giao thừa', sign: s.lech < 0 ? '−' : '+', vnd: Math.abs(s.lech), sub: `Đếm được ${vnd(h.counted_vnd || 0)} lúc ${hm(h.created_at)}` });
+        if (h.topup_vnd) lines.push({ label: 'Nhân viên bù lúc bàn giao', sign: '+', vnd: h.topup_vnd });
+        if (h.handback) {
+          lines.push({ label: 'Nhân viên đưa chủ', sign: '−', vnd: h.box_vnd ?? h.declared_vnd, sub: `Bàn giao ${hm(h.created_at)}` });
+          if (h.keep_vnd) lines.push({ label: 'Chủ đưa lại làm két', sign: '+', vnd: h.keep_vnd });
+        } else lines.push({ label: 'Giao chủ', sign: '−', vnd: h.declared_vnd, sub: `${hm(h.created_at)}` });
       }
-    }
-    // Chủ giao sau lúc ghi cuối ngày cũng nằm trong két
-    for (const g of gives.filter((g) => g.outlet_id === oid && g.business_date === date && g.state !== 'cancelled' && g.created_at > e.created_at && !g.before_count)) {
-      lines.push({ label: 'Chủ giao tiền mặt', sign: '+', vnd: g.effective_vnd, sub: `${g.by || 'Chủ'} · ${hm(g.created_at)}` });
-      total += g.effective_vnd;
     }
     return { outletId: oid, total, ended: true, opened: !!o, lines, note: 'Tính từ số đếm lúc ghi cuối ngày, các khoản tiền mặt ghi sau lúc đếm và các lần giao sau đó.' };
   }

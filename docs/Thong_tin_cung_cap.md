@@ -10,6 +10,8 @@ Sổ ghi thông tin gốc, theo quy tắc trong `CLAUDE.md` (Tùng 07/12/2026): 
 
 | Ngày | Ai | Nội dung |
 | --- | --- | --- |
+| 24/12/2026 11:46 | Tùng (test) | Chọn "Bấm trên máy tính của bạn" cho phần test trên app thật (Tùng tự đăng nhập tài khoản test, chỉ ba cơ sở test) | Đã bấm trọn một ngày bán ở Test - Hạ Long (hàng từ Bếp test): số khớp số tính tay, trừ hai lỗi két sửa ở 0213. Ba cơ sở thật không đổi |
+| 24/12/2026 10:04 | Tùng (test) | "lập kế hoachj test đầy đủ nhé, bạn nhớ phải test ở chi nhanh nào chưa?" | Đã lập kế hoạch 77 ca, chờ duyệt. Chỉ test ở Bếp test, Test - Hạ Long, Quầy Hồng Gai |
 | 24/12/2026 10:39 | Tùng (việc 26) | "bạn đưa lên app luôn nhé" | Thay lời hẹn sau 12:00: chạy 0210 và merge PR 302 ngay |
 | 24/12/2026 10:08 | Tùng (việc 26) | "nếu không làm xong trước 10:20 thì đừng đẩy lên app, để đến 12h hãng đẩy, vì nhân viên giờ đang thao tác" | Không kịp 10:20: đẩy sau 12:00 ngày 24/12 |
 | 24/12/2026 10:07 | Tùng (việc 26) | "nhớ là có những đơn chưa thu được tiền thật thì vẫn có thể để lại nhé" | Ô nhắc chỉ nhắc, không khóa nút Tiếp theo; đơn chưa đánh dấu không tính vào két |
@@ -27,6 +29,7 @@ Sổ ghi thông tin gốc, theo quy tắc trong `CLAUDE.md` (Tùng 07/12/2026): 
 | 23/12/2026 22:28 | Tùng (việc 24) | "ok áp dụng cho cả 5 trường hợp trên" (câu hỏi "trước hay sau khi đếm két?" cho: đánh dấu tiền mặt đơn khách đã trả; ghi bù đơn bán; sửa, hủy đơn, đổi tiền mặt sang chuyển khoản; ghi bù lần đưa tiền cho chủ; ghi bù lần chủ đưa tiền cho chi nhánh) | Đã thiết kế SD15–SD26, chờ duyệt |
 | 24/12/2026 09:41 | Tùng (tặng quà) | "ở chức năng báo cáo quà đã tặng, hiện đã có ở báo cáo tháng, cần thêm vào báo cáo ngày nữa nhé, hiển thị tương tự" | Đã làm: thẻ Quà đã tặng hiện cả ở Báo cáo, tab Ngày |
 | 24/12/2026 09:10 | Tùng | "chưa cần lớp chặn, còn việc gì khác không" (trả lời câu hỏi bổ sung lớp chặn Buffet quá 200 g ở database) | Gỡ trigger của 0179 ở database (0209); màn Buffet vẫn chặn quá 200 g và số lẻ như từ 16/12 |
+| 23/12/2026 22:40 | Tùng | "tôi cần bạn chạy một bộ test hoàn chỉnh, đặc biệt tập trung vào việc test số liệu với những case exception phức tạp. Tôi cần bạn thao tác như người dùng. Bạn có thể test với Bếp test và chi nhánh Tést- Hạ Long và Hồng Gai , bạn có thể reset toàn bộ số liệu của các chi nhánh này về 0 và test lại từ đầu. Nhớ ko được đụng vào chi nhánh Bếp Chính, Phan văn hớn và Gò dầu để test => ghi điều này vào trong quy định nhé. và không được ảnh hưởng gì đên các chi nhánh này" | Đã ghi vào quy định của dự án (mục Test) và CLAUDE.md. Đang test trên bản sao; hai lỗi bàn giao tiền tìm thấy sửa ở 0213, chờ Tùng cho đẩy lên |
 | 23/12/2026 22:36 | Tùng (tặng quà) | "duyệt, làm đi" (thiết kế TQ01–TQ06, quy tắc Q1–Q6) | Đã code: 0208, PR 297 |
 | 23/12/2026 22:24 | Tùng (tặng quà) | "làm chương trình tặng quà cho mỗi đơn, mỗi đơn sẽ được một phần quà này. hiện ra ở màn review lại đơn trước khi lưu, ô nhỏ thôi, design trước, có hiện ảnh này nhưng nhỏ thôi, và trong báo cáo tháng hiện đã tặng bao nhiêu phần quà. Bắt dầu chạy chương trình từ mai, có thể thiết lập ngày kết thúc và ngày bắt đầu." (kèm ảnh túi quà) | Đã thiết kế TQ01–TQ06, giả định Q1–Q6 chờ duyệt, chưa code: `phan-tich/Thiet_ke_tang_qua_moi_don_v0.1.md` |
 | 23/12/2026 17:15 | Tùng (việc 23) | "xong thì đẩy lên app" | Cho phép chạy 0207 trên production và merge PR 290 khi kiểm thử xanh |
@@ -480,7 +483,7 @@ Sổ ghi thông tin gốc, theo quy tắc trong `CLAUDE.md` (Tùng 07/12/2026): 
 
 | Nội dung | Hiện trạng trong app | Chờ ai | Câu hỏi |
 | --- | --- | --- | --- |
-| 24/12/2026 11:06 | Tùng (việc 24) | "code đi nhé" (duyệt SD27–SD36) | Đã code: 0212, PR 298; đẩy lên app sau 12:00 ngày 24/12 vì Tùng dặn không đẩy lúc nhân viên thao tác |
+| 24/12/2026 11:06 | Tùng (việc 24) | "code đi nhé" (duyệt SD27–SD36) | Đã lên app 24/12 12:05: 0212, PR 298 |
 | 24/12/2026 09:58 | Tùng (Kiểm tiền lên đầu) | "thứ tự càn là Kiểm tiền -> Chai tồn -> chai huỷ -> huỷ hàng hỏng -> kiểm nguyên liệu tồn -> xác nhận." "tôi không cho phép lưu tạm dữ liệu kiểm tiền kiểu vậy. Mỗi lần thoát màn hình ghi cuối ngày thì đều phải kiểm lại tiền, không lưu số cũ." | Thiết kế bản 2 KF01–KF05, `docs/phan-tich/Thiet_ke_kiem_tien_len_dau_v0.3.md`; chờ duyệt, chưa code |
 | 24/12/2026 09:43 | Tùng (Kiểm tiền lên đầu) | "chuyển bước kiểm tiền lên đầu quy trình ghi cuối ngày nhé. đưa cả các item này vao todo list" | Việc 26. Đã thiết kế, xem dòng 09:58 |
 | Tem dán ly trên chai | Bao bì chai trong app tính "Tem 2 mặt" 650 đ (theo bảng giá Hà gửi 13/11); cốc "Tem 1 mặt" 325 đ. Tùng 08/12: tem 325 đ/chiếc, 1 chai dán 1 tem, 1 ly cũng vậy | Tùng | Sửa giá vốn bao bì chai từ 3.177 đ xuống 2.852 đ (tem 325 đ)? Áp dụng từ ngày nào? |
