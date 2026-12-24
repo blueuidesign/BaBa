@@ -10,6 +10,7 @@ Sổ ghi thông tin gốc, theo quy tắc trong `CLAUDE.md` (Tùng 07/12/2026): 
 
 | Ngày | Ai | Nội dung |
 | --- | --- | --- |
+| 24/12/2026 09:13 | Tùng (việc 24) | "liệu có cách nào để làm những việc này đơn giản hơn không, kết hợp với quy trình ấy, nếu không thì quy trình và quản lý rất phưcs tạp đấy." (về SD15–SD26) | Đã đề xuất: chốt đơn chưa đánh dấu ở Kiểm tiền; sau khi đếm chỉ hỏi khi két đang lệch và khoản mới làm bớt lệch. Chờ trả lời |
 | 24/12/2026 09:11 | Tùng (việc 24) | "ko cần quan tâm khoản đó nữa, hà xử lý rồi." (khoản dây gai 60.000 đ ngày 21/12 ở Phan Văn Hớn) | Đã bỏ khỏi việc treo |
 | 23/12/2026 22:34 | Tùng (việc 24) | "câu hỏi kia chỉ aps dụng nếu đã kiểm tiền rồi phải không" | Đã trả lời: đúng, chỉ khi két của ngày đó đã kiểm và tiền mặt có thay đổi |
 | 23/12/2026 22:28 | Tùng (việc 24) | "ok áp dụng cho cả 5 trường hợp trên" (câu hỏi "trước hay sau khi đếm két?" cho: đánh dấu tiền mặt đơn khách đã trả; ghi bù đơn bán; sửa, hủy đơn, đổi tiền mặt sang chuyển khoản; ghi bù lần đưa tiền cho chủ; ghi bù lần chủ đưa tiền cho chi nhánh) | Đã thiết kế SD15–SD26, chờ duyệt |
