@@ -2,7 +2,9 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { OUT_REASONS, fetchSaleStock, logStockOutSale, mustAskReason, stockMark, type ProductStock } from '../lib/saleStock';
 import { LINES, useApp } from '../lib/app';
-import { fetchBottles, fetchCustomers, fetchDaySales, useLoad } from '../lib/data';
+import { fetchBottles, fetchDaySales, useLoad } from '../lib/data';
+import { fetchCustomerList } from '../lib/customers';
+import CustomerPicker, { NO_CUSTOMER, pickPayload, type CustomerPick } from '../components/CustomerPicker';
 import { callOrQueue, enqueue, type QueuedCall } from '../lib/queue';
 import { errorText } from '../lib/supabase';
 import { ddmm, timeHM, uuid, vnd, vnToday } from '../lib/format';
@@ -45,7 +47,7 @@ export default function Order() {
   // Ghi đơn hai bước: 'pick' chọn món → 'review' rà soát, nhận tiền, tên khách → lưu
   const [step, setStep] = useState<'pick' | 'review'>('pick');
   const [pay, setPay] = useState<'cash' | 'transfer' | 'gift' | null>(null);
-  const [cust, setCust] = useState('');
+  const [cust, setCust] = useState<CustomerPick>(NO_CUSTOMER);
   const [saved, setSaved] = useState<null | { seq?: number; at: string; parts: string; total: number; queued: boolean; cust: string; pay: string | null; disc: number; discText: string }>(null);
   const today = vnToday();
   const nav = useNavigate();
@@ -57,7 +59,7 @@ export default function Order() {
 
   const { data } = useLoad(async (oid) => {
     // Sổ đồ đã nấu và phiếu giao chưa nhận (0098): chỉ có ở chi nhánh dùng bếp. Lỗi thì màn Bán vẫn chạy như cũ.
-    const [bottles, sales, customers, stock] = await Promise.all([fetchBottles(oid, today), fetchDaySales(oid, today), fetchCustomers(oid).catch(() => []), fetchSaleStock(oid).catch(() => null)]);
+    const [bottles, sales, customers, stock] = await Promise.all([fetchBottles(oid, today), fetchDaySales(oid, today), fetchCustomerList(oid).catch(() => null), fetchSaleStock(oid).catch(() => null)]);
     return { bottles, sales, customers, stock };
   });
 
@@ -126,14 +128,6 @@ export default function Order() {
   const someOnly = !!dSel && dSel.kind !== 'order' && discParts < bottles;
   const clearDisc = () => { setDiscount(null); setCards(0); setReason(''); };
   const total = isGift ? 0 : Math.max(0, gross - disc);
-  // Gợi ý khách: chưa gõ thì hiện khách mua gần đây; đang gõ thì lọc theo chữ đã gõ, tên bắt đầu bằng chữ đó xếp trước
-  const custKey = cust.trim().toLowerCase();
-  const custList = data?.customers || [];
-  const custHits = !custKey
-    ? custList.slice(0, 6)
-    : custList.filter((c) => c.name.toLowerCase().includes(custKey) && c.name.toLowerCase() !== custKey)
-        .sort((a, b) => Number(b.name.toLowerCase().startsWith(custKey)) - Number(a.name.toLowerCase().startsWith(custKey))).slice(0, 5);
-
   const stk = data?.stock?.enabled ? data.stock : null;
   const stockOf = (pid: string) => stk?.products.find((x) => x.product_id === pid);
   const pendingMode = !!stk && stk.pending.length > 0;
@@ -258,7 +252,7 @@ export default function Order() {
       payload: {
         outlet_id: outlet!.id, client_id: id, business_date: today, placed_at: new Date().toISOString(), lines,
         ...(isGift ? { is_gift: true, note: 'Tặng' } : pay ? { payment_method: pay } : {}),
-        ...(cust.trim() ? { customer_name: cust.trim() } : {}),
+        ...pickPayload(cust, data?.customers?.rows || []),
         ...(hasGiftPack ? { gift_packs: giftPack ? 1 : 0 } : {}),
         ...(disc > 0 && !isGift ? { ...discPayload(discount, bottles, reason), ...(card.count ? { card_count: card.count, card_returned: cardBack(card), discount_reason: reason.trim() || null } : {}) } : {})
       }
@@ -274,7 +268,7 @@ export default function Order() {
     clearDisc();
     setPay(null);
     setGiftPack(true);
-    setCust('');
+    setCust(NO_CUSTOMER);
     setErr(null);
     setStep('pick');
   }
@@ -296,6 +290,7 @@ export default function Order() {
 
   async function save(call = buildCall()) {
     if (busy || !bottles) return;
+    if (call.payload.error) return setErr(call.payload.error); // trùng tên nhiều khách: chọn rồi mới lưu (0216)
     if (discErr) return setErr(discErr); // bớt món sau khi chọn giảm: không lặng lẽ bỏ khoản giảm
     setBusy(true);
     setErr(null);
@@ -446,32 +441,7 @@ export default function Order() {
             </span>
           </section>
 
-          <section className="card">
-            <div className="h2">Khách hàng</div>
-            <label className="input-wrap">
-              <Icon name="user" size={20} style={{ color: 'var(--ink-muted)' }} />
-              <input value={cust} onChange={(e) => setCust(e.target.value)} placeholder="Gõ tên, hoặc để trống nếu là khách lẻ" aria-label="Tên khách hàng" maxLength={60} autoComplete="off" enterKeyHint="done" />
-              {cust && <button type="button" className="icon-btn" style={{ width: 32, height: 32 }} aria-label="Xóa tên khách" onClick={() => setCust('')}><Icon name="x" size={18} sw={2} /></button>}
-            </label>
-            {custHits.length > 0 && !custKey && (
-              <>
-                <span className="xs strong muted">Khách quen gần đây</span>
-                <div className="chips wrap">
-                  {custHits.map((c) => <button key={c.name} type="button" className="chip" style={{ minHeight: 36, fontSize: 14 }} onClick={() => setCust(c.name)}>{c.name}</button>)}
-                </div>
-              </>
-            )}
-            {custHits.length > 0 && custKey && (
-              <div className="suggest-list" role="listbox" aria-label="Khách có sẵn">
-                {custHits.map((c) => (
-                  <button key={c.name} type="button" role="option" aria-selected={false} onClick={() => setCust(c.name)}>
-                    <span className="strong">{c.name}</span>
-                    <span className="xs muted">Mua {c.count} lần, gần nhất {c.last === today ? 'hôm nay' : ddmm(c.last)}</span>
-                  </button>
-                ))}
-              </div>
-            )}
-          </section>
+          <CustomerPicker outletId={outlet.id} data={data?.customers || null} value={cust} onChange={(c) => { setErr(null); setCust(c); }} />
         </main>
         <div className="bar" style={{ bottom: 0, paddingBottom: 'calc(12px + var(--safe-b))' }}>
           {err && <span className="err">{err}</span>}

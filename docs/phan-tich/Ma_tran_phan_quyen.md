@@ -23,6 +23,15 @@ Bảng này ghi **app đang làm gì** (đọc từ hàm `fn_*` bản mới nh�
 | Xem giá vốn, lãi, chi tiết giá vốn | ✓ | ✓ | – | | Tùng 09/12 14:39, 14:42 |
 | Xem như người khác (chỉ xem) | Chỉ mr.tungvx@gmail.com | – | – | `fn_view_as_context` | 0139, Tùng 10/12 11:05; app chặn mọi lệnh ghi khi đang xem |
 
+## Khách hàng (0216, Tùng 24/12 15:56)
+
+| Việc | Admin | Chủ cơ sở | Nhân viên | Hàm | Ghi chú |
+|---|---|---|---|---|---|
+| Xem danh sách, chi tiết khách | ✓ | ✓ mọi chi nhánh mình quản lý | ✓ khách của chi nhánh mình, chỉ thấy đơn ở chi nhánh mình | `fn_customers`, `fn_customer` | Không đọc thẳng được bảng `customers` |
+| Tra khách bằng đủ số điện thoại | ✓ | ✓ | ✓ | `fn_customer_by_phone` | Khách chi nhánh khác chỉ hiện tên và chi nhánh |
+| Thêm, sửa khách | ✓ | ✓ | ✓ khách của chi nhánh mình | `fn_save_customer` | |
+| Gộp, tách, bỏ qua gợi ý trùng | ✓ | ✓ khi quản lý mọi chi nhánh của cả hai khách | – | `fn_save_customer_merge`, `fn_save_customer_split`, `fn_mark_customers_not_same` | |
+
 ## Đầu ngày, cuối ngày, tiền
 
 | Việc | Admin | Chủ cơ sở | Nhân viên | Hàm | Ghi chú |

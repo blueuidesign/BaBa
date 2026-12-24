@@ -196,6 +196,18 @@ Phiên bản 1.2 · 19/11/2026 · Thêm B-3 (giảm giá), B-4 (đổi ngày bá
 
 ---
 
+### B-7 Khách hàng (24/12/2026, `0216`)
+
+**Là** người bán, **tôi muốn** lưu số điện thoại, ngày sinh của khách và gộp khách bị ghi trùng, **để** biết khách quen mua bao nhiêu mà báo cáo vẫn đúng.
+
+- Rà soát đơn, Sửa đơn: gõ tên hoặc số điện thoại để chọn khách; thêm khách mới ngay tại chỗ; gõ tên rồi lưu luôn vẫn được.
+- Tài khoản → Khách hàng: tìm, lọc khách chung, khách từng chi nhánh, khách chưa có số; xem và sửa thông tin.
+- Khách mua ở từ hai chi nhánh tự thành khách chung.
+- Chủ xem các cặp có thể trùng, gộp hoặc bỏ qua; gộp nhầm thì tách ra. Ví dụ: thầy 2 đơn, Thầy 2 đơn, gộp thành Thầy 4 đơn; doanh thu và số đơn không đổi.
+- Báo cáo ghi rõ khách gộp từ ai, chỉ đếm đơn của chi nhánh đang xem.
+
+---
+
 ## Nhóm C · Nấu
 
 ### C-1 Lập kế hoạch nấu

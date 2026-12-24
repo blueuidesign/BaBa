@@ -25,7 +25,7 @@ export default function OrderDetail() {
   const { data: o, loading } = useLoad(
     async () => {
       const { data } = await supabase.from('orders')
-        .select('id,outlet_id,seq_in_day,business_date,placed_at,created_at,created_by,reversal_of,reversal_reason,status,total_vnd,discount_vnd,discount_reason,discount_kind,discount_value,card_count,card_unit_vnd,card_returned,gift_packs,is_gift,payment_method,customer_name,note,source,channel,order_lines(qty,product_id,container,sugar,unit_price_vnd,discount_qty,discount_unit_vnd,line_total_vnd,unit_cost_vnd,buffet_combo_id,order_line_items(ingredient_id,qty))')
+        .select('id,outlet_id,seq_in_day,business_date,placed_at,created_at,created_by,reversal_of,reversal_reason,status,total_vnd,discount_vnd,discount_reason,discount_kind,discount_value,card_count,card_unit_vnd,card_returned,gift_packs,is_gift,payment_method,customer_name,customer_id,note,source,channel,order_lines(qty,product_id,container,sugar,unit_price_vnd,discount_qty,discount_unit_vnd,line_total_vnd,unit_cost_vnd,buffet_combo_id,order_line_items(ingredient_id,qty))')
         .eq('id', id).maybeSingle();
       if (!data) return null;
       // Lịch sử bản ghi (Tùng 21/12 10:43, L4): ai ghi, đơn hủy lúc nào, lý do gì
@@ -107,7 +107,7 @@ export default function OrderDetail() {
               <span className="small strong muted">{timeHM(o.placed_at)} · {d(o.business_date)} · {parts} phần</span>
               <span style={{ fontSize: 28, fontWeight: 700, textDecoration: active ? undefined : 'line-through' }} className="num">{vnd(o.total_vnd)}</span>
               <span className="small">
-                {o.customer_name || 'Khách lẻ'}
+                {o.customer_id ? <Link to={`/khach-hang/${o.customer_id}`} className="strong" style={{ color: 'var(--ink-brand)', textDecoration: 'none' }}>{o.customer_name}</Link> : o.customer_name || 'Khách lẻ'}
                 {o.is_gift ? ' · đơn tặng' : ''}{o.channel === 'aggregate' ? ' · đơn bổ sung cuối ngày' : ''}{o.source === 'import' ? ' · nhập từ Knote' : ''}
               </span>
               {!active && <span className="small strong" style={{ color: 'var(--danger)' }}>{o.status === 'reversal' ? 'Bản hủy của một đơn' : 'Đơn này đã hủy'}</span>}

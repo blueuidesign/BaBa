@@ -3,6 +3,8 @@ import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { useApp } from '../lib/app';
 import { supabase, errorText } from '../lib/supabase';
 import { useLoad } from '../lib/data';
+import { fetchCustomerList } from '../lib/customers';
+import CustomerPicker, { NO_CUSTOMER, pickPayload, type CustomerPick } from '../components/CustomerPicker';
 import { ddmm, timeHM, vnd, vnToday, weekdayLabel } from '../lib/format';
 import { Header, Icon, Loading, Nav, SugarLess, useToast } from '../components/ui';
 import { allocate, cardBack, cardLabel, cardOff, discFromOrder, discLabel, discPayload, discTotal, lineLabel, otherDisc, totalDiscError, unitsOf, type Disc } from '../lib/discount';
@@ -28,7 +30,7 @@ export default function OrderEdit() {
   const from = src === 'home' || src === 'ds' ? `?from=${src}` : ''; // ds: mở từ danh sách Hóa đơn, sửa xong vẫn quay lại đúng kỳ
   const { data: o, loading } = useLoad(async () => {
     const { data } = await supabase.from('orders')
-      .select('id,seq_in_day,business_date,placed_at,status,total_vnd,discount_vnd,discount_reason,discount_kind,discount_value,card_count,card_unit_vnd,card_returned,gift_packs,channel,is_gift,payment_method,customer_name,order_lines(id,qty,product_id,container,sugar,unit_price_vnd,discount_qty,discount_unit_vnd,buffet_combo_id,order_line_items(ingredient_id,qty))')
+      .select('id,seq_in_day,business_date,placed_at,status,total_vnd,discount_vnd,discount_reason,discount_kind,discount_value,card_count,card_unit_vnd,card_returned,gift_packs,channel,is_gift,payment_method,customer_name,customer_id,order_lines(id,qty,product_id,container,sugar,unit_price_vnd,discount_qty,discount_unit_vnd,buffet_combo_id,order_line_items(ingredient_id,qty))')
       .eq('id', id).maybeSingle();
     return (data as any) || null;
   }, [id]);
@@ -51,7 +53,8 @@ export default function OrderEdit() {
   const [discWhy, setDiscWhy] = useState('');
   const [why, setWhy] = useState('');
   const [pay, setPay] = useState<'cash' | 'transfer' | 'gift' | null>(null);
-  const [cust, setCust] = useState('');
+  const [cust, setCust] = useState<CustomerPick>(NO_CUSTOMER);
+  const { data: customers, reload: reloadCustomers } = useLoad((oid) => fetchCustomerList(oid).catch(() => null));
   const [addPid, setAddPid] = useState('');
   const [addCup, setAddCup] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -73,9 +76,14 @@ export default function OrderEdit() {
     setDiscOpen(o.discount_vnd > 0);
     setDiscWhy(o.discount_reason || '');
     setPay(o.is_gift ? 'gift' : o.payment_method || null);
-    setCust(o.customer_name || '');
+    setCust({ name: o.customer_name || '', info: null });
     setGiftPack(o.gift_packs === 1);
   }, [o]);
+  // Danh sách khách tải riêng: có rồi thì hiện hồ sơ của khách đang gắn với đơn, trừ khi người sửa đã đổi tên
+  useEffect(() => {
+    const c = o?.customer_id && customers?.rows.find((x) => x.ids.includes(o.customer_id));
+    if (c) setCust((v) => (!v.info && v.name === (o.customer_name || '') ? { name: v.name, info: c } : v));
+  }, [o, customers]);
 
   // Sửa đơn sau khi kiểm két (0212, SD29): chủ chọn tiền mặt đổi trước hay sau khi kiểm, lưu cùng đơn
   const [before, setBefore] = useState<boolean | null>(null);
@@ -109,7 +117,9 @@ export default function OrderEdit() {
   const total = gross - discN;
   const cashVnd = o && lines.length ? (pay === 'cash' ? Math.max(0, total) : 0) : null;
   if (cashVnd !== cashNew) setCashNew(cashVnd);
-  const sig = JSON.stringify([lines, disc, cards, broken, giftPack, discWhy, pay, cust]);
+  // Vẫn là khách cũ của đơn thì coi như không sửa, kể cả khi hồ sơ tải xong muộn
+  const sameCust = cust.name === (o?.customer_name || '') && (!cust.info || !!customers?.rows.find((x) => x.id === cust.info!.id)?.ids.includes(o?.customer_id));
+  const sig = JSON.stringify([lines, disc, cards, broken, giftPack, discWhy, pay, sameCust ? 0 : [cust.name, cust.info?.id]]);
   if (o && lines.length && base.current == null) base.current = sig;
 
   function step(i: number, d: number) {
@@ -135,6 +145,8 @@ export default function OrderEdit() {
     if (!kept.length) return setErr('Đơn phải còn ít nhất một món. Muốn bỏ cả đơn thì quay lại và bấm Hủy đơn.');
     if (discErr) return setErr(discErr);
     if (discN > gross) return setErr(`Giảm ${vnd(discN)} lớn hơn tiền đơn ${vnd(gross)}. Sửa lại số giảm giá.`);
+    const who = pickPayload(cust, customers?.rows || []);
+    if ('error' in who) return setErr(who.error);
     setBusy(true);
     // Chỉ đổi trước/sau khi kiểm tiền (Tùng 24/12 10:49): không sinh đơn mới
     if (timing && before != null && before !== timing.before && sig === base.current) {
@@ -153,7 +165,7 @@ export default function OrderEdit() {
            card_count: card.count, card_returned: cardBack(card),
            ...(timing ? { before_count: before ?? timing.before } : {}),
            ...(hasGiftPack ? { gift_packs: giftPack ? 1 : 0 } : {}),
-           is_gift: isGift, payment_method: isGift ? '' : pay || '', customer_name: cust.trim() },
+           is_gift: isGift, payment_method: isGift ? '' : pay || '', customer_name: who.customer_name || '', ...(who.customer_id ? { customer_id: who.customer_id } : {}) },
       p_reason: why.trim() || null
     });
     setBusy(false);
@@ -232,10 +244,7 @@ export default function OrderEdit() {
             </section>
             <CashTimingCard t={timing} picked={before ?? timing?.before} onPick={setBefore} />
 
-            <section className="card">
-              <div className="h2">Khách hàng</div>
-              <label className="input-wrap"><input value={cust} onChange={(ev) => setCust(ev.target.value)} placeholder="Để trống nếu là khách lẻ" aria-label="Tên khách hàng" maxLength={60} autoComplete="off" /></label>
-            </section>
+            <CustomerPicker outletId={outlet.id} data={customers} value={cust} onChange={(c) => { setErr(null); setCust(c); }} onSaved={reloadCustomers} />
 
             {!isGift && (
               <section className="card">

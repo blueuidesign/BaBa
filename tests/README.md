@@ -40,6 +40,7 @@ Dựng một database trống từ **toàn bộ** file trong `supabase/migration
 | `t_76_gio_may_chu.sql` | 0170: mốc giờ chấm công trả thêm `server_ms` để màn chấm công hiện đồng hồ theo máy chủ |
 | `t_100_kiem_tien_len_dau.sql` | 0210: két đổi giữa lúc đếm và lúc lưu thì không lưu, bắt đếm lại (cả khi sửa); đơn chưa thu tiền không chặn; app cũ không gửi số đã thấy thì chạy như trước |
 | `t_215_sua_loi_dot_2.sql` | 0215: kế hoạch giao lưu hàng tươi theo gam gốc; thẻ kho ngày kiểm theo nguyên liệu |
+| `t_216_khach_hang.sql` | 0216: gắn khách vào đơn, khách chung, quyền xem, số điện thoại, gộp và tách không đổi đơn, tách khách test |
 | `t_90_lich_nhac.sql` | 0190: lịch nhắc chỉ chủ (mọi chi nhánh được nhắc) và admin đặt, sửa, ngừng; nhắc đúng thứ, đúng giờ, đúng người đã chấm công, một lần mỗi ngày; hạn chụp ảnh 08:00 |
 | `t_91_chuyen_chi_phi.sql` | 0191: chuyển khoản chi sang bếp, sang chi nhánh khác; két đã trả giữ nguyên hoặc đổi theo lựa chọn; hàng đi cùng tiền, thiếu thì tồn âm; nhân viên và chủ một nơi bị chặn; gửi lại không trùng; sửa, hủy khoản đã chuyển đúng két |
 | `t_92_tat_lnb_phieu_huy.sql` | 0192: Mầm Lành Nhẹ Bụng ngừng bán, tắt mọi menu; phiếu hủy có cột giữ số cũ |

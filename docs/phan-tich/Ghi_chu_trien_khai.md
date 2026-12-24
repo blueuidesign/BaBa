@@ -81,6 +81,9 @@ Bản thiết kế gốc là artifact Design `5a78cd59-3e4a-4a15-b6be-f7d2cb82e6
 | F02 | Thông báo | `/thong-bao` | `src/pages/Notifications.tsx` |
 | F03 | Lịch sử | `/lich-su` | `src/pages/History.tsx` |
 | G01 | Tài khoản | `/tai-khoan` | `src/pages/Account.tsx` |
+| KQ01–KQ04 | Chọn khách, thêm khách khi ghi đơn, sửa đơn | `/ban`, `/bao-cao/don/:id/sua` | `src/components/CustomerPicker.tsx`, `CustomerSheet.tsx` |
+| KQ05–KQ11 | Khách hàng: danh sách, chi tiết, cặp có thể trùng, gộp, tách | `/khach-hang`, `/khach-hang/:id`, `/khach-hang/trung`, `/khach-hang/gop` | `src/pages/Customers.tsx` |
+| KQ12 | Khách mua nhiều đơn nhất | `/bao-cao` | `src/pages/TopCustomers.tsx` |
 
 Dùng chung: `src/lib/app.tsx` (phiên, cơ sở, danh mục, hàng đợi, `bump()` để làm mới dữ liệu), `src/lib/data.ts` (`useLoad`, truy vấn hay dùng), `src/lib/queue.ts` (hàng đợi ngoại tuyến), `src/lib/format.ts` (tiền, ngày VN), `src/components/ui.tsx` (Header, Nav, Stepper, Icon…), `src/styles.css` (theme).
 
@@ -153,3 +156,4 @@ Dùng chung: `src/lib/app.tsx` (phiên, cơ sở, danh mục, hàng đợi, `bum
   - Cân ở chi nhánh chia độ mấy gam? (để đặt mức gam tối thiểu đi kèm ngưỡng 5%)
   - Danh sách hộp đựng và khối lượng từng loại.
   - Có giữ mức 9 ly mỗi món mỗi 3 ngày không? Số bán trong app: Tân Phú 8 và 9 ly một ngày (07–08/12), Phan Văn Hớn 6–19 ly một ngày (03–08/12).
+- **Khách hàng (24/12).** Ngày sinh khách lưu để làm gì: chúc mừng, tặng món hay giảm giá? Trả lời xong mới quyết định có nhắc sinh nhật trên Trang chủ không.

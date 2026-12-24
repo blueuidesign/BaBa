@@ -1,6 +1,6 @@
 # Khách hàng: số điện thoại, ngày sinh, khách chung, gộp khách trùng · thiết kế v0.1 (24/12/2026)
 
-Trạng thái: **chờ Tùng duyệt K1–K8, chưa code.** Việc 27 trên To-do List. Màn KQ01–KQ12 ở canvas https://claude.ai/artifact/GDzCYTyrA1Zi2VkVFJDWYa. Tên khách, số điện thoại, số đơn trên hình là số mẫu.
+Trạng thái: **Tùng duyệt K1–K8 ngày 24/12/2026 15:56, làm ở migration 0216.** Việc 27 trên To-do List. Màn KQ01–KQ12 ở canvas https://claude.ai/artifact/GDzCYTyrA1Zi2VkVFJDWYa. Tên khách, số điện thoại, số đơn trên hình là số mẫu.
 
 ## Yêu cầu gốc (việc 27, Tùng đưa lên bảng 24/12/2026 14:12)
 
@@ -39,7 +39,7 @@ Dữ kiện tra ngày 24/12, chỉ đơn chưa hủy, không tính "Khách lẻ"
 
 Lối vào: Tài khoản › Quản lý › Khách hàng, và chạm tên khách trong báo cáo hoặc chi tiết đơn. Sửa đơn dùng cùng ô chọn khách như KQ01.
 
-## Điểm chờ duyệt
+## Quy tắc đã duyệt
 
 - **K1 Đơn cũ.** Mỗi tên trong một chi nhánh thành một hồ sơ, đúng như báo cáo đang đếm: 72 hồ sơ tính đến 24/12. App **không tự gộp** hai chi nhánh, vì trùng tên chưa chắc cùng người (vd "Anh", "Loan"). Ba tên trùng ở trên vào danh sách gợi ý.
 - **K2 Khách chung.** App tự tính: có đơn chưa hủy, không phải đơn tặng, ở từ hai chi nhánh. Không ai phải gắn tay. Đơn ở chi nhánh thứ hai bị hủy thì khách về lại khách riêng. Khách mới chưa mua thì thuộc chi nhánh tạo ra.
@@ -58,7 +58,7 @@ Gộp không sửa đơn nào. Đơn vẫn giữ tên ghi lúc bán, tiền và 
 
 - Migration mới: bảng `customers` (tên, số điện thoại chuẩn hóa, ngày, tháng, năm sinh, đồng ý lúc nào và bởi ai, chi nhánh tạo, `merged_into`, `client_id`); `customer_events` (tạo, sửa, gộp, tách: giá trị trước và sau, ai, lúc nào; chỉ thêm); `customer_not_same` (cặp đã bấm "Không phải"); `orders.customer_id` (cột mới, null = khách lẻ).
 - RPC: tìm khách, lưu khách, gộp, tách, gợi ý cặp. `fn_post_order`, `fn_set_order_info` và đường sửa đơn nhận thêm `customer_id`; các hàm hủy rồi ghi lại đơn phải chép `customer_id`.
-- RLS trên `customers`: nhân viên chỉ đọc khách có đơn hoặc được tạo ở chi nhánh mình. Tra theo số điện thoại đi qua RPC, chỉ trả tên và chi nhánh.
+- RLS trên `customers`: không ai đọc thẳng bảng; hàm chỉ trả khách có đơn hoặc được tạo ở chi nhánh của người gọi. Tra theo số điện thoại chỉ trả tên và chi nhánh.
 - Cơ sở test tách riêng (`outlets.is_test`): khách ở cơ sở test không trộn với khách thật.
 - Màn: `Order.tsx`, `OrderEdit.tsx`, `OrderDetail.tsx`, `TopCustomers.tsx`, `DayOrders.tsx`, `Account.tsx`, màn Khách hàng mới. Bật bằng cờ tính năng.
 - Tài liệu cần cập nhật khi duyệt: `BaBa_User_Stories.md`, `BaBa_Thiet_ke_DB.md`, `Ma_tran_phan_quyen.md`, `Quyet_dinh.md`.

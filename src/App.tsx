@@ -81,6 +81,7 @@ import Expenses from './pages/Expenses';
 import Export from './pages/Export';
 import Historical from './pages/Historical';
 import Suppliers from './pages/Suppliers';
+import { CustomerDetailPage, CustomerMerge, CustomerPairs, CustomersPage } from './pages/Customers';
 import Members from './pages/Members';
 import AdminProducts from './pages/AdminProducts';
 import AdminOverview from './pages/AdminOverview';
@@ -116,8 +117,8 @@ function AppScreens() {
   const kitchenNoOrders = outlet?.model === 'KITCHEN' && /^\/(ban|hoa-don|lich-su-don|bao-cao\/don)(\/|$)/.test(loc.pathname);
   if (kitchenNoOrders) return <Navigate to="/" replace />;
 
-  // Cả chuỗi (BK19): chỉ Trang chủ, Báo cáo, Tài khoản, Thiết lập, Tiền mặt. Màn của một cơ sở (bán, kho, giao hàng…) thì chọn cơ sở trước.
-  const chainOk = /^\/($|bao-cao|tong-quan|tai-khoan|co-so|thiet-lap|tien-mat)/.test(loc.pathname);
+  // Cả chuỗi (BK19): chỉ Trang chủ, Báo cáo, Tài khoản, Thiết lập, Tiền mặt, Khách hàng. Màn của một cơ sở (bán, kho, giao hàng…) thì chọn cơ sở trước.
+  const chainOk = /^\/($|bao-cao|tong-quan|tai-khoan|co-so|thiet-lap|tien-mat|khach-hang)/.test(loc.pathname);
   if (chain && !chainOk)
     return (
       <div className="screen">
@@ -234,6 +235,10 @@ function AppScreens() {
       <Route path="/chi-phi/moi" element={<Expenses openNew />} />
       <Route path="/chi-phi/chi-tiet" element={<ExpenseDetail />} />
       <Route path="/thang-cu" element={<Historical />} />
+      <Route path="/khach-hang" element={<CustomersPage />} />
+      <Route path="/khach-hang/trung" element={<CustomerPairs />} />
+      <Route path="/khach-hang/gop" element={<CustomerMerge />} />
+      <Route path="/khach-hang/:id" element={<CustomerDetailPage />} />
       <Route path="/nha-cung-cap" element={<Suppliers />} />
       <Route path="/nhan-vien" element={<Members />} />
       <Route path="/bao-cao/lai-lo-co-so" element={<AdminOverview />} />
