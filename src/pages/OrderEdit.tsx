@@ -12,6 +12,8 @@ import { useCardOff } from '../lib/cardOff';
 import { giftOn, useGiftProgram } from '../lib/giftPack';
 import { GiftPackBox } from '../components/GiftPack';
 import { CashTimingCard, useCashTiming } from '../components/CashTiming';
+import { PaidWhenField, useSaleTiming } from '../components/PaidWhen';
+import { paidPayload, saleTime, useSaleDays, type PaidWhen } from '../lib/backdate';
 import { markCashTiming } from '../lib/cashTiming';
 import DiscountPicker from '../components/DiscountPicker';
 import MoveDateSheet from '../components/MoveDateSheet';
@@ -30,7 +32,7 @@ export default function OrderEdit() {
   const from = src === 'home' || src === 'ds' ? `?from=${src}` : ''; // ds: mở từ danh sách Hóa đơn, sửa xong vẫn quay lại đúng kỳ
   const { data: o, loading } = useLoad(async () => {
     const { data } = await supabase.from('orders')
-      .select('id,seq_in_day,business_date,placed_at,status,total_vnd,discount_vnd,discount_reason,discount_kind,discount_value,card_count,card_unit_vnd,card_returned,gift_packs,channel,is_gift,payment_method,customer_name,customer_id,order_lines(id,qty,product_id,container,sugar,unit_price_vnd,discount_qty,discount_unit_vnd,buffet_combo_id,order_line_items(ingredient_id,qty))')
+      .select('id,seq_in_day,business_date,placed_at,status,total_vnd,discount_vnd,discount_reason,discount_kind,discount_value,card_count,card_unit_vnd,card_returned,gift_packs,channel,is_gift,payment_method,paid_on,backdated,customer_name,customer_id,order_lines(id,qty,product_id,container,sugar,unit_price_vnd,discount_qty,discount_unit_vnd,buffet_combo_id,order_line_items(ingredient_id,qty))')
       .eq('id', id).maybeSingle();
     return (data as any) || null;
   }, [id]);
@@ -89,7 +91,13 @@ export default function OrderEdit() {
   const [before, setBefore] = useState<boolean | null>(null);
   const base = useRef<string | null>(null); // nội dung đơn lúc mở, để biết chủ chỉ đổi trước/sau hay có sửa đơn
   const [cashNew, setCashNew] = useState<number | null>(null);
-  const timing = useCashTiming(canManage && o?.status === 'active' && cashNew != null ? 'order' : null, id, 0, cashNew ?? undefined);
+  // Đơn ngày trước nay mới ghi là tiền mặt: hỏi khách trả lúc nào (0219), thay cho thẻ trước/sau
+  const saleDays = useSaleDays(outlet?.id);
+  const [when, setWhen] = useState<PaidWhen | null>(null);
+  const [tries, setTries] = useState(0);
+  const askWhen = !!saleDays && !!o && o.business_date < vnToday() && o.payment_method !== 'cash' && pay === 'cash' && !!cashNew;
+  const saleTiming = useSaleTiming(askWhen, outlet?.id, o?.business_date || '', cashNew || 0, id, tries);
+  const timing = useCashTiming(canManage && !askWhen && o?.status === 'active' && cashNew != null ? 'order' : null, id, 0, cashNew ?? undefined);
 
   if (!outlet) return null;
   const prod = (pid: string) => catalog?.allProducts.find((p) => p.id === pid);
@@ -143,6 +151,7 @@ export default function OrderEdit() {
   async function save() {
     setErr(null);
     if (!kept.length) return setErr('Đơn phải còn ít nhất một món. Muốn bỏ cả đơn thì quay lại và bấm Hủy đơn.');
+    if (askWhen && !when) return setErr('Chọn khách trả tiền mặt lúc nào rồi bấm Lưu.');
     if (discErr) return setErr(discErr);
     if (discN > gross) return setErr(`Giảm ${vnd(discN)} lớn hơn tiền đơn ${vnd(gross)}. Sửa lại số giảm giá.`);
     const who = pickPayload(cust, customers?.rows || []);
@@ -163,6 +172,7 @@ export default function OrderEdit() {
         ...(l.custom ? { price: l.custom.price, ...(l.custom.combo ? { combo: l.custom.combo } : {}), custom: Object.entries(l.custom.items).filter(([, q]) => q > 0).map(([ingredient_id, qty]) => ({ ingredient_id, qty })) } : {}) })),
            ...(dSel ? { discount_vnd: 0, ...discPayload(dSel, parts, discWhy) } : { discount_vnd: oldDisc, discount_reason: discN > 0 ? discWhy.trim() || null : null }),
            card_count: card.count, card_returned: cardBack(card),
+           ...(askWhen ? paidPayload(when) : {}),
            ...(timing ? { before_count: before ?? timing.before } : {}),
            ...(hasGiftPack ? { gift_packs: giftPack ? 1 : 0 } : {}),
            is_gift: isGift, payment_method: isGift ? '' : pay || '', customer_name: who.customer_name || '', ...(who.customer_id ? { customer_id: who.customer_id } : {}) },
@@ -188,14 +198,14 @@ export default function OrderEdit() {
         ) : (
           <>
             <p className="small muted">
-              Đơn lúc {timeHM(o.placed_at)}, {o.customer_name || 'khách lẻ'}, đang là {vnd(o.total_vnd)}. Khi lưu, đơn cũ được đánh dấu đã sửa và một đơn mới thay thế, cùng giờ bán. Giá tính theo bảng giá của ngày bán.
+              Đơn {o.backdated ? 'ghi bù' : `lúc ${timeHM(o.placed_at)}`}, {o.customer_name || 'khách lẻ'}, đang là {vnd(o.total_vnd)}. Khi lưu, đơn cũ được đánh dấu đã sửa và một đơn mới thay thế, cùng giờ bán. Giá tính theo bảng giá của ngày bán.
             </p>
             <section className="card">
               <div className="row" style={{ gap: 10 }}>
                 <span className="muted" style={{ display: 'flex' }}><Icon name="calendar" size={20} /></span>
                 <span className="grow">
                   <span className="xs strong muted" style={{ display: 'block', textTransform: 'uppercase', letterSpacing: '.04em' }}>Ngày bán</span>
-                  <span className="strong">{weekdayLabel(o.business_date)} · {timeHM(o.placed_at)}</span>
+                  <span className="strong">{weekdayLabel(o.business_date)} · {saleTime(o)}</span>
                 </span>
                 {canManage && <button type="button" className="chip" style={{ minHeight: 40 }} onClick={() => setMoveOpen(true)}>Đổi ngày</button>}
               </div>
@@ -242,6 +252,7 @@ export default function OrderEdit() {
               </div>
               <span className="xs muted">{isGift ? 'Đơn tặng: tính 0 đ, hàng vẫn trừ.' : pay ? 'Bấm lại lần nữa để bỏ đánh dấu.' : 'Đang để chưa nhận tiền.'}</span>
             </section>
+            {askWhen && <section className="card"><PaidWhenField s={saleTiming} date={o.business_date} cash={cashNew || 0} value={when} onPick={(w) => { setErr(null); setWhen(w); }} onRetry={() => setTries((n) => n + 1)} /></section>}
             <CashTimingCard t={timing} picked={before ?? timing?.before} onPick={setBefore} />
 
             <CustomerPicker outletId={outlet.id} data={customers} value={cust} onChange={(c) => { setErr(null); setCust(c); }} onSaved={reloadCustomers} />
@@ -320,7 +331,7 @@ export default function OrderEdit() {
       )}
       {moveOpen && o && (
         <MoveDateSheet outletId={outlet.id}
-          orders={[{ id: o.id, seq: o.seq_in_day, date: o.business_date, time: timeHM(o.placed_at), customer: o.customer_name || 'Khách lẻ', total: o.total_vnd,
+          orders={[{ id: o.id, seq: o.seq_in_day, date: o.business_date, time: saleTime(o), customer: o.customer_name || 'Khách lẻ', total: o.total_vnd,
             cash: o.payment_method === 'cash', parts: o.order_lines.reduce((a: number, l: any) => a + l.qty, 0) }]}
           onClose={() => setMoveOpen(false)}
           onDone={(r) => {

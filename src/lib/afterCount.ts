@@ -1,4 +1,5 @@
 import { supabase } from './supabase';
+import { ddmm } from './format';
 
 /**
  * Tiền mặt thay đổi sau lúc đếm ở Kiểm tiền (0171, Tùng 12/12 19:37–20:38, thiết kế BL05–BL09).
@@ -6,7 +7,7 @@ import { supabase } from './supabase';
  * hoặc sang két đầu ngày hôm sau. Đơn chưa đánh dấu cách nhận tiền coi như chưa có trong két (Tùng 20:35).
  */
 export type AfterKind = 'new' | 'edit_new' | 'edit_old' | 'cancel' | 'marked' | 'unmark' | 'expense' | 'expense_off' | 'topup_back' | `other:${string}`;
-export type AfterItem = { kind: AfterKind; at: string | null; order_id: string | null; seq: number | null; edit_from: number | null; placed_at: string | null; amount_vnd: number; /** 0212: khóa bản ghi để mở đúng màn sửa */ ref_kind?: 'order' | 'expense' | 'give' | null; ref_id?: string | null; /** 0206: tên khoản chi, tên người lấy lại tiền bù */ name?: string | null };
+export type AfterItem = { kind: AfterKind; at: string | null; order_id: string | null; seq: number | null; edit_from: number | null; placed_at: string | null; amount_vnd: number; /** 0212: khóa bản ghi để mở đúng màn sửa */ ref_kind?: 'order' | 'expense' | 'give' | null; ref_id?: string | null; /** 0219: ngày bán, khi đơn bán ngày khác mà tiền mặt vào két ngày này */ sale_date?: string | null; /** 0206: tên khoản chi, tên người lấy lại tiền bù */ name?: string | null };
 export type AfterCount = {
   counted_at: string; counted_vnd: number | null; /** 0201: tiền nhân viên bù lúc đếm */ topup_vnd?: number; box_at_count_vnd: number; diff_at_count_vnd: number | null;
   items: AfterItem[]; delta_vnd: number; /** 0206: tiền nhân viên bù thật tính cho lần đếm, đã trừ phần bù dư */ bu_vnd?: number; handover_at: string | null; pending_vnd: number;
@@ -30,13 +31,13 @@ const OTHER: Record<string, [string, string]> = {
 
 /** Dòng chữ cho một khoản: "Đơn #10 · bán mới, tiền mặt", "Đơn #8 · bán 10:25, đánh dấu tiền mặt" (BL06, BL09). */
 export function afterLabel(x: AfterItem): string {
-  const n = x.seq != null ? `Đơn #${x.seq}` : 'Đơn';
+  const n = `${x.seq != null ? `Đơn #${x.seq}` : 'Đơn'}${x.sale_date ? ` ngày ${ddmm(x.sale_date)}` : ''}`;
   switch (x.kind) {
-    case 'new': return `${n} · bán mới, tiền mặt`;
+    case 'new': return x.sale_date ? `${n} · khách trả tiền mặt` : `${n} · bán mới, tiền mặt`;
     case 'edit_new': return `${n} · sửa từ đơn #${x.edit_from}${x.amount_vnd > 0 ? ', tiền mặt' : ''}`;
     case 'edit_old': return `${n} · sửa đơn`;
     case 'cancel': return `Hủy ${n.toLowerCase()} · tiền mặt`;
-    case 'marked': return `${n} · bán ${x.placed_at ? hm(x.placed_at) : ''}, đánh dấu tiền mặt`;
+    case 'marked': return x.sale_date ? `${n} · khách trả tiền mặt` : `${n} · bán ${x.placed_at ? hm(x.placed_at) : ''}, đánh dấu tiền mặt`;
     case 'unmark': return `${n} · bỏ đánh dấu tiền mặt`;
     case 'expense': return `Chi từ két: ${x.name || 'khoản chi'}`;
     case 'expense_off': return `Hủy khoản chi từ két: ${x.name || 'khoản chi'}`;
@@ -52,7 +53,7 @@ export function afterTag(x: AfterItem, outAt: string | null): string | null {
 }
 export const afterTime = (x: AfterItem) => (x.at ? hm(x.at) : '');
 /** Mọi khoản sau khi đếm đều là bán mới (dùng chữ "Bán thêm sau khi đếm" ở bản sao chép, K7) */
-export const onlyNewSales = (a: AfterCount) => a.items.length > 0 && a.items.every((x) => x.kind === 'new');
+export const onlyNewSales = (a: AfterCount) => a.items.length > 0 && a.items.every((x) => x.kind === 'new' && !x.sale_date);
 export const handoverHM = (a: AfterCount) => (a.handover_at ? hm(a.handover_at) : null);
 
 /** Tiền lẽ ra đang có trong két lúc bàn giao = đếm được + thay đổi sau khi đếm − đã giao sau đó; cùng cách tính v_avail của fn_declare_cash_handover (0171) */

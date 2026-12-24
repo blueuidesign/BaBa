@@ -2,7 +2,8 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { useApp } from '../lib/app';
 import type { CashEntry } from '../lib/cashCount';
 import { errorText, supabase } from '../lib/supabase';
-import { timeHM, vnd } from '../lib/format';
+import { vnd } from '../lib/format';
+import { saleTime } from '../lib/backdate';
 import { Icon, Loading, confirmDialog } from './ui';
 
 /** Ô nhắc nền vàng đầu màn Kiểm tiền (KF01, KF07; Tùng 24/12 10:03). Chỉ nhắc, không khóa: có đơn khách chưa trả tiền thật (Tùng 10:07). */
@@ -28,7 +29,7 @@ export function CountAsk({ nExpenses, orders, onExpense, onOrders }: {
   );
 }
 
-type Row = { id: string; seq_in_day: number; placed_at: string; total_vnd: number; payment_method: 'cash' | 'transfer' | null; is_gift: boolean; customer_name: string | null; order_lines: { product_id: string; qty: number }[] };
+type Row = { id: string; seq_in_day: number; placed_at: string; backdated?: boolean; total_vnd: number; payment_method: 'cash' | 'transfer' | null; is_gift: boolean; customer_name: string | null; order_lines: { product_id: string; qty: number }[] };
 
 /** Đánh dấu cách nhận tiền ngay trong Kiểm tiền (KF06), không sang Hóa đơn vì thoát màn là phải đếm lại. */
 export function MarkOrdersSheet({ outletId, date, nameOf, onChanged, onClose }: { outletId: string; date: string; nameOf: (pid: string) => string; onChanged: () => void; onClose: () => void }) {
@@ -38,7 +39,7 @@ export function MarkOrdersSheet({ outletId, date, nameOf, onChanged, onClose }: 
   const [busy, setBusy] = useState<string | null>(null);
   const [err, setErr] = useState<{ id: string; text: string } | null>(null);
   async function load(init = false) {
-    const { data, error } = await supabase.from('orders').select('id,seq_in_day,placed_at,total_vnd,payment_method,is_gift,customer_name,order_lines(product_id,qty)')
+    const { data, error } = await supabase.from('orders').select('id,seq_in_day,placed_at,backdated,total_vnd,payment_method,is_gift,customer_name,order_lines(product_id,qty)')
       .eq('outlet_id', outletId).eq('business_date', date).eq('status', 'active').order('placed_at');
     if (error) { setErr({ id: '', text: errorText(error) }); return; }
     const xs = (data || []) as unknown as Row[];
@@ -71,7 +72,7 @@ export function MarkOrdersSheet({ outletId, date, nameOf, onChanged, onClose }: 
             const on = o.is_gift ? 'gift' : o.payment_method;
             return (
               <div key={o.id} style={{ border: '1px solid var(--border)', borderRadius: 12, padding: 12, display: 'flex', flexDirection: 'column', gap: 8, flexShrink: 0 }}>
-                <div className="row between small"><span className="muted">{timeHM(o.placed_at)} · đơn số {o.seq_in_day}{o.customer_name ? ` · ${o.customer_name}` : ''}</span><strong className="num">{vnd(o.total_vnd)}</strong></div>
+                <div className="row between small"><span className="muted">{saleTime(o)} · đơn số {o.seq_in_day}{o.customer_name ? ` · ${o.customer_name}` : ''}</span><strong className="num">{vnd(o.total_vnd)}</strong></div>
                 <span className="small">{sum(o)}</span>
                 <div className="seg3" role="group" aria-label={`Đánh dấu đơn số ${o.seq_in_day}`}>
                   {([['gift', 'Tặng'], ['cash', 'Tiền mặt'], ['transfer', 'C.khoản']] as const).map(([k, l]) => (
@@ -87,7 +88,7 @@ export function MarkOrdersSheet({ outletId, date, nameOf, onChanged, onClose }: 
               {top.length > 0 && <strong className="small">Đơn đã đánh dấu từ trước</strong>}
               {rest.map((o) => (
                 <div key={o.id} className="row between small" style={{ gap: 8, padding: '8px 0', borderBottom: '1px solid var(--border)' }}>
-                  <span style={{ minWidth: 0 }}><span className="muted">{timeHM(o.placed_at)} · đơn số {o.seq_in_day}</span><br />{sum(o)}</span>
+                  <span style={{ minWidth: 0 }}><span className="muted">{saleTime(o)} · đơn số {o.seq_in_day}</span><br />{sum(o)}</span>
                   <span style={{ textAlign: 'right', whiteSpace: 'nowrap' }}><strong className="num">{vnd(o.total_vnd)}</strong><br /><span className="xs muted">{way(o)}</span></span>
                 </div>
               ))}
