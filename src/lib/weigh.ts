@@ -47,7 +47,7 @@ export type SyrupCfg = { bottle_ml: number; tare_g: number; net_g: number };
 export const SYRUP_DEFAULT: SyrupCfg = { bottle_ml: 360, tare_g: 19.9, net_g: 400 };
 export type WeighCheckPart = { state: string; net: number; raw: number };
 export type WeighCheck = {
-  ingredient_id: string; name: string; unit: string; net_qty: number; expected_qty: number; diff_qty: number; used_qty: number; limit_qty: number; over: boolean;
+  ingredient_id: string; name: string; unit: string; net_qty: number; expected_qty: number; diff_qty: number; used_qty: number; limit_qty: number; over: boolean; /** 0218: lần cân đầu sau khi đặt kho về 0, phần thừa không tính lệch */ baseline?: boolean;
   parts: WeighCheckPart[]; money: number; default_reason: string | null;
   /** 0194: số này là ước tính; tính từ lần cân thật gần nhất: số lần trước, nhận thêm, thay đổi khác. */
   estimated?: boolean; since_date?: string | null; since_at?: string | null; prev_qty?: number | null; in_qty?: number | null; other_qty?: number | null;

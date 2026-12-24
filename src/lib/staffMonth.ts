@@ -3,7 +3,7 @@ import type { AttRow } from './attendance';
 
 /** Báo cáo một nhân viên trong tháng (thiết kế CC05, migration 0111). */
 export type StaffMonth = {
-  selling_days: number; shifts: number; cash_diff: number; cash_days: number; /** Tổng nhân viên đã bù (0201) */ cash_topup: number; weigh_over: number; weigh_vnd: number;
+  selling_days: number; shifts: number; cash_diff: number; cash_days: number; /** Tổng nhân viên đã bù (0201) */ cash_topup: number; weigh_over: number; weigh_vnd: number; /** 0218: ly chia sẵn thiếu khi kiểm */ cup_short: number; cup_vnd: number;
   out_of_stock: number; not_received: number; waste_bottles: number;
   events: { d: string; kind: string; at: string; title: string; sub: string | null; link: string }[];
 };
@@ -13,7 +13,7 @@ export async function fetchStaffMonth(outletId: string, userId: string, from: st
   if (error) throw error;
   const d = data as StaffMonth;
   return { ...d, selling_days: N(d.selling_days), shifts: N(d.shifts), cash_diff: N(d.cash_diff), cash_days: N(d.cash_days), cash_topup: N(d.cash_topup), weigh_over: N(d.weigh_over),
-    weigh_vnd: N(d.weigh_vnd), out_of_stock: N(d.out_of_stock), not_received: N(d.not_received), waste_bottles: N(d.waste_bottles), events: d.events || [] };
+    weigh_vnd: N(d.weigh_vnd), cup_short: N(d.cup_short), cup_vnd: N(d.cup_vnd), out_of_stock: N(d.out_of_stock), not_received: N(d.not_received), waste_bottles: N(d.waste_bottles), events: d.events || [] };
 }
 
 export type StaffEvent = { d: string; at: string; title: string; sub: string | null; link: string | null };

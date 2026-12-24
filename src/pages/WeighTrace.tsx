@@ -61,11 +61,12 @@ export default function WeighTrace() {
                 <Row s={total} a={<b>Lẽ ra còn</b>} b={<b>{q(r.expected)}</b>} />
                 <Row s={line} a={r.estimated ? 'Chưa cân, ước tính như hôm trước' : <>Cân {when(date, r.timed ? r.at : null)}</>} b={<b>{q(r.net)}</b>} />
                 <div className="row between" style={{ marginTop: 10, padding: '10px 12px', borderRadius: 12, background: r.over ? 'var(--danger-bg)' : 'var(--bg)', color: r.over ? 'var(--danger)' : undefined }}>
-                  <span className="strong">{r.diff === 0 ? 'Khớp' : r.diff < 0 ? 'Thiếu' : 'Thừa'}</span>
+                  <span className="strong">{r.baseline ? 'Số khởi đầu' : r.diff === 0 ? 'Khớp' : r.diff < 0 ? 'Thiếu' : 'Thừa'}</span>
                   {r.diff !== 0 && <strong className="num" style={{ whiteSpace: 'nowrap' }}>{q(Math.abs(r.diff))}{r.money ? ` · ≈ ${num(Math.abs(r.money))} đ` : ''}</strong>}
                 </div>
-                {r.expected < 0 && <span className="small" style={{ marginTop: 8 }}>Sổ âm: đã bán nhiều hơn số ghi vào kho, tức là có hàng nhận hoặc mua mà chưa ghi. Phần thừa này chưa chắc là thừa thật.</span>}
-                {(r.reason || r.note) && <span className="small" style={{ marginTop: 8 }}>{r.by} ghi lý do: {[r.reason, r.note].filter(Boolean).join(' · ')}</span>}
+                {r.baseline && <span className="small" style={{ marginTop: 8 }}>Kho đã được đặt về 0 trước lần cân này, nên app lấy số cân làm số khởi đầu. Phần thừa không tính là lệch.</span>}
+                {r.expected < 0 && !r.baseline && <span className="small" style={{ marginTop: 8 }}>Sổ âm: đã bán nhiều hơn số ghi vào kho, tức là có hàng nhận hoặc mua mà chưa ghi. Phần thừa này chưa chắc là thừa thật.</span>}
+                {(r.reason || r.note) && !r.baseline && <span className="small" style={{ marginTop: 8 }}>{r.by} ghi lý do: {[r.reason, r.note].filter(Boolean).join(' · ')}</span>}
                 {r.prev == null && <span className="xs muted" style={{ marginTop: 8 }}>Ngày này app chưa lưu lần cân trước nên chỉ xem được phần bán trong ngày.</span>}
               </section>
             )}

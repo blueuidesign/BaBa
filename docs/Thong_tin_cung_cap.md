@@ -10,9 +10,12 @@ Sổ ghi thông tin gốc, theo quy tắc trong `CLAUDE.md` (Tùng 07/12/2026): 
 
 | Ngày | Ai | Nội dung |
 | --- | --- | --- |
+| 24/12/2026 16:28 | Tùng (test) | "liệt kê các case cần tôi confirm nhé" | Đã gửi 4 quy tắc cần chốt (D5, B10, D1, K3) và 3 việc cần người làm |
 | 24/12/2026 16:26 | Tùng (việc 27) | "chạy đi" (cho phép chạy migration trên production) | Đã chạy 16:28, đơn cũ giữ nguyên, 72 khách thật và 1 khách test |
-| 24/12/2026 16:18 | Tùng (test) | "ở Gò Dầu hôm nay đối chiếu sai rất nhiều, tôi chưa hiểu nguyên nhân, do chi nhánh vẫn còn hàng nhưng kho đã reset về 0 hôm qua phải không?" | Đúng: kho đặt về 0 ngày 23/12 (Gò Dầu 09:43, Phan Văn Hớn 09:27) khi hộp còn hàng, không có phiếu ghi số thật. Đề xuất coi lần cân đầu sau khi đặt về 0 là số khởi đầu, chờ Tùng chọn |
-| 24/12/2026 16:14 | Tùng (test) | "I2 bàn thêm đã, tôi chưa hiểu, màn đối chiếu nguyên liệu làm gì trong báo cáo ngày." | Đã giải thích, chờ Tùng chọn hướng; chưa code |
+| 24/12/2026 16:23 | Tùng (test) | "ảnh HB05 là ổn đấy, đếm theo ly phải hiện riêng như vậy. Xem có ảnh hưởng đến chỗ nào khác không" | Đã làm (0218): báo cáo ngày, và ba chỗ khác cũng thiếu ly: Tổng quan chuỗi, báo cáo nhân viên, Báo cáo của tôi |
+| 24/12/2026 16:22 | Tùng (test) | Chọn "Bỏ, coi là số khởi đầu" cho câu hỏi bỏ phần thừa của lần cân 24/12 khỏi lệch kho | Đã làm (0218) |
+| 24/12/2026 16:18 | Tùng (test) | "ở Gò Dầu hôm nay đối chiếu sai rất nhiều, tôi chưa hiểu nguyên nhân, do chi nhánh vẫn còn hàng nhưng kho đã reset về 0 hôm qua phải không?" | Đúng: kho đặt về 0 ngày 23/12 (Gò Dầu 09:43, Phan Văn Hớn 09:27) khi hộp còn hàng, không có phiếu ghi số thật. Lần cân đầu sau khi đặt về 0 là số khởi đầu, xem dòng 16:22 |
+| 24/12/2026 16:14 | Tùng (test) | "I2 bàn thêm đã, tôi chưa hiểu, màn đối chiếu nguyên liệu làm gì trong báo cáo ngày." | Đã giải thích; chốt ở dòng 16:23 |
 | 24/12/2026 16:12 | Tùng (test) | "code đi M16" | Đã làm (0216, PR 308) |
 | 24/12/2026 16:08 | Tùng (test) | "I2 sai gì?" | Đã giải thích: báo cáo ngày thiếu phần ly chia sẵn nên lệch kho khác Đối chiếu kho. Thiết kế sửa HB05, chờ duyệt |
 | 24/12/2026 16:07 | Tùng (test) | "M16 làm theo đề xuất sửa của bạn" (hủy lần bàn giao có tiền bù thì hỏi nhân viên đã lấy lại tiền bù chưa) | Đã làm (0216, PR 308), màn HB01–HB04 |

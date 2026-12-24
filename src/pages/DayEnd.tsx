@@ -159,7 +159,7 @@ export default function DayEnd() {
     const [ex, sold, pays, open, dmg, shift, gives, hands, live, after, att, exps, tills, moves, expected] = await Promise.all([
       (async () => { const sel = 'id,status,reversed_at,reversed_by,created_at,created_by,left_total,waste_total,weigh_skipped,weighed_at,cash_topup_vnd,cash_counted_vnd,transfer_counted_vnd,cash_open_vnd,expected_cash_vnd,expected_transfer_vnd,shift_expense_vnd,cash_given_vnd,cash_taken_vnd,cash_given_open_vnd,money_note,cash_diff_reason,day_end_lines(product_id,left_qty,waste_qty),day_end_leftovers(product_id,ml),day_end_leftover_uses!day_end_leftover_uses_day_end_id_fkey(product_id,action),' +
         // Xem lại từng bước (Tùng 18/12, XL05–XL06): số cân, đối chiếu đúng như lúc lưu
-        'day_end_weighs(ingredient_id,gross_qty,tare_qty,net_qty,expected_qty,diff_qty,used_qty,limit_qty,over,reason,note,estimated,since_date,ingredients(name,unit,grp,sort_order)),' +
+        'day_end_weighs(ingredient_id,gross_qty,tare_qty,net_qty,expected_qty,diff_qty,used_qty,limit_qty,over,baseline,reason,note,estimated,since_date,ingredients(name,unit,grp,sort_order)),' +
         'day_end_weigh_parts(ingredient_id,state,box_label,tare_each,box_count,gross_qty,net_qty,raw_qty,product_id,cups),day_end_cups(product_id,fresh,frozen,left_qty,expected_qty,extra_qty,short_qty,reason)';
         const byId = histId ? await supabase.from('day_ends').select(sel).eq('outlet_id', oid).eq('id', histId).maybeSingle() : null;
         return byId?.data ? byId : supabase.from('day_ends').select(sel).eq('outlet_id', oid).eq('business_date', date).eq('status', 'active').maybeSingle(); })(),
@@ -593,7 +593,7 @@ export default function DayEnd() {
               {cupsShort.map((c) => <span key={c.product_id} className="small" style={{ color: 'var(--danger)' }}>{nameOf(c.product_id)}: thiếu {c.short_qty} ly{c.reason ? ` · ${c.reason}` : ''}</span>)}
               <div className="row" style={{ gap: 8 }}>
                 <div className="kpi" style={{ flex: 1 }}><span className="xs muted">Vượt mức</span><strong className="num" style={{ color: wt.over ? 'var(--danger)' : undefined }}>{wt.over} loại</strong></div>
-                <div className="kpi" style={{ flex: 1 }}><span className="xs muted">Thiếu</span><strong className="num" style={{ color: wt.lack ? 'var(--danger)' : undefined }}>−{(Math.round(-wt.lack * 10) / 10).toLocaleString('vi-VN')} g</strong></div>
+                <div className="kpi" style={{ flex: 1 }}><span className="xs muted">Thiếu</span><strong className="num" style={{ color: wt.lack ? 'var(--danger)' : undefined }}>{wt.lack ? '−' : ''}{(Math.round(Math.abs(wt.lack) * 10) / 10).toLocaleString('vi-VN')} g</strong></div>
                 <div className="kpi" style={{ flex: 1.35 }}><span className="xs muted">Thừa</span><strong className="num">+{(Math.round(wt.extra * 10) / 10).toLocaleString('vi-VN')} g</strong></div>
               </div>
               {(() => {
@@ -1058,7 +1058,7 @@ export default function DayEnd() {
               <div className="row" style={{ cursor: 'pointer' }} onClick={() => setDiffOpen(!diffOpen)}>
                 <span className="grow" style={{ display: 'flex', flexDirection: 'column' }}>
                   <span className="h2">Chênh lệch nguyên liệu</span>
-                  <span className="xs" style={{ color: t.over || nShort ? 'var(--danger)' : 'var(--ink-muted)', fontWeight: t.over || nShort ? 700 : 400 }}>{weighAt && weighCheck ? `Đong lúc ${timeHM(weighAt)} · ` : ''}{!weighCheck ? 'Chưa đối chiếu' : `${nShort ? `Thiếu ${nShort} ly · ` : ''}${t.over ? `${t.over} loại vượt mức` : 'Không có loại nào vượt mức'}`}{weighCheck ? ` · ${cs.filter((c) => !c.over && !c.estimated).length} loại trong mức${cs.some((c) => !c.over && c.estimated) ? ` · ${cs.filter((c) => !c.over && c.estimated).length} loại ước tính` : ''}` : ''}</span>
+                  <span className="xs" style={{ color: t.over || nShort ? 'var(--danger)' : 'var(--ink-muted)', fontWeight: t.over || nShort ? 700 : 400 }}>{weighAt && weighCheck ? `Đong lúc ${timeHM(weighAt)} · ` : ''}{!weighCheck ? 'Chưa đối chiếu' : `${nShort ? `Thiếu ${nShort} ly · ` : ''}${t.over ? `${t.over} loại vượt mức` : 'Không có loại nào vượt mức'}`}{weighCheck ? ` · ${cs.filter((c) => !c.over && !c.estimated && !c.baseline).length} loại trong mức${cs.some((c) => c.baseline) ? ` · ${cs.filter((c) => c.baseline).length} loại số khởi đầu` : ''}${cs.some((c) => !c.over && c.estimated) ? ` · ${cs.filter((c) => !c.over && c.estimated).length} loại ước tính` : ''}` : ''}</span>
                 </span>
                 <Icon name="chev" size={16} style={{ color: 'var(--ink-muted)', transform: diffOpen ? 'rotate(-90deg)' : 'rotate(90deg)' }} />
                 {editBtn(6)}
@@ -1066,7 +1066,7 @@ export default function DayEnd() {
               {diffOpen && weighCheck && (
                 <>
                   <div className="row" style={{ gap: 8 }}>
-                    <div style={{ flex: 1, background: 'var(--bg-200)', borderRadius: 10, padding: '8px 10px' }}><div className="xs muted">Thiếu (g gốc)</div><strong className="num" style={{ color: t.lack ? 'var(--danger)' : undefined }}>−{f1(-t.lack)} g</strong></div>
+                    <div style={{ flex: 1, background: 'var(--bg-200)', borderRadius: 10, padding: '8px 10px' }}><div className="xs muted">Thiếu (g gốc)</div><strong className="num" style={{ color: t.lack ? 'var(--danger)' : undefined }}>{t.lack ? '−' : ''}{f1(Math.abs(t.lack))} g</strong></div>
                     <div style={{ flex: 1, background: 'var(--bg-200)', borderRadius: 10, padding: '8px 10px' }}><div className="xs muted">Thừa (g gốc)</div><strong className="num">+{f1(t.extra)} g</strong></div>
                     <div style={{ flex: 1.2, background: 'var(--bg-200)', borderRadius: 10, padding: '8px 10px' }}><div className="xs muted">Ước tính tiền</div><strong className="num" style={{ color: t.money < 0 ? 'var(--danger)' : undefined }}>{sv(t.money)}</strong></div>
                   </div>
@@ -1074,7 +1074,7 @@ export default function DayEnd() {
                   {rows.map((c) => (
                     <div key={c.ingredient_id} style={{ borderBottom: '1px solid var(--border)', paddingBottom: 4 }}>
                       <div className="row small"><span className="grow">{c.name}</span><span className="num" style={{ width: 58, textAlign: 'right' }}>{f1(c.net_qty)}</span><span className="num muted" style={{ width: 58, textAlign: 'right' }}>{f1(c.expected_qty)}</span>
-                        <strong className="num" style={{ width: 62, textAlign: 'right', color: c.over ? 'var(--danger)' : 'var(--ok)' }}>{c.diff_qty > 0 ? '+' : c.diff_qty < 0 ? '−' : ''}{f1(Math.abs(c.diff_qty))}</strong></div>
+                        <strong className="num" style={{ width: 62, textAlign: 'right', color: c.over ? 'var(--danger)' : c.baseline ? undefined : 'var(--ok)' }}>{c.baseline ? 'khởi đầu' : `${c.diff_qty > 0 ? '+' : c.diff_qty < 0 ? '−' : ''}${f1(Math.abs(c.diff_qty))}`}</strong></div>
                       {c.over && <div className="xs" style={{ color: 'var(--danger)' }}>Vượt mức {f1(c.limit_qty)} {c.unit}{c.money ? ` · ≈ ${sv(c.money)}` : ''} · {c.estimated ? 'chưa cân, ước tính như hôm qua' : weighIn[c.ingredient_id]?.reason || c.default_reason || 'chưa có lý do'}</div>}
                       {c.parts.length > 1 && <div className="xs muted">{c.parts.filter((p) => p.state !== 'het').map((p) => `${PART_LABEL[p.state] || p.state} ${f1(p.net)}`).join(' · ')}</div>}
                     </div>

@@ -8,6 +8,7 @@ describe('báo cáo của tôi (CN15)', () => {
     expect(myReportLine({ ...base, over: 0, handover: { declared_vnd: 172000, state: 'received' } as any })).toBe('276k · két khớp · kho trong mức · giao chủ 172k: đã nhận đủ');
   });
   it('chưa cân và chưa giao', () => {
+    expect(myReportLine({ ...base, over: 0, cupShort: 2 })).toBe('276k · két khớp · thiếu 2 ly · chưa giao');
     expect(myReportLine({ ...base, weighed: false })).toBe('276k · két khớp · chưa giao');
     expect(myReportLine({ ...base, weighed: false, counted: false, cashDiff: null })).toBe('276k');
     expect(myReportLine({ ...base, weighed: false, cashDiff: -20000 })).toBe('276k · két thiếu 20k · chưa giao');
