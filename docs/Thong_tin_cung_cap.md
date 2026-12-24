@@ -10,6 +10,7 @@ Sổ ghi thông tin gốc, theo quy tắc trong `CLAUDE.md` (Tùng 07/12/2026): 
 
 | Ngày | Ai | Nội dung |
 | --- | --- | --- |
+| 24/12/2026 17:11 | Tùng (việc 19) | "khỏi cần nhập giờ gì nhé, lệch thì phải chịu thôi." | Bỏ ô Giờ bán ở NB02. Đơn ghi bù luôn coi là bán trước lần cân, kiểm kho của ngày đó. Chưa có lệnh code |
 | 24/12/2026 17:09 | Tùng (việc 19) | "1-3 duyệt. giải thích ý 4" | D1–D3 đã duyệt (chủ và admin chọn ngày cũ trong 7 ngày; tiền mặt vào két lúc khách trả, gồm TT01–TT04; chuyển khoản vào quỹ ở ngày bán). D4 (kho không trừ lần hai) đã giải thích, chờ duyệt. Chưa có lệnh code |
 | 24/12/2026 14:14 | Tùng (việc 19) | "thiết kế đi, và tính toán việc tác động đến kiểm tiền, báo cáo, bàn giao tiền" (Chọn ngày bán khi ghi đơn; Hà: "Cài thêm chế độ ngày giúp e") | Đã thiết kế NB01–NB08, chạy thử tác động trên bản sao; chờ duyệt D1–D4 trong `docs/phan-tich/Thiet_ke_chon_ngay_ban_v0.1.md`. Chưa code |
 | 24/12/2026 13:57 | Tùng (test) | "vậy hãy sửa đi nhé" (trả lời báo cáo test: đẩy bản sửa bàn giao tiền, sửa các lỗi còn lại, tách cơ sở test) | 0213 đã chạy production, PR 299 merged. 0214: hủy hàng sẵn dùng trừ đúng kho, Đối chiếu tính hàng hỏng vừa ghi, hủy đơn sau khi đếm lúc hết ly, tách cơ sở test (`outlets.is_test`), giờ trước 07:00, chữ hiển thị |

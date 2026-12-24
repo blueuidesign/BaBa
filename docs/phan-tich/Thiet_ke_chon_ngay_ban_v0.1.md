@@ -1,4 +1,4 @@
-# Chọn ngày bán khi ghi đơn · v0.1 · 24/12/2026 · D1–D3 Tùng duyệt 24/12 17:09, D4 chờ duyệt
+# Chọn ngày bán khi ghi đơn · v0.1 · 24/12/2026 · Tùng duyệt 24/12 17:09, 17:11 · chờ lệnh code
 
 Việc 19. Hà: "Cài thêm chế độ ngày giúp e" (kèm ảnh màn Rà soát đơn). Tùng 24/12 14:14: "thiết kế đi, và tính toán việc tác động đến kiểm tiền, báo cáo, bàn giao tiền". Chưa code.
 
@@ -39,7 +39,7 @@ Báo cáo ngày, tuần, tháng của ngày bán đều tăng theo. Ghi bù vào
 | Mã | Nội dung |
 | --- | --- |
 | NB01 | Rà soát đơn có dòng Ngày bán, chọn sẵn hôm nay. Bán bình thường không thêm thao tác nào. Nhân viên không thấy dòng này |
-| NB02 | Chọn một trong 7 ngày, mỗi ngày ghi rõ đã kiểm két, đã bàn giao chưa. Giờ bán: Không nhớ giờ hoặc Nhập giờ |
+| NB02 | Chọn một trong 7 ngày, mỗi ngày ghi rõ đã kiểm két, đã bàn giao chưa. Không hỏi giờ bán |
 | NB03 | Đơn tiền mặt của ngày đã kiểm két: chọn một trong ba lúc khách trả, không chọn sẵn, hiện két đổi thế nào trước khi lưu |
 | NB04 | Chọn "Hôm nay": két hôm nay cộng thêm, két ngày cũ giữ nguyên |
 | NB05 | Lưu xong nói rõ số nào đổi. Có nút Ghi tiếp cho ngày đó |
@@ -51,19 +51,19 @@ Ngày cũ chưa kiểm két thì chỉ còn hai lựa chọn: hôm đó, hoặc 
 
 ## Các điểm duyệt
 
-D1–D3: Tùng duyệt 24/12 17:09. D4: chờ duyệt.
+D1–D3: Tùng duyệt 24/12 17:09. D4: Tùng chốt 24/12 17:11, bỏ phần nhập giờ.
 
 - **D1. Ai được chọn ngày cũ.** Chỉ chủ cơ sở và admin, trong 7 ngày gần nhất, bằng đúng quyền Đổi ngày hiện nay. Nhân viên chỉ ghi hôm nay, máy chủ cũng chặn. Ngoại lệ: đơn đang gửi dở lúc mất mạng qua nửa đêm vẫn được nhận.
 - **D2. Tiền mặt tính vào két nào.** Theo lúc khách trả, với ba lựa chọn ở NB03. "Hôm nay" thì tiền vào két hôm nay, doanh thu vẫn ở ngày bán. Áp dụng luôn khi đánh dấu tiền mặt cho đơn cũ chưa nhận tiền. Duyệt mục này là duyệt luôn phần Tiền thu về ngày cũ gửi 22/12 (TT01–TT04, V1, V2, V4), trừ một điểm: app không chọn sẵn "hôm nay" như bản 22/12.
 - **D3. Đơn chuyển khoản ghi bù cộng vào quỹ chủ cơ sở ở ngày bán.** Hiện app cộng ở lúc ghi. Nếu tiền đã vào tài khoản trước lần kiểm quỹ gần nhất thì cách hiện nay cộng hai lần. Đánh dấu chuyển khoản muộn cho đơn cũ thì giữ như hiện nay.
-- **D4. Kho không trừ lần hai.** Đơn ghi bù mà không nhớ giờ thì coi là bán trước lần cân hoặc kiểm kho của ngày đó. Sửa luôn cho nút Đổi ngày. Chỉ áp dụng cho đơn ghi từ bản mới, số cũ giữ nguyên.
+- **D4. Kho không trừ lần hai.** Mọi đơn ghi bù đều coi là bán trước lần cân hoặc kiểm kho của ngày đó, app không hỏi giờ bán. Tùng 24/12 17:11: "khỏi cần nhập giờ gì nhé, lệch thì phải chịu thôi". Chấp nhận: chai thật ra bán sau lúc cân thì sổ dư phần đó tới lần cân sau. Sửa luôn cho nút Đổi ngày. Chỉ áp dụng cho đơn ghi từ bản mới, số cũ giữ nguyên.
 
 ## Kế hoạch kỹ thuật
 
-- Migration mới (số trống tiếp theo lúc này là 0215, kiểm lại trước khi viết): `orders.paid_on` (ngày tiền mặt vào két, null là như hiện nay), `orders.sale_time_unknown`, cờ `org_cash_settings.backdate_on` mặc định tắt.
-- `fn_post_order`: kiểm quyền và khoảng ngày; ghi dấu trước hoặc sau khi kiểm qua `cash_timing_marks` (0212). `fn_move_orders`: đặt lại giờ bán.
+- Migration mới (số trống tiếp theo lúc này là 0215, kiểm lại trước khi viết): `orders.paid_on` (ngày tiền mặt vào két, null là như hiện nay), cờ `org_cash_settings.backdate_on` mặc định tắt.
+- `fn_post_order`: kiểm quyền và khoảng ngày; ghi dấu trước hoặc sau khi kiểm qua `cash_timing_marks` (0212). `fn_move_orders`: đặt lại giờ bán. Đơn ghi bù nhận ra bằng ngày tạo khác ngày bán; màn hình ghi "Ghi bù", không hiện giờ bán.
 - Đọc theo `paid_on`: `_cash_live`, `_cash_calc`, `_cash_after_count`, `_cash_diff_count`, `fn_cash_expected`, `_handover_avail`, `_fund_items`; ở app là `src/lib/till.ts`, `src/lib/dayReport.ts`, `src/lib/ket.ts`.
-- Hàm sửa đơn kiểu hủy rồi ghi lại phải chép `paid_on` và dấu không nhớ giờ sang bản mới.
+- Hàm sửa đơn kiểu hủy rồi ghi lại phải chép `paid_on` sang bản mới.
 - Màn sửa: `Order.tsx`, `MoveDateSheet.tsx`, `OrderDetail.tsx`, `DayEnd.tsx`, `DayReports.tsx`. Giá, công thức, phần quà đã lấy theo ngày bán sẵn.
 - Phải sửa cùng User Stories, Thiết kế DB và `CLAUDE.md`.
 
