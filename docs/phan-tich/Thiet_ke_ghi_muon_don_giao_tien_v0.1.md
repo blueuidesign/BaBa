@@ -1,4 +1,6 @@
-# Hỏi trước hay sau khi đếm két: đơn bán, giao tiền · v0.1 · 23/12/2026 · CHỜ DUYỆT, CHƯA CODE
+# Hỏi trước hay sau khi đếm két: đơn bán, giao tiền · v0.1 · 23/12/2026 · KHÔNG LÀM (Tùng 24/12)
+
+> Tùng 24/12 09:13 thấy cách này làm quy trình phức tạp; 10:38 chốt nhân viên giữ như hiện nay. Thay bằng `Thiet_ke_chu_doi_truoc_khi_kiem_v0.1.md`: chỉ chủ đổi khi cần. Bản vẽ SD15–SD26 đã gỡ khỏi canvas, còn trong lịch sử git.
 
 Việc 24, đợt 2. Tùng 23/12 22:28: "ok áp dụng cho cả 5 trường hợp trên". Đợt 1 (khoản chi, nhập hàng) đã chạy ở 0206, xem `Thiet_ke_khoan_chi_sau_khi_dem_v0.2.md`. Màn SD15–SD26.
 

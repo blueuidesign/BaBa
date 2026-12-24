@@ -10,10 +10,18 @@ Sổ ghi thông tin gốc, theo quy tắc trong `CLAUDE.md` (Tùng 07/12/2026): 
 
 | Ngày | Ai | Nội dung |
 | --- | --- | --- |
-| 24/12/2026 09:13 | Tùng (việc 24) | "liệu có cách nào để làm những việc này đơn giản hơn không, kết hợp với quy trình ấy, nếu không thì quy trình và quản lý rất phưcs tạp đấy." (về SD15–SD26) | Đã đề xuất: chốt đơn chưa đánh dấu ở Kiểm tiền; sau khi đếm chỉ hỏi khi két đang lệch và khoản mới làm bớt lệch. Chờ trả lời |
+| 24/12/2026 10:40 | Tùng (việc 24) | "không phải chõ duy nhất đâu mà phải ở từng chỗ sửa thông tin của từng loại chứ, xem có các loại gì đề xuất" → Vẽ lại SD27–SD34: nút đổi nằm ở màn sửa của từng loại; đã gửi danh sách loại, chờ duyệt, chưa code. |
+| 24/12/2026 10:38 | Tùng | "còn đối với chủ thì nên có tinhs năng linh hoạt cho đánh dấu là trước khi kiểm tiền, đối với cả mấy trường hợp" → Thiết kế (`docs/phan-tich/Thiet_ke_chu_doi_truoc_khi_kiem_v0.1.md`), chờ duyệt, chưa code. |
+| 24/12/2026 10:38 | Tùng | "vậy còn đánh đấu đơn thì tính là nhận tiền sau khi kiểm phải không?" "Tôi nghĩ với nhân viên như vậy là ok, để họ phải cẩn thận," → Nhân viên: đơn bán, giao tiền ghi sau khi kiểm vẫn tính là sau khi kiểm, app không hỏi. Bỏ thiết kế SD15–SD26. |
+| 24/12/2026 10:10 | Tùng | "giờ bạn suy nghĩ lại xem" (về việc hỏi trước hay sau khi đếm ở đơn bán, giao tiền) → Đề xuất không làm phần hỏi này. |
+| 24/12/2026 09:13 | Tùng (việc 24) | "liệu có cách nào để làm những việc này đơn giản hơn không, kết hợp với quy trình ấy, nếu không thì quy trình và quản lý rất phưcs tạp đấy." (về SD15–SD26) | Đã đề xuất: chốt đơn chưa đánh dấu ở Kiểm tiền; sau khi đếm chỉ hỏi khi két đang lệch và khoản mới làm bớt lệch. Đề xuất rút gọn, rồi Tùng 10:38 chốt giữ như hiện nay |
 | 24/12/2026 09:11 | Tùng (việc 24) | "ko cần quan tâm khoản đó nữa, hà xử lý rồi." (khoản dây gai 60.000 đ ngày 21/12 ở Phan Văn Hớn) | Đã bỏ khỏi việc treo |
 | 23/12/2026 22:34 | Tùng (việc 24) | "câu hỏi kia chỉ aps dụng nếu đã kiểm tiền rồi phải không" | Đã trả lời: đúng, chỉ khi két của ngày đó đã kiểm và tiền mặt có thay đổi |
 | 23/12/2026 22:28 | Tùng (việc 24) | "ok áp dụng cho cả 5 trường hợp trên" (câu hỏi "trước hay sau khi đếm két?" cho: đánh dấu tiền mặt đơn khách đã trả; ghi bù đơn bán; sửa, hủy đơn, đổi tiền mặt sang chuyển khoản; ghi bù lần đưa tiền cho chủ; ghi bù lần chủ đưa tiền cho chi nhánh) | Đã thiết kế SD15–SD26, chờ duyệt |
+| 24/12/2026 09:41 | Tùng (tặng quà) | "ở chức năng báo cáo quà đã tặng, hiện đã có ở báo cáo tháng, cần thêm vào báo cáo ngày nữa nhé, hiển thị tương tự" | Đã làm: thẻ Quà đã tặng hiện cả ở Báo cáo, tab Ngày |
+| 24/12/2026 09:10 | Tùng | "chưa cần lớp chặn, còn việc gì khác không" (trả lời câu hỏi bổ sung lớp chặn Buffet quá 200 g ở database) | Gỡ trigger của 0179 ở database (0209); màn Buffet vẫn chặn quá 200 g và số lẻ như từ 16/12 |
+| 23/12/2026 22:36 | Tùng (tặng quà) | "duyệt, làm đi" (thiết kế TQ01–TQ06, quy tắc Q1–Q6) | Đã code: 0208, PR 297 |
+| 23/12/2026 22:24 | Tùng (tặng quà) | "làm chương trình tặng quà cho mỗi đơn, mỗi đơn sẽ được một phần quà này. hiện ra ở màn review lại đơn trước khi lưu, ô nhỏ thôi, design trước, có hiện ảnh này nhưng nhỏ thôi, và trong báo cáo tháng hiện đã tặng bao nhiêu phần quà. Bắt dầu chạy chương trình từ mai, có thể thiết lập ngày kết thúc và ngày bắt đầu." (kèm ảnh túi quà) | Đã thiết kế TQ01–TQ06, giả định Q1–Q6 chờ duyệt, chưa code: `phan-tich/Thiet_ke_tang_qua_moi_don_v0.1.md` |
 | 23/12/2026 17:15 | Tùng (việc 23) | "xong thì đẩy lên app" | Cho phép chạy 0207 trên production và merge PR 290 khi kiểm thử xanh |
 | 23/12/2026 16:47 | Tùng (việc 23) | "code đi nhé" (sau khi xem lại màn PG03–PG22 v0.3) | Đã code: 0207, PR 290 |
 | 23/12/2026 17:15 | Tùng (việc 24) | "xong thì đẩy lên app" | Cho phép merge PR 296, chạy 0206 trên production, bật cờ `late_ask_on` |
