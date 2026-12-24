@@ -89,12 +89,23 @@ import HourReport from './pages/HourReport';
 import OutletModel from './pages/OutletModel';
 import ViewAs, { ViewAsBar } from './pages/ViewAs';
 
+/**
+ * Không có mạng thì không cho dùng (Tùng 18/11): màn Mất mạng phủ lên trên, màn đang mở vẫn nằm bên dưới,
+ * để đơn đang chọn dở hay số đang nhập không mất khi mạng chập chờn.
+ */
 export default function App() {
-  const { session, loading, outlet, outlets, online, chain } = useApp();
-  const loc = useLocation();
+  const { online } = useApp();
+  return (
+    <>
+      <div className="app-live" inert={!online}><AppScreens /></div>
+      {!online && <div className="offline-cover"><OfflineGate /></div>}
+    </>
+  );
+}
 
-  // Không có mạng thì không cho dùng (Tùng 18/11)
-  if (!online) return <OfflineGate />;
+function AppScreens() {
+  const { session, loading, outlet, outlets, chain } = useApp();
+  const loc = useLocation();
 
   if (loading) return <Loading text="Đang mở Kho BaBa…" />;
   if (!session) return <Login />;

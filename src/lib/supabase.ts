@@ -23,6 +23,8 @@ export function errorText(err: unknown): string {
   if (/rate limit|security purposes/i.test(msg)) return 'Bạn thao tác quá nhanh. Đợi một chút rồi thử lại.';
   if (e.code === 'VIEW_AS') return msg;
   if (e.code === '42501') return msg || 'Bạn không có quyền làm việc này.';
+  // Hai người lưu cùng lúc: máy chủ chỉ giữ bản tới trước
+  if (e.code === '23505') return /day_ends/.test(msg) ? 'Người khác vừa ghi cuối ngày cho ngày này nên bản của bạn chưa lưu. Về Trang chủ, mở lại Ghi cuối ngày để xem bản đó.' : 'Người khác vừa lưu việc này trước bạn. Mở lại màn này để xem số mới.';
   // Lỗi do hàm fn_* ném ra đã là tiếng Việt
   return msg || 'Có lỗi không rõ, thử lại sau.';
 }

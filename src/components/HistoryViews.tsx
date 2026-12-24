@@ -118,7 +118,8 @@ const TITLE: Record<string, (d: Detail) => string> = {
   cook: () => 'Nấu (cách cũ)',
   soak: (d) => (d.method === 'luoc' ? `Luộc ${d.raw}` : `Ngâm ${d.raw}`),
   cook_batch: (d) => `Nấu ${d.raw}`,
-  thaw: (d) => `Rã đông ${d.raw}`
+  thaw: (d) => `Rã đông ${d.raw}`,
+  freeze: (d) => `Cất đông ${d.raw}`
 };
 
 function Summary({ d }: { d: Detail }) {

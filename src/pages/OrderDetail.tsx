@@ -231,7 +231,7 @@ export default function OrderDetail() {
             )}
             {active && (
               <p className="xs muted">
-                {canManage ? 'Sửa và hủy được khi ngày đó chưa chốt. Mỗi lần sửa, hủy đều ghi vào Lịch sử sửa, hủy đơn trong Tài khoản.' : canFix ? 'Bạn sửa, hủy được đơn trong 7 ngày gần nhất. Mỗi lần sửa, hủy đều được ghi lại để chủ cơ sở xem.' : 'Đơn đã quá 7 ngày, chỉ chủ cơ sở sửa hoặc hủy được. Cách nhận tiền thì bạn vẫn đánh dấu được.'}
+                {canManage ? 'Bạn là chủ cơ sở nên sửa, hủy được đơn của mọi ngày; số két và kho của ngày đó tính lại theo. Mỗi lần sửa, hủy đều ghi vào Lịch sử sửa, hủy đơn trong Tài khoản.' : canFix ? 'Bạn sửa, hủy được đơn trong 7 ngày gần nhất. Mỗi lần sửa, hủy đều được ghi lại để chủ cơ sở xem.' : 'Đơn đã quá 7 ngày, chỉ chủ cơ sở sửa hoặc hủy được. Cách nhận tiền thì bạn vẫn đánh dấu được.'}
               </p>
             )}
           </>

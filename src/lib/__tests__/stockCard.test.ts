@@ -16,7 +16,13 @@ describe('thẻ kho (BK06)', () => {
   it('chưa cân thì sổ cuối ngày lấy theo phát sinh', () => {
     expect(cardDay({ ...card, weigh: null, day: card.day.slice(0, 2) }).book).toBe(943 - 140 - 23);
   });
+  it('ngày kiểm theo nguyên liệu: dòng chỉnh theo số cân nằm trong ngày, sổ cuối ngày nối được với sổ đầu ngày sau (0215)', () => {
+    const d = cardDay({ ...card, weigh: null, group: { id: 'g', at: '', by: null, over: false }, end: 20 });
+    expect(d.before.map((x) => x.reason)).toEqual(['sale_packaging', 'waste', 'count_adjust', 'transfer_out']);
+    expect(d.book).toBe(20);
+  });
   it('tên dòng sổ', () => {
+    expect(moveLabel('freeze_out', 'stock_freezes')).toBe('Cất vào tủ đông');
     expect(moveLabel('sale_packaging', 'orders', 8)).toBe('Bán · 8 đơn');
     expect(moveLabel('waste', 'day_ends')).toBe('Chai hủy cuối ngày');
     expect(moveLabel('count_adjust', 'stock_counts')).toBe('Kiểm kho');
