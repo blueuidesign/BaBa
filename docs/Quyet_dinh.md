@@ -20,6 +20,18 @@ File này gom các quyết định **đang còn hiệu lực**, xếp theo chủ
 | Không xóa cơ sở Tùng không chỉ định. Dữ liệu test được xóa hẳn | 16/11 | — |
 | Repo công khai: không đưa bí mật (khóa, mật khẩu, chuỗi kết nối) vào repo hay chat | 17/11 | — |
 
+## 1b. Khách hàng (việc 27, Tùng duyệt 24/12/2026 15:56, làm ở `0217`)
+
+| Quyết định | Ngày | Thay cho |
+| --- | --- | --- |
+| Mỗi tên trong một chi nhánh là một hồ sơ khách. App không tự gộp, chỉ gợi ý cặp có thể trùng | 24/12 | Chỉ lưu chữ tên khách trên đơn |
+| Khách chung: có đơn chưa hủy, không phải đơn tặng, ở từ hai chi nhánh; app tự tính | 24/12 | — |
+| Nhân viên xem, sửa khách của chi nhánh mình, chỉ thấy đơn ở chi nhánh mình; khách chi nhánh khác chỉ hiện tên khi gõ đủ số điện thoại. Chủ: mọi chi nhánh mình quản lý | 24/12 | — |
+| Chỉ chủ (quản lý mọi chi nhánh của cả hai khách) và admin được gộp, tách. Gộp không sửa đơn | 24/12 | — |
+| Gõ tên rồi lưu luôn: trùng một khách thì gắn, trùng nhiều thì phải chọn, tên mới thì tự tạo hồ sơ | 24/12 | — |
+| Một số điện thoại chỉ thuộc một khách. Ngày sinh cần ngày và tháng, năm không bắt buộc. Lưu số hoặc ngày sinh phải đánh dấu khách đồng ý | 24/12 | — |
+| Báo cáo của chi nhánh nào chỉ đếm đơn của chi nhánh đó; tổng các chi nhánh xem ở trang khách | 24/12 | — |
+
 ## 2. Cơ sở, người dùng, phân quyền
 
 | Quyết định | Ngày | Thay cho |

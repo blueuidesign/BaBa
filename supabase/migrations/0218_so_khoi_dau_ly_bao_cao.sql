@@ -5,6 +5,7 @@
 alter table public.day_end_weighs add column if not exists baseline boolean not null default false;
 comment on column public.day_end_weighs.baseline is '0218: lần cân đầu sau khi đặt kho về 0, là số khởi đầu nên phần thừa không tính lệch kho';
 
+-- Hàm trên production không giữ chú thích, nên chỗ vá phải là mã, không phải chú thích.
 create or replace function pg_temp.patch(p_fn text, variadic p_pairs text[]) returns void language plpgsql as $$
 declare d text; i int;
 begin
@@ -33,7 +34,7 @@ revoke all on function public._weigh_start(uuid, date, uuid, numeric, timestampt
 
 select pg_temp.patch('_post_day_end_weighs',
   'd numeric; v_cups text;', 'd numeric; v_cups text; v_base boolean;',
-  '    -- lý do, ghi chú: phần tử app gửi', E'    v_base := not c.estimated and public._weigh_start(p_outlet, p_date, c.ingredient_id, c.diff_qty, (select de.weighed_at from day_ends de where de.id = p_day_end)); -- 0218\n    if v_base then c.over := false; end if;\n    -- lý do, ghi chú: phần tử app gửi',
+  '    select e into x from jsonb_array_elements', E'    v_base := not c.estimated and public._weigh_start(p_outlet, p_date, c.ingredient_id, c.diff_qty, (select de.weighed_at from day_ends de where de.id = p_day_end)); -- 0218\n    if v_base then c.over := false; end if;\n    select e into x from jsonb_array_elements',
   'reason, note, basis, estimated, since_date, prev_qty, in_qty, other_qty)', 'reason, note, basis, estimated, since_date, prev_qty, in_qty, other_qty, baseline)',
   'c.prev_qty, c.in_qty, c.other_qty', 'c.prev_qty, c.in_qty, c.other_qty, v_base');
 
