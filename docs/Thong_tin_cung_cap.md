@@ -10,6 +10,7 @@ Sổ ghi thông tin gốc, theo quy tắc trong `CLAUDE.md` (Tùng 07/12/2026): 
 
 | Ngày | Ai | Nội dung |
 | --- | --- | --- |
+| 24/12/2026 10:46 | Tùng (việc 24) | "và chỉ chủ mới có thể sửa được như vậy thôi nhé. Đối với nhân viên cũng không cho phép ghi là nhận tiền đơn trước lúc kiểm tiền và chi trước lúc kiểm tiền luôn, vì cái đó là đã cảnh báo từ trước rồi mà. Nếu sai nhờ chủ sửa lại, thì lần sau họ sẽ chú ý hơn." → Duyệt C1; nhân viên không còn được hỏi trước/sau ở khoản chi, nhập hàng (thay một phần 0206). Vẽ thêm SD35, SD36. Chưa code. |
 | 24/12/2026 10:40 | Tùng (việc 24) | "không phải chõ duy nhất đâu mà phải ở từng chỗ sửa thông tin của từng loại chứ, xem có các loại gì đề xuất" → Vẽ lại SD27–SD34: nút đổi nằm ở màn sửa của từng loại; đã gửi danh sách loại, chờ duyệt, chưa code. |
 | 24/12/2026 10:38 | Tùng | "còn đối với chủ thì nên có tinhs năng linh hoạt cho đánh dấu là trước khi kiểm tiền, đối với cả mấy trường hợp" → Thiết kế (`docs/phan-tich/Thiet_ke_chu_doi_truoc_khi_kiem_v0.1.md`), chờ duyệt, chưa code. |
 | 24/12/2026 10:38 | Tùng | "vậy còn đánh đấu đơn thì tính là nhận tiền sau khi kiểm phải không?" "Tôi nghĩ với nhân viên như vậy là ok, để họ phải cẩn thận," → Nhân viên: đơn bán, giao tiền ghi sau khi kiểm vẫn tính là sau khi kiểm, app không hỏi. Bỏ thiết kế SD15–SD26. |
