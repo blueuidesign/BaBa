@@ -483,7 +483,7 @@ Sổ ghi thông tin gốc, theo quy tắc trong `CLAUDE.md` (Tùng 07/12/2026): 
 
 | Nội dung | Hiện trạng trong app | Chờ ai | Câu hỏi |
 | --- | --- | --- | --- |
-| 24/12/2026 11:06 | Tùng (việc 24) | "code đi nhé" (duyệt SD27–SD36) | Đã code: 0212, PR 298; đẩy lên app sau 12:00 ngày 24/12 vì Tùng dặn không đẩy lúc nhân viên thao tác |
+| 24/12/2026 11:06 | Tùng (việc 24) | "code đi nhé" (duyệt SD27–SD36) | Đã lên app 24/12 12:05: 0212, PR 298 |
 | 24/12/2026 09:58 | Tùng (Kiểm tiền lên đầu) | "thứ tự càn là Kiểm tiền -> Chai tồn -> chai huỷ -> huỷ hàng hỏng -> kiểm nguyên liệu tồn -> xác nhận." "tôi không cho phép lưu tạm dữ liệu kiểm tiền kiểu vậy. Mỗi lần thoát màn hình ghi cuối ngày thì đều phải kiểm lại tiền, không lưu số cũ." | Thiết kế bản 2 KF01–KF05, `docs/phan-tich/Thiet_ke_kiem_tien_len_dau_v0.3.md`; chờ duyệt, chưa code |
 | 24/12/2026 09:43 | Tùng (Kiểm tiền lên đầu) | "chuyển bước kiểm tiền lên đầu quy trình ghi cuối ngày nhé. đưa cả các item này vao todo list" | Việc 26. Đã thiết kế, xem dòng 09:58 |
 | Tem dán ly trên chai | Bao bì chai trong app tính "Tem 2 mặt" 650 đ (theo bảng giá Hà gửi 13/11); cốc "Tem 1 mặt" 325 đ. Tùng 08/12: tem 325 đ/chiếc, 1 chai dán 1 tem, 1 ly cũng vậy | Tùng | Sửa giá vốn bao bì chai từ 3.177 đ xuống 2.852 đ (tem 325 đ)? Áp dụng từ ngày nào? |
