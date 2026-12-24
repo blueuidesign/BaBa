@@ -1,6 +1,6 @@
 import { supabase } from './supabase';
 
-/** Hồ sơ khách (0216). ids gồm cả hồ sơ đã gộp vào khách này; orders chỉ tính đơn chưa hủy, không tặng, ở các chi nhánh đang xem. */
+/** Hồ sơ khách (0217). ids gồm cả hồ sơ đã gộp vào khách này; orders chỉ tính đơn chưa hủy, không tặng, ở các chi nhánh đang xem. */
 export type Customer = {
   id: string; name: string; phone: string | null;
   birth_day: number | null; birth_month: number | null; birth_year: number | null;

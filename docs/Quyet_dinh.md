@@ -20,7 +20,7 @@ File này gom các quyết định **đang còn hiệu lực**, xếp theo chủ
 | Không xóa cơ sở Tùng không chỉ định. Dữ liệu test được xóa hẳn | 16/11 | — |
 | Repo công khai: không đưa bí mật (khóa, mật khẩu, chuỗi kết nối) vào repo hay chat | 17/11 | — |
 
-## 1b. Khách hàng (việc 27, Tùng duyệt 24/12/2026 15:56, làm ở `0216`)
+## 1b. Khách hàng (việc 27, Tùng duyệt 24/12/2026 15:56, làm ở `0217`)
 
 | Quyết định | Ngày | Thay cho |
 | --- | --- | --- |

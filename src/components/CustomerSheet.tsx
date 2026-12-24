@@ -8,7 +8,7 @@ export type Info = Pick<Customer, 'id' | 'name' | 'phone' | 'birth_day' | 'birth
 type Found = { id: string; name: string; here: boolean; outlets: string[] };
 
 /**
- * Thêm hoặc sửa hồ sơ khách (0216, thiết kế KQ02, KQ03, KQ08). Gõ đủ số điện thoại thì hỏi máy chủ số đã có ở khách nào,
+ * Thêm hoặc sửa hồ sơ khách (0217, thiết kế KQ02, KQ03, KQ08). Gõ đủ số điện thoại thì hỏi máy chủ số đã có ở khách nào,
  * để khách mua ở chi nhánh thứ hai không bị tạo hồ sơ trùng.
  */
 export default function CustomerSheet({ outletId, cur, name = '', consented = false, saveLabel = 'Lưu', useLabel, note, onUse, onClose, onSaved }: {

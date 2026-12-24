@@ -196,7 +196,7 @@ Phiên bản 1.2 · 19/11/2026 · Thêm B-3 (giảm giá), B-4 (đổi ngày bá
 
 ---
 
-### B-7 Khách hàng (24/12/2026, `0216`)
+### B-7 Khách hàng (24/12/2026, `0217`)
 
 **Là** người bán, **tôi muốn** lưu số điện thoại, ngày sinh của khách và gộp khách bị ghi trùng, **để** biết khách quen mua bao nhiêu mà báo cáo vẫn đúng.
 

@@ -22,7 +22,7 @@ function Fail({ text, retry }: { text: string; retry: () => void }) {
   return <section className="card"><strong>Chưa tải được khách hàng</strong><span className="small muted">{text}</span><button className="btn secondary" onClick={retry}>Tải lại</button></section>;
 }
 
-/** Trang Khách hàng (0216, thiết kế KQ05, KQ06). */
+/** Trang Khách hàng (0217, thiết kế KQ05, KQ06). */
 export function CustomersPage() {
   const { outlet, canManage, chain, bump } = useApp();
   const nav = useNavigate();

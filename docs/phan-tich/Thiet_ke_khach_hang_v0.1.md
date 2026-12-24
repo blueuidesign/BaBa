@@ -1,6 +1,6 @@
 # Khách hàng: số điện thoại, ngày sinh, khách chung, gộp khách trùng · thiết kế v0.1 (24/12/2026)
 
-Trạng thái: **Tùng duyệt K1–K8 ngày 24/12/2026 15:56, làm ở migration 0216.** Việc 27 trên To-do List. Màn KQ01–KQ12 ở canvas https://claude.ai/artifact/GDzCYTyrA1Zi2VkVFJDWYa. Tên khách, số điện thoại, số đơn trên hình là số mẫu.
+Trạng thái: **Tùng duyệt K1–K8 ngày 24/12/2026 15:56, làm ở migration 0217.** Việc 27 trên To-do List. Màn KQ01–KQ12 ở canvas https://claude.ai/artifact/GDzCYTyrA1Zi2VkVFJDWYa. Tên khách, số điện thoại, số đơn trên hình là số mẫu.
 
 ## Yêu cầu gốc (việc 27, Tùng đưa lên bảng 24/12/2026 14:12)
 

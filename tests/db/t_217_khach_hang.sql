@@ -1,4 +1,4 @@
--- 0216 Khách hàng: gắn khách vào đơn, khách chung, quyền, số điện thoại, gộp và tách không đổi số liệu đơn.
+-- 0217 Khách hàng: gắn khách vào đơn, khách chung, quyền, số điện thoại, gộp và tách không đổi số liệu đơn.
 begin;
 do $$
 declare f jsonb := t.fixture(); org uuid := (f->>'org')::uuid; a uuid := (f->>'a')::uuid; b uuid := (f->>'b')::uuid; ad uuid := (f->>'admin')::uuid; ow uuid := (f->>'owner')::uuid; st uuid := (f->>'staff')::uuid;

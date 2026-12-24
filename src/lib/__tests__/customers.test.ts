@@ -5,7 +5,7 @@ import { isWriteFn } from '../supabase';
 const c = (id: string, name: string, o: Partial<Customer> = {}): Customer => ({ id, name, phone: null, birth_day: null, birth_month: null, birth_year: null, shared: false, orders: 1, last: null, outlets: [], ids: [id], merged: [], ...o });
 const p = (a: string, b: string) => pairReason(c('1', a), c('2', b))?.why ?? null;
 
-describe('khách hàng (0216)', () => {
+describe('khách hàng (0217)', () => {
   it('số điện thoại', () => {
     expect(phoneOf('+84 901 234 567')).toBe('0901234567');
     expect(phoneOf('0901.234.567')).toBe('0901234567');

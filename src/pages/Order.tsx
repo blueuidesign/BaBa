@@ -290,7 +290,7 @@ export default function Order() {
 
   async function save(call = buildCall()) {
     if (busy || !bottles) return;
-    if (call.payload.error) return setErr(call.payload.error); // trùng tên nhiều khách: chọn rồi mới lưu (0216)
+    if (call.payload.error) return setErr(call.payload.error); // trùng tên nhiều khách: chọn rồi mới lưu (0217)
     if (discErr) return setErr(discErr); // bớt món sau khi chọn giảm: không lặng lẽ bỏ khoản giảm
     setBusy(true);
     setErr(null);

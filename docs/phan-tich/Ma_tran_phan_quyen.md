@@ -23,7 +23,7 @@ Bảng này ghi **app đang làm gì** (đọc từ hàm `fn_*` bản mới nh�
 | Xem giá vốn, lãi, chi tiết giá vốn | ✓ | ✓ | – | | Tùng 09/12 14:39, 14:42 |
 | Xem như người khác (chỉ xem) | Chỉ mr.tungvx@gmail.com | – | – | `fn_view_as_context` | 0139, Tùng 10/12 11:05; app chặn mọi lệnh ghi khi đang xem |
 
-## Khách hàng (0216, Tùng 24/12 15:56)
+## Khách hàng (0217, Tùng 24/12 15:56)
 
 | Việc | Admin | Chủ cơ sở | Nhân viên | Hàm | Ghi chú |
 |---|---|---|---|---|---|

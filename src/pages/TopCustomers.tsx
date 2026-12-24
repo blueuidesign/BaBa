@@ -17,7 +17,7 @@ async function fetchAll(build: (from: number, to: number) => any) {
 }
 
 /**
- * Khách mua nhiều đơn nhất (Tùng 17/11). Từ 0216 gom theo hồ sơ khách: khách đã gộp hiện một dòng, chỉ đếm đơn của chi nhánh đang xem (K8).
+ * Khách mua nhiều đơn nhất (Tùng 17/11). Từ 0217 gom theo hồ sơ khách: khách đã gộp hiện một dòng, chỉ đếm đơn của chi nhánh đang xem (K8).
  * Không tính "Khách lẻ", đơn không tên và đơn tặng.
  * - Kỳ là một ngày: liệt kê khách mua trong ngày, xếp theo tổng số đơn từ trước đến giờ.
  * - Kỳ là tuần, tháng, khoảng ngày: xếp theo số đơn trong kỳ.

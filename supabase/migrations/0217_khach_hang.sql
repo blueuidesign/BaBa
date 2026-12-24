@@ -1,4 +1,4 @@
--- 0216: hồ sơ khách hàng (việc 27, Tùng duyệt 24/12/2026 15:56, K1–K8; đặc tả docs/phan-tich/Thiet_ke_khach_hang_v0.1.md).
+-- 0217 (chạy trên production dưới tên khach_hang, chữ 0216 bên trong là số cũ): hồ sơ khách hàng (việc 27, Tùng duyệt 24/12/2026 15:56, K1–K8; đặc tả docs/phan-tich/Thiet_ke_khach_hang_v0.1.md).
 -- Đơn cũ không đổi tên, tiền, ngày; chỉ thêm orders.customer_id. Gộp khách chỉ ghi merged_into, không sửa đơn.
 
 create or replace function pg_temp.patch(p_fn text, variadic p_pairs text[]) returns void language plpgsql as $$

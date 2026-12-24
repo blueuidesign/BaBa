@@ -790,7 +790,7 @@ Các migration 0019, 0020, 0026, 0029, 0030, 0036, 0042–0050 là **dữ liệu
 | Hàm và code của luồng Nấu, Đối chiếu cũ còn sót | 5 hàm trong database và 3 file giao diện còn code gọi; bảng `cook_runs`, `day_closes` cùng bảng con chỉ còn dữ liệu trước 17/11. `cook_plans` vẫn dùng cho tiện ích Tính nguyên liệu | Dọn code giao diện trước; hàm và bảng giữ lại vì báo cáo còn đọc dữ liệu cũ |
 | 63 khóa ngoại chưa có index (advisor) | Chưa ảnh hưởng ở quy mô hiện tại | Thêm index cho các cột hay lọc khi bảng lớn |
 
-### 9.8 Khách hàng (0216)
+### 9.8 Khách hàng (0217)
 
 - `customers`: hồ sơ khách (tên, số điện thoại chuẩn hóa `0…`, ngày, tháng, năm sinh, `consent_at`, `consent_by`, `outlet_id` là chi nhánh tạo, `is_test`, `merged_into`, `client_id`). Một số điện thoại một khách chưa gộp (`customers_phone_uq`).
 - `customer_events`: nhật ký tạo, sửa, gộp, tách, chỉ thêm. `customer_not_same`: cặp đã bấm "Không phải".

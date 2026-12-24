@@ -17,7 +17,7 @@ export function pickPayload(p: CustomerPick, list: Customer[]): { customer_name?
   return { customer_name: p.name.trim(), ...(same.length ? { customer_id: same[0].id } : {}) };
 }
 
-/** Ô chọn khách ở Rà soát đơn và Sửa đơn (0216, thiết kế KQ01–KQ04). */
+/** Ô chọn khách ở Rà soát đơn và Sửa đơn (0217, thiết kế KQ01–KQ04). */
 export default function CustomerPicker({ outletId, data, value, onChange, onSaved }: {
   outletId: string; data: CustomerList | null; value: CustomerPick; onChange: (p: CustomerPick) => void; onSaved?: () => void;
 }) {
