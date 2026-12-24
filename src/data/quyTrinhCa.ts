@@ -56,7 +56,7 @@ export const QUY_TRINH_CA: { title: string; blocks: QtBlock[] } = {
       { text: 'Điểm bán tới 11:00 thì 10:00 ngưng xay thêm' },
     ] },
     { at: '10:20', title: 'Ghi cuối ngày', items: [
-      { text: 'Cân nguyên liệu tươi tồn, đếm tiền cuối ca', mark: 'end' },
+      { text: 'Đếm tiền cuối ca, cân nguyên liệu tươi tồn', mark: 'end' },
       { text: 'Ống hút, túi 1 ly, túi 2 ly, giấy chống tràn, chai thừng cột card, muối hồng: gần hết thì báo trước 5 ngày để kịp đặt.', note: true },
     ] },
     { at: '10:40', title: 'Dọn quầy', items: [

@@ -5,7 +5,7 @@ import { ddmm } from '../lib/format';
 
 /**
  * Sữa lẻ (thiết kế CN07, CN08; migration 0125): sữa đã xay không đủ một chai, đếm theo ml (Tùng 09/12 17:47).
- * Ghi ở bước Chai tồn (Tùng 09/12 16:36). Hôm sau, ở bước Chai hủy, mỗi phần ghi là đã đổ thêm để bán hoặc hủy.
+ * Ghi ở bước Chai tồn (Tùng 09/12 16:36). Hôm sau, cũng ở bước Chai tồn (Tùng 24/12), mỗi phần ghi là đã đổ thêm để bán hoặc hủy.
  * Phần hủy trừ nguyên liệu theo tỷ lệ với một chai 330 ml (0126, Tùng 09/12 17:57); đổ thêm để bán thì không trừ thêm. Cái chai đựng sữa lẻ không ghi (Tùng 08/12 13:49).
  */
 /** made_date: ngày xay; can_carry: còn được tồn sang ngày mai (tồn tối đa 2 ngày, Tùng 11/12 11:00; 0156) */
@@ -22,7 +22,7 @@ export const unhandled = (prev: LeftoverPrev[], uses: Record<string, LeftoverUse
 /** Gom số ml theo món; bỏ dòng 0 */
 export const leftoverLines = (milk: Record<string, number>) => Object.entries(milk).filter(([, ml]) => ml > 0).map(([product_id, ml]) => ({ product_id, ml }));
 
-/** Bước Chai hủy: sữa lẻ hôm trước, mỗi phần chọn Đã đổ thêm để bán, Tồn sang ngày mai (SL01, 0156) hoặc Hủy */
+/** Bước Chai tồn: sữa lẻ hôm trước, mỗi phần chọn Đã đổ thêm để bán, Tồn sang ngày mai (SL01, 0156) hoặc Hủy */
 export function LeftoverPrevCard({ prev, uses, setUses, nameOf }: { prev: LeftoverPrev[]; uses: Record<string, LeftoverUse>; setUses: (u: Record<string, LeftoverUse>) => void; nameOf: (pid: string) => string }) {
   if (!prev.length) return null;
   return (
@@ -44,11 +44,11 @@ export function LeftoverPrevCard({ prev, uses, setUses, nameOf }: { prev: Leftov
               {btn('discard', 'Hủy', true)}
             </div>
             {p.can_carry === false && <span className="xs muted" style={{ display: 'block', marginTop: 4 }}>Đã để 2 ngày, không tồn thêm được.</span>}
-            {u === 'carry' && <span className="xs muted" style={{ display: 'block', marginTop: 4 }}>Còn {p.ml.toLocaleString('vi-VN')} ml chưa bán. Hôm nay đo lại ở bước Chai tồn, mai chọn tiếp.</span>}
+            {u === 'carry' && <span className="xs muted" style={{ display: 'block', marginTop: 4 }}>Còn {p.ml.toLocaleString('vi-VN')} ml chưa bán. Đo lại ở Sữa lẻ hôm nay bên dưới, mai chọn tiếp.</span>}
           </div>
         );
       })}
-      <span className="xs muted" style={{ display: 'block', padding: '8px 0' }}>Đổ thêm để bán: không trừ thêm, chai bán ra app trừ như mọi chai. Tồn sang ngày mai: không trừ kho, phần này hiện sẵn ở bước Chai tồn hôm nay (sữa lẻ tồn tối đa 2 ngày). Hủy: kho trừ nguyên liệu theo số ml (so với chai 330 ml).</span>
+      <span className="xs muted" style={{ display: 'block', padding: '8px 0' }}>Đổ thêm để bán: không trừ thêm, chai bán ra app trừ như mọi chai. Tồn sang ngày mai: không trừ kho, phần này hiện sẵn ở Sữa lẻ hôm nay bên dưới (sữa lẻ tồn tối đa 2 ngày). Hủy: kho trừ nguyên liệu theo số ml (so với chai 330 ml).</span>
     </section>
   );
 }
