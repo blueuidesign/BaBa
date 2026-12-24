@@ -3,7 +3,7 @@ import type { AttRow } from './attendance';
 
 /** Báo cáo một nhân viên trong tháng (thiết kế CC05, migration 0111). */
 export type StaffMonth = {
-  selling_days: number; shifts: number; cash_diff: number; cash_days: number; /** Tổng nhân viên đã bù (0201) */ cash_topup: number; weigh_over: number; weigh_vnd: number; /** 0217: ly chia sẵn thiếu khi kiểm */ cup_short: number; cup_vnd: number;
+  selling_days: number; shifts: number; cash_diff: number; cash_days: number; /** Tổng nhân viên đã bù (0201) */ cash_topup: number; weigh_over: number; weigh_vnd: number; /** 0218: ly chia sẵn thiếu khi kiểm */ cup_short: number; cup_vnd: number;
   out_of_stock: number; not_received: number; waste_bottles: number;
   events: { d: string; kind: string; at: string; title: string; sub: string | null; link: string }[];
 };

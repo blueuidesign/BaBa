@@ -41,7 +41,7 @@ Dựng một database trống từ **toàn bộ** file trong `supabase/migration
 | `t_100_kiem_tien_len_dau.sql` | 0210: két đổi giữa lúc đếm và lúc lưu thì không lưu, bắt đếm lại (cả khi sửa); đơn chưa thu tiền không chặn; app cũ không gửi số đã thấy thì chạy như trước |
 | `t_215_sua_loi_dot_2.sql` | 0215: kế hoạch giao lưu hàng tươi theo gam gốc; thẻ kho ngày kiểm theo nguyên liệu |
 | `t_216_huy_ban_giao_co_bu.sql` | 0216: hủy lần bàn giao có tiền bù: đã lấy lại, vẫn trong két, chưa từng bù; số lẽ ra lần sau, tiền bù còn tính, Cần xử lý, lịch sử, chọn lại, quyền |
-| `t_217_so_khoi_dau.sql` | 0217: lần cân đầu sau khi đặt kho về 0 là số khởi đầu, thiếu vẫn tính lệch, lần sau so bình thường; ly thiếu ở báo cáo ngày, Tổng quan chuỗi, báo cáo nhân viên |
+| `t_218_so_khoi_dau.sql` | 0218: lần cân đầu sau khi đặt kho về 0 là số khởi đầu, thiếu vẫn tính lệch, lần sau so bình thường; ly thiếu ở báo cáo ngày, Tổng quan chuỗi, báo cáo nhân viên |
 | `t_90_lich_nhac.sql` | 0190: lịch nhắc chỉ chủ (mọi chi nhánh được nhắc) và admin đặt, sửa, ngừng; nhắc đúng thứ, đúng giờ, đúng người đã chấm công, một lần mỗi ngày; hạn chụp ảnh 08:00 |
 | `t_91_chuyen_chi_phi.sql` | 0191: chuyển khoản chi sang bếp, sang chi nhánh khác; két đã trả giữ nguyên hoặc đổi theo lựa chọn; hàng đi cùng tiền, thiếu thì tồn âm; nhân viên và chủ một nơi bị chặn; gửi lại không trùng; sửa, hủy khoản đã chuyển đúng két |
 | `t_92_tat_lnb_phieu_huy.sql` | 0192: Mầm Lành Nhẹ Bụng ngừng bán, tắt mọi menu; phiếu hủy có cột giữ số cũ |

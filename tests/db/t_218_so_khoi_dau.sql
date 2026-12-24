@@ -1,4 +1,4 @@
--- 0217: lần cân đầu sau khi đặt kho về 0 là số khởi đầu, phần thừa không vào lệch kho (Tùng 24/12 16:22);
+-- 0218: lần cân đầu sau khi đặt kho về 0 là số khởi đầu, phần thừa không vào lệch kho (Tùng 24/12 16:22);
 -- ly chia sẵn thiếu có mặt ở báo cáo ngày, Tổng quan chuỗi, báo cáo nhân viên (I2, HB05, Tùng 24/12 16:23)
 begin;
 do $$

@@ -2,7 +2,7 @@ import { supabase } from './supabase';
 
 /** Báo cáo cho chủ (migration 0108): Đối chiếu kho (BK04, BK05), Cần xử lý (BK02), Hạn dùng (BK10). */
 export type CheckRow = { date: string; ingredient_id: string; name: string; unit: string; expected: number; net: number; diff: number; used: number; limit: number; /** 0207: dòng ly chia sẵn, tính theo ly */ cup?: boolean; extra?: number;
-  over: boolean; /** 0217: số khởi đầu sau khi đặt kho về 0, tiền lệch = 0 */ baseline?: boolean; reason: string | null; note: string | null; by: string; money: number };
+  over: boolean; /** 0218: số khởi đầu sau khi đặt kho về 0, tiền lệch = 0 */ baseline?: boolean; reason: string | null; note: string | null; by: string; money: number };
 export type StockCheck = { rows: CheckRow[]; sell_days: number; end_days: number; late_end_days: number; cogs: number;
   returns: { id: string; code: string; state: string; grams: number }[]; incoming: { id: string; code: string; from_name: string }[] };
 const N = (x: unknown) => Number(x ?? 0);

@@ -316,7 +316,7 @@ export async function fetchMonthSummaries(outletIds: string[], from: string, to:
 }
 
 /** Một dòng ở "Báo cáo của tôi" (thiết kế CN15): một ngày nhân viên đã ghi cuối ngày. */
-export type MyReportRow = { date: string; ended_at: string; late: boolean; revenue: number; cashDiff: number | null; topup?: number; counted: boolean; over: number; /** 0217: ly chia sẵn thiếu */ cupShort?: number; weighed: boolean; handover: CashHandover | null };
+export type MyReportRow = { date: string; ended_at: string; late: boolean; revenue: number; cashDiff: number | null; topup?: number; counted: boolean; over: number; /** 0218: ly chia sẵn thiếu */ cupShort?: number; weighed: boolean; handover: CashHandover | null };
 /**
  * Báo cáo của tôi: chỉ các ca chính người đó ghi cuối ngày (CN15: "Nhân viên chỉ thấy báo cáo của các ca mình ghi").
  * Ngày có chấm công lấy từ bảng công của người đó, để đếm "đã ghi N / M ngày có chấm công".

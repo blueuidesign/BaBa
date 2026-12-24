@@ -1,9 +1,9 @@
--- 0217: (1) lần cân đầu sau khi đặt kho về 0 là số khởi đầu (Tùng 24/12 16:22); (2) báo cáo có thêm ly chia sẵn (I2, HB05, Tùng 24/12 16:23).
+-- 0218: (1) lần cân đầu sau khi đặt kho về 0 là số khởi đầu (Tùng 24/12 16:22); (2) báo cáo có thêm ly chia sẵn (I2, HB05, Tùng 24/12 16:23).
 -- (1) Đặt kho về 0 khi hộp còn hàng thì lần cân kế tiếp thừa đúng phần hàng cũ. Phần thừa đó không phải lệch: sổ vẫn chỉnh về số cân,
 --     nhưng không vào lệch kho, hao hụt, vượt mức. Chỉ áp dụng từ 23/12/2026, báo cáo cũ giữ nguyên. Số đã cân, lẽ ra còn, lệch của dòng không đổi.
 
 alter table public.day_end_weighs add column if not exists baseline boolean not null default false;
-comment on column public.day_end_weighs.baseline is '0217: lần cân đầu sau khi đặt kho về 0, là số khởi đầu nên phần thừa không tính lệch kho';
+comment on column public.day_end_weighs.baseline is '0218: lần cân đầu sau khi đặt kho về 0, là số khởi đầu nên phần thừa không tính lệch kho';
 
 create or replace function pg_temp.patch(p_fn text, variadic p_pairs text[]) returns void language plpgsql as $$
 declare d text; i int;
@@ -11,7 +11,7 @@ begin
   select pg_get_functiondef(p.oid) into strict d from pg_proc p where p.pronamespace = 'public'::regnamespace and p.proname = p_fn;
   for i in 1 .. array_length(p_pairs, 1) / 2 loop
     if (length(d) - length(replace(d, p_pairs[2 * i - 1], ''))) / length(p_pairs[2 * i - 1]) <> 1 then
-      raise exception 'không vá được % (0217), chỗ: %', p_fn, p_pairs[2 * i - 1];
+      raise exception 'không vá được % (0218), chỗ: %', p_fn, p_pairs[2 * i - 1];
     end if;
     d := replace(d, p_pairs[2 * i - 1], p_pairs[2 * i]);
   end loop;
@@ -33,7 +33,7 @@ revoke all on function public._weigh_start(uuid, date, uuid, numeric, timestampt
 
 select pg_temp.patch('_post_day_end_weighs',
   'd numeric; v_cups text;', 'd numeric; v_cups text; v_base boolean;',
-  '    -- lý do, ghi chú: phần tử app gửi', E'    v_base := not c.estimated and public._weigh_start(p_outlet, p_date, c.ingredient_id, c.diff_qty, (select de.weighed_at from day_ends de where de.id = p_day_end)); -- 0217\n    if v_base then c.over := false; end if;\n    -- lý do, ghi chú: phần tử app gửi',
+  '    -- lý do, ghi chú: phần tử app gửi', E'    v_base := not c.estimated and public._weigh_start(p_outlet, p_date, c.ingredient_id, c.diff_qty, (select de.weighed_at from day_ends de where de.id = p_day_end)); -- 0218\n    if v_base then c.over := false; end if;\n    -- lý do, ghi chú: phần tử app gửi',
   'reason, note, basis, estimated, since_date, prev_qty, in_qty, other_qty)', 'reason, note, basis, estimated, since_date, prev_qty, in_qty, other_qty, baseline)',
   'c.prev_qty, c.in_qty, c.other_qty', 'c.prev_qty, c.in_qty, c.other_qty, v_base');
 

@@ -21,7 +21,7 @@ export function DayOps({ outletId, date, part }: { outletId: string; date: strin
       // 0181: mỗi nguyên liệu một dòng tổng quy gốc, kèm lượng đã cân và lệch (C7: hiện ở Báo cáo cuối ngày)
       r.end ? supabase.rpc('fn_day_end_weigh_detail', { p_day_end: r.end.id }) : Promise.resolve({ data: [] }),
       r.end ? supabase.from('stock_transfers').select('stock_transfer_lines(qty)').eq('day_end_id', r.end.id).eq('hidden', false) : Promise.resolve({ data: [] }),
-      r.end ? supabase.rpc('fn_day_end_cup_detail', { p_day_end: r.end.id }) : Promise.resolve({ data: [] }) // 0217, HB05
+      r.end ? supabase.rpc('fn_day_end_cup_detail', { p_day_end: r.end.id }) : Promise.resolve({ data: [] }) // 0218, HB05
     ]);
     return { r, weighs: (weighs.data || []) as any[], cups: (cups.data || []) as { product_id: string; name: string; net: number; short: number; extra: number; money: number }[], returned: ((ret.data || []) as any[]).flatMap((t) => t.stock_transfer_lines || []).reduce((a: number, l: { qty: number }) => a + Number(l.qty), 0) };
   }, [outletId, date]);
