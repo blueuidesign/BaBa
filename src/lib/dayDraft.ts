@@ -1,14 +1,13 @@
 import type { Damage } from '../components/DamageStep';
 import type { LeftoverUse } from '../components/MilkLeftover';
-import type { TopupWay } from './topup';
 import type { CupCheck, CupCount, WeighCheck, WeighInput } from './weigh';
 
 /**
  * Lưu tạm Ghi cuối ngày trên máy (việc 8 Hà nhắn; Tùng 22/12 14:47, 20:51; thiết kế LT01–LT04).
- * Nhập tới đâu giữ tới đó, ở mọi bước. Chỉ khi bấm Lưu thành công thì số mới vào cơ sở dữ liệu và bản tạm bị xóa.
+ * Nhập tới đâu giữ tới đó, trừ Kiểm tiền: thoát màn là phải đếm lại, không giữ số cũ (Tùng 24/12 09:58). Chỉ khi bấm Lưu thành công thì số mới vào cơ sở dữ liệu và bản tạm bị xóa.
  * Bản tạm tính riêng theo người, cơ sở, ngày ghi; chỉ nằm trên máy này; chỉ dùng trong ngày nhập (qua 0 giờ thì bỏ, kể cả ghi bù).
  */
-/** 1 Chai hủy, 2 Chai tồn, 3 Hủy hàng hỏng, 6 Kiểm nguyên liệu tồn (giữa 3 và 4; có nơi, có ngày không có), 4 Kiểm tiền, 5 Xác nhận. */
+/** Mã phần, không phải thứ tự (thứ tự ở partOrder): 4 Kiểm tiền, 2 Chai tồn, 1 Chai hủy, 3 Hủy hàng hỏng, 6 Kiểm nguyên liệu tồn (có nơi, có ngày không có), 5 Xác nhận. */
 export type DayEndStep = 1 | 2 | 3 | 4 | 5 | 6;
 export type DayDraftForm = {
   waste: Record<string, number>; left: Record<string, number>; milk: Record<string, number>; uses: Record<string, LeftoverUse>;
@@ -19,8 +18,6 @@ export type DayDraftForm = {
   weighOpt?: boolean;
   /** 0196: giờ đong (lúc gõ số cân cuối cùng, hoặc giờ người ghi tự chọn). Bản tạm cũ không có. */
   weighAt?: string | null;
-  /** 0201: cách xử lý tiền thiếu và số bù. Bản tạm cũ không có. */ way?: TopupWay; topupRaw?: string | null;
-  cash: string; cashReason: string; countDone: boolean; note: string;
 };
 export type DayDraft = { v: 1; day: string; at: string; editId: string | null; step: DayEndStep; done: DayEndStep[]; form: DayDraftForm; /** Số liệu người nhập đã thấy lúc nhập dở; bản tạm cũ chưa có */ snap?: DaySnap | null };
 
@@ -34,7 +31,10 @@ const store = (): Store | null => { try { return localStorage; } catch { return 
 export function readDraft(key: string, today: string, s: Store | null = store()): DayDraft | null {
   try {
     const d = JSON.parse(s?.getItem(key) || 'null') as DayDraft | null;
-    return d && d.v === 1 && d.day === today && !!d.form ? d : null;
+    if (!d || d.v !== 1 || d.day !== today || !d.form) return null;
+    // Bản tạm ghi trước 0210 còn số tiền: bỏ, phần Kiểm tiền luôn là chưa làm
+    const { cash: _c, cashReason: _r, way: _w, topupRaw: _t, countDone: _d, note: _n, ...form } = d.form as DayDraftForm & Record<string, unknown>;
+    return { ...d, form: form as DayDraftForm, done: d.done.filter((k) => k !== 4) };
   } catch { return null; }
 }
 /** Trả false khi máy không cho lưu (hết chỗ, chế độ riêng tư) để màn hình báo người nhập. */
@@ -54,7 +54,7 @@ export function purgeDrafts(today: string, s: Store | null = store()) {
 const some = (o: object) => Object.keys(o).length > 0;
 /** Đã nhập gì chưa; chưa nhập gì thì không cần giữ bản tạm. */
 export const hasInput = (f: DayDraftForm, done: DayEndStep[]) =>
-  done.length > 0 || some(f.waste) || some(f.left) || some(f.milk) || some(f.uses) || some(f.damage) || some(f.weighIn) || some(f.cups) || f.cash !== '' || f.note !== '';
+  done.some((k) => k !== 4) || some(f.waste) || some(f.left) || some(f.milk) || some(f.uses) || some(f.damage) || some(f.weighIn) || some(f.cups);
 
 /**
  * Bản tạm còn dùng được không so với bản đã lưu trên máy chủ: ghi mới thì ngày đó phải chưa ai lưu;
@@ -62,8 +62,8 @@ export const hasInput = (f: DayDraftForm, done: DayEndStep[]) =>
  */
 export const draftFits = (d: DayDraft, existingId: string | null) => (d.editId || null) === existingId;
 
-/** Thứ tự các phần phải làm trước khi Xác nhận. */
-export const partOrder = (needWeigh: boolean): DayEndStep[] => (needWeigh ? [1, 2, 3, 6, 4] : [1, 2, 3, 4]);
+/** Thứ tự các phần phải làm trước khi Xác nhận (Tùng 24/12 09:58). */
+export const partOrder = (needWeigh: boolean): DayEndStep[] => (needWeigh ? [4, 2, 1, 3, 6] : [4, 2, 1, 3]);
 export const PART_NAME: Record<DayEndStep, string> = { 1: 'Chai hủy', 2: 'Chai tồn', 3: 'Hủy hàng hỏng', 6: 'Kiểm nguyên liệu tồn', 4: 'Kiểm tiền', 5: 'Xác nhận' };
 /** Phần chưa làm xong. Phần cân chỉ xong khi đã bấm Đối chiếu (weighSend có dữ liệu). */
 export const missingParts = (done: DayEndStep[], weighed: boolean, needWeigh: boolean): DayEndStep[] =>

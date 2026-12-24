@@ -349,7 +349,7 @@ Phiên bản 1.2 · 19/11/2026 · Thêm B-3 (giảm giá), B-4 (đổi ngày bá
 **Mô tả.** Là người đứng bán, cuối ngày tôi ghi chai hủy, chai tồn, tiền, và hàng hỏng nếu có, để kho và báo cáo lãi đúng. Không bắt buộc, không khóa ngày. Thiết kế Z06–Z11 (17/11), Z12–Z14 và Z16 bản 2 (07/12).
 
 **Tiêu chí nghiệm thu**
-- 5 bước: 1 Chai hủy (có sữa) → 2 Chai tồn → 3 Kiểm tiền (tùy chọn) → 4 **Hàng hỏng** (tùy chọn) → 5 Xác nhận.
+- Các bước (từ 0210, Tùng 24/12): Kiểm tiền → Chai tồn (gồm sữa lẻ hôm trước) → Chai hủy (có sữa) → Hủy hàng hỏng (tùy chọn) → Kiểm nguyên liệu tồn (ngày phải kiểm) → Xác nhận. Thoát màn thì phải đếm lại tiền; đầu bước Kiểm tiền có ô nhắc ghi đủ chi phí, đánh dấu đủ đơn.
 - Bước 4 là **ba tab trong một trang: Đã nấu · Gốc · Vật tư** (Tùng 07/12, Z16 bản 2). Mỗi tab có số đỏ là số dòng đã nhập. Đã nấu và Gốc hiện tất cả nguyên liệu (gồm cả hạt) theo thứ tự danh mục; Đã nấu nhập gam đã nấu, kho trừ tạm 1 g nấu = 1 g gốc. Vật tư hỏng khi chưa đựng sữa: chai, ly ở trên, vật tư khác (túi…) trong dòng "Vật tư khác". Bấm Thêm thì hiện − số + (vật tư theo cái; nguyên liệu theo gam, gõ được, mỗi lần ±50 g) và chip lý do; mỗi dòng phải chọn một lý do.
 - Lý do Đã nấu và Gốc: Quá hạn, Hỏng, Đổ/rơi. Lý do vật tư: vỡ/nứt, móp/méo, bẩn, ướt, nắp hỏng, khác ("Khác" chỉ có ở vật tư). Mỗi dòng có nút nhỏ "✎ Chi tiết" cuối hàng lý do, bấm mới hiện ô ghi chú, không bắt buộc.
 - Không có hàng hỏng: nút "Không có hàng hỏng · Tiếp" (một chạm). Có: "Tiếp · N mục hỏng"; dòng thiếu lý do thì báo, không cho đi tiếp.

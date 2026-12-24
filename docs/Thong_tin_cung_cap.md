@@ -10,7 +10,10 @@ Sổ ghi thông tin gốc, theo quy tắc trong `CLAUDE.md` (Tùng 07/12/2026): 
 
 | Ngày | Ai | Nội dung |
 | --- | --- | --- |
-| 24/12/2026 10:03 | Tùng (việc 26) | "trong màn kiểm tiền cần có ô cảnh báo nền vàng hỏi lại nhân viên: bạn đã ghi đủ chi phí chưa? bạn đã đánh dấu đủ tiền mặt đã nhận cho từng đơn chưa?"; "bạn có nghĩ còn điều gì cần chú ý nữa không?" | Đã vẽ KF01, KF06, KF07, chờ duyệt, chưa code: `phan-tich/Thiet_ke_kiem_tien_len_dau_v0.3.md` |
+| 24/12/2026 10:08 | Tùng (việc 26) | "nếu không làm xong trước 10:20 thì đừng đẩy lên app, để đến 12h hãng đẩy, vì nhân viên giờ đang thao tác" | Không kịp 10:20: đẩy sau 12:00 ngày 24/12 |
+| 24/12/2026 10:07 | Tùng (việc 26) | "nhớ là có những đơn chưa thu được tiền thật thì vẫn có thể để lại nhé" | Ô nhắc chỉ nhắc, không khóa nút Tiếp theo; đơn chưa đánh dấu không tính vào két |
+| 24/12/2026 10:07 | Tùng (việc 26) | "được, hãy làm đi nhé" (duyệt KF01–KF07, gồm: máy khác ghi vào két giữa chừng thì chưa cho lưu, bắt đếm lại) | Đã code: 0210, PR 302 |
+| 24/12/2026 10:03 | Tùng (việc 26) | "trong màn kiểm tiền cần có ô cảnh báo nền vàng hỏi lại nhân viên: bạn đã ghi đủ chi phí chưa? bạn đã đánh dấu đủ tiền mặt đã nhận cho từng đơn chưa?"; "bạn có nghĩ còn điều gì cần chú ý nữa không?" | Đã code (0210, PR 302): KF01, KF06, KF07: `phan-tich/Thiet_ke_kiem_tien_len_dau_v0.3.md` |
 | 24/12/2026 09:41 | Tùng (tặng quà) | "ở chức năng báo cáo quà đã tặng, hiện đã có ở báo cáo tháng, cần thêm vào báo cáo ngày nữa nhé, hiển thị tương tự" | Đã làm: thẻ Quà đã tặng hiện cả ở Báo cáo, tab Ngày |
 | 24/12/2026 09:10 | Tùng | "chưa cần lớp chặn, còn việc gì khác không" (trả lời câu hỏi bổ sung lớp chặn Buffet quá 200 g ở database) | Gỡ trigger của 0179 ở database (0209); màn Buffet vẫn chặn quá 200 g và số lẻ như từ 16/12 |
 | 23/12/2026 22:36 | Tùng (tặng quà) | "duyệt, làm đi" (thiết kế TQ01–TQ06, quy tắc Q1–Q6) | Đã code: 0208, PR 297 |

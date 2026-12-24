@@ -21,7 +21,7 @@ export type SavedPart = { ingredient_id: string; state: string; box_label: strin
 export type SavedCup = { product_id: string; fresh: number; frozen: number; left_qty: number; expected_qty: number; extra_qty: number; short_qty: number; reason: string | null };
 export type DamageRow = { ingredient_id: string; qty: number; reason: string | null; cooked: boolean; note: string; parts: DamagePart[] };
 
-export const VIEW_STEPS = ['Chai hủy', 'Chai tồn', 'Hàng hỏng', 'Nguyên liệu tồn', 'Đối chiếu', 'Kiểm tiền'] as const;
+export const VIEW_STEPS = ['Kiểm tiền', 'Chai tồn', 'Chai hủy', 'Hàng hỏng', 'Nguyên liệu tồn', 'Đối chiếu'] as const;
 
 const f1 = (n: number) => (Math.round(n * 10) / 10).toLocaleString('vi-VN');
 const n0 = (x: unknown) => Number(x) || 0;
@@ -62,7 +62,7 @@ export default function DayEndView(p: Props) {
     window.scrollTo(0, 0);
   }, [step]);
   const who = p.by ? `${p.by} lưu` : 'lúc lưu';
-  const title = ['CHAI HỦY', 'CHAI TỒN', 'HỦY HÀNG HỎNG', 'KIỂM NGUYÊN LIỆU TỒN', 'ĐỐI CHIẾU', 'KIỂM TIỀN'][step];
+  const title = ['KIỂM TIỀN', 'CHAI TỒN', 'CHAI HỦY', 'HỦY HÀNG HỎNG', 'KIỂM NGUYÊN LIỆU TỒN', 'ĐỐI CHIẾU'][step];
   const rows = weighRows(ex.day_end_weighs || [], ex.day_end_weigh_parts || []);
   const last = VIEW_STEPS.length - 1;
   return (
@@ -80,12 +80,12 @@ export default function DayEndView(p: Props) {
           <Icon name="history" size={18} sw={2} />
           <span><b>Chỉ xem.</b> Số đúng như {who}, {timeHM(p.at)} ngày {ddmm(new Date(Date.parse(p.at) + 7 * 3600000).toISOString().slice(0, 10))}. Không sửa được ở đây.</span>
         </div>
-        {step <= 1 && <BottlesView {...p} waste={step === 0} />}
-        {step === 2 && <DamageView {...p} />}
-        {step === 3 && <WeighView skipped={!!ex.weigh_skipped} rows={rows} saved={ex.day_end_cups || []} products={p.products} nameOf={p.nameOf} colorOf={p.colorOf} />}
-        {step === 4 && ex.weighed_at && rows.length > 0 && <span className="small muted">Đong lúc <b>{timeHM(ex.weighed_at)}</b>. Đơn bán sau giờ này trừ vào số đã đong, không tính vào lệch.</span>}
-        {step === 4 && <CheckView skipped={!!ex.weigh_skipped} rows={rows} saved={ex.day_end_cups || []} nameOf={p.nameOf} />}
-        {step === 5 && <CashView {...p} />}
+        {step === 0 && <CashView {...p} />}
+        {(step === 1 || step === 2) && <BottlesView {...p} waste={step === 2} />}
+        {step === 3 && <DamageView {...p} />}
+        {step === 4 && <WeighView skipped={!!ex.weigh_skipped} rows={rows} saved={ex.day_end_cups || []} products={p.products} nameOf={p.nameOf} colorOf={p.colorOf} />}
+        {step === 5 && ex.weighed_at && rows.length > 0 && <span className="small muted">Đong lúc <b>{timeHM(ex.weighed_at)}</b>. Đơn bán sau giờ này trừ vào số đã đong, không tính vào lệch.</span>}
+        {step === 5 && <CheckView skipped={!!ex.weigh_skipped} rows={rows} saved={ex.day_end_cups || []} nameOf={p.nameOf} />}
       </main>
       <div className="bar" style={{ bottom: 0, paddingBottom: 'calc(12px + var(--safe-b))' }}>
         <div className="row" style={{ gap: 8 }}>
@@ -151,7 +151,7 @@ function BottlesView(p: Props & { waste: boolean }) {
           <div className="tiles">{extra.map((id) => tile(id, p.nameOf(id), p.colorOf(id), null))}</div>
         </section>
       )}
-      {waste ? (
+      {!waste && (
         <section className="card">
           <div className="h2">Sữa lẻ hôm trước</div>
           {usesPrev.length === 0 ? <span className="small muted">Không có sữa lẻ từ hôm trước.</span> : usesPrev.map((u) => {
@@ -164,7 +164,8 @@ function BottlesView(p: Props & { waste: boolean }) {
             );
           })}
         </section>
-      ) : (
+      )}
+      {!waste && (
         <section className="card">
           <div className="h2">Sữa lẻ hôm nay</div>
           {milkToday.length === 0 ? <span className="small muted">Không ghi sữa lẻ.</span> : milkToday.map((m) => (

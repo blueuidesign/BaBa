@@ -1,6 +1,6 @@
 # Kiểm tiền lên đầu Ghi cuối ngày · v0.3 · 24/12/2026
 
-Nguồn: Tùng 24/12 09:43, 09:58, 10:03 (việc 26). Trạng thái: **chờ duyệt bản 3, chưa code**. Màn KF01–KF07.
+Nguồn: Tùng 24/12 09:43, 09:58, 10:03 (việc 26). Trạng thái: **Tùng duyệt 24/12 10:07, đã code (0210, PR 302), đẩy lên app sau 12:00 ngày 24/12**. Màn KF01–KF07.
 
 ## Tùng đã chốt (24/12 09:58)
 
@@ -25,7 +25,7 @@ Nguồn: Tùng 24/12 09:43, 09:58, 10:03 (việc 26). Trạng thái: **chờ duy
 
 Bỏ việc lưu giờ đếm két riêng (cột `cash_counted_at`) và quy tắc tự cộng đơn bán sau khi đếm. Thoát ra là đếm lại, nên trên cùng một máy không còn cảnh đếm xong đi bán rồi quay lại lưu số cũ.
 
-## Chờ Tùng duyệt
+## Máy khác ghi vào két (duyệt 24/12 10:07)
 
 - **Máy khác ghi vào két giữa lúc đếm và lúc lưu** (vd chủ đánh dấu tiền mặt cho một đơn): app chưa cho lưu, chỉ rõ khoản nào, bắt đếm lại tiền. Các phần khác giữ nguyên.
 
@@ -37,7 +37,7 @@ Bỏ việc lưu giờ đếm két riêng (cột `cash_counted_at`) và quy tắ
 - Báo cáo đã lưu mà mở ra sửa thì vẫn hiện số tiền đã lưu, vì đó không phải số lưu tạm.
 - Sữa lẻ hôm trước chuyển từ bước Chai hủy sang bước Chai tồn, vì chọn "Tồn sang ngày mai" thì phần đó điền sang Sữa lẻ hôm nay, mà Chai tồn nay đứng trước.
 
-## Cách làm khi được duyệt
+## Cách làm
 
 - App: `partOrder`, thanh bước, nút quay lại và Tiếp, `DayEndView`, màn Xác nhận theo thứ tự mới. `DayDraftForm` bỏ `cash`, `cashReason`, `way`, `topupRaw`, `countDone`, `note`; đọc bản tạm thì bước 4 luôn chưa xong, bản tạm cũ cũng bỏ các số này.
 - Máy chủ (migration chỉ thêm): app gửi số lẽ ra trong hộp đã thấy lúc đếm; `fn_post_day_end`, `fn_edit_day_end` so với số hiện tại, khác thì từ chối kèm lời báo. App cũ không gửi thì chạy như trước.

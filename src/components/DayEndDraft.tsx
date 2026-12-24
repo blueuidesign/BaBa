@@ -4,12 +4,12 @@ import { Header, Icon } from './ui';
 import { PART_NAME, type DayEndStep } from '../lib/dayDraft';
 
 /** Dòng "Đã lưu tạm" ở đầu mỗi bước (LT02); bấm để xem các phần. */
-export function DraftLine({ at, failed, onParts }: { at: string | null; failed: boolean; onParts: () => void }) {
+export function DraftLine({ at, failed, text, onParts }: { at: string | null; failed: boolean; /** Lời thay thế (Kiểm tiền không lưu tạm) */ text?: string; onParts: () => void }) {
   return (
     <div className="row between xs" style={{ gap: 8 }}>
       <span className="row" style={{ gap: 5, color: failed ? 'var(--danger)' : 'var(--ink-muted)', minWidth: 0 }} role={failed ? 'alert' : undefined}>
-        <Icon name={failed ? 'warn' : 'phone'} size={15} />
-        <span>{failed ? 'Máy này không cho lưu tạm. Nhập và lưu trong một lần, đừng đóng app.' : at ? `Đã lưu tạm trên máy này lúc ${timeHM(at)}` : 'Nhập tới đâu, máy giữ tới đó'}</span>
+        {!text && <Icon name={failed ? 'warn' : 'phone'} size={15} />}
+        <span>{text || (failed ? 'Máy này không cho lưu tạm. Nhập và lưu trong một lần, đừng đóng app.' : at ? `Đã lưu tạm trên máy này lúc ${timeHM(at)}` : 'Nhập tới đâu, máy giữ tới đó')}</span>
       </span>
       <button type="button" className="xs strong" style={{ border: 0, background: 'none', padding: '6px 0', color: 'var(--ink-brand)', cursor: 'pointer', whiteSpace: 'nowrap' }} onClick={onParts}>Các phần ›</button>
     </div>
@@ -17,9 +17,10 @@ export function DraftLine({ at, failed, onParts }: { at: string | null; failed: 
 }
 
 /** Danh sách các phần của Ghi cuối ngày (LT01): mở lại khi đang nhập dở, chạm phần nào mở phần đó. */
-export function DayEndParts({ outletName, date, at, editing, rows, changes, since, onOpen, onContinue, onRestart }: {
-  outletName: string; date: string; at: string | null; editing: boolean;
+export function DayEndParts({ outletName, back, date, at, editing, rows, recount, changes, since, onOpen, onContinue, onRestart }: {
+  outletName: string; /** Đang có số tiền chưa lưu thì hỏi trước khi thoát */ back: string | (() => void); date: string; at: string | null; editing: boolean;
   rows: { step: DayEndStep; state: 'done' | 'now' | 'todo'; text: string; review?: boolean }[];
+  /** Vừa thoát ra hoặc két đã đổi: phải đếm lại tiền (KF03) */ recount?: boolean;
   /** Những gì đổi từ lúc nhập dở (LT05, Tùng 22/12 21:43); since: giờ nhập dở */ changes: string[]; since: string | null;
   onOpen: (s: DayEndStep) => void; onContinue: () => void; onRestart: () => void;
 }) {
@@ -34,11 +35,11 @@ export function DayEndParts({ outletName, date, at, editing, rows, changes, sinc
   );
   return (
     <div className="screen fit">
-      <Header title={editing ? 'Sửa ghi cuối ngày' : 'Ghi cuối ngày'} sub={`${outletName} · ${ddmm(date)}`} back="/" />
+      <Header title={editing ? 'Sửa ghi cuối ngày' : 'Ghi cuối ngày'} sub={`${outletName} · ${ddmm(date)}`} back={back} />
       <main className="main with-bar">
         {at && (
           <div className="alert warn small" role="status"><Icon name="phone" size={20} />
-            <span><b>{editing ? 'Bạn đang sửa dở.' : 'Bạn đang nhập dở.'}</b> Số nhập tới {timeHM(warn && since ? since : at)} vẫn còn trên máy này, chưa gửi đi. Hết hôm nay sẽ tự xóa.</span></div>
+            <span><b>{recount ? 'Phải đếm lại tiền, số cũ không giữ.' : editing ? 'Bạn đang sửa dở.' : 'Bạn đang nhập dở.'}</b> {recount ? 'Các phần khác nhập' : 'Số nhập'} tới {timeHM(warn && since ? since : at)} vẫn còn trên máy này, chưa gửi đi. Hết hôm nay sẽ tự xóa.</span></div>
         )}
         {warn && (
           <section className="card" role="alert" style={{ borderColor: 'var(--danger)' }}>
@@ -52,7 +53,7 @@ export function DayEndParts({ outletName, date, at, editing, rows, changes, sinc
             <button type="button" key={r.step} className="row" onClick={() => onOpen(r.step)}
               style={{ width: '100%', gap: 12, minHeight: 60, padding: '8px 0', border: 0, borderTop: i ? '1px solid var(--border)' : 0, background: 'none', color: 'inherit', font: 'inherit', textAlign: 'left', cursor: 'pointer' }}>
               {dot(r.state)}
-              <span className="grow" style={{ display: 'flex', flexDirection: 'column' }}><span className="strong">{PART_NAME[r.step]}</span><span className="small muted">{r.text}</span></span>
+              <span className="grow" style={{ display: 'flex', flexDirection: 'column' }}><span className="strong">{PART_NAME[r.step]}</span><span className="small" style={{ color: recount && r.step === 4 ? 'var(--danger)' : 'var(--ink-muted)' }}>{r.text}</span></span>
               {r.review && <span className="small strong" style={{ color: 'var(--danger)', whiteSpace: 'nowrap', flex: 'none' }}>Cần xem lại</span>}
               <Icon name="chev" size={18} style={{ color: 'var(--ink-muted)' }} />
             </button>
@@ -63,7 +64,7 @@ export function DayEndParts({ outletName, date, at, editing, rows, changes, sinc
       <div className="bar">
         <div className="row" style={{ gap: 8 }}>
           {at && <button type="button" className="btn secondary lg" style={{ flex: 1, whiteSpace: 'nowrap', padding: '0 8px' }} onClick={onRestart}>{editing ? 'Bỏ sửa' : 'Nhập lại từ đầu'}</button>}
-          <button type="button" className="btn lg" style={{ flex: 1 }} onClick={onContinue}>{warn ? 'Đã xem, làm tiếp' : 'Làm tiếp'}</button>
+          <button type="button" className="btn lg" style={{ flex: 1 }} onClick={onContinue}>{warn ? 'Đã xem, làm tiếp' : recount ? 'Đếm lại tiền' : 'Làm tiếp'}</button>
         </div>
       </div>
     </div>
