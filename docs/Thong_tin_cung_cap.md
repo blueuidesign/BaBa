@@ -10,6 +10,11 @@ Sổ ghi thông tin gốc, theo quy tắc trong `CLAUDE.md` (Tùng 07/12/2026): 
 
 | Ngày | Ai | Nội dung |
 | --- | --- | --- |
+| 24/12/2026 10:39 | Tùng (việc 26) | "bạn đưa lên app luôn nhé" | Thay lời hẹn sau 12:00: chạy 0210 và merge PR 302 ngay |
+| 24/12/2026 10:08 | Tùng (việc 26) | "nếu không làm xong trước 10:20 thì đừng đẩy lên app, để đến 12h hãng đẩy, vì nhân viên giờ đang thao tác" | Không kịp 10:20: đẩy sau 12:00 ngày 24/12 |
+| 24/12/2026 10:07 | Tùng (việc 26) | "nhớ là có những đơn chưa thu được tiền thật thì vẫn có thể để lại nhé" | Ô nhắc chỉ nhắc, không khóa nút Tiếp theo; đơn chưa đánh dấu không tính vào két |
+| 24/12/2026 10:07 | Tùng (việc 26) | "được, hãy làm đi nhé" (duyệt KF01–KF07, gồm: máy khác ghi vào két giữa chừng thì chưa cho lưu, bắt đếm lại) | Đã code: 0210, PR 302 |
+| 24/12/2026 10:03 | Tùng (việc 26) | "trong màn kiểm tiền cần có ô cảnh báo nền vàng hỏi lại nhân viên: bạn đã ghi đủ chi phí chưa? bạn đã đánh dấu đủ tiền mặt đã nhận cho từng đơn chưa?"; "bạn có nghĩ còn điều gì cần chú ý nữa không?" | Đã code (0210, PR 302): KF01, KF06, KF07: `phan-tich/Thiet_ke_kiem_tien_len_dau_v0.3.md` |
 | 24/12/2026 10:49 | Tùng (việc 24) | "nhớ là màn hình sửa khoản chi, sửa đơn cũng cần tính năng đổi như vậy cho chủ cơ sở nhé" → Có ở SD29, SD33; ghi thêm vào đặc tả. Chưa code. |
 | 24/12/2026 10:46 | Tùng (việc 24) | "và chỉ chủ mới có thể sửa được như vậy thôi nhé. Đối với nhân viên cũng không cho phép ghi là nhận tiền đơn trước lúc kiểm tiền và chi trước lúc kiểm tiền luôn, vì cái đó là đã cảnh báo từ trước rồi mà. Nếu sai nhờ chủ sửa lại, thì lần sau họ sẽ chú ý hơn." → Duyệt C1; nhân viên không còn được hỏi trước/sau ở khoản chi, nhập hàng (thay một phần 0206). Vẽ thêm SD35, SD36. Chưa code. |
 | 24/12/2026 10:40 | Tùng (việc 24) | "không phải chõ duy nhất đâu mà phải ở từng chỗ sửa thông tin của từng loại chứ, xem có các loại gì đề xuất" → Vẽ lại SD27–SD34: nút đổi nằm ở màn sửa của từng loại; đã gửi danh sách loại, chờ duyệt, chưa code. |
@@ -475,6 +480,8 @@ Sổ ghi thông tin gốc, theo quy tắc trong `CLAUDE.md` (Tùng 07/12/2026): 
 
 | Nội dung | Hiện trạng trong app | Chờ ai | Câu hỏi |
 | --- | --- | --- | --- |
+| 24/12/2026 09:58 | Tùng (Kiểm tiền lên đầu) | "thứ tự càn là Kiểm tiền -> Chai tồn -> chai huỷ -> huỷ hàng hỏng -> kiểm nguyên liệu tồn -> xác nhận." "tôi không cho phép lưu tạm dữ liệu kiểm tiền kiểu vậy. Mỗi lần thoát màn hình ghi cuối ngày thì đều phải kiểm lại tiền, không lưu số cũ." | Thiết kế bản 2 KF01–KF05, `docs/phan-tich/Thiet_ke_kiem_tien_len_dau_v0.3.md`; chờ duyệt, chưa code |
+| 24/12/2026 09:43 | Tùng (Kiểm tiền lên đầu) | "chuyển bước kiểm tiền lên đầu quy trình ghi cuối ngày nhé. đưa cả các item này vao todo list" | Việc 26. Đã thiết kế, xem dòng 09:58 |
 | Tem dán ly trên chai | Bao bì chai trong app tính "Tem 2 mặt" 650 đ (theo bảng giá Hà gửi 13/11); cốc "Tem 1 mặt" 325 đ. Tùng 08/12: tem 325 đ/chiếc, 1 chai dán 1 tem, 1 ly cũng vậy | Tùng | Sửa giá vốn bao bì chai từ 3.177 đ xuống 2.852 đ (tem 325 đ)? Áp dụng từ ngày nào? |
 | Giá vật tư | Ly 1.400 đ, ống hút 140 đ, card 242 đ, dây 285 đ, lót ly 84 đ, chai 2.000 đ; nguồn như trên | Tùng | Các giá này đúng không? Đúng thì ghi thành giá chuẩn từng vật tư |
 | Số túi mỗi kg | Túi 1 ly, 2 ly đều tính 350 đ/túi | Hà đếm | Một kg túi 1 ly và túi 2 ly có bao nhiêu túi? |

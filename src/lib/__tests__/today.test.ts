@@ -34,7 +34,7 @@ describe('thẻ Hôm nay', () => {
     expect(states(s1)).toBe('start:done photo:done end:now out:now report:todo');
     expect(s1.find((x) => x.key === 'end')!.sub).toBe('Ghi lúc 10:20 (mở từ 08:00, ghi trước 10:20 thì báo chủ)');
     expect(s1.find((x) => x.key === 'out')!.sub).toBe('Kết thúc ca 11:00, chấm ra sau giờ này. Chấm sớm thì chờ chủ duyệt');
-    expect(todaySteps({ me: me({}), st: st2, pending: null, cashOpen: 200000, ended: false, nowHM: '10:35', photosDone: true }).find((x) => x.key === 'end')!.sub).toBe('Đến giờ ghi (10:20): cân nguyên liệu, đếm tiền cuối ca');
+    expect(todaySteps({ me: me({}), st: st2, pending: null, cashOpen: 200000, ended: false, nowHM: '10:35', photosDone: true }).find((x) => x.key === 'end')!.sub).toBe('Đến giờ ghi (10:20): đếm tiền cuối ca, cân nguyên liệu');
     const out = me({ out_id: 'o', out_time: '11:10', out_photos: ['c', 'd'] });
     expect(states(todaySteps({ me: me({}), st: st2, pending: null, cashOpen: 200000, ended: true, nowHM: '10:50', photosDone: true }))).toBe('start:done photo:done end:done out:now report:todo');
     // Tùng 18/12 (HN04): đã ghi cuối ngày thì cả dòng bấm được để xem lại
