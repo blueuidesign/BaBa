@@ -10,6 +10,7 @@ Sổ ghi thông tin gốc, theo quy tắc trong `CLAUDE.md` (Tùng 07/12/2026): 
 
 | Ngày | Ai | Nội dung |
 | --- | --- | --- |
+| 24/12/2026 11:46 | Tùng (test) | Chọn "Bấm trên máy tính của bạn" cho phần test trên app thật (Tùng tự đăng nhập tài khoản test, chỉ ba cơ sở test) | Đang nhờ kết nối máy tính |
 | 24/12/2026 10:04 | Tùng (test) | "lập kế hoachj test đầy đủ nhé, bạn nhớ phải test ở chi nhanh nào chưa?" | Đã lập kế hoạch 77 ca, chờ duyệt. Chỉ test ở Bếp test, Test - Hạ Long, Quầy Hồng Gai |
 | 24/12/2026 09:41 | Tùng (tặng quà) | "ở chức năng báo cáo quà đã tặng, hiện đã có ở báo cáo tháng, cần thêm vào báo cáo ngày nữa nhé, hiển thị tương tự" | Đã làm: thẻ Quà đã tặng hiện cả ở Báo cáo, tab Ngày |
 | 24/12/2026 09:10 | Tùng | "chưa cần lớp chặn, còn việc gì khác không" (trả lời câu hỏi bổ sung lớp chặn Buffet quá 200 g ở database) | Gỡ trigger của 0179 ở database (0209); màn Buffet vẫn chặn quá 200 g và số lẻ như từ 16/12 |
