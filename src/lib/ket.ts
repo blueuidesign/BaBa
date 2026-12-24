@@ -51,7 +51,8 @@ export async function fetchKet(oid: string, date: string): Promise<Ket> {
         const h = s.hand;
         if (s.lech) lines.push({ label: s.lech < 0 ? 'Đếm lúc bàn giao thiếu' : 'Đếm lúc bàn giao thừa', sign: s.lech < 0 ? '−' : '+', vnd: Math.abs(s.lech), sub: `Đếm được ${vnd(h.counted_vnd || 0)} lúc ${hm(h.created_at)}` });
         if (h.topup_vnd) lines.push({ label: 'Nhân viên bù lúc bàn giao', sign: '+', vnd: h.topup_vnd });
-        if (h.handback) {
+        if (h.cancel_topup) lines.push({ label: 'Lần bàn giao đã hủy', sign: '', vnd: 0, sub: h.note || undefined }); // 0216, HB04
+        else if (h.handback) {
           lines.push({ label: 'Nhân viên đưa chủ', sign: '−', vnd: h.box_vnd ?? h.declared_vnd, sub: `Bàn giao ${hm(h.created_at)}` });
           if (h.keep_vnd) lines.push({ label: 'Chủ đưa lại làm két', sign: '+', vnd: h.keep_vnd });
         } else lines.push({ label: 'Giao chủ', sign: '−', vnd: h.declared_vnd, sub: `${hm(h.created_at)}` });

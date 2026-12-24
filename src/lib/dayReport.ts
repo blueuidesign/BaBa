@@ -84,7 +84,7 @@ export async function fetchDayReport(outletId: string, date: string): Promise<Da
     byProduct: ((byProduct.data || []) as { product_id: string; qty: number }[]).filter((r) => r.qty > 0).sort((a, b) => b.qty - a.qty),
     att,
     // Lần giao sau khi ghi cuối ngày (0154: lần giao giữa ca nằm ở mục Giao chủ trong ca)
-    handover: hand.find((h) => h.state !== 'cancelled' && !h.in_shift) || null,
+    handover: hand.find((h) => h.state !== 'cancelled' && !h.cancel_topup && !h.in_shift) || null,
     taken: takenOf(hand, outletId, date, op?.created_at || null).rows,
     laterBu: laterTopups(hand, outletId, date),
     damageVnd: ((dmg.data || []) as { total_vnd: number }[]).reduce((a, r) => a + r.total_vnd, 0),
@@ -310,7 +310,7 @@ export async function fetchMonthSummaries(outletIds: string[], from: string, to:
   const get = (o: string, d: string) => { const k = key(o, d); if (!map.has(k)) map.set(k, { outletId: o, date: d, ended_at: null, revenue: 0, cashDiff: null, counted: false, handover: null, attended: false }); return map.get(k)!; };
   for (const e of (ends.data || []) as any[]) { const s = get(e.outlet_id, e.business_date); s.ended_at = e.created_at; s.counted = e.cash_counted_vnd != null; const w = withLive(e, live.get(key(e.outlet_id, e.business_date))); s.cashDiff = cashDiff(w); s.topup = buVnd(w, s.cashDiff, laterTopups(hands, e.outlet_id, e.business_date)); }
   for (const v of (sales.data || []) as any[]) get(v.outlet_id, v.business_date).revenue = v.revenue_vnd || 0;
-  for (const h of hands) if (h.state !== 'cancelled' && outletIds.includes(h.outlet_id)) get(h.outlet_id, h.business_date).handover = h;
+  for (const h of hands) if (h.state !== 'cancelled' && !h.cancel_topup && outletIds.includes(h.outlet_id)) get(h.outlet_id, h.business_date).handover = h;
   for (const k of atts.flat()) { const [o, d] = k.split('|'); get(o, d).attended = true; }
   return [...map.values()].sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0));
 }
@@ -339,7 +339,7 @@ export async function fetchMyReports(outletId: string, userId: string, from: str
     const w = withLive(e, live.get(`${outletId}|${e.business_date}`)), cd = cashDiff(w);
     return { date: e.business_date, ended_at: e.created_at, late: localDate(e.created_at) > e.business_date || localHM(e.created_at) > deadline,
       revenue: rev.get(e.business_date) || 0, cashDiff: cd, topup: buVnd(w, cd, laterTopups(hands, outletId, e.business_date)), counted: e.cash_counted_vnd != null, over: ws.filter((w) => w.over).length, weighed: ws.length > 0,
-      handover: hands.find((h) => h.business_date === e.business_date && h.state !== 'cancelled') || null };
+      handover: hands.find((h) => h.business_date === e.business_date && h.state !== 'cancelled' && !h.cancel_topup) || null };
   }).sort((a, b) => (a.date < b.date ? 1 : -1));
   const myDays = new Set(atts.filter((r) => r.user_id === userId).map((r) => r.business_date));
   return { rows, shiftDays: myDays.size, late: rows.filter((r) => r.late) };

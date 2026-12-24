@@ -47,10 +47,12 @@ export default function OwnerCashHistory({ outletIds, ver }: { outletIds: string
     const mine = rows.filter((r) => outletIds.includes(r.outlet_id));
     // Bản cũ của lần đã sửa không hiện thành dòng riêng
     const editedH = new Set(mine.map((h) => h.edit_of).filter(Boolean));
+    // 0216: lần đã hủy mà còn giữ số đếm, tiền bù vẫn là lần đã hủy, không phải lần đã sửa
+    const keptH = new Set(mine.filter((h) => h.cancel_topup).map((h) => h.edit_of));
     const editedG = new Set([...gives.values()].map((g) => g.edit_of).filter(Boolean));
     return {
       hands: mine.filter((r) => r.state !== 'cancelled' && r.declared_vnd > 0),
-      handsX: mine.filter((r) => r.state === 'cancelled' && r.declared_vnd > 0 && !editedH.has(r.id)),
+      handsX: mine.filter((r) => r.state === 'cancelled' && r.declared_vnd > 0 && (!editedH.has(r.id) || keptH.has(r.id))),
       gives: [...gives.values()].filter((g) => g.state !== 'cancelled'),
       givesX: [...gives.values()].filter((g) => g.state === 'cancelled' && !editedG.has(g.id)),
       opens
