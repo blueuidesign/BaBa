@@ -31,6 +31,7 @@ File này gom các quyết định **đang còn hiệu lực**, xếp theo chủ
 | Gõ tên rồi lưu luôn: trùng một khách thì gắn, trùng nhiều thì phải chọn, tên mới thì tự tạo hồ sơ | 24/12 | — |
 | Một số điện thoại chỉ thuộc một khách. Ngày sinh cần ngày và tháng, năm không bắt buộc. Lưu số hoặc ngày sinh phải đánh dấu khách đồng ý | 24/12 | — |
 | Báo cáo của chi nhánh nào chỉ đếm đơn của chi nhánh đó; tổng các chi nhánh xem ở trang khách | 24/12 | — |
+| Hộp "Đã lưu đơn" có nút thêm số điện thoại, ngày sinh cho khách còn thiếu, hiện sau mỗi đơn tới khi đủ (S1), hộp tự đóng sau 30 giây (09:23). Số đã thuộc khách khác thì chỉ báo tên, không lưu, không tự gộp (S2) | 25/12 09:22 | — |
 
 ## 2. Cơ sở, người dùng, phân quyền
 
