@@ -14,13 +14,13 @@ const errMsg = (e: unknown) => (e as Error).message || 'lỗi không rõ';
 const g = (n: number) => Math.round(n).toLocaleString('vi-VN');
 const r2 = (n: number) => n.toLocaleString('vi-VN', { maximumFractionDigits: 2 });
 const INTRO: Record<Step, string> = {
-  1: 'Các loại cần ngâm theo kế hoạch giao. Ngâm món nào thì nhập số mang đi ngâm và bấm Đã ngâm. Ngâm xong thành Sơ chế, tính theo gam khô. Ngâm lâu thì cứ để đó, lúc khác mở lại màn này làm tiếp.',
+  1: 'Các loại cần ngâm theo kế hoạch nấu-giao. Ngâm món nào thì nhập số mang đi ngâm và bấm Đã ngâm. Ngâm xong thành Sơ chế, tính theo gam khô. Ngâm lâu thì cứ để đó, lúc khác mở lại màn này làm tiếp.',
   2: 'Hạt đã ngâm: mang hết đi nấu, chỉ nhập tổng số cân sau khi nấu (nấu nhiều nồi thì cộng lại). Món lấy từ Gốc thì app lấy theo kế hoạch, bấm Sửa nếu lấy khác.',
   3: 'Có bao nhiêu mang hết đi rang hoặc tách. Làm xong nhập tổng số cân sau và bấm xác nhận.',
-  4: 'So kế hoạch giao với hàng Sẵn dùng bếp đang có. Chốt rồi vẫn sửa được khi chưa lập phiếu giao.'
+  4: 'So kế hoạch nấu-giao với hàng Sẵn dùng bếp đang có. Chốt rồi vẫn sửa được khi chưa lập phiếu giao.'
 };
 
-/** Màn Chế biến (thiết kế CB01–CB06; migration 0143): 4 bước Ngâm · Nấu · Rang, tách · Rà soát, theo kế hoạch giao đang chạy. */
+/** Màn Chế biến (thiết kế CB01–CB06; migration 0143): 4 bước Ngâm · Nấu · Rang, tách · Rà soát, theo kế hoạch nấu-giao đang chạy. */
 export default function Prep() {
   const { outlet } = useApp();
   const toast = useToast();
@@ -61,8 +61,8 @@ export default function Prep() {
     return (
       <div className="screen">{head}
         <main className="main no-nav">
-          <Empty icon="blender" title="Chưa có kế hoạch giao" text="Màn Chế biến tính số cần ngâm, nấu, rang theo kế hoạch giao đang chạy. Lên kế hoạch trước rồi quay lại.">
-            <Link to="/bep/ke-hoach" className="btn">Lên kế hoạch giao</Link>
+          <Empty icon="blender" title="Chưa có kế hoạch nấu-giao" text="Màn Chế biến tính số cần ngâm, nấu, rang theo kế hoạch nấu-giao đang chạy. Lên kế hoạch trước rồi quay lại.">
+            <Link to="/bep/ke-hoach" className="btn">Lên kế hoạch nấu-giao</Link>
           </Empty>
         </main>
       </div>
@@ -274,7 +274,7 @@ export default function Prep() {
                 <strong style={{ textAlign: 'right', color: l.short ? 'var(--danger)' : 'var(--ok)' }}>{l.cups}</strong>
               </div>
             ))}
-            <span className="xs muted" style={{ display: 'block', paddingTop: 6 }}>Phần có = phần chia cho món này khi nguyên liệu thiếu. Đủ ly = phần có ÷ gam mỗi ly, làm tròn xuống. Nguyên liệu không nằm trong kế hoạch giao (tươi, chi nhánh tự dùng) không tính.</span>
+            <span className="xs muted" style={{ display: 'block', paddingTop: 6 }}>Phần có = phần chia cho món này khi nguyên liệu thiếu. Đủ ly = phần có ÷ gam mỗi ly, làm tròn xuống. Nguyên liệu không nằm trong kế hoạch nấu-giao (tươi, chi nhánh tự dùng) không tính.</span>
           </section>
           {monRow.why.length > 0 && unfinished.length > 0 && (
             <section className="card" style={{ display: 'grid', gap: 4 }}>
@@ -331,7 +331,7 @@ export default function Prep() {
                 <section className="card" style={{ display: 'grid', gap: 4 }}>
                   <div className="row between"><span className="strong" style={{ fontSize: 16 }}>Làm được {cupCan} / {cupPlan} ly</span>
                     <span className={`badge ${cupCan < cupPlan ? 'danger' : 'ok'}`}>{cupCan < cupPlan ? `Thiếu ${cupPlan - cupCan} ly` : 'Đủ'}</span></div>
-                  <span className="xs muted">So với kế hoạch giao: {byOutlet.map((o) => `${o.outlet} ${o.plan} ly`).join(', ')}. Tính từ hàng Sẵn dùng bếp đang có.</span>
+                  <span className="xs muted">So với kế hoạch nấu-giao: {byOutlet.map((o) => `${o.outlet} ${o.plan} ly`).join(', ')}. Tính từ hàng Sẵn dùng bếp đang có.</span>
                   <div style={{ display: 'flex', height: 8, borderRadius: 4, overflow: 'hidden', background: '#f3d6d3', marginTop: 4 }}><span style={{ width: `${cupPlan ? (cupCan / cupPlan) * 100 : 100}%`, background: 'var(--brand)' }} /></div>
                 </section>
                 {byOutlet.map((o) => (
@@ -371,7 +371,7 @@ export default function Prep() {
             <section className="card" style={{ display: 'grid', gap: 4 }}>
               <div className="row between"><span className="strong" style={{ fontSize: 16 }}>{short.length ? `Thiếu ${short.length} / ${review.length + direct.length} loại` : 'Đủ hàng theo kế hoạch'}</span>
                 <span className={`badge ${short.length ? 'danger' : 'ok'}`}>{short.length ? 'Còn thiếu' : 'Đủ'}</span></div>
-              <span className="xs muted">So với kế hoạch giao {plan.outlets.join(', ')}: {plan.cups} ly. Có = Sẵn dùng bếp đang có + phần đã lập phiếu giao.</span>
+              <span className="xs muted">So với kế hoạch nấu-giao {plan.outlets.join(', ')}: {plan.cups} ly. Có = Sẵn dùng bếp đang có + phần đã lập phiếu giao.</span>
             </section>
             {short.length > 0 && <section className="card"><h3 className="small strong" style={{ margin: '0 0 4px' }}>Thiếu</h3>{table(short, 'Sẵn dùng', true)}</section>}
             {unfinished.length > 0 && (

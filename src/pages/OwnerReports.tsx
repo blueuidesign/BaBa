@@ -260,7 +260,7 @@ export function ExpiryReport() {
                   <span className="num">{o.rates.length ? o.rates.map((r) => (r.pct == null ? '–' : `${r.pct}%`)).join(' · ') : 'chưa đủ lần giao'}</span></div>
               ))}
               {!data.return_rates.length && <span className="small muted">Chưa có chi nhánh nào dùng bếp.</span>}
-              <span className="xs muted" style={{ display: 'block', marginTop: 4 }}>Trả về nhiều nghĩa là số ly ở kế hoạch đang cao hơn sức bán. Chỉnh ở Kế hoạch giao hoặc Thiết lập.</span>
+              <span className="xs muted" style={{ display: 'block', marginTop: 4 }}>Trả về nhiều nghĩa là số ly ở kế hoạch đang cao hơn sức bán. Chỉnh ở Kế hoạch nấu-giao hoặc Thiết lập.</span>
             </section>
           </>
         )}

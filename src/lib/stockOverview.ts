@@ -16,7 +16,10 @@ export type OverviewItem = {
 };
 /** Ly chia sẵn của một món (0207): sổ riêng, không cộng vào gam nguyên liệu. held: số chai tồn đang tính là làm từ ly. */
 export type CupStock = { product_id: string; name: string; fresh: number; frozen: number; held: number; fresh_id: string | null; frozen_id: string | null; lots: Lot[]; frozen_since: string | null };
+/** 0224: nồi mang đi nấu mà chưa cân: đã trừ kho gốc hoặc sơ chế, chưa cộng sẵn dùng. */
+export type Pot = { id: string; raw_id: string; name: string; qty: number; at: string };
 export type StockOverview = {
+  cooking?: Pot[];
   kitchen: boolean; weighed: { date: string; at: string } | null; schedule: WeighSchedule | null;
   cups: CupStock[]; counted: string[]; items: OverviewItem[];
 };
@@ -25,7 +28,7 @@ export async function fetchStockOverview(outletId: string): Promise<StockOvervie
   const { data, error } = await supabase.rpc('fn_stock_overview', { p_outlet: outletId });
   if (error) throw error;
   const d = data as StockOverview;
-  return { ...d, cups: (d.cups || []).map((c) => ({ ...c, lots: normLots(c.lots) })), counted: d.counted || [], items: (d.items || []).map((i) => ({ ...i, lots: normLots(i.lots), dry: Number(i.dry), soaked: Number(i.soaked), ready: i.ready == null ? null : Number(i.ready), frozen: Number(i.frozen),
+  return { ...d, cooking: (d.cooking || []).map((p) => ({ ...p, qty: Number(p.qty) })), cups: (d.cups || []).map((c) => ({ ...c, lots: normLots(c.lots) })), counted: d.counted || [], items: (d.items || []).map((i) => ({ ...i, lots: normLots(i.lots), dry: Number(i.dry), soaked: Number(i.soaked), ready: i.ready == null ? null : Number(i.ready), frozen: Number(i.frozen),
     ratio: Number(i.ratio) || 1, total_raw: Number(i.total_raw), use_raw: Number(i.use_raw) })) };
 }
 

@@ -126,7 +126,7 @@ export function kitchenSteps(a: { plan: ActivePlan | null; returns: { from_name:
   // Thứ tự (Tùng 09/12 16:01): lên kế hoạch → nấu → chia hàng → chi nhánh đã ghi cuối ngày → nhận hàng trả về.
   // Không có phiếu trả về thì dòng nhận hàng mờ (state 'none'), nằm cuối.
   const steps: KitchenStep[] = [
-    { key: 'plan', title: 'Lên kế hoạch giao', to: '/bep/ke-hoach', action: 'Lên kế hoạch', state: cur ? 'done' : 'todo',
+    { key: 'plan', title: 'Lên kế hoạch nấu-giao', to: '/bep/ke-hoach', action: 'Lên kế hoạch', state: cur ? 'done' : 'todo',
       sub: cur ? `Đã chốt ${cur.cups} ly cho ${cur.outlets.length} chi nhánh, ngày ${dm(cur.date)}` : plan ? `Lần trước chốt ngày ${dm(plan.date)}, đã lập đủ phiếu giao` : 'Chưa có kế hoạch nào' },
     // 0143 (Tùng 10/12 15:06): một việc Chế biến 4 bước thay cho Ngâm hạt và Nấu, ghi mẻ nấu
     { key: 'cook', title: 'Chế biến: ngâm, nấu, rang', to: '/bep/che-bien', action: 'Mở chế biến', state: !cur ? 'todo' : (a.prep ? a.prep.closed : cooked) ? 'done' : 'todo',

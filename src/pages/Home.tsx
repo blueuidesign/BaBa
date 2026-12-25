@@ -14,6 +14,8 @@ import { allCards, fetchPrep, STEP_LABEL, stepCount, type Step } from '../lib/pr
 import { fetchKitchenStates } from '../lib/kitchenStates';
 import { fetchTransfers, qtyLabel, transferNotices, waitingToReceive } from '../lib/transfers';
 import { fetchStockTasks, taskTitle } from '../lib/dueStock';
+import FlowTasks from '../components/FlowTasks';
+import { fetchFlow } from '../lib/flow';
 import NoticeCard from '../components/NoticeCard';
 import { fetchCookBatches, kitchenSteps } from '../lib/cookBatch';
 import { fetchKitchenStock, freshGrams, frozenGrams } from '../lib/kitchenStock';
@@ -51,7 +53,7 @@ export default function Home() {
   const { data, loading, reload } = useLoad(async (oid) => {
     // Bước Báo cáo cuối ngày xong khi đã bấm Sao chép báo cáo (0123, Tùng 09/12 16:36)
     const copiedP = supabase.from('day_end_copies').select('at').eq('outlet_id', oid).eq('business_date', today).order('at').limit(1);
-    const [sales, stock, recent, closes, cashOpen, handovers, att, attSt, pendingDay, grants, transfers, kitchen, kstock, photos, attn, soak, states, reminders, syrupPlan, stockView, tasks] = await Promise.all([
+    const [sales, stock, recent, closes, cashOpen, handovers, att, attSt, pendingDay, grants, transfers, kitchen, kstock, photos, attn, soak, states, reminders, syrupPlan, stockView, tasks, flow] = await Promise.all([
       fetchDaySales(oid, today),
       fetchStock(oid),
       supabase
@@ -90,7 +92,9 @@ export default function Home() {
       // Tồn kho theo từng trạng thái (0194) cho thẻ Thông tin kho. Lỗi thì ẩn thẻ.
       fetchStockOverview(oid).catch(() => null),
       // Việc chủ nhờ làm với hàng sắp hết hạn (0207)
-      outlet?.model !== 'KITCHEN' ? fetchStockTasks(oid).then((l) => l.filter((t) => t.status === 'open')).catch(() => []) : Promise.resolve([])
+      outlet?.model !== 'KITCHEN' ? fetchStockTasks(oid).then((l) => l.filter((t) => t.status === 'open')).catch(() => []) : Promise.resolve([]),
+      // Kế hoạch nấu-giao kiểu mới (0224): null khi cơ sở chưa bật
+      fetchFlow(oid).catch(() => null)
     ]);
     // Két còn (TM20, TM21): chỉ chi nhánh
     const ket = outlet?.model !== 'KITCHEN' ? await fetchKet(oid, today).catch(() => null) : null;
@@ -109,7 +113,7 @@ export default function Home() {
       handovers,
       // 0154: giao nhiều lần trong ngày được
       cashToday: handovers.filter((h) => h.outlet_id === oid && h.business_date === today && h.state !== 'cancelled' && h.declared_vnd > 0),
-      sales, stock, recent: recent.data || [], soak, states, reminders, syrupPlan, stockView,
+      sales, stock, recent: recent.data || [], soak, states, reminders, syrupPlan, stockView, flow,
       ended: (closes.data || [])[0]?.business_date === today, endedAt: (closes.data || [])[0]?.business_date === today ? ((closes.data || [])[0] as any).created_at as string : null, lastEnd: lastEnd,
       cashOpen: (cashOpen.data || [])[0]?.amount_vnd as number | undefined,
       reportCopiedAt: (((await copiedP).data || [])[0] as { at: string } | undefined)?.at || null
@@ -205,6 +209,7 @@ export default function Home() {
           const pp = data.soak;
           const pc = pp ? allCards(pp.items) : [];
           const prep = pp ? { closed: !!pp.closed, steps: ([1, 2, 3] as Step[]).map((x) => ({ label: STEP_LABEL[x], ...stepCount(pc, x) })) } : null;
+          if (data.flow) return <FlowTasks f={data.flow} returns={data.toReceive} />;
           const steps = kitchenSteps({ plan: data.kitchen?.plan || null, returns: data.toReceive, returnTo: data.toReceive.length === 1 ? `/giao-hang/${data.toReceive[0].id}` : '/giao-hang', branches: data.kstock?.branches, prep });
           const items = data.kitchen?.items || [];
           const low = data.stock.filter((r) => r.needs_order);
@@ -226,6 +231,9 @@ export default function Home() {
             </>
           );
         })()}
+
+        {/* 0224: chi nhánh tự ngâm, tự nấu theo kế hoạch của mình; tắt cờ thì ẩn */}
+        {outlet.model !== 'KITCHEN' && data.flow && <FlowTasks f={data.flow} />}
 
         {/* Nhắc việc theo thứ (HN06, HN07; Tùng duyệt 22/12): chỉ để đọc, hôm nào không có thì ẩn */}
         {outlet.model !== 'KITCHEN' && <ReminderCard list={remindersOn(data.reminders, outlet.id, weekdayOf(today))} wd={weekdayOf(today)} />}

@@ -1,6 +1,6 @@
 import { supabase } from './supabase';
 
-/** Kế hoạch giao của bếp (migration 0101, thiết kế BC02, BC03): số ly từng món cho từng chi nhánh → gam từng loại cần giao và cần nấu. */
+/** Kế hoạch nấu-giao của bếp (migration 0101, thiết kế BC02, BC03): số ly từng món cho từng chi nhánh → gam từng loại cần giao và cần nấu. */
 /** 0136: needs_soak loại cần ngâm (nấu từ đã ngâm, cook_ratio tính từ đã ngâm), soak_ratio gam đã ngâm từ 1 g khô, kitchen_soaked đã ngâm bếp có. */
 export type PlanIngredient = { ingredient_id: string; raw_id: string; name: string; unit: string; kitchen_cooked: number; kitchen_raw: number; /** gam đã nấu từ 1 g gốc (0122) */ cook_ratio?: number;
   needs_soak?: boolean; soak_ratio?: number; kitchen_soaked?: number };

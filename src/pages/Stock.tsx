@@ -8,7 +8,7 @@ import { Bottle, Header, Icon, Loading, Nav } from '../components/ui';
 import { fetchKitchenStock, lotFresh, type LotItem } from '../lib/kitchenStock';
 import { fetchTransfers, waitingToReceive } from '../lib/transfers';
 import { dueNotes, type Lot } from '../lib/dueStock';
-import { coverText, fetchStockOverview, lowFirst, supplyQty, supplyRows, withLow, type OverviewItem, type SupplyRow } from '../lib/stockOverview';
+import { coverText, fetchStockOverview, lowFirst, supplyQty, supplyRows, withLow, type OverviewItem, type Pot, type SupplyRow } from '../lib/stockOverview';
 
 const g = (n: number) => `${n < 0 ? '−' : ''}${Math.abs(Math.round(n)).toLocaleString('vi-VN')}`;
 const line = '1px solid var(--border)';
@@ -70,7 +70,7 @@ function Supply({ t, rows, w, all }: { t: string; rows: SupplyRow[]; w?: string;
   );
 }
 /** Bảng nguyên liệu 4 cột; chữ nhỏ dưới số ghi loại đó đã được làm gì (Tùng 22/12 21:07). */
-function MainTable({ items, foot, kitchen }: { items: OverviewItem[]; foot: string; kitchen: boolean }) {
+function MainTable({ items, foot, kitchen, cooking = [] }: { items: OverviewItem[]; foot: string; kitchen: boolean; cooking?: Pot[] }) {
   const [open, setOpen] = useState(false);
   const all = lowFirst(items);
   const cell = (v: number | null, id: string | null, w?: string | null, base = '/kho') => {
@@ -84,7 +84,7 @@ function MainTable({ items, foot, kitchen }: { items: OverviewItem[]; foot: stri
         <thead><tr className="muted">{['', 'Gốc', 'Sơ chế', 'Sẵn dùng', 'Cấp đông'].map((h, i) => <th key={h} style={{ fontWeight: 600, fontSize: 12, textAlign: i ? 'right' : 'left', padding: '0 0 6px 4px' }}>{h}</th>)}</tr></thead>
         <tbody>{cut(all, open).map((i) => (
           <tr key={i.ingredient_id} style={{ borderTop: line }}>
-            <td style={{ padding: '8px 0', ...(i.low ? warn : {}) }}><Link to={`/kho/${i.ingredient_id}`} style={plain}>{i.name}</Link><Due lots={i.lots} unit={i.unit} /></td>
+            <td style={{ padding: '8px 0', ...(i.low ? warn : {}) }}><Link to={`/kho/${i.ingredient_id}`} style={plain}>{i.name}</Link><Due lots={i.lots} unit={i.unit} />{cooking.some((p) => p.raw_id === i.ingredient_id) && <span className="xs muted" style={{ display: 'block' }}>đang nấu {g(cooking.reduce((a, p) => a + (p.raw_id === i.ingredient_id ? p.qty : 0), 0))} g</span>}</td>
             {cell(i.dry, i.ingredient_id)}
             {cell(i.prep_label ? i.soaked : null, i.soaked_id, i.prep_label)}
             {cell(i.ready, i.ready_id, i.ready_label, kitchen ? undefined : '/kho/con')}
@@ -143,7 +143,7 @@ export default function Stock() {
       <>
         <Buy t="Nhập hàng" />
         {lows.length > 0 && <section className="card" style={{ gap: 4, background: 'var(--warn-bg)' }}><span style={warn}>{lows.length} loại sắp thiếu</span><span className="small">{lows.map((x) => x.name).join(', ')}</span></section>}
-        <MainTable kitchen={kitchen} items={items} foot={kitchen ? 'Số đỏ: đã giao đi mà chưa ghi mẻ nấu.' : w ? `Theo lần kiểm ${w}, đã trừ phần bán sau đó.` : 'Chi nhánh chưa kiểm lần nào nên số lấy theo sổ.'} />
+        <MainTable cooking={o.cooking} kitchen={kitchen} items={items} foot={kitchen ? 'Số đỏ: đã giao đi mà chưa ghi mẻ nấu.' : w ? `Theo lần kiểm ${w}, đã trừ phần bán sau đó.` : 'Chi nhánh chưa kiểm lần nào nên số lấy theo sổ.'} />
         <section className="card" style={{ gap: 0, paddingBottom: nCups ? 6 : undefined }}>
           <div className="row between" style={{ paddingBottom: nCups ? 8 : 0 }}><span className="strong">Đã chia theo ly</span>{nCups ? <strong className="num">{nCups} ly</strong> : <span className="small muted">chưa có</span>}</div>
           {nCups > 0 && cups}

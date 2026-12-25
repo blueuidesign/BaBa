@@ -1,18 +1,20 @@
 import { Link, useParams } from 'react-router-dom';
 import { useApp } from '../lib/app';
 import { useLoad } from '../lib/data';
-import { ddmm, timeHM, unitLabel } from '../lib/format';
+import { ddmm, timeHM, unitLabel, vnToday } from '../lib/format';
 import { Empty, Header, Loading } from '../components/ui';
-import { fetchPlanDetail, fetchPlanHistory } from '../lib/kitchenStock';
+import { useFlowOn } from '../components/FlowBits';
+import { fetchPlanDetail, fetchPlanHistory, planState } from '../lib/kitchenStock';
 
 const g = (n: number) => Math.round(n).toLocaleString('vi-VN');
 const ST: Record<string, string> = { sent: 'Chờ nhận', received: 'Đã nhận', disputed: 'Chờ chốt', cancelled: 'Đã hủy' };
 
 /**
- * Chi tiết một kế hoạch giao đã chốt (Tùng 09/12/2026 19:58: "Cần xem lại chi tiết của lịch sử kế hoạch").
+ * Chi tiết một kế hoạch nấu-giao đã chốt (Tùng 09/12/2026 19:58: "Cần xem lại chi tiết của lịch sử kế hoạch").
  * Số ly từng món từng chi nhánh, cần nấu và đã nấu từng loại, gam giao từng chi nhánh, phiếu giao đã lập.
  */
 export default function PlanDetail() {
+  const flowOn = useFlowOn();
   const { id = '' } = useParams();
   const { outlet, catalog } = useApp();
   const { data, loading, error } = useLoad(async (oid) => {
@@ -30,7 +32,7 @@ export default function PlanDetail() {
 
   return (
     <div className="screen">
-      <Header title="Chi tiết kế hoạch" sub={p ? `Chốt ${ddmm(p.date)} ${timeHM(p.created_at)} · ${p.by}` : outlet.name} back="/bep/ke-hoach/lich-su" />
+      <Header title="Chi tiết kế hoạch" sub={p ? `${p.for_date ? `Giao ${ddmm(p.date)}, chốt` : `Chốt ${ddmm(p.date)}`} ${timeHM(p.created_at)} · ${p.by}` : outlet.name} back="/bep/ke-hoach/lich-su" />
       <main className="main no-nav">
         {loading && !data ? <Loading /> : error || !p || !d ? (
           <Empty icon="truck" title="Không mở được kế hoạch này" text={error || 'Kế hoạch không thuộc bếp đang chọn hoặc đã quá 60 ngày.'}>
@@ -39,11 +41,11 @@ export default function PlanDetail() {
         ) : (
           <>
             <section className="card" style={{ display: 'grid', gap: 4 }}>
-              <div className="row between"><span className="strong">{p.cups} ly</span><span className={`badge ${p.status === 'active' ? 'info' : 'muted'}`}>{p.status === 'active' ? 'Đang chạy' : 'Đã thay'}</span></div>
+              <div className="row between"><span className="strong">{p.cups} ly</span><span className={`badge ${planState(p, vnToday(), !!flowOn).on ? 'info' : 'muted'}`}>{planState(p, vnToday(), !!flowOn).label}</span></div>
               <div className="row between small"><span>Cần nấu</span><span className="num">{g(p.cook_g)} g</span></div>
               <div className="row between small"><span>Đã nấu xong</span><span className="num">{g(p.cooked_g)} g</span></div>
               <div className="row" style={{ gap: 6, marginTop: 4 }}>
-                <Link to={`/bep/ke-hoach?sua=${p.id}`} className="btn secondary sm">Sửa kế hoạch</Link>
+                {planState(p, vnToday(), !!flowOn).edit && <Link to={planState(p, vnToday(), !!flowOn).edit!} className="btn secondary sm">Sửa kế hoạch</Link>}
                 <span className="xs muted grow">Xóa ở màn Lịch sử kế hoạch.</span>
               </div>
             </section>
@@ -101,7 +103,7 @@ export default function PlanDetail() {
               )) : (
                 <>
                   <span className="small muted">Chưa lập phiếu giao từ kế hoạch này.</span>
-                  {p.status === 'active' && <Link to="/bep/chia-hang" className="btn secondary block" style={{ marginTop: 8 }}>Chia hàng</Link>}
+                  {planState(p, vnToday(), !!flowOn).on && <Link to="/bep/chia-hang" className="btn secondary block" style={{ marginTop: 8 }}>Chia hàng</Link>}
                 </>
               )}
             </section>

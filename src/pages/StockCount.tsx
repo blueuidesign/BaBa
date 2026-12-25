@@ -9,7 +9,8 @@ import { WeighList } from '../components/WeighStep';
 import { MiniStep } from '../components/WeighParts';
 import { SYRUP_DEFAULT, buildWeighs, fetchWeighBoxes, itemNet, type CupCount, type SyrupCfg, type WeighBox, type WeighInput } from '../lib/weigh';
 import { fetchOrgSettings } from '../lib/settings';
-import { countItems, fetchStockOverview, missingStates, supplyRows } from '../lib/stockOverview';
+import PotsSheet from '../components/PotsSheet';
+import { countItems, fetchStockOverview, missingStates, supplyRows, type Pot } from '../lib/stockOverview';
 import { BOTTLE_CODE, BOTTLE_PARTS, COUNT_REASONS, bottleTotal, countDraftKey, countLines, packGroups, readCountDraft, reviewOf, type BottleParts, type CountMode, type CountReason, type PreviewRow } from '../lib/stockCount';
 
 const f1 = (n: number) => `${n < 0 ? '−' : ''}${(Math.round(Math.abs(n) * 10) / 10).toLocaleString('vi-VN')}`;
@@ -48,6 +49,7 @@ export default function StockCount() {
   const [boxes, setBoxes] = useState<WeighBox[]>([]);
   const [cfg, setCfg] = useState<SyrupCfg>(SYRUP_DEFAULT);
   const [err, setErr] = useState<string | null>(null);
+  const [pots, setPots] = useState<Pot[] | null>(null); // 0224: nồi đang nấu chưa cân
   const [busy, setBusy] = useState(false);
   const [showSame, setShowSame] = useState(false);
   const [clientId] = useState(() => uuid());
@@ -108,7 +110,7 @@ export default function StockCount() {
     if (e) return setErr(`Chưa xem lại được: ${errorText(e).replace(/\.$/, '')}. Số đã gõ vẫn còn, bấm lại.`);
     setPreview(((d as PreviewRow[]) || []).map((r) => ({ ...r, ingredient_id: r.ingredient_id || `ly|${r.product_id}|${r.cup_state}`, book: Number(r.book), actual: Number(r.actual), money: Number(r.money) })));
   }
-  async function save() {
+  async function save(out?: string[]) {
     const p = payload();
     if (typeof p === 'string') return setErr(p);
     const rv = reviewOf(preview!);
@@ -117,8 +119,9 @@ export default function StockCount() {
     setBusy(true); setErr(null);
     const r = mode === 'count' ? COUNT_REASONS.find((x) => x.id === reason) : undefined;
     const { error: e } = await supabase.rpc('fn_post_count', { p: { outlet_id: outlet!.id, client_id: clientId, mode, reason: r ? r.label : mode === 'reset' ? 'Kiểm lại từ đầu' : 'Khớp sổ', note: note.trim() || null,
-      lines: p.lines.map((l) => ({ ...l, reason: r?.line || null })), weighs: p.weighs, cups: p.cups } });
+      lines: p.lines.map((l) => ({ ...l, reason: r?.line || null })), weighs: p.weighs, cups: p.cups, ...(out ? { pots_out: out } : {}) } });
     setBusy(false);
+    if ((e as { hint?: string } | null)?.hint === 'POTS') return setPots((await fetchStockOverview(outlet!.id).catch(() => null))?.cooking || []);
     if (e) return setErr(`Chưa lưu được: ${errorText(e).replace(/\.$/, '')}. Số đã gõ vẫn còn, kiểm tra mạng rồi bấm lại.`);
     try { localStorage.removeItem(countDraftKey(outlet!.id)); } catch { /* bỏ qua */ }
     setLoadedFor(null);
@@ -223,7 +226,8 @@ export default function StockCount() {
           {err && <span className="err">{err}</span>}
           <div className="row" style={{ gap: 8 }}>
             <button type="button" className="btn secondary lg" style={{ flex: 1 }} onClick={() => { setPreview(null); setErr(null); }}>Đếm lại</button>
-            <button type="button" className="btn lg" style={{ flex: 1 }} disabled={busy} onClick={save}>{busy ? 'Đang lưu…' : 'Lưu'}</button>
+            {pots && <PotsSheet pots={pots} onClose={() => setPots(null)} onOut={() => { const ids = pots.map((x) => x.id); setPots(null); save(ids); }} />}
+            <button type="button" className="btn lg" style={{ flex: 1 }} disabled={busy} onClick={() => save()}>{busy ? 'Đang lưu…' : 'Lưu'}</button>
           </div>
         </div>
       </div>

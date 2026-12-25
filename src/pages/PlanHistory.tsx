@@ -2,16 +2,18 @@ import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useApp } from '../lib/app';
 import { useLoad } from '../lib/data';
-import { ddmm, timeHM } from '../lib/format';
+import { ddmm, timeHM, vnDay, vnToday } from '../lib/format';
 import { Empty, Header, Loading, reasonDialog, useToast } from '../components/ui';
-import { fetchPlanHistory } from '../lib/kitchenStock';
+import { useFlowOn } from '../components/FlowBits';
+import { fetchPlanHistory, planState } from '../lib/kitchenStock';
 import { deletePlan } from '../lib/deliveryPlan';
 
 const g = (n: number) => Math.round(n).toLocaleString('vi-VN');
 const ST: Record<string, string> = { sent: 'Chờ nhận', received: 'Đã nhận', disputed: 'Chờ chốt', cancelled: 'Đã hủy' };
 
-/** Lịch sử kế hoạch giao (thiết kế BC02, nút "Lịch sử"): mỗi lần chốt, số ly từng chi nhánh, đã nấu bao nhiêu, phiếu giao đã lập. Xem chi tiết mở PlanDetail (Tùng 09/12 19:58). */
+/** Lịch sử kế hoạch nấu-giao (thiết kế BC02, nút "Lịch sử"): mỗi lần chốt, số ly từng chi nhánh, đã nấu bao nhiêu, phiếu giao đã lập. Xem chi tiết mở PlanDetail (Tùng 09/12 19:58). */
 export default function PlanHistory() {
+  const flowOn = useFlowOn();
   const { outlet, bump } = useApp();
   const nav = useNavigate();
   const toast = useToast();
@@ -34,19 +36,19 @@ export default function PlanHistory() {
       <main className="main no-nav">
         {err && <p role="alert" className="err" style={{ margin: 0 }}>{err}</p>}
         {loading && !data ? <Loading /> : !(data || []).length ? (
-          <Empty icon="truck" title="Chưa chốt kế hoạch nào" text="Kế hoạch được lưu khi bấm Chốt, bắt đầu chế biến ở màn Kế hoạch giao.">
-            <Link to="/bep/ke-hoach" className="btn">Lên kế hoạch giao</Link>
+          <Empty icon="truck" title="Chưa chốt kế hoạch nào" text="Kế hoạch được lưu khi bấm Chốt, bắt đầu chế biến ở màn Kế hoạch nấu-giao.">
+            <Link to="/bep/ke-hoach" className="btn">Lên kế hoạch nấu-giao</Link>
           </Empty>
         ) : (data || []).map((p) => (
           <section key={p.id} className="card" style={{ display: 'grid', gap: 4 }}>
-            <div className="row between"><span className="strong">Chốt ngày {ddmm(p.date)} · {p.cups} ly</span><span className={`badge ${p.status === 'active' ? 'info' : 'muted'}`}>{p.status === 'active' ? 'Đang chạy' : 'Đã thay'}</span></div>
-            <span className="xs muted">{p.by} chốt {timeHM(p.created_at)}</span>
+            <div className="row between"><span className="strong">{p.for_date ? 'Giao ngày' : 'Chốt ngày'} {ddmm(p.date)} · {p.cups} ly</span><span className={`badge ${planState(p, vnToday(), !!flowOn).on ? 'info' : 'muted'}`}>{planState(p, vnToday(), !!flowOn).label}</span></div>
+            <span className="xs muted">{p.by} chốt {timeHM(p.created_at)}{p.for_date ? ` ${ddmm(vnDay(p.created_at))}` : ''}</span>
             <span className="small">{p.outlets.map((o) => `${o.name} ${o.cups} ly`).join(' · ')}</span>
             <div className="row between small"><span>Cần nấu</span><span className="num">{g(p.cook_g)} g</span></div>
             <div className="row between small"><span>Đã nấu xong</span><span className="num">{g(p.cooked_g)} g</span></div>
             <div className="row" style={{ gap: 6, marginTop: 4, flexWrap: 'wrap' }}>
               <Link to={`/bep/ke-hoach/lich-su/${p.id}`} className="btn secondary sm">Xem chi tiết ›</Link>
-              <button type="button" className="btn secondary sm" onClick={() => nav(`/bep/ke-hoach?sua=${p.id}`)}>Sửa kế hoạch</button>
+              {planState(p, vnToday(), !!flowOn).edit && <button type="button" className="btn secondary sm" onClick={() => nav(planState(p, vnToday(), !!flowOn).edit!)}>Sửa kế hoạch</button>}
               <button type="button" className="btn quiet sm" onClick={() => remove(p.id, `chốt ${ddmm(p.date)}`)}>Xóa</button>
             </div>
             {p.transfers.length ? p.transfers.map((t) => (
