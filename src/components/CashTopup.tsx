@@ -16,7 +16,8 @@ export function TopupRows({ counted, topup, label = 'Nhân viên bù', small }: 
 const box = (on: boolean) => ({ border: on ? '1.5px solid var(--brand)' : '1px solid var(--border)', borderRadius: 12, background: on ? '#f3f8f5' : 'transparent', display: 'flex', flexDirection: 'column' as const });
 
 /** Bước 3 khi thiếu tiền: bù vào hộp hoặc không bù và ghi lý do (BU02–BU04). Dù bù vẫn có hàng chọn nhanh lý do (Tùng 23/12 10:13). */
-export default function CashTopup({ s, way, raw, onWay, onRaw, reasons, reason, onReason, note, onNote, hand }: {
+export default function CashTopup({ s, way, raw, onWay, onRaw, reasons, reason, onReason, note, onNote, hand, fix }: {
+  /** 0222: đang sửa số đã ghi, không phải làm lần lượt các bước đếm */ fix?: boolean;
   /** 0205: dùng ở màn Bàn giao (BU09–BU11): chữ khác, Không bù chỉ hỏi lý do khi bắt buộc */ hand?: { shift: boolean; whyHint: string };
   s: ReturnType<typeof topupState>; way: TopupWay; raw: string | null; onWay: (w: TopupWay) => void; onRaw: (v: string) => void;
   reasons: string[]; reason: string; onReason: (v: string) => void; note: string; onNote: (v: string) => void;
@@ -43,7 +44,7 @@ export default function CashTopup({ s, way, raw, onWay, onRaw, reasons, reason, 
   );
   return (
     <div role="radiogroup" aria-label="Xử lý tiền thiếu" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-      <div className="small strong">{hand ? 'Đếm lại, vẫn thiếu thì chọn một cách' : '4. Vẫn thiếu thì chọn một cách'}</div>
+      <div className="small strong">{hand ? 'Đếm lại, vẫn thiếu thì chọn một cách' : fix ? 'Phần còn thiếu thì chọn một cách' : '4. Vẫn thiếu thì chọn một cách'}</div>
       {option('bu', hand ? 'Bù tiền cho đủ' : 'Bù tiền vào hộp', 'Bạn bỏ tiền của mình vào cho đủ. Chủ vẫn thấy số thiếu và số đã bù.', (
         <>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>

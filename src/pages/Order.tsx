@@ -713,7 +713,7 @@ export default function Order() {
           <div className="sheet-back" onClick={() => setAskOut(null)} />
           <div className="sheet" role="alertdialog" aria-label="Sổ không còn đủ nguyên liệu">
             <strong style={{ fontSize: 17 }}>Sổ không còn đủ {askOut.s.name.toLowerCase()}</strong>
-            <span className="small">Một ly cần {askOut.s.need.toLocaleString('vi-VN')} g {askOut.s.name.toLowerCase()} đã nấu. Theo sổ, chi nhánh còn {Math.round(askOut.s.on_hand).toLocaleString('vi-VN')} g.</span>
+            <span className="small">{askOut.s.name.toLowerCase() === 'ly chia sẵn' ? `Món này bán bằng ly bếp chia sẵn. Theo sổ, chi nhánh còn ${Math.round(askOut.s.on_hand).toLocaleString('vi-VN')} ly.` : `Một ly cần ${askOut.s.need.toLocaleString('vi-VN')} g ${askOut.s.name.toLowerCase()} đã nấu. Theo sổ, chi nhánh còn ${Math.round(askOut.s.on_hand).toLocaleString('vi-VN')} g.`}</span>
             <span className="strong">Vẫn bán? Chọn lý do</span>
             {OUT_REASONS.map((r, i) => (
               <label key={r} className="row" style={{ gap: 8, minHeight: 40 }}>

@@ -31,9 +31,9 @@ begin
   perform t.login((f->>'owner')::uuid);
   h := null;
   begin
-    perform fn_edit_day_end(id0, jsonb_build_object('client_id', gen_random_uuid(), 'cash_counted_vnd', seen, 'cash_expected_seen', seen - 1000, 'lines', '[]'::jsonb));
+    perform fn_edit_day_end(id0, jsonb_build_object('client_id', gen_random_uuid(), 'cash_counted_vnd', seen, 'cash_expected_seen', seen - 1000, 'recount', true, 'lines', '[]'::jsonb));
   exception when others then get stacked diagnostics h = pg_exception_hint; end;
-  perform t.eq(h, 'RECOUNT', 'sửa cũng bắt đếm lại');
+  perform t.eq(h, 'RECOUNT', 'đếm lại ở bản đã lưu cũng phải khớp số đã thấy (0222: chỉ sửa số đã ghi thì không so)');
   perform t.eq((select status from day_ends where id = id0), 'active', 'bản cũ còn hiệu lực');
   perform fn_edit_day_end(id0, jsonb_build_object('client_id', gen_random_uuid(), 'cash_counted_vnd', seen, 'cash_expected_seen', seen, 'lines', '[]'::jsonb));
 

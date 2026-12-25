@@ -58,8 +58,8 @@ begin
   perform t.eq((fn_cash_record('handover', r.id)->>'topup_vnd')::int, 7000, 'chi tiết có tiền bù');
   perform t.ok(exists (select 1 from jsonb_array_elements(fn_history(a, vn_today(), vn_today())) x where x->>'detail' like '%nhân viên bù 7.000%'), 'lịch sử ghi tiền bù');
   -- ghi lại cuối ngày: phần đã bù lúc bàn giao không đòi bù, không đòi lý do lần nữa
-  -- (đơn bán sau lúc đếm giờ nằm trong lẽ ra 45.000, đếm lại 38.000)
-  v_de := (fn_edit_day_end(v_de, jsonb_build_object('client_id', gen_random_uuid(), 'cash_counted_vnd', 38000, 'lines', '[]'::jsonb))->>'id')::uuid;
+  -- (0222: sửa thì so với lẽ ra của lúc đếm cũ, đơn bán sau đó không tính vào)
+  v_de := (fn_edit_day_end(v_de, jsonb_build_object('client_id', gen_random_uuid(), 'cash_counted_vnd', 23000, 'lines', '[]'::jsonb))->>'id')::uuid;
   perform t.eq(_cash_bu(v_de), 7000, 'bản ghi lại vẫn tính phần đã bù');
   -- chủ sửa số đưa chủ: giữ phần bù
   h := fn_edit_cash_handover(jsonb_build_object('id', r.id, 'client_id', gen_random_uuid(), 'reason', 'Đếm lại', 'box_vnd', 44000, 'keep_vnd', 10000));

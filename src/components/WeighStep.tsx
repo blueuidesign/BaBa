@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Bottle, Header, Icon } from './ui';
 import type { Product } from '../lib/app';
 import {
-  PART_LABEL, STATE_LABEL, SYRUP_DEFAULT, WEIGH_REASONS, buildWeighs, byState, checkCups, checkWeighs, cupTotal, diffLabel, estimateOf, expiryNote, fetchSoldAfter, fetchWeighBoxes, itemNet, skipSum, atOf, vnDateOf,
+  PART_LABEL, STATE_LABEL, SYRUP_DEFAULT, WEIGH_REASONS, buildWeighs, byState, checkCups, checkWeighs, cupTotal, diffLabel, estimateOf, expiryNote, fetchSoldAfter, fetchWeighBoxes, itemNet, joinReason, skipSum, atOf, vnDateOf,
   type CupCheck, type CupCount, type SoldAfter, type SyrupCfg, type WeighBox, type WeighCheck, type WeighInput, type WeighItem, type WeighLine, type WeighSchedule, type WeighState
 } from '../lib/weigh';
 import { fetchOrgSettings } from '../lib/settings';
@@ -24,11 +24,12 @@ const LINES: [string, string][] = [['xanh', 'Mầm Xanh'], ['sang', 'Mầm Sáng
  * Hai phần: cân nguyên liệu để chung (trạng thái → hộp → số hộp → tổng cân) và đếm ly chia sẵn. Ly có sổ riêng, so ly với ly (0207, R3).
  * Đối chiếu so TỔNG quy về gam gốc của mỗi nguyên liệu, không so từng trạng thái (Tùng 17/12 09:41).
  */
-export default function WeighStep({ items, input, setInput, cups, setCups, cupBook, damaged, damage, leftovers, leftoverUses, products, outletId, date, schedule, weighAt, setWeighAt, lines, sub, right, top, onBack, onNext, onSkipAll }: {
+export default function WeighStep({ items, input, setInput, cups, setCups, cupBook, damaged, damage, leftovers, leftoverUses, products, outletId, date, editId, schedule, weighAt, setWeighAt, lines, sub, right, top, onBack, onNext, onSkipAll }: {
   items: WeighItem[]; input: Record<string, WeighInput>; setInput: (v: Record<string, WeighInput>) => void;
   cups: Record<string, CupCount>; setCups: (v: Record<string, CupCount>) => void; /** Ly đang có trên sổ: bắt buộc đếm */ cupBook: CupStock[]; /** Hàng hỏng vừa ghi ở bước trước, chưa trừ sổ (0214) */ damage: unknown[]; /** Sữa lẻ để sang mai, cách xử lý sữa lẻ hôm trước (0220) */ leftovers: unknown[]; leftoverUses: unknown[]; /** Số ly vừa ghi hủy, chưa lưu */ damaged: Record<string, number>; products: Product[];
-  outletId: string; date: string; schedule: WeighSchedule | null; /** 0196: giờ đong; null = ghi bù ngày cũ, không xét giờ */ weighAt: string | null; setWeighAt: (v: string) => void; lines: unknown[]; sub: string; right?: React.ReactNode; top?: React.ReactNode; onBack: () => void; onNext: (check: WeighCheck[], weighs: unknown[], cupCheck: CupCheck[]) => void; onSkipAll: () => void;
+  outletId: string; date: string; /** Đang sửa bản đã lưu (0222): chỉ tính hàng có tới lúc đong cũ */ editId?: string | null; schedule: WeighSchedule | null; /** 0196: giờ đong; null = ghi bù ngày cũ, không xét giờ */ weighAt: string | null; setWeighAt: (v: string) => void; lines: unknown[]; sub: string; right?: React.ReactNode; top?: React.ReactNode; onBack: () => void; onNext: (check: WeighCheck[], weighs: unknown[], cupCheck: CupCheck[]) => void; onSkipAll: () => void;
 }) {
+  const keep = editId ? { edit_id: editId, weighed_at: weighAt } : {};
   const [tab, setTab] = useState<0 | 1>(0);
   const [listKey, setListKey] = useState(0);
   const [check, setCheck] = useState<WeighCheck[] | null>(null);
@@ -47,7 +48,7 @@ export default function WeighStep({ items, input, setInput, cups, setCups, cupBo
   useEffect(() => {
     if (!items.length) return;
     let on = true;
-    checkWeighs({ outlet_id: outletId, business_date: date, lines, damage, leftovers, leftover_uses: leftoverUses, weighs: items.map((i) => ({ ingredient_id: i.ingredient_id, skip: true })) })
+    checkWeighs({ outlet_id: outletId, business_date: date, ...keep, lines, damage, leftovers, leftover_uses: leftoverUses, weighs: items.map((i) => ({ ingredient_id: i.ingredient_id, skip: true })) })
       .then((c) => on && setAuto(Object.fromEntries(c.map((x) => [x.ingredient_id, x.net_qty])))).catch(() => undefined);
     return () => { on = false; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -81,7 +82,7 @@ export default function WeighStep({ items, input, setInput, cups, setCups, cupBo
     if (uncounted.length) { setTab(1); return setErr(`Chưa đếm ly của ${uncounted.map((d) => d.name).join(', ')}. Đếm số ly còn lại, hết thì bấm Hết.`); }
     setBusy(true); setErr(null);
     try {
-      const q = { outlet_id: outletId, business_date: date, lines, weighs: b.weighs, weighed_at: at };
+      const q = { outlet_id: outletId, business_date: date, ...keep, lines, weighs: b.weighs, weighed_at: at };
       const [c, cc] = await Promise.all([checkWeighs({ ...q, damage, leftovers, leftover_uses: leftoverUses }), checkCups(q, damaged)]);
       setAfter(at ? await fetchSoldAfter(outletId, date, at, (id) => products.find((p) => p.id === id)?.short_name || 'món khác').catch(() => []) : []);
       if (at && at !== weighAt) setWeighAt(at);
@@ -99,7 +100,7 @@ export default function WeighStep({ items, input, setInput, cups, setCups, cupBo
   }
 
   /** Lý do, ghi chú chọn ở màn Đối chiếu đi kèm dòng gửi lúc lưu. */
-  const why1 = (c: { reason?: string; note?: string } | undefined) => (c?.reason === 'Khác' ? (c.note || '').trim() : [c?.reason, c?.note?.trim()].filter(Boolean).join(': '));
+  const why1 = joinReason;
   const withReasons = (ws: unknown[]) => ws.map((x) => { const { ingredient_id: id, product_id: pid } = x as { ingredient_id?: string; product_id?: string }; if (pid) return { ...(x as object), reason: why1(cups[pid]) }; return id && input[id] ? { ...(x as object), reason: input[id].reason, note: input[id].note } : x; });
   if (check) {
     const over = check.filter((c) => c.over && !c.estimated), ok = check.filter((c) => !c.over && !c.estimated && !c.baseline && (c.net_qty || c.expected_qty)), base = check.filter((c) => c.baseline), est = check.filter((c) => c.estimated);
@@ -267,7 +268,7 @@ export default function WeighStep({ items, input, setInput, cups, setCups, cupBo
       <Header title="KIỂM NGUYÊN LIỆU TỒN" sub={sub} back={onBack} right={right} />
       <main className="main with-bar">
         {top}
-        {schedule && (
+        {schedule && !editId && (
           <section className="card" style={{ gap: 2 }}>
             <span className="strong">{schedule.due ? 'Hôm nay cần kiểm' : 'Hôm nay không bắt buộc kiểm'}</span>
             <span className="small muted">{schedule.due

@@ -17,8 +17,8 @@ export function DraftLine({ at, failed, text, onParts }: { at: string | null; fa
 }
 
 /** Danh sách các phần của Ghi cuối ngày (LT01): mở lại khi đang nhập dở, chạm phần nào mở phần đó. */
-export function DayEndParts({ outletName, back, date, at, editing, rows, recount, changes, since, onOpen, onContinue, onRestart }: {
-  outletName: string; /** Đang có số tiền chưa lưu thì hỏi trước khi thoát */ back: string | (() => void); date: string; at: string | null; editing: boolean;
+export function DayEndParts({ outletName, back, date, at, editing, note, ready, rows, recount, changes, since, onOpen, onContinue, onRestart }: {
+  outletName: string; /** Đang có số tiền chưa lưu thì hỏi trước khi thoát */ back: string | (() => void); date: string; at: string | null; editing: boolean; /** Lời nhắc giờ đếm cũ (SB02) */ note?: ReactNode; /** Không còn phần nào thiếu */ ready?: boolean;
   rows: { step: DayEndStep; state: 'done' | 'now' | 'todo'; text: string; review?: boolean }[];
   /** Vừa thoát ra hoặc két đã đổi: phải đếm lại tiền (KF03) */ recount?: boolean;
   /** Những gì đổi từ lúc nhập dở (LT05, Tùng 22/12 21:43); since: giờ nhập dở */ changes: string[]; since: string | null;
@@ -37,6 +37,7 @@ export function DayEndParts({ outletName, back, date, at, editing, rows, recount
     <div className="screen fit">
       <Header title={editing ? 'Sửa ghi cuối ngày' : 'Ghi cuối ngày'} sub={`${outletName} · ${ddmm(date)}`} back={back} />
       <main className="main with-bar">
+        {note}
         {at && (
           <div className="alert warn small" role="status"><Icon name="phone" size={20} />
             <span><b>{recount ? 'Phải đếm lại tiền, số cũ không giữ.' : editing ? 'Bạn đang sửa dở.' : 'Bạn đang nhập dở.'}</b> {recount ? 'Các phần khác nhập' : 'Số nhập'} tới {timeHM(warn && since ? since : at)} vẫn còn trên máy này, chưa gửi đi. Hết hôm nay sẽ tự xóa.</span></div>
@@ -64,7 +65,7 @@ export function DayEndParts({ outletName, back, date, at, editing, rows, recount
       <div className="bar">
         <div className="row" style={{ gap: 8 }}>
           {at && <button type="button" className="btn secondary lg" style={{ flex: 1, whiteSpace: 'nowrap', padding: '0 8px' }} onClick={onRestart}>{editing ? 'Bỏ sửa' : 'Nhập lại từ đầu'}</button>}
-          <button type="button" className="btn lg" style={{ flex: 1 }} onClick={onContinue}>{warn ? 'Đã xem, làm tiếp' : recount ? 'Đếm lại tiền' : 'Làm tiếp'}</button>
+          <button type="button" className="btn lg" style={{ flex: 1 }} onClick={onContinue}>{warn ? 'Đã xem, làm tiếp' : recount ? 'Đếm lại tiền' : editing && ready ? 'Xem lại và lưu' : 'Làm tiếp'}</button>
         </div>
       </div>
     </div>

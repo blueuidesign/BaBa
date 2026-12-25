@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { errorText, supabase } from '../lib/supabase';
 import { timeHM, uuid, vnd, vnToday } from '../lib/format';
@@ -22,7 +22,8 @@ export type BoxInfo = { counted: number | null; at: string | null; after: number
  * Đã bù lúc kiểm tiền thì chỉ hiện lại. Tiền bù cộng vào tiền đưa chủ, lưu cùng lần bàn giao.
  * Chủ đứng bán tự bàn giao: ghi đã nhận ngay, không cần xác nhận.
  */
-export default function CashGiveForm({ outletId, box, keepDefault, canManage, onDone, back }: {
+export default function CashGiveForm({ outletId, box, keepDefault, canManage, onDone, onStale, back }: {
+  /** 0223: két đã đổi ở máy khác từ lúc mở màn; màn cha tải lại số và hiện lời nhắn này */ onStale: (text: string) => void;
   back: string; outletId: string; box: BoxInfo; keepDefault: number; canManage: boolean; onDone: () => void;
 }) {
   const nav = useNavigate();
@@ -33,6 +34,7 @@ export default function CashGiveForm({ outletId, box, keepDefault, canManage, on
   const [keep, setKeep] = useState<string>(String(keepDefault));
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
+  const stale = useRef(false); // đã tải lại mà số vẫn vậy thì không chặn nữa, để không kẹt bàn giao
   // Lý do đã ghi lúc kiểm tiền thì chọn sẵn, sửa được
   const [way, setWay] = useState<TopupWay>(null);
   const [raw, setRaw] = useState<string | null>(null);
@@ -58,8 +60,9 @@ export default function CashGiveForm({ outletId, box, keepDefault, canManage, on
     // Tùng 11/12 10:44: đưa nhiều hơn tiền trong két vẫn cho ghi, nhưng cảnh báo và đưa vào Cần xử lý của chủ và nhân viên
     if (tooBig && !(await confirmDialog({ title: 'Nhiều hơn tiền trong két', text: `Két lẽ ra còn ${vnd(top)}, bạn đang bàn giao ${vnd(g)} (nhiều hơn ${vnd(g - top)}). Vẫn ghi thì việc này hiện ở Cần xử lý cho chủ và nhân viên xem lại.`, ok: 'Vẫn bàn giao', cancel: 'Sửa lại' }))) return;
     setErr(null); setBusy(true);
-    const { error } = await supabase.rpc('fn_declare_cash_handover', { p: { outlet_id: outletId, client_id: uuid(), counted_vnd: cnt, topup_vnd: s.topup, keep_vnd: k, ...(s.short ? { short_reason: reason, note: note.trim() } : {}) } });
+    const { error } = await supabase.rpc('fn_declare_cash_handover', { p: { outlet_id: outletId, client_id: uuid(), counted_vnd: cnt, topup_vnd: s.topup, keep_vnd: k, ...(expected != null && !stale.current ? { expected_seen: expected } : {}), ...(s.short ? { short_reason: reason, note: note.trim() } : {}) } });
     setBusy(false);
+    if ((error as { hint?: string } | null)?.hint === 'RELOAD') { stale.current = true; onStale(errorText(error)); return; }
     if (error) { setErr(errorText(error)); return; }
     toast.show(canManage ? `Đã ghi bàn giao, chủ giữ ${vnd(net)}, không cần xác nhận` : `Đã bàn giao ${vnd(g)}, chờ chủ nhận`);
     onDone();

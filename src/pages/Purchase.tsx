@@ -8,6 +8,7 @@ import { ddmm, num, unitLabel, uuid, vnd, vnToday } from '../lib/format';
 import { Header, Icon, Nav, NumberField, confirmDialog, reasonDialog } from '../components/ui';
 import { CashSourceField, tillOf, useCashSource, type CashSource } from '../components/CashSource';
 import { BeforeCountAsk, useBeforeCount } from '../components/BeforeCountAsk';
+import PurchaseChecked, { type CheckedRow } from '../components/PurchaseChecked';
 
 type Line = { key: string; ingredient_id: string; qty: string; price: string; expires: string; /** ngày nấu, chỉ dòng đồ đã nấu */ cooked_on?: string };
 /** Loại kho nhập vào (Tùng 10/12 09:38, KH06): Khô · Đã ngâm · Đã nấu · Cấp đông. Phiếu khác Khô thì dòng chọn loại hạt khô, lúc lưu đổi sang mặt hàng của loại đó. */
@@ -39,6 +40,8 @@ export default function Purchase() {
   const ask = useBeforeCount(total > 0 ? tillOf(src, outlet?.id) : null, date, total, editId || undefined);
   // Chọn nguồn tiền xong thì tắt câu báo chưa chọn
   useEffect(() => { setErr(null); }, [src.choice, src.till, ask.before]);
+  // 0222 (SB06): dòng nào của phiếu đang sửa có trước lần cân, kiểm kho thì kho đã theo số thật
+  const [checked, setChecked] = useState<CheckedRow[]>([]);
   const [lastSaved, setLastSaved] = useState<{ sig: string; at: number } | null>(() => JSON.parse(sessionStorage.getItem('kho-baba-last-purchase') || 'null'));
 
   // Nhập đồ đã nấu (Tùng 09/12 20:18): hiếm dùng, để đưa vào kho đồ đã nấu từ trước. Hạn bán = ngày nấu + số ngày bán đồ nấu ở Thiết lập
@@ -52,7 +55,8 @@ export default function Purchase() {
   }, [params]);
 
   useEffect(() => {
-    if (!editId || loaded === editId) return;
+    if (!editId || !catalog || loaded === editId) return; // chờ danh mục, nếu không sẽ không biết phiếu là hàng gốc hay sẵn dùng
+    supabase.rpc('fn_purchase_checked', { p_id: editId }).then(({ data }) => setChecked((data as CheckedRow[]) || []));
     (async () => {
       const { data } = await supabase.from('purchases').select('id,business_date,supplier_id,note,status,cash_source,fund_place,fund_skip,till_outlet_id,purchase_lines(ingredient_id,qty,unit_cost_vnd,expires_at)').eq('id', editId).maybeSingle();
       if (!data) return setErr('Không tìm thấy phiếu nhập này.');
@@ -76,7 +80,7 @@ export default function Purchase() {
       if (kinds.length && kinds.every((k: Kind) => k === kinds[0])) setKind(kinds[0]);
       setLoaded(editId);
     })();
-  }, [editId, loaded]);
+  }, [editId, loaded, !!catalog]);
 
   function stateOf(id: string): Kind {
     const i = catalog?.ingredientById[id];
@@ -286,6 +290,7 @@ export default function Purchase() {
               note={src.fund ? 'Dùng chung cho cả phiếu.' : src.value === 'till' ? 'Trừ vào tiền két. Hiện ở Kiểm tiền cuối ngày. Dùng chung cho cả phiếu.' : undefined} />
           </section>
         )}
+        {editId && loaded === editId && <PurchaseChecked rows={checked} kindOf={stateOf} lines={lines} kind={kind} dryOf={dryOf} nameOf={(id) => catalog.ingredientById[id]?.name || 'Vật tư'} unitOf={(id) => unitLabel(catalog.ingredientById[id]?.unit || '')} />}
         {ask.info && <section className="card"><BeforeCountAsk ask={ask} vnd={total} what="phiếu nhập này" /></section>}
       </main>
       <div className="bar">
