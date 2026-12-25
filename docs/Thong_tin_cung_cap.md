@@ -10,6 +10,10 @@ Sổ ghi thông tin gốc, theo quy tắc trong `CLAUDE.md` (Tùng 07/12/2026): 
 
 | Ngày | Ai | Nội dung |
 | --- | --- | --- |
+| 25/12/2026 09:23 | Tùng (việc 27) | "để thời gian tự đóng là 30 giây nhé." | Đã làm: hộp "Đã lưu đơn" có nút thêm thông tin khách tự đóng sau 30 giây (PR 313) |
+| 25/12/2026 09:22 | Tùng (việc 27) | "code đi" (duyệt KQ13–KQ17, S1, S2) | Đã code (PR 313), không có migration |
+| 25/12/2026 09:13 | Tùng | "tôi cần tính năng ghi ngày sinh và số điện thoại của khách cũ ngay trên màn hình xác nhận đơn bán, hãy thiết kế" | Đã vẽ KQ13–KQ17, đã code (PR 313) |
+| 24/12/2026 17:12 | Tùng (việc 27) | "Gộp A1, A3, A4, A5. Gộp thêm: B1, B2, B5" (danh sách khách trùng gửi 15:58) | Đã gộp 9 hồ sơ vào 6 khách trên production 24/12: C trúc cafe, Thầy, Hà, C Phụng, Chị thuý baba, Tí em. Đơn không đổi. A2, B3, B4, B6, C giữ nguyên |
 | 24/12/2026 17:11 | Tùng (việc 19) | "rồi code nhé" | Đã code: migration 0219, PR 306 |
 | 24/12/2026 17:11 | Tùng (việc 19) | "khỏi cần nhập giờ gì nhé, lệch thì phải chịu thôi." | Bỏ ô Giờ bán ở NB02. Đơn ghi bù luôn coi là bán trước lần cân, kiểm kho của ngày đó. Đã code (0219) |
 | 24/12/2026 17:09 | Tùng (việc 19) | "1-3 duyệt. giải thích ý 4" | D1–D3 đã duyệt (chủ và admin chọn ngày cũ trong 7 ngày; tiền mặt vào két lúc khách trả, gồm TT01–TT04; chuyển khoản vào quỹ ở ngày bán). D4 (kho không trừ lần hai) duyệt 17:11, không cần giờ bán. Đã code (0219) |

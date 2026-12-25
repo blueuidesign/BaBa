@@ -3,7 +3,9 @@ import { Link, useNavigate } from 'react-router-dom';
 import { OUT_REASONS, fetchSaleStock, logStockOutSale, mustAskReason, stockMark, type ProductStock } from '../lib/saleStock';
 import { LINES, useApp } from '../lib/app';
 import { fetchBottles, fetchDaySales, useLoad } from '../lib/data';
-import { fetchCustomerList } from '../lib/customers';
+import { fetchCustomerList, missingInfo, sameName } from '../lib/customers';
+import CustomerSheet, { type Info } from '../components/CustomerSheet';
+import SavedCustomer from '../components/SavedCustomer';
 import CustomerPicker, { NO_CUSTOMER, pickPayload, type CustomerPick } from '../components/CustomerPicker';
 import { callOrQueue, enqueue, type QueuedCall } from '../lib/queue';
 import { errorText } from '../lib/supabase';
@@ -52,7 +54,7 @@ export default function Order() {
   const [step, setStep] = useState<'pick' | 'review'>('pick');
   const [pay, setPay] = useState<'cash' | 'transfer' | 'gift' | null>(null);
   const [cust, setCust] = useState<CustomerPick>(NO_CUSTOMER);
-  const [saved, setSaved] = useState<null | { seq?: number; at: string; parts: string; total: number; queued: boolean; cust: string; pay: string | null; disc: number; discText: string; /** ghi bù (NB05) */ past?: { date: string; when: PaidWhen | null; ket: string | null } }>(null);
+  const [saved, setSaved] = useState<null | { seq?: number; at: string; parts: string; total: number; queued: boolean; cust: string; pay: string | null; disc: number; discText: string; /** hồ sơ khách của đơn */ custId?: string; info?: Info; /** ghi bù (NB05) */ past?: { date: string; when: PaidWhen | null; ket: string | null } }>(null);
   const today = vnToday();
   // Chọn ngày bán (0219, NB01–NB06): chỉ chủ cơ sở và admin; null = hôm nay. Ngày đã quá 7 ngày (để app mở qua đêm) thì về hôm nay.
   const saleDays = useSaleDays(outlet?.id, saved);
@@ -88,12 +90,23 @@ export default function Order() {
     return { bottles, sales, customers, stock };
   });
 
-  // Popup "đã lưu đơn" tự đóng sau 5 giây
+  // Khách của đơn vừa lưu (KQ13–KQ17). Tên mới thì máy chủ vừa tạo hồ sơ, tải lại danh sách xong mới thấy.
+  const [custSheet, setCustSheet] = useState(false);
+  const [custSaved, setCustSaved] = useState<Info | null>(null);
+  const rows0 = data?.customers?.rows || [];
+  const byName = saved && !saved.custId ? sameName(rows0, saved.cust) : [];
+  const savedCust: Info | undefined = !saved || saved.queued || !data?.customers?.on ? undefined
+    : custSaved || saved.info || (saved.custId ? rows0.find((c) => c.ids.includes(saved.custId!)) : byName.length === 1 ? byName[0] : undefined);
+  const askCust = !!savedCust && !custSaved && missingInfo(savedCust).length > 0;
+  useEffect(() => { setCustSheet(false); setCustSaved(null); }, [saved]);
+
+  // Popup "đã lưu đơn" tự đóng sau 5 giây; có nút thêm thông tin khách thì 30 giây (Tùng 25/12 09:23), đang điền thì không đóng
+  const popSecs = askCust ? 30 : 5;
   useEffect(() => {
-    if (!saved || saved.past) return;
-    const t = window.setTimeout(() => setSaved(null), 5000);
+    if (!saved || saved.past || custSheet) return;
+    const t = window.setTimeout(() => setSaved(null), popSecs * 1000);
     return () => window.clearTimeout(t);
-  }, [saved]);
+  }, [saved, custSheet, popSecs]);
 
   // Số chai còn = số sổ trừ các đơn đang chờ gửi trên máy này
   const leftOf = useMemo(() => {
@@ -312,6 +325,7 @@ export default function Order() {
       seq: result?.seq_in_day, at: call.payload.placed_at, parts: partsLabel, total: result?.total_vnd ?? total, queued,
       cust: call.payload.customer_name || '', pay: call.payload.is_gift ? 'gift' : call.payload.payment_method || null,
       disc: result?.discount_vnd ?? disc, discText,
+      custId: call.payload.customer_id, info: cust.info && !cust.info.far ? cust.info : undefined,
       past: past && !queued ? { date: past, when: askWhen ? when : null, ket: askWhen && when === 'before' && saleTiming.t ? `${ketWord(saleTiming.t.after_net_vnd)} → ${ketWord(saleTiming.t.before_net_vnd)}` : null } : undefined
     });
     reset();
@@ -710,7 +724,7 @@ export default function Order() {
         </>
       )}
 
-      {saved?.past && (() => { const x = saved.past; const d = ddmm(x.date); return (
+      {saved?.past && !custSheet && (() => { const x = saved.past; const d = ddmm(x.date); return (
         <>
           <div className="pop-back" />
           <div className="pop" role="dialog" aria-modal="true" aria-label={`Đã lưu đơn vào ngày ${d}`}>
@@ -726,13 +740,14 @@ export default function Order() {
                   : x.when === 'after' ? <><Pair a={`Tiền mặt trong két ngày ${d}`} b={`+ ${vnd(saved.total)}`} /><Pair a={`Bàn giao ${d}`} b="không đổi" /></>
                     : <Pair a="Tiền trong két" b="không đổi" />}
             </div>
-            <button className="btn block" style={{ marginTop: 4 }} onClick={() => { setSaved(null); window.scrollTo(0, 0); }}>Ghi tiếp cho {d}</button>
+            {savedCust && <SavedCustomer c={savedCust} done={!!custSaved} onAdd={() => setCustSheet(true)} />}
+            <button className={`btn ${askCust ? 'secondary ' : ''}block`} style={{ marginTop: 4 }} onClick={() => { setSaved(null); window.scrollTo(0, 0); }}>Ghi tiếp cho {d}</button>
             <button className="btn secondary block" style={{ marginBottom: 20 }} onClick={() => { setSaved(null); setSaleDay(null); }}>Xong, về hôm nay</button>
           </div>
         </>
       ); })()}
 
-      {saved && !saved.past && (
+      {saved && !saved.past && !custSheet && (
         <>
           <div className="pop-back" onClick={() => setSaved(null)} />
           <div className="pop" role="status" aria-live="polite">
@@ -745,11 +760,17 @@ export default function Order() {
             <span className="strong">{saved.parts}</span>
             <span className="num" style={{ fontSize: 30, fontWeight: 700, lineHeight: '36px' }}>{vnd(saved.total)}</span>
             {saved.disc > 0 && <span className="small strong num" style={{ color: 'var(--ink-brand)' }}>{saved.discText} · − {vnd(saved.disc)}</span>}
+            {savedCust && <SavedCustomer c={savedCust} done={!!custSaved} onAdd={() => setCustSheet(true)} />}
             <button className="btn secondary block" style={{ marginTop: 8 }} onClick={() => setSaved(null)}>Đóng</button>
-            <span className="xs muted">Tự đóng sau 5 giây</span>
-            <div className="pop-timer"><div /></div>
+            <span className="xs muted">Tự đóng sau {popSecs} giây</span>
+            <div className="pop-timer" key={popSecs}><div style={{ animationDuration: `${popSecs}s` }} /></div>
           </div>
         </>
+      )}
+
+      {saved && custSheet && savedCust && (
+        <CustomerSheet outletId={outlet.id} cur={savedCust} afterSale={`Đơn số ${saved.seq ?? ''} đã lưu xong. Khách cho biết gì thì ghi nấy, còn lại để trống.`}
+          onClose={() => setCustSheet(false)} onSaved={(c) => { setCustSaved(c); setCustSheet(false); bump(); }} />
       )}
     </div>
   );

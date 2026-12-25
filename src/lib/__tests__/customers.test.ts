@@ -1,11 +1,17 @@
 import { describe, expect, it } from 'vitest';
-import { birthText, formError, groupByCustomer, pairReason, phoneOf, phoneText, sameName, searchCustomers, suggestPairs, type Customer } from '../customers';
+import { birthText, formError, groupByCustomer, missingInfo, pairReason, phoneOf, phoneText, sameName, searchCustomers, suggestPairs, type Customer } from '../customers';
 import { isWriteFn } from '../supabase';
 
 const c = (id: string, name: string, o: Partial<Customer> = {}): Customer => ({ id, name, phone: null, birth_day: null, birth_month: null, birth_year: null, shared: false, orders: 1, last: null, outlets: [], ids: [id], merged: [], ...o });
 const p = (a: string, b: string) => pairReason(c('1', a), c('2', b))?.why ?? null;
 
 describe('khách hàng (0217)', () => {
+  it('phần hồ sơ còn thiếu (KQ13, KQ17)', () => {
+    expect(missingInfo(c('1', 'Lan'))).toEqual(['số điện thoại', 'ngày sinh']);
+    expect(missingInfo(c('1', 'Lan', { phone: '0901234567' }))).toEqual(['ngày sinh']);
+    expect(missingInfo(c('1', 'Lan', { phone: '0901234567', birth_day: 12, birth_month: 3 }))).toEqual([]);
+  });
+
   it('số điện thoại', () => {
     expect(phoneOf('+84 901 234 567')).toBe('0901234567');
     expect(phoneOf('0901.234.567')).toBe('0901234567');

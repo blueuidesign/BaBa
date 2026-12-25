@@ -10,10 +10,11 @@ type Found = { id: string; name: string; here: boolean; outlets: string[] };
 /**
  * Thêm hoặc sửa hồ sơ khách (0217, thiết kế KQ02, KQ03, KQ08). Gõ đủ số điện thoại thì hỏi máy chủ số đã có ở khách nào,
  * để khách mua ở chi nhánh thứ hai không bị tạo hồ sơ trùng.
+ * afterSale: điền thêm cho khách của đơn vừa lưu (KQ14, KQ15). Đơn đã lưu nên không đổi khách của đơn, số trùng thì chỉ báo.
  */
-export default function CustomerSheet({ outletId, cur, name = '', consented = false, saveLabel = 'Lưu', useLabel, note, onUse, onClose, onSaved }: {
-  outletId: string; cur?: Info; name?: string; consented?: boolean; saveLabel?: string; useLabel: (name: string) => string; note?: string;
-  onUse: (f: Found) => void; onClose: () => void; onSaved: (c: Info) => void;
+export default function CustomerSheet({ outletId, cur, name = '', consented = false, saveLabel = 'Lưu', useLabel, note, afterSale, onUse, onClose, onSaved }: {
+  outletId: string; cur?: Info; name?: string; consented?: boolean; saveLabel?: string; useLabel?: (name: string) => string; note?: string; afterSale?: string;
+  onUse?: (f: Found) => void; onClose: () => void; onSaved: (c: Info) => void;
 }) {
   const [f, setF] = useState<CustomerForm>(() => {
     // Ô tìm khách nhận cả số điện thoại: gõ số rồi bấm thêm thì số vào đúng ô
@@ -64,13 +65,14 @@ export default function CustomerSheet({ outletId, cur, name = '', consented = fa
       <div className="sheet-back" onClick={onClose} />
       <div className="sheet" role="dialog" aria-labelledby="cus-t">
         <div className="row between" style={{ minHeight: 32 }}>
-          <h2 id="cus-t" style={{ fontSize: 18 }}>{cur ? 'Sửa thông tin khách' : 'Khách mới'}</h2>
+          <h2 id="cus-t" style={{ fontSize: 18 }}>{afterSale ? `Thông tin của ${cur?.name}` : cur ? 'Sửa thông tin khách' : 'Khách mới'}</h2>
           <button type="button" className="icon-btn" aria-label="Đóng" onClick={onClose}><Icon name="x" size={20} /></button>
         </div>
-        <div className="field"><span className="label">Tên khách</span>
+        {afterSale && <span className="small muted">{afterSale}</span>}
+        {!afterSale && <div className="field"><span className="label">Tên khách</span>
           <label className="input-wrap"><input style={left} value={f.name} onChange={(e) => set({ name: e.target.value })} aria-label="Tên khách" maxLength={60} autoComplete="off" /></label>
           {cur && <span className="xs muted">Đơn cũ vẫn giữ tên đã ghi lúc bán.</span>}
-        </div>
+        </div>}
         <div className="field"><span className="label">Số điện thoại</span>
           <label className="input-wrap" style={found ? { borderColor: 'var(--warn)' } : undefined}><input style={left} type="tel" inputMode="tel" value={f.phone} placeholder="Không bắt buộc" onChange={(e) => set({ phone: e.target.value })} aria-label="Số điện thoại" maxLength={16} autoComplete="off" /></label>
         </div>
@@ -79,13 +81,14 @@ export default function CustomerSheet({ outletId, cur, name = '', consented = fa
             <div className="alert warn"><Icon name="user" size={20} />
               <span className="grow" style={{ display: 'flex', flexDirection: 'column' }}>
                 <span className="strong">Số này đã có: {found.name}</span>
-                <span>Khách của {found.outlets.join(', ')}. Một số điện thoại chỉ thuộc một khách.</span>
+                <span>{found.outlets.length > 0 && `Khách của ${found.outlets.join(', ')}. `}{afterSale ? 'Nếu là cùng một người, xóa số này rồi nhờ chủ cơ sở gộp hai khách ở trang Khách hàng.' : 'Một số điện thoại chỉ thuộc một khách.'}</span>
               </span>
             </div>
-            <button type="button" className="btn lg block" onClick={() => onUse(found)}>{useLabel(found.name)}</button>
-            <button type="button" className="btn secondary block" onClick={() => set({ phone: '' })}>Gõ lại số khác</button>
+            {onUse && useLabel && <button type="button" className="btn lg block" onClick={() => onUse(found)}>{useLabel(found.name)}</button>}
+            <button type="button" className="btn secondary block" onClick={() => set({ phone: cur?.phone || '' })}>{afterSale ? 'Xóa số này' : 'Gõ lại số khác'}</button>
           </>
-        ) : (
+        ) : null}
+        {(!found || afterSale) && (
           <>
             <div className="field"><span className="label">Ngày sinh</span>
               <div className="grid3">{num('day', 'Ngày', 2)}{num('month', 'Tháng', 2)}{num('year', 'Năm', 4)}</div>
@@ -101,7 +104,12 @@ export default function CustomerSheet({ outletId, cur, name = '', consented = fa
             )}
             {note && <span className="xs muted">{note}</span>}
             {err && <span className="err" role="alert">{err}</span>}
-            <button type="button" className="btn lg block" disabled={busy} onClick={save}>{busy ? 'Đang lưu…' : saveLabel}</button>
+            {afterSale ? (
+              <div className="row" style={{ gap: 8 }}>
+                <button type="button" className="btn secondary" style={{ flex: 1 }} onClick={onClose}>Để sau</button>
+                <button type="button" className="btn" style={{ flex: 1 }} disabled={busy || !!found || !needConsent} onClick={save}>{busy ? 'Đang lưu…' : saveLabel}</button>
+              </div>
+            ) : <button type="button" className="btn lg block" disabled={busy} onClick={save}>{busy ? 'Đang lưu…' : saveLabel}</button>}
           </>
         )}
       </div>
