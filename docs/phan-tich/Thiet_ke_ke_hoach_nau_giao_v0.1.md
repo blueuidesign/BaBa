@@ -244,3 +244,12 @@ Chưa kiểm: chưa có code mới nên chưa chạy test; bảng trên là đ�
 - **Chia ly theo từng chi nhánh** (CT17–CT19, 16:21): `cup_batches.shares` (0226) ghi số ly để dành cho từng nơi. Kho bếp vẫn chung một số ly cho mỗi món; phiếu giao điền sẵn theo phần để dành trước, bếp vẫn đổi được. Tab Để ở bếp là ly chưa dành cho ai. Chọn quá hàng sẵn dùng (tính tổng mọi chi nhánh) thì báo đỏ và hỏi lại trước khi ghi.
 - **Chia ly không bắt buộc** (CT20, 16:26): kế hoạch toàn giao gam thì màn chỉ sang Lập phiếu giao.
 - **Giữ số đang nhập** trên máy theo người, bếp, ngày giao; bỏ khi đã chốt, đã xóa, hoặc máy khác chốt kế hoạch ngày đó.
+
+## 21. Một kế hoạch mỗi lúc (Tùng 25/12 17:58, 18:02, mới nhất, thay các mục trên; migration 0227)
+
+- **Bỏ hôm nay, ngày mai** (thay mục 13, KG10, CT12): mỗi bếp hoặc chi nhánh chỉ có một kế hoạch đang chạy. `for_date` do máy chủ đặt là ngày lập, chỉ để gọi tên. Qua ngày kế hoạch vẫn chạy.
+- **Kết thúc bằng Hoàn thành** (`fn_finish_flow_plan`, trạng thái `done`, `done_at`, `done_by`): bấm ở màn sau khi gửi phiếu, ở màn kế hoạch hoặc ở Trang chủ bếp. Chưa giao đủ hay chưa chế biến xong thì hỏi lại, không chặn. Hoàn thành không đụng kho: hàng đang ngâm, đang nấu, đã chia vẫn còn. Chưa hoàn thành thì không lập được bản mới.
+- **Chế biến có bảng Tổng hợp nguyên liệu**: cần, có (đúng số trong kho cộng phần đã chia, giao), thiếu; gồm cả loại dùng ngay như thanh long, đậu phộng, matcha.
+- **Chia ly** điền sẵn đúng số ly kế hoạch, luôn vào Sẵn dùng. Quá gam sẵn dùng thì báo đỏ và không cho ghi; giảm tay hoặc bấm Giảm cho vừa hàng đang có (chia đều theo tỷ lệ). Bỏ ghi bù "làm từ trước mà quên ghi" trên màn; máy chủ vẫn nhận.
+- **Phiếu giao có hai cách.** Theo kế hoạch: đối chiếu phiếu với kế hoạch, và xem nguyên liệu kế hoạch không giao (matcha, cacao, hàng dùng ngay) chi nhánh còn đủ không. Chỉ nhắc, không chặn. Giao độc lập (`solo`): không đối chiếu, phiếu không gắn kế hoạch nên không tính là đã giao.
+- **Tạm giả định, chờ Tùng, Hà:** ly matcha, cacao đong sẵn ở bếp đã có bột. Nếu bột cho lúc bán thì phải sửa chỗ trừ kho.

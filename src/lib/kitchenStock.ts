@@ -29,7 +29,7 @@ export const frozenGrams = (s: KitchenStock) => s.frozen.reduce((t, i) => t + Ma
 export const oldestFrozen = (s: KitchenStock) => s.frozen.flatMap((i) => i.lots.map((l) => l.date)).sort()[0] || null;
 
 /** Lịch sử kế hoạch nấu-giao (0105, thiết kế BC02 "Lịch sử"). */
-export type PlanHistory = { id: string; status: 'active' | 'replaced' | 'open'; /** 0224: ngày giao, chỉ kế hoạch kiểu mới có */ for_date?: string | null; created_at: string; by: string; date: string; cups: number; outlets: { name: string; cups: number }[];
+export type PlanHistory = { id: string; status: 'active' | 'replaced' | 'open' | 'done'; done_at?: string | null; done_by?: string | null; /** ngày lập, chỉ kế hoạch kiểu mới (0224) có */ for_date?: string | null; created_at: string; by: string; date: string; cups: number; outlets: { name: string; cups: number }[];
   cook_g: number; cooked_g: number; transfers: { id: string; code: string; to_name: string; state: string }[] };
 export async function fetchPlanHistory(kitchenId: string): Promise<PlanHistory[]> {
   const { data, error } = await supabase.rpc('fn_delivery_plans', { p_kitchen: kitchenId });
@@ -75,8 +75,8 @@ export async function fetchPlanDetail(planId: string): Promise<PlanDetail> {
   };
 }
 
-/** Nhãn và đường sửa của một kế hoạch trong lịch sử. Kế hoạch kiểu mới (0224) có ngày giao, chỉ sửa được khi chưa qua ngày; kiểu nào thì sửa bằng màn kiểu đó. */
-export function planState(p: Pick<PlanHistory, 'id' | 'status' | 'for_date'>, today: string, flow: boolean): { label: string; on: boolean; edit: string | null } {
-  if (p.for_date) { const on = p.status === 'open' && p.for_date >= today; return { label: on ? 'Đang chạy' : p.status === 'open' ? 'Đã qua' : 'Đã thay', on, edit: on && flow ? `/bep/ke-hoach?ngay=${p.for_date}` : null }; }
+/** Nhãn và đường sửa của một kế hoạch trong lịch sử. Kế hoạch kiểu mới (0224) chạy tới khi bấm Hoàn thành; kiểu nào thì sửa bằng màn kiểu đó. */
+export function planState(p: Pick<PlanHistory, 'id' | 'status' | 'for_date'>, flow: boolean): { label: string; on: boolean; edit: string | null } {
+  if (p.for_date) { const on = p.status === 'open'; return { label: on ? 'Đang chạy' : p.status === 'done' ? 'Đã hoàn thành' : 'Đã thay', on, edit: on && flow ? '/bep/ke-hoach' : null }; }
   return { label: p.status === 'active' ? 'Đang chạy' : 'Đã thay', on: p.status === 'active', edit: flow ? null : `/bep/ke-hoach?sua=${p.id}` };
 }

@@ -5,14 +5,16 @@ import { uuid } from '../../lib/format';
 import { errorText } from '../../lib/supabase';
 import { deletePlan } from '../../lib/deliveryPlan';
 import { Header, Icon, reasonDialog } from '../../components/ui';
-import { Card, Col, CupRow, Kp, LinkBtn, Need, Num, Seg, Sheet, Tick, addDay, dayOfIso, dayWord, dm, g1, green, hm, line, numOf, nw, plain, red, warnC } from '../../components/FlowBits';
-import { canCup, cupsOfOutlet, draftWork, flowErrorText, gramRows, heldRows, hintOf, livePlans, lockPayload, newDraft, pieces, planProducts, pos, powderRow, rpcFlow, suggestCups, supplyLow, supplySuggest, surplusDraft, type Draft, type Flow, type FlowOutlet, type Form, type Surplus, type SurplusMode, type Work } from '../../lib/flow';
+import { Card, Col, CupRow, Kp, LinkBtn, Need, Num, Seg, Sheet, Tick, dayOfIso, dm, g1, green, hm, line, numOf, nw, plain, red, warnC } from '../../components/FlowBits';
+import { canCup, cupsOfOutlet, draftWork, flowErrorText, gramRows, heldRows, hintOf, lockPayload, newDraft, openPlan, pieces, planProducts, pos, powderRow, rpcFlow, suggestCups, supplyLow, supplySuggest, surplusDraft, type Draft, type Flow, type FlowOutlet, type Form, type Surplus, type SurplusMode, type Work } from '../../lib/flow';
+import { useFinishPlan } from '../../components/FinishPlan';
 import { clearPlanDraft, loadPlanDraft, planKey, savePlanDraft } from '../../lib/planDraft';
 
 /**
  * Kế hoạch nấu-giao của bếp (KG01–KG05, KG07–KG10, KG14–KG16) và Kế hoạch nấu của chi nhánh (KN01, KN02).
  * Tùng 25/12: hai dạng giao là ly đong sẵn và gam đã nấu; không giao hàng gốc theo kế hoạch; cacao, matcha chỉ báo còn đủ mấy ly;
  * vật tư tùy chọn; bếp còn đồ đã nấu thì giao hết tới mức bán kịp.
+ * Tùng 25/12 17:58, 18:02: kế hoạch không gắn với hôm nay hay ngày mai, mỗi lúc chỉ một kế hoạch, bấm Hoàn thành rồi mới lập bản mới.
  * Tùng 25/12 16:06: màn đầu chỉ tính số ly bán, chọn ly đong sẵn hay gam ở Phiếu từng chi nhánh; không nhắc giờ ngâm; giữ số đang nhập khi rời màn.
  */
 type View = 'ly' | 'du' | 'xem' | 'hat' | 'bot' | 'phieu' | 'vattu';
@@ -23,11 +25,10 @@ export default function FlowPlanPage({ f, reload }: { f: Flow; reload: () => Pro
   const { outlet, canManage, bump, session } = useApp();
   const nav = useNavigate();
   const [params] = useSearchParams();
-  const kit = f.kitchen, tomorrow = addDay(f.today, 1), plans = livePlans(f);
-  const [day, setDay] = useState(() => { const d = params.get('ngay'); return d && d >= f.today ? d : tomorrow; });
-  const keyOf = (d: string) => planKey(session?.user.id || '', outlet?.id || '', d);
-  const [kept, setKept] = useState(() => loadPlanDraft(keyOf(day), f, day));
-  const [draft, setDraft] = useState<Draft>(() => kept?.draft || newDraft(f, day));
+  const kit = f.kitchen, key = planKey(session?.user.id || '', outlet?.id || '');
+  const [kept, setKept] = useState(() => loadPlanDraft(key, f));
+  const [draft, setDraft] = useState<Draft>(() => kept?.draft || newDraft(f));
+  const day = draft.for_date, finish = useFinishPlan(f, reload);
   const [oid, setOid] = useState<string | null>(kept?.outlet || null);
   // Quay lại từ Nhập hàng, Cài đặt thì mở đúng mục đang xem dở
   const [view, setView] = useState<View>(() => { const m = params.get('muc') as View | null; return m && kept && (m !== 'du' || kept.sur) && cupsTotal(kept.draft) > 0 ? m : 'ly'; });
@@ -40,17 +41,17 @@ export default function FlowPlanPage({ f, reload }: { f: Flow; reload: () => Pro
   const [err, setErr] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [clientId, setClientId] = useState(uuid);
-  // Máy khác vừa chốt bản mới của ngày này: nạp bản đó để không ghi đè
+  // Máy khác vừa chốt bản mới: nạp bản đó để không ghi đè
   const stale = useRef(false);
   useEffect(() => { if (stale.current) { stale.current = false; restart(); setView('ly'); } }, [f]);
-  useEffect(() => { if (dirty.current) savePlanDraft(keyOf(day), { draft, added, sur, seen, outlet: oid, at: Date.now() }); }, [draft, added, sur, seen, oid]);
+  useEffect(() => { if (dirty.current) savePlanDraft(key, { draft, added, sur, seen, outlet: oid, at: Date.now() }); }, [draft, added, sur, seen, oid]);
   const work = useMemo(() => draftWork(f, draft), [f, draft]);
   const item = (id: string) => f.items.find((i) => i.id === id)!, prod = (id: string) => f.products.find((p) => p.id === id)!;
-  function restart() { dirty.current = false; clearPlanDraft(keyOf(day)); setKept(null); setDraft(newDraft(f, day)); setAdded([]); setSur(null); setSeen({}); setErr(null); }
+  function restart() { dirty.current = false; clearPlanDraft(key); setKept(null); setDraft(newDraft(f)); setAdded([]); setSur(null); setSeen({}); setErr(null); }
   if (!outlet) return null;
 
-  const old = f.plans.find((p) => p.id === draft.id) || null;
-  const title = kit ? 'Kế hoạch nấu-giao' : 'Kế hoạch nấu';
+  const old = f.plans.find((p) => p.id === draft.id) || null, open = openPlan(f);
+  const title = kit ? 'Kế hoạch nấu-giao' : 'Kế hoạch nấu', named = old ? `${title} ${dm(old.for_date)}` : title;
   // Màn đầu có mọi chi nhánh; các bước sau chỉ có nơi nhận ít nhất một loại từ bếp
   const outs = f.outlets.filter((o) => !kit || planProducts(f, o).length > 0), o = f.outlets.find((x) => x.id === oid) || outs[0] || f.outlets[0];
   const total = outs.reduce((a, x) => a + cupsOfOutlet(draft, x.id), 0);
@@ -58,15 +59,14 @@ export default function FlowPlanPage({ f, reload }: { f: Flow; reload: () => Pro
   const touch = () => { dirty.current = true; };
   const edit = (d: Draft) => { touch(); setErr(null); setDraft({ ...d, extra: {} }); setAdded([]); setSeen({}); };
   const setCup = (id: string, n: number) => edit({ ...draft, cups: { ...draft.cups, [o.id]: { ...draft.cups[o.id], [id]: n } } });
-  const goDay = (d: string) => { const k = loadPlanDraft(keyOf(d), f, d); dirty.current = !!k; setKept(k); setDay(d); setErr(null); setDraft(k?.draft || newDraft(f, d)); setAdded(k?.added || []); setSur(k?.sur || null); setSeen(k?.seen || {}); };
   /** Sang màn khác rồi quay lại đúng chỗ, số đang nhập còn nguyên. */
-  const here = `/bep/ke-hoach?ngay=${day}&muc=${view}`;
-  const leave = (to: string) => { touch(); savePlanDraft(keyOf(day), { draft, added, sur, seen, outlet: o?.id || null, at: Date.now() }); nav(here, { replace: true }); nav(`${to}${to.includes('?') ? '&' : '?'}ve=${encodeURIComponent(here)}`); };
+  const here = `/bep/ke-hoach?muc=${view}`;
+  const leave = (to: string) => { touch(); savePlanDraft(key, { draft, added, sur, seen, outlet: o?.id || null, at: Date.now() }); nav(here, { replace: true }); nav(`${to}${to.includes('?') ? '&' : '?'}ve=${encodeURIComponent(here)}`); };
   const setForm = (id: string, v: Form) => { touch(); setErr(null); const d = { ...draft, form: { ...draft.form, [id]: v }, extra: { ...draft.extra, [id]: {} } }, raw = (x: Draft) => JSON.stringify(draftWork(f, x).items.map((w) => [w.id, w.raw])); if (raw(d) !== raw(draft)) setSeen({ ...seen, hat: false }); setDraft(d); };
   const setDays = (n: number) => { const c: Draft['cups'] = { ...draft.cups }; for (const x of outs) c[x.id] = Object.fromEntries(planProducts(f, x).map((p) => { const z = x.products.find((q) => q.id === p.id)!; return [p.id, suggestCups(z.avg, n, z.cups)]; })); edit({ ...draft, days: n, cups: c }); };
   const top = () => window.scrollTo(0, 0);
   // Mục đang xem nằm trên đường dẫn, nên tải lại trang hay bấm quay lại từ màn khác vẫn đúng chỗ
-  const go = (v: View) => { setView(v); setErr(null); nav(`/bep/ke-hoach?ngay=${day}${v === 'ly' ? '' : `&muc=${v}`}`, { replace: true }); top(); };
+  const go = (v: View) => { setView(v); setErr(null); nav(`/bep/ke-hoach${v === 'ly' ? '' : `?muc=${v}`}`, { replace: true }); top(); };
 
   function next() {
     if (!total) return setErr('Kế hoạch chưa có món nào. Nhập số ly cho ít nhất một món rồi bấm lại.');
@@ -75,14 +75,14 @@ export default function FlowPlanPage({ f, reload }: { f: Flow; reload: () => Pro
   }
   async function lock() {
     setBusy(true); setErr(null);
-    try { await rpcFlow('fn_flow_lock_plan', lockPayload(f, draft, outlet!.id, clientId)); dirty.current = false; clearPlanDraft(keyOf(day)); bump(); await reload(); nav(`/bep/ke-hoach/xong?ngay=${day}${old ? '&sua=1' : ''}`, { replace: true }); }
+    try { await rpcFlow('fn_flow_lock_plan', lockPayload(f, draft, outlet!.id, clientId)); dirty.current = false; clearPlanDraft(key); bump(); await reload(); nav(`/bep/ke-hoach/xong${old ? '?sua=1' : ''}`, { replace: true }); }
     catch (e) { setErr(flowErrorText('Chưa chốt được', e, 'Chốt')); setClientId(uuid()); if (hintOf(e) === 'RELOAD') { stale.current = true; await reload(); } }
     finally { setBusy(false); }
   }
   async function remove() {
-    const r = await reasonDialog({ title: `Xóa kế hoạch ${dm(day)}?`, text: 'Phần đã ngâm, nấu, chia ly vẫn giữ trong kho.', ok: 'Xóa', danger: true, reason: { label: 'Lý do', placeholder: 'Ví dụ: lập nhầm ngày', required: true } });
+    const r = await reasonDialog({ title: `Xóa kế hoạch ${dm(day)}?`, text: 'Phần đã ngâm, nấu, chia ly vẫn giữ trong kho.', ok: 'Xóa', danger: true, reason: { label: 'Lý do', placeholder: 'Ví dụ: lập nhầm', required: true } });
     if (!r || !old) return;
-    try { await deletePlan(old.id, r); dirty.current = false; clearPlanDraft(keyOf(day)); bump(); await reload(); setDraft({ ...draft, id: null }); nav('/', { replace: true }); } catch (e) { setErr(`Chưa xóa được: ${errorText(e)}`); }
+    try { await deletePlan(old.id, r); dirty.current = false; clearPlanDraft(key); bump(); await reload(); nav('/', { replace: true }); } catch (e) { setErr(`Chưa xóa được: ${errorText(e)}`); }
   }
 
   const sum = (x: FlowOutlet) => { const n = f.products.reduce((a, p) => a + (formOf(x) === 'cup' && canCup(f, x, p) ? draft.cups[x.id]?.[p.id] || 0 : 0), 0), k = gramRows(f, draft, x).filter((r) => r.give > 0).length; return [n ? `${n} ly` : '', k ? `${k} loại đã nấu` : ''].filter(Boolean).join(', ') || '0 ly'; };
@@ -99,7 +99,7 @@ export default function FlowPlanPage({ f, reload }: { f: Flow; reload: () => Pro
     const r = surplusDraft(f, sur.base, sur.modes);
     const setMode = (id: string, m: SurplusMode) => setSur({ ...sur, modes: { ...sur.modes, [id]: m } });
     const oname = (id: string) => f.outlets.find((x) => x.id === id)?.name;
-    return shell('Bếp còn đồ đã nấu', `${title} ${dm(day)}`, () => go('ly'), <>
+    return shell('Bếp còn đồ đã nấu', named, () => go('ly'), <>
       <span className="small muted">Phần đã nấu nhiều hơn kế hoạch cần. App chọn giao hết nếu chi nhánh bán kịp trước hạn.</span>
       <Card>{r.rows.map((s, i) => <div key={s.id} style={{ borderTop: i ? line : 0, padding: i ? '12px 0' : '0 0 12px' }}>
         <div className="row between" style={{ gap: 8, alignItems: 'flex-start' }}><Col><span className="strong">{item(s.id).name}</span><span className="small muted">Có {g1(s.have)} g, cần {g1(s.need)} g</span></Col>
@@ -119,12 +119,12 @@ export default function FlowPlanPage({ f, reload }: { f: Flow; reload: () => Pro
     const inc: Record<string, number> = {};
     if (!kit) for (const p of f.products) for (const r of p.recipe) if (f.items.find((i) => i.id === r.id)?.src === 'kitchen') inc[r.id] = (inc[r.id] || 0) + r.g * (draft.cups[o.id]?.[p.id] || 0);
     const incRows = Object.entries(inc).filter(([, q]) => q > 0);
-    return shell(kit ? 'Hạt cần nấu' : 'Nguyên liệu cần', `${title} ${dm(day)} · ${total} ly`, () => go(kit ? 'xem' : 'ly'), <>
+    return shell(kit ? 'Hạt cần nấu' : 'Nguyên liệu cần', `${named} · ${total} ly`, () => go(kit ? 'xem' : 'ly'), <>
       <div className="row xs muted" style={{ gap: 12, flexWrap: 'wrap' }}>{[['var(--brand)', 'Sẵn dùng'], ['#9CC3AC', 'Đang ngâm, nấu'], ['#EBD3A8', 'Phải làm thêm']].map(([c, t]) => <span key={t} className="row" style={{ gap: 5 }}><span style={{ width: 14, height: 6, borderRadius: 3, background: c }} />{t}</span>)}</div>
       {a.length > 0 && <Card t="Loại phải ngâm" r={<span className="xs muted">{a.length} loại</span>}>{a.map(nd)}</Card>}
       {b.length > 0 && <Card t="Nấu thẳng" r={<span className="xs muted">{b.length} loại</span>}>{b.map(nd)}</Card>}
       {!work.items.length && <Card t={kit ? 'Không có loại nào phải nấu' : 'Không có loại nào tự nấu'} />}
-      {incRows.length > 0 && <Card t="Nhận từ bếp, không phải nấu" sub="Theo cài đặt của chủ cơ sở">{incRows.map(([id, q]) => { const x = f.incoming.find((z) => z.raw_id === id && z.for_date === day), have = pos(f.outlets.find((z) => z.id === o.id)?.ready[id]); return <div key={id} className="row between" style={{ borderTop: line, padding: '8px 0', gap: 8 }}><Col><span className="strong small">{item(id).name}</span><span className="xs strong" style={x || have >= q ? green : warnC}>{x ? `Kế hoạch của bếp giao ${g1(x.qty)} g${x.ready ? ', bếp đã có sẵn' : ', bếp chưa nấu xong'}` : have >= q ? `Chi nhánh đang có ${g1(have)} g` : 'Bếp chưa có trong kế hoạch, báo bếp'}</span></Col><span className="num strong" style={nw}>{g1(q)} g</span></div>; })}</Card>}</>,
+      {incRows.length > 0 && <Card t="Nhận từ bếp, không phải nấu" sub="Theo cài đặt của chủ cơ sở">{incRows.map(([id, q]) => { const x = f.incoming.find((z) => z.raw_id === id), have = pos(f.outlets.find((z) => z.id === o.id)?.ready[id]); return <div key={id} className="row between" style={{ borderTop: line, padding: '8px 0', gap: 8 }}><Col><span className="strong small">{item(id).name}</span><span className="xs strong" style={x || have >= q ? green : warnC}>{x ? `Kế hoạch của bếp giao ${g1(x.qty)} g${x.ready ? ', bếp đã có sẵn' : ', bếp chưa nấu xong'}` : have >= q ? `Chi nhánh đang có ${g1(have)} g` : 'Bếp chưa có trong kế hoạch, báo bếp'}</span></Col><span className="num strong" style={nw}>{g1(q)} g</span></div>; })}</Card>}</>,
       kit ? seenBar('hat') : <>{lack.length > 0 && <span className="small" style={warnC}>{lack.map((w) => item(w.id).name).join(', ')} thiếu, vẫn chốt được</span>}<button type="button" className="btn lg block" disabled={busy} onClick={lock}>{busy ? 'Đang chốt…' : 'Chốt kế hoạch'}</button></>);
   }
   // ===== KG04: cacao, matcha =====
@@ -132,7 +132,7 @@ export default function FlowPlanPage({ f, reload }: { f: Flow; reload: () => Pro
     {f.outlets.map((x) => { const rows = f.powders.filter((p) => x.products.some((z) => p.products?.includes(z.id))).map((p) => ({ p, r: powderRow(f, x, p) })); return rows.length > 0 && <Card key={x.id} t={x.name} r={rows.some((z) => z.r.need) ? <LinkBtn onClick={() => leave(`/giao-hang/moi?den=${x.id}&nhom=raw`)}>Lập phiếu giao</LinkBtn> : undefined}>{rows.map(({ p, r }) => <div key={p.id} className="row between" style={{ borderTop: line, padding: '9px 0', gap: 8 }}><Col><span className="strong small">{p.name}</span><span className="xs muted">{r.qty < 0 ? 'Sổ đang âm, tính như hết' : `Còn ${g1(r.qty)} g`} · bán {g1(r.avg)} ly/ngày</span></Col><span style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end' }}><strong className="num" style={nw}>đủ {g1(r.cups)} ly</strong><span className="xs strong" style={r.need ? red : green}>{r.need ? 'Cần nhập thêm' : 'Chưa cần nhập'}</span></span></div>)}</Card>; })}
     <span className="xs muted">Tính theo {f.powders.filter((p) => p.g).map((p) => `${g1(p.g!)} g ${p.name.toLowerCase()}`).join(', ')} mỗi ly. Báo cần nhập khi còn không quá {f.set.low_days} ngày bán.</span></>, seenBar('bot'));
   // ===== Phiếu từng chi nhánh =====
-  if (view === 'phieu') return shell('Phiếu từng chi nhánh', `Giao ${dayWord(day, f.today)}, ${dm(day)}`, () => go('xem'), <>
+  if (view === 'phieu') return shell('Phiếu từng chi nhánh', named, () => go('xem'), <>
     <span className="small muted">Chưa lập phiếu lúc này. Nấu, chia xong thì mở Phiếu giao, app điền sẵn theo số dưới đây.</span>
     {outs.filter((x) => cupsOfOutlet(draft, x.id) > 0).map((x) => { const cup = f.products.filter((p) => (draft.cups[x.id]?.[p.id] || 0) > 0 && formOf(x) === 'cup' && canCup(f, x, p)), gr = gramRows(f, draft, x).filter((r) => r.give > 0), pk = f.packs.filter((p) => draft.pack[x.id]?.[p.id]);
       return <Card key={x.id} t={x.name} r={<LinkBtn onClick={() => { setOid(x.id); go('ly'); }}>Sửa</LinkBtn>} sub={sum(x)}>
@@ -157,7 +157,7 @@ export default function FlowPlanPage({ f, reload }: { f: Flow; reload: () => Pro
     const left = ['hat', 'bot', 'phieu'].filter((k) => !seen[k]).length;
     const grp = (k: View, t: string, s: ReactNode, st: ReactNode, opt?: boolean) => <button key={k} type="button" className="card row" onClick={() => go(k)} style={{ gap: 12, flexDirection: 'row', alignItems: 'center', border: 0, font: 'inherit', color: 'inherit', textAlign: 'left', cursor: 'pointer' }}><span style={{ width: 26, height: 26, borderRadius: 13, flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', background: seen[k] ? 'var(--brand)' : 'none', border: seen[k] ? 0 : opt ? '2px dashed var(--border)' : '2px solid var(--border-strong)', boxSizing: 'border-box', color: '#fff' }}>{seen[k] && <Tick />}</span><Col><span className="strong">{t}{opt && <span className="xs muted" style={{ fontWeight: 400 }}> · tùy chọn</span>}</span><span className="small muted">{s}</span><span className="small">{st}</span></Col><Icon name="chev" size={18} style={{ color: 'var(--ink-muted)' }} /></button>;
     const make = work.items.filter((w) => w.raw > 0).length;
-    return shell(title, `${outlet.name} · giao ${dm(day)}`, () => go('ly'), <>
+    return shell(title, `${outlet.name} · ${total} ly`, () => go('ly'), <>
       <span className="small muted">Mở xem đủ ba mục rồi chốt. Vật tư không bắt buộc.</span>
       {grp('hat', 'Hạt cần nấu', make ? `Làm thêm ${make} loại` : 'Đồ đang có đủ cho kế hoạch', lack.length ? <b style={red}>{lack.map((w) => `${item(w.id).name} thiếu ${g1(w.short)} g`).join(', ')}</b> : 'Kho gốc đủ')}
       {grp('bot', 'Cacao và matcha', 'Chỉ xem còn đủ bao nhiêu ly', pw.length ? <b style={warnC}>{pw.slice(0, 2).map((z) => `${z.x.name} còn ${z.r.cups} ly ${z.p.name.toLowerCase().replace('bột ', '')}`).join(', ')}{pw.length > 2 ? '…' : ''}</b> : 'Chưa chỗ nào cần nhập')}
@@ -176,9 +176,9 @@ export default function FlowPlanPage({ f, reload }: { f: Flow; reload: () => Pro
   const selfOnly = kit ? f.products.filter((p) => o.products.some((x) => x.id === p.id) && !ps.includes(p)) : [];
   const toSrc = () => leave(`/bep/nguon?cn=${o.id}`);
   return shell(title, kit ? outlet.name : o.name, '/', <>
-    <Seg l={[`Hôm nay ${dm(f.today)}`, `Ngày mai ${dm(tomorrow)}`]} on={day === f.today ? 0 : 1} set={(i) => goDay(i ? tomorrow : f.today)} />
     {kept && <Kp t={`Đang giữ số bạn nhập dở lúc ${hm(new Date(kept.at).toISOString())}`} b="Nhập lại từ đầu" onClick={restart} />}
-    {old && <Kp t={`Đang sửa kế hoạch đã chốt lúc ${hm(old.at)}${dayOfIso(old.at) === f.today ? '' : ` ${dm(dayOfIso(old.at))}`}`} s={`${old.by} chốt. Phần đã ngâm, nấu, chia, giao được giữ lại`} b="Xóa" onClick={remove} />}
+    {old && open && <section className="card" style={{ gap: 8 }}><Col><b className="small">Đang chạy kế hoạch lập {dm(old.for_date)}</b><span className="xs muted">{old.by} chốt lúc {hm(old.at)}{dayOfIso(old.at) === f.today ? '' : ` ${dm(dayOfIso(old.at))}`}. Sửa số ở dưới thì phần đã ngâm, chế biến, chia, giao được giữ lại. Muốn lập kế hoạch mới thì hoàn thành bản này trước.</span></Col>
+      <div className="row" style={{ gap: 8 }}><button type="button" className="btn secondary" style={{ flex: 1 }} onClick={remove}>Xóa</button><button type="button" className="btn" style={{ flex: 1 }} disabled={busy} onClick={() => finish(open)}>Hoàn thành</button></div></section>}
     {added.some((s) => s.adds.length) && <Kp t={`Đã thêm ${added.reduce((a, s) => a + s.adds.reduce((b, x) => b + x.to - x.from, 0), 0)} ly để giao hết đồ có sẵn`} s={added.filter((s) => s.adds.length).map((s) => item(s.id).name).join(', ')} b="Xem" onClick={() => { if (sur) go('du'); }} />}
     {tabs}
     {!kit && <div className="row" style={{ gap: 8 }}><span className="small muted grow">Nấu đủ bán trong</span><Seg w={210} l={['1 ngày', '2 ngày', '3 ngày']} on={draft.days - 1} set={(i) => setDays(i + 1)} /></div>}

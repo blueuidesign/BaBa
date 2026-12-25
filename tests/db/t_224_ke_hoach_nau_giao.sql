@@ -37,10 +37,10 @@ begin
   perform fn_flow_weigh(jsonb_build_object('batch_id', c1, 'cooked_qty', 611, 'client_id', gen_random_uuid()));
   perform t.eq(public._item_bal(k, public._cooked_item(dd)), 611::numeric, 'sẵn dùng đúng số cân');
 
-  -- kế hoạch cho ngày mai
-  pid := (fn_flow_lock_plan(jsonb_build_object('outlet_id', k, 'for_date', d0 + 1, 'days', 2, 'client_id', gen_random_uuid(), 'expected_plan', null, 'extra', '[]'::jsonb, 'pack', '[]'::jsonb, 'cups', jsonb_build_array(jsonb_build_object('outlet_id', a, 'product_id', md, 'cups', 10, 'form', 'cup'))))->>'id')::uuid;
+  -- 0227: mỗi lúc một kế hoạch, không gắn ngày
+  pid := (fn_flow_lock_plan(jsonb_build_object('outlet_id', k, 'days', 2, 'client_id', gen_random_uuid(), 'expected_plan', null, 'extra', '[]'::jsonb, 'pack', '[]'::jsonb, 'cups', jsonb_build_array(jsonb_build_object('outlet_id', a, 'product_id', md, 'cups', 10, 'form', 'cup'))))->>'id')::uuid;
   perform t.ok(pid is not null, 'chốt kế hoạch');
-  perform t.throws(format('select fn_flow_lock_plan(%L)', jsonb_build_object('outlet_id', k, 'for_date', d0 + 1, 'days', 2, 'client_id', gen_random_uuid(), 'expected_plan', null, 'extra', '[]'::jsonb, 'pack', '[]'::jsonb, 'cups', jsonb_build_array(jsonb_build_object('outlet_id', a, 'product_id', md, 'cups', 4, 'form', 'cup')))), 'máy chưa thấy bản đã chốt thì không ghi đè');
+  perform t.throws(format('select fn_flow_lock_plan(%L)', jsonb_build_object('outlet_id', k, 'days', 2, 'client_id', gen_random_uuid(), 'expected_plan', null, 'extra', '[]'::jsonb, 'pack', '[]'::jsonb, 'cups', jsonb_build_array(jsonb_build_object('outlet_id', a, 'product_id', md, 'cups', 4, 'form', 'cup')))), 'máy chưa thấy bản đã chốt thì không ghi đè');
 
   -- chia ly rồi giao: không giao quá kho
   -- 0226: một lần chia cho nhiều chi nhánh: kho cộng một số chung, số để dành từng nơi ghi riêng
@@ -64,5 +64,20 @@ begin
   perform t.throws(format('select fn_post_count(%L)', w || jsonb_build_object('client_id', gen_random_uuid())), 'còn nồi bí chưa cân');
   perform fn_post_count(w || jsonb_build_object('client_id', gen_random_uuid(), 'pots_out', jsonb_build_array(c1)));
   perform t.ok((select outside_at is not null from cook_batches where id = c1), 'nồi đã đánh dấu để ra ngoài');
+
+  -- 0227: giao độc lập không tính vào kế hoạch; hoàn thành rồi mới lập được bản mới, kho không đổi
+  perform t.throws(format('select fn_flow_lock_plan(%L)', jsonb_build_object('outlet_id', k, 'for_date', d0 + 3, 'client_id', gen_random_uuid(), 'cups', jsonb_build_array(jsonb_build_object('outlet_id', a, 'product_id', md, 'cups', 4)))), 'còn kế hoạch chưa hoàn thành thì không lập thêm, dù gửi ngày khác');
+  perform t.eq((select count(*) from stock_transfers where plan_id = pid)::int, 1, 'phiếu cho nơi có trong kế hoạch thì tính vào kế hoạch');
+  insert into stock_movements (outlet_id, ingredient_id, qty_delta, reason, ref_table, ref_id, business_date) values (k, public._cooked_item(dd), 50, 'batch_in', 'test', gen_random_uuid(), d0);
+  tr := fn_send_transfers(jsonb_build_object('from_outlet', k, 'transfers', jsonb_build_array(jsonb_build_object('to_outlet', a, 'solo', true, 'client_id', gen_random_uuid(), 'lines', jsonb_build_array(jsonb_build_object('raw_id', dd, 'state', 'san', 'qty', 10))))));
+  perform t.ok((select plan_id is null from stock_transfers where id = (tr#>>'{transfers,0,id}')::uuid), 'giao độc lập thì không gắn kế hoạch');
+  update delivery_plans set for_date = d0 - 5 where id = pid;
+  perform t.eq(fn_flow(k)#>>'{plans,0,id}', pid::text, 'qua ngày kế hoạch vẫn còn');
+  w := (select jsonb_object_agg(ingredient_id, q) from (select ingredient_id, sum(qty_delta) q from stock_movements where outlet_id = k group by 1) z);
+  perform fn_finish_flow_plan(jsonb_build_object('plan_id', pid));
+  perform t.ok((fn_finish_flow_plan(jsonb_build_object('plan_id', pid))->>'duplicate')::boolean, 'bấm hai lần không sao');
+  perform t.eq((select jsonb_object_agg(ingredient_id, q) from (select ingredient_id, sum(qty_delta) q from stock_movements where outlet_id = k group by 1) z), w, 'hoàn thành không đụng kho');
+  perform t.eq(jsonb_array_length(fn_flow(k)->'plans'), 0, 'không còn kế hoạch đang chạy');
+  perform t.ok((fn_flow_lock_plan(jsonb_build_object('outlet_id', k, 'client_id', gen_random_uuid(), 'cups', jsonb_build_array(jsonb_build_object('outlet_id', a, 'product_id', md, 'cups', 4))))->>'id') is not null, 'lập được kế hoạch mới');
 end $$;
 rollback;

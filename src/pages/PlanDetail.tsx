@@ -32,7 +32,7 @@ export default function PlanDetail() {
 
   return (
     <div className="screen">
-      <Header title="Chi tiết kế hoạch" sub={p ? `${p.for_date ? `Giao ${ddmm(p.date)}, chốt` : `Chốt ${ddmm(p.date)}`} ${timeHM(p.created_at)} · ${p.by}` : outlet.name} back="/bep/ke-hoach/lich-su" />
+      <Header title="Chi tiết kế hoạch" sub={p ? `${p.for_date ? `Lập ${ddmm(p.date)}, chốt` : `Chốt ${ddmm(p.date)}`} ${timeHM(p.created_at)} · ${p.by}` : outlet.name} back="/bep/ke-hoach/lich-su" />
       <main className="main no-nav">
         {loading && !data ? <Loading /> : error || !p || !d ? (
           <Empty icon="truck" title="Không mở được kế hoạch này" text={error || 'Kế hoạch không thuộc bếp đang chọn hoặc đã quá 60 ngày.'}>
@@ -41,11 +41,11 @@ export default function PlanDetail() {
         ) : (
           <>
             <section className="card" style={{ display: 'grid', gap: 4 }}>
-              <div className="row between"><span className="strong">{p.cups} ly</span><span className={`badge ${planState(p, vnToday(), !!flowOn).on ? 'info' : 'muted'}`}>{planState(p, vnToday(), !!flowOn).label}</span></div>
+              <div className="row between"><span className="strong">{p.cups} ly</span><span className={`badge ${planState(p, !!flowOn).on ? 'info' : 'muted'}`}>{planState(p, !!flowOn).label}</span></div>
               <div className="row between small"><span>Cần nấu</span><span className="num">{g(p.cook_g)} g</span></div>
               <div className="row between small"><span>Đã nấu xong</span><span className="num">{g(p.cooked_g)} g</span></div>
               <div className="row" style={{ gap: 6, marginTop: 4 }}>
-                {planState(p, vnToday(), !!flowOn).edit && <Link to={planState(p, vnToday(), !!flowOn).edit!} className="btn secondary sm">Sửa kế hoạch</Link>}
+                {planState(p, !!flowOn).edit && <Link to={planState(p, !!flowOn).edit!} className="btn secondary sm">Sửa kế hoạch</Link>}
                 <span className="xs muted grow">Xóa ở màn Lịch sử kế hoạch.</span>
               </div>
             </section>
@@ -103,7 +103,7 @@ export default function PlanDetail() {
               )) : (
                 <>
                   <span className="small muted">Chưa lập phiếu giao từ kế hoạch này.</span>
-                  {planState(p, vnToday(), !!flowOn).on && <Link to="/bep/chia-hang" className="btn secondary block" style={{ marginTop: 8 }}>Chia hàng</Link>}
+                  {planState(p, !!flowOn).on && <Link to="/bep/chia-hang" className="btn secondary block" style={{ marginTop: 8 }}>Chia hàng</Link>}
                 </>
               )}
             </section>
