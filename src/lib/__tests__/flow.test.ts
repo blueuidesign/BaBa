@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
-vi.mock('../supabase', () => ({ supabase: { rpc: vi.fn() } }));
-import { allocate, byRatio, canCup, draftWork, fitSoaked, gramRows, lateSoaks, livePlans, lockPayload, newDraft, offBy, planLike, planProducts, rawFor, shareCups, soakBy, soakLeft, splitPlan, suggestCups, supplySuggest, surplusDraft, type Flow, type FlowItem, type FlowPlan } from '../flow';
+vi.mock('../supabase', () => ({ supabase: { rpc: vi.fn() }, errorText: (e: { message?: string }) => e.message || '' }));
+import { allocate, byRatio, canCup, draftWork, fitSoaked, flowErrorText, gramRows, heldRows, lateSoaks, livePlans, lockPayload, newDraft, offBy, planLike, planProducts, rawFor, shareCups, soakBy, soakLeft, splitPlan, suggestCups, supplySuggest, surplusDraft, type Flow, type FlowItem, type FlowPlan } from '../flow';
 import { fillFromPlan, overStock, toLines, type Drafts, type Row } from '../flowTransfer';
 import { planState } from '../kitchenStock';
 
@@ -102,5 +102,15 @@ describe('phiếu giao đối chiếu kho', () => {
     expect(planState({ id: 'x', status: 'open', for_date: D }, '2027-02-06', true)).toMatchObject({ label: 'Đã qua', edit: null });
     expect(planState({ id: 'x', status: 'active' }, D, false)).toMatchObject({ label: 'Đang chạy', edit: '/bep/ke-hoach?sua=x' });
     expect(planState({ id: 'x', status: 'active' }, D, true).edit).toBeNull();
+  });
+  it('chi nhánh còn đủ một loại thì phiếu nói rõ không giao loại đó và vì sao', () => {
+    const f = flow(); f.outlets[0].ready = { dieu: 964 };
+    const d = { ...newDraft(f, D), cups: { A: { stt: 2 } }, form: { A: 'gram' as const } };
+    expect(heldRows(f, d, f.outlets[0])).toMatchObject([{ raw_id: 'dieu', need: 40, give: 0 }]);
+    expect(gramRows(f, d, f.outlets[0]).filter((r) => r.give > 0).map((r) => r.raw_id)).toEqual(['bi']);
+  });
+  it('rớt mạng lúc gửi thì không nói chắc là chưa ghi; máy chủ từ chối thì nói chưa', () => {
+    expect(flowErrorText('Chưa gửi phiếu nào', { message: 'TypeError: Failed to fetch' }, 'Gửi')).toMatch(/chưa biết đã lưu hay chưa/);
+    expect(flowErrorText('Chưa gửi phiếu nào', { message: 'Giao nhiều hơn kho', code: 'P0001' }, 'Gửi')).toBe('Chưa gửi phiếu nào: Giao nhiều hơn kho');
   });
 });

@@ -10,7 +10,11 @@ Sổ ghi thông tin gốc, theo quy tắc trong `CLAUDE.md` (Tùng 07/12/2026): 
 
 | Ngày | Ai | Nội dung |
 | --- | --- | --- |
-| 25/12/2026 13:28 | Tùng (việc 1, 2) | "lập kế hoạch test test case nhé, gửi vào artifact quản lý test case, sau đó code nhé" | 100 case ở bảng theo dõi test, đã code ở 0224 (nhánh nau-giao), chưa chạy production |
+| 25/12/2026 15:59 | Tùng | "ghi. mọi lỗi của bạn vào một file nào đó nhé, như vấn đề này, để lần sau phòng tránh" | Đã lập `docs/Loi_da_gap.md`, thêm quy tắc vào CLAUDE.md |
+| 25/12/2026 15:58 | Tùng (việc 1, 2) | "sao kế hoạch giao không có nhập liệu theo chi nhánh" | Màn chỉ hiện chi nhánh có ít nhất một loại Từ bếp (Hồng Gai đang tự nấu hết), và khi còn một chi nhánh thì ẩn luôn tên. Đã sửa: luôn hiện tên chi nhánh, báo chi nhánh nào chưa nhập được và nút Đổi. Nằm trong PR 318 |
+| 25/12/2026 14:37 | Tùng (việc 1, 2) | "đưa lên bếp test, và chạy test luôn nhé" | Đã lên production, cờ chỉ bật ở Bếp test. Chạy chuỗi 19 bước trên database thật rồi hoàn lại: số kho đúng; tìm ra lỗi hạn bán của ly khi kho còn sót hàng đã nấu quá hạn, chờ Tùng chọn cách tính |
+| 25/12/2026 14:23 | Tùng (việc 1, 2) | Bấm thẻ chọn "Đưa lên, bật ở Bếp test" | Duyệt luôn các mức đề xuất trên thẻ: giao hết phần dư tới mức bán kịp hạn; gốc, vật tư không quá kho; hỏi lại khi cân lệch hơn 20%; điều, óc chó, hạnh nhân cũng cân; ghi bù tối đa 2 ngày; giờ nấu tạm 05:00 chờ Hà |
+| 25/12/2026 13:28 | Tùng (việc 1, 2) | "lập kế hoạch test test case nhé, gửi vào artifact quản lý test case, sau đó code nhé" | 100 case ở bảng theo dõi test, đã code ở 0224, PR 317, đã lên production |
 | 25/12/2026 13:17 | Tùng (việc 1, 2) | "đánh giá lại 1 lượt xem có ảnh hưởng đến tính năng nào khác, có gây ra lỗi gì không nhé, nếu không nấu mà dùng màn giao thẳng thì có được không (kho có gì giao đấy)" | 10 chỗ dễ lỗi ở mục 19 đặc tả. Giao thẳng được: mọi loại tối đa bằng kho, không tự lùi sang loại khác |
 | 25/12/2026 13:16 | Tùng (việc 1, 2) | "người dùng phải bớt số giao cho vừa kho" | Không có ghi bù trong phiếu giao. Đã code (KG20) |
 | 25/12/2026 11:22 | Tùng (việc 1, 2) | "kiểu. màn hình review lại ấy" | Màn Xem lại trước khi gửi (KG18, KG19) |

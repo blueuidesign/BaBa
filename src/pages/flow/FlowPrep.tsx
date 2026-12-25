@@ -6,7 +6,7 @@ import { uuid } from '../../lib/format';
 import { errorText, supabase } from '../../lib/supabase';
 import { Header, Icon, Loading, confirmDialog, useToast } from '../../components/ui';
 import { Card, Choice, Clock, Col, CupRow, Kp, LinkBtn, Need, Num, Seg, Sheet, addDay, dayOfIso, dayWord, dm, g1, green, hm, line, numOf, nw, red, warnC } from '../../components/FlowBits';
-import { allocate, cookVerb, hintOf, livePlans, offBy, pieces, pos, readyFrom, rpcFlow, soakBy, soakLeft, soakedFor, splitPlan, splitUse, type Flow, type FlowFn, type FlowItem, type FlowPlan } from '../../lib/flow';
+import { allocate, cookVerb, flowErrorText, hintOf, livePlans, offBy, pieces, pos, readyFrom, rpcFlow, soakBy, soakLeft, soakedFor, splitPlan, splitUse, type Flow, type FlowFn, type FlowItem, type FlowPlan } from '../../lib/flow';
 
 /**
  * Chế biến (Tùng 25/12 09:21, 10:18, 11:07, 11:13; thiết kế CT01–CT05, CT08, CT11, CT13): Ngâm · Nấu · Chia ly, dùng chung cho bếp và chi nhánh tự nấu.
@@ -51,7 +51,7 @@ export default function FlowPrep({ f, reload }: { f: Flow; reload: () => Promise
       setVals((m) => { const n = { ...m }; clear.forEach((k) => delete n[k]); return n; });
       setAsk(null); toast.show(done); bump(); await reload();
       return true;
-    } catch (e) { if (!onErr?.(e)) { setAsk(null); setErr(`Chưa ghi: ${errorText(e)}`); if (hintOf(e) === 'RELOAD') reload(); } return false; }
+    } catch (e) { if (!onErr?.(e)) { setAsk(null); setErr(flowErrorText('Chưa ghi', e, 'nút vừa bấm')); if (hintOf(e) === 'RELOAD') reload(); } return false; }
     finally { setBusy(''); }
   }
   const when = () => (at ? { at: `${at}:00+07:00` } : {});
@@ -94,9 +94,12 @@ export default function FlowPrep({ f, reload }: { f: Flow; reload: () => Promise
 
   const doRow = (i: FlowItem, k: string, l: string, def: number | null, btn: string, go: (v: string) => void, sub?: ReactNode, out?: ReactNode) => {
     const v = vals[k] ?? (def ? String(def).replace('.', ',') : ''), x = wOf(i.id), hot = i.needs_boil && i.piece_g && numOf(v) ? pieces(i, numOf(v)!) : i.piece_g && numOf(v) && i.piece_g < 1000 ? pieces(i, numOf(v)!) : '';
+    // Vẫn cho ghi: chặn thì người làm bỏ không ghi và hàng không bị trừ
+    const over = k.endsWith('soaked') ? 0 : Math.round(((numOf(v) || 0) - pos(i.raw)) * 10) / 10;
     return (
       <div key={k} style={{ borderTop: line, padding: '10px 0', display: 'flex', flexDirection: 'column', gap: 7 }}><Col><span className="strong">{i.name}</span>{sub && <span className="xs muted">{sub}</span>}{x && x.total > 0 && <Need w={x} />}</Col>
         <div className="row" style={{ gap: 8, alignItems: 'flex-end' }}><Num l={l} v={v} set={(z) => set(k, z)} ph="0" label={`${l} ${i.name}`} /><button type="button" className="btn" disabled={!!busy || !v} onClick={() => go(v)} style={{ minHeight: 40, padding: '0 14px', fontSize: 14, ...nw }}>{busy === k ? 'Đang ghi…' : btn}</button></div>
+        {over > 0 && <b className="xs" style={red}>Nhiều hơn kho gốc {g1(over)} g. Xem lại số vừa gõ; vẫn ghi thì kho gốc sẽ âm.</b>}
         {(out || hot) && <span className="xs muted">{[hot, out].filter(Boolean).join(' · ')}</span>}</div>);
   };
   const weighRow = (i: FlowItem, k: string, raw: number, sub: ReactNode, batch?: string) => {
