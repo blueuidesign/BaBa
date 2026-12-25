@@ -88,7 +88,7 @@ export function DayOps({ outletId, date, part }: { outletId: string; date: strin
           {data.weighs.length > 0 && th(`Nguyên liệu${data.weighs.some((w) => w.basis === 'raw') ? ' (quy gốc)' : ''}`, 'Đã cân')}
           {data.weighs.map((w) => (
             <div key={w.ingredient_id} className="row small" style={{ padding: '2px 0' }}>
-              <span className="grow">{w.name}{w.estimated ? <span className="xs muted"> ước tính</span> : null}</span>
+              <span className="grow">{w.name}{w.estimated ? <span className="xs muted"> chưa cân</span> : null}</span>
               <span className="num" style={{ width: 72, textAlign: 'right' }}>{Math.round(Number(w.net_qty)).toLocaleString('vi-VN')} {w.unit === 'ml' ? 'ml' : 'g'}</span>
               <span className={w.baseline ? 'xs muted' : 'num'} style={{ width: 72, textAlign: 'right', ...(w.over ? bad : {}) }}>{w.baseline ? 'khởi đầu' : Number(w.diff_qty) ? g(Number(w.diff_qty)).replace(' g', '') : '0'}</span>
             </div>

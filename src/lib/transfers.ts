@@ -58,10 +58,10 @@ export const waitingToResolve = (list: Transfer[]) => list.filter((t) => t.state
 
 /** Thẻ phiếu trên cùng Trang chủ (Tùng 23/12 16:39; thiết kế PG20–PG22). urgent: việc tới tay cơ sở này; soft: phiếu mình gửi đi, để biết. */
 export type Notice = { key: string; title: string; sub: string; more?: string; to: string; action?: string; done?: boolean };
-const hmVn = (iso: string) => new Date(Date.parse(iso) + 7 * 3600000).toISOString().slice(11, 16);
-const dayVn = (iso: string) => new Date(Date.parse(iso) + 7 * 3600000).toISOString().slice(0, 10);
+export const hm = (iso: string) => new Date(Date.parse(iso) + 7 * 3600000).toISOString().slice(11, 16);
+export const dayOf = (iso: string) => new Date(Date.parse(iso) + 7 * 3600000).toISOString().slice(0, 10);
 export function transferNotices(list: Transfer[], o: { canManage: boolean; today: string }): { urgent: Notice[]; soft: Notice[] } {
-  const when = (iso: string) => `${hmVn(iso)}${dayVn(iso) === o.today ? '' : ` ngày ${dayVn(iso).slice(8, 10)}/${dayVn(iso).slice(5, 7)}`}`;
+  const when = (iso: string) => `${hm(iso)}${dayOf(iso) === o.today ? '' : ` ngày ${dayOf(iso).slice(8, 10)}/${dayOf(iso).slice(5, 7)}`}`;
   const to = (t: Transfer) => `/giao-hang/${t.id}`;
   const urgent: Notice[] = [], soft: Notice[] = [];
   for (const t of waitingToReceive(list)) {
@@ -77,7 +77,7 @@ export function transferNotices(list: Transfer[], o: { canManage: boolean; today
   for (const t of list.filter((x) => x.direction === 'out')) {
     const back = t.kind !== 'deliver';
     if (t.state === 'sent') soft.push({ key: t.id, title: back ? `Phiếu trả ${t.code}` : `${t.to_name} chưa nhận hàng`, sub: back ? `Gửi ${when(t.created_at)}, bếp chưa nhận` : `${t.code} · gửi ${when(t.created_at)}`, to: to(t) });
-    else if (t.received_at && dayVn(t.received_at) === o.today && t.state !== 'cancelled') soft.push({ key: t.id, title: back ? `Bếp đã nhận ${t.code}` : `${t.to_name} đã nhận${t.state === 'disputed' ? ', có số lệch' : ' đủ'}`, sub: `${back ? '' : `${t.code} · `}lúc ${hmVn(t.received_at)}${t.state === 'disputed' ? ' · chờ chủ chốt' : ''}`, to: to(t), done: t.state === 'received' });
+    else if (t.received_at && dayOf(t.received_at) === o.today && t.state !== 'cancelled') soft.push({ key: t.id, title: back ? `Bếp đã nhận ${t.code}` : `${t.to_name} đã nhận${t.state === 'disputed' ? ', có số lệch' : ' đủ'}`, sub: `${back ? '' : `${t.code} · `}lúc ${hm(t.received_at)}${t.state === 'disputed' ? ' · chờ chủ chốt' : ''}`, to: to(t), done: t.state === 'received' });
   }
   return { urgent, soft: soft.sort((a, b) => Number(!!a.done) - Number(!!b.done)) }; // phiếu chưa nhận đứng trước phiếu đã nhận
 }

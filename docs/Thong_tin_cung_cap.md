@@ -10,6 +10,15 @@ Sổ ghi thông tin gốc, theo quy tắc trong `CLAUDE.md` (Tùng 07/12/2026): 
 
 | Ngày | Ai | Nội dung |
 | --- | --- | --- |
+| 25/12/2026 09:31 | Tùng (test) | "những gì chưa đưa lên app thì đưa ngay" | 0220 chạy production 09:3x, merge PR 311 ngay, không chờ 12:00 |
+| 25/12/2026 09:30 | Tùng (test) | "tôi thấy số case như vậy là quá ít, hãy dùng các kỹ thuật test, tôi nghĩ tầm 400 case là vừa. Tập trung vào các nghiệp vụ phức tạp" | Đang làm: thêm khoảng 300 case, chạy trên bản sao |
+| 25/12/2026 08:15 | Tùng (test) | "code đi" (màn NH01–NH07) | Đã code ở 0220, PR 311; đã chạy production 25/12 |
+| 24/12/2026 17:07 | Tùng (test) | Trả lời mục 1 (D5, Bỏ qua khi cân): "ĐÚNG. phải trừ phần bán. Nhưng phải hiện cho nhân viên biết" | Thay quy tắc 22/12 "ước tính như hôm qua". Đã code ở 0220 (NH06, NH07) |
+| 24/12/2026 17:07 | Tùng (test) | Mục 2 (B10, bán trước khi nhận hàng): "Màn hình bán cũng có cảnh báo nếu chưa nhận hàng mà bán rồi. ở các chức năng ghi đầu ngày, chụp ảnh cơ sở cũng cần có cảnh báo. Hãy design." | Đã code ở 0220 (NH01–NH05) |
+| 24/12/2026 17:07 | Tùng (test) | Mục 3 (D1, tính nguyên liệu nằm trong sữa lẻ lúc kiểm): "OK." | Đã code ở 0220 (NH07) |
+| 24/12/2026 17:07 | Tùng (test) | Mục 4 (K3, chặn ở máy chủ): "Không cần chặn đâu, có vài người dùng thôi mà." | Không làm |
+| 24/12/2026 17:07 | Tùng (test) | Mục 5 (hai phiếu hủy cũ Gò Dầu 21/12, Phan Văn Hớn 17/12): "Bỏ hai phiếu này đi, từ giờ sẽ ko có chuyện này nữa mà đúng không? không cần quan tâm dữ liệu cũ nữa." | Hiểu là thôi không hỏi tiếp, để nguyên hai phiếu. Từ 0214 phiếu hủy lưu hàng gốc hay sẵn dùng |
+| 24/12/2026 17:07 | Tùng (test) | Mục 6 (thử camera, thông báo trên iPhone): "Giờ chạy ok rồi nhé, khỏi test." | Xong |
 | 25/12/2026 09:23 | Tùng (việc 27) | "để thời gian tự đóng là 30 giây nhé." | Đã làm: hộp "Đã lưu đơn" có nút thêm thông tin khách tự đóng sau 30 giây (PR 313) |
 | 25/12/2026 09:22 | Tùng (việc 27) | "code đi" (duyệt KQ13–KQ17, S1, S2) | Đã code (PR 313), không có migration |
 | 25/12/2026 09:13 | Tùng | "tôi cần tính năng ghi ngày sinh và số điện thoại của khách cũ ngay trên màn hình xác nhận đơn bán, hãy thiết kế" | Đã vẽ KQ13–KQ17, đã code (PR 313) |

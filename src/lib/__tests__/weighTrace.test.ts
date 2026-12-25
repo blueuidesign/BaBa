@@ -18,6 +18,6 @@ describe('vì sao lệch (DG04)', () => {
     expect(dayBadge({ expected: -156.2, diff: 406, over: true, estimated: false }).text).toBe('Chưa ghi hàng vào');
     expect(dayBadge({ expected: 100, diff: -20, over: true, estimated: false }).text).toBe('Thiếu');
     expect(dayBadge({ expected: 100, diff: 1, over: false, estimated: false }).text).toBe('Trong mức');
-    expect(dayBadge({ expected: 100, diff: 0, over: false, estimated: true }).text).toBe('Ước tính');
+    expect(dayBadge({ expected: 100, diff: 0, over: false, estimated: true }).text).toBe('Chưa cân');
   });
 });

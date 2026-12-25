@@ -11,6 +11,7 @@ import { fetchAttendance, fetchAttSettings, fetchPendingDay, hoursLabel, minutes
 import { fetchCashHandovers } from '../lib/cash';
 import { fetchAfterCount } from '../lib/afterCount';
 import { openEstimate } from '../lib/till';
+import ReceiveFirst, { useWaiting } from '../components/ReceiveFirst';
 
 // 0170 (Tùng 12/12): đồng hồ theo giờ máy chủ, không theo giờ điện thoại
 const nowHM = () => serverHM();
@@ -34,6 +35,7 @@ export default function StartDay({ kind = 'in' }: { kind?: 'in' | 'out' }) {
   const nav = useNavigate();
   const toast = useToast();
   const today = vnToday();
+  const waiting = useWaiting(kind === 'in' ? outlet?.id : undefined);
   const [ver, setVer] = useState(0);
   const [clock, setClock] = useState(nowHM());
   const [busy, setBusy] = useState(false);
@@ -105,7 +107,7 @@ export default function StartDay({ kind = 'in' }: { kind?: 'in' | 'out' }) {
   }
   // 0186 (Tùng 21/12 11:05, L2): lưu kèm các dòng tạo ra số ước lượng để Lịch sử bản ghi hiện lại đúng như lúc ghi
   const saveCash = async (amount: number, expected: number | null, n: string, detail?: Record<string, unknown> | null) => {
-    if (await rpc('fn_confirm_cash_open', { outlet_id: outlet.id, amount_vnd: amount, expected_vnd: expected, note: n, expected_detail: detail || undefined })) { toast.show('Đã ghi đầu ngày. Bắt đầu bán được rồi.'); nav('/'); }
+    if (await rpc('fn_confirm_cash_open', { outlet_id: outlet.id, amount_vnd: amount, expected_vnd: expected, note: n, expected_detail: detail || undefined })) { toast.show(waiting?.length ? 'Đã ghi đầu ngày. Nhận hàng rồi hãy bán.' : 'Đã ghi đầu ngày. Bắt đầu bán được rồi.'); if (!waiting?.length) nav('/'); }
   };
 
   return (
@@ -149,17 +151,7 @@ export default function StartDay({ kind = 'in' }: { kind?: 'in' | 'out' }) {
                     {left >= 0 ? `Còn ${left} phút tới hạn ${deadline}` : `Đã quá hạn ${deadline} ${-left} phút`}
                   </div>
                 </section>
-                {kind === 'in' ? (
-                  <section className="card" style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-                    <span className="strong">Cách tính công</span>
-                    <div className="row between"><span>Chấm {st.checkin_earliest || '05:45'}–{st.checkin_deadline}</span><span className="strong">tính công từ {st.work_start}</span></div>
-                                        <div className="row between"><span>Chấm {st.checkin_deadline}–{st.late_cutoff || '07:00'}</span><span className="strong">từ {st.work_start}, trừ {vnd(st.late_penalty_vnd ?? 30000)}</span></div>
-                    <div className="row between"><span>Chấm trước {st.checkin_earliest || '05:45'}</span><span className="strong">từ {st.work_start}, chủ xem lại</span></div>
-                    <div className="row between"><span>Chấm sau {st.late_cutoff || '07:00'}</span><span className="strong">chờ chủ duyệt</span></div>
-                    <div className="row between"><span>Giờ công kết thúc</span><span className="strong">{st.work_end}</span></div>
-                    <span className="xs muted">Giờ lấy theo máy chủ, không theo giờ điện thoại.</span>
-                  </section>
-                ) : (
+                {kind === 'out' && (
                   <section className="card" style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
                     <div className="row between"><span>Chấm vào</span><span className="strong num">{me?.in_time}{me?.in_late ? ' · trễ' : ''}</span></div>
                     <div className="row between"><span>Giờ công hôm nay</span><span className="strong">{hoursLabel(me?.work_minutes || 0)}</span></div>
@@ -177,6 +169,18 @@ export default function StartDay({ kind = 'in' }: { kind?: 'in' | 'out' }) {
                   {kind === 'in' ? 'Chấm công' : 'Chấm ra'} {clock}
                 </button>
                 {noPhoto && <span className="xs muted" style={{ textAlign: 'center' }}>Bấm là xong, không cần chụp ảnh.</span>}
+                <ReceiveFirst rows={waiting} later="Chấm công trước cho kịp giờ, xong thì nhận hàng." />
+                {kind === 'in' && (
+                  <section className="card" style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+                    <span className="strong">Cách tính công</span>
+                    <div className="row between"><span>Chấm {st.checkin_earliest || '05:45'}–{st.checkin_deadline}</span><span className="strong">tính công từ {st.work_start}</span></div>
+                    <div className="row between"><span>Chấm {st.checkin_deadline}–{st.late_cutoff || '07:00'}</span><span className="strong">từ {st.work_start}, trừ {vnd(st.late_penalty_vnd ?? 30000)}</span></div>
+                    <div className="row between"><span>Chấm trước {st.checkin_earliest || '05:45'}</span><span className="strong">từ {st.work_start}, chủ xem lại</span></div>
+                    <div className="row between"><span>Chấm sau {st.late_cutoff || '07:00'}</span><span className="strong">chờ chủ duyệt</span></div>
+                    <div className="row between"><span>Giờ công kết thúc</span><span className="strong">{st.work_end}</span></div>
+                    <span className="xs muted">Giờ lấy theo máy chủ, không theo giờ điện thoại.</span>
+                  </section>
+                )}
               </>
             ) : (
               <>
@@ -238,7 +242,7 @@ export default function StartDay({ kind = 'in' }: { kind?: 'in' | 'out' }) {
                     <span className="small strong">Số tiền đếm được</span>
                     <MoneyInput value={cashIn} onChange={setCashIn} label="Số tiền đếm được" placeholder="Gõ số tiền" big />
                     <span className="xs muted">App lưu giờ và tên người ghi. Số này là tiền két đầu ca của hôm nay.</span>
-                    <button className="btn block" disabled={busy || cashIn === ''} onClick={() => saveCash(Number(cashIn), data?.hint ? data.hint.amount : null, '', data?.hint || (data?.given ? { given: data.given, amount: data.given } : null))}>Xong, bắt đầu bán</button>
+                    <button className="btn block" disabled={busy || cashIn === ''} onClick={() => saveCash(Number(cashIn), data?.hint ? data.hint.amount : null, '', data?.hint || (data?.given ? { given: data.given, amount: data.given } : null))}>{waiting?.length ? 'Xong' : 'Xong, bắt đầu bán'}</button>
                   </section>
                 )}
 
@@ -254,8 +258,9 @@ export default function StartDay({ kind = 'in' }: { kind?: 'in' | 'out' }) {
                 {step > total && !noPhoto && (
                   <>
                     <section className="card"><span className="strong" style={{ color: 'var(--ink-brand)' }}>{kind === 'in' ? 'Đã ghi đầu ngày xong' : 'Đã chấm công cuối ngày'}</span>
-                      <span className="small muted" style={{ display: 'block', marginTop: 4 }}>{kind === 'in' ? `Tiền có sẵn trong két: ${vnd(data?.cashOpen)}.` : `Nhớ ghi cuối ngày trước ${st.day_end_deadline}.`}</span></section>
-                    <button className="btn block" onClick={() => nav(kind === 'in' ? '/chup-anh' : '/cuoi-ngay')}>{kind === 'in' ? `Chụp ảnh cơ sở (${st.photo_from || '07:00'}–${st.photo_until || '08:00'})` : 'Ghi cuối ngày'}</button>
+                      <span className="small muted" style={{ display: 'block', marginTop: 4 }}>{kind === 'in' ? `Tiền có sẵn trong két: ${vnd(data?.cashOpen)}.${waiting?.length ? ' Việc tiếp theo: nhận hàng vừa giao, rồi chụp ảnh cơ sở.' : ''}` : `Nhớ ghi cuối ngày trước ${st.day_end_deadline}.`}</span></section>
+                    <ReceiveFirst rows={waiting} />
+                    <button className={`btn block${waiting?.length ? ' secondary' : ''}`} onClick={() => nav(kind === 'in' ? '/chup-anh' : '/cuoi-ngay')}>{kind === 'in' ? `${waiting?.length ? 'Để sau, chụp' : 'Chụp'} ảnh cơ sở (${st.photo_from || '07:00'}–${st.photo_until || '08:00'})` : 'Ghi cuối ngày'}</button>
                   </>
                 )}
                 {step === 2 && kind === 'out' && photos.length >= need && <button className="btn block" onClick={() => nav('/')}>Xong</button>}

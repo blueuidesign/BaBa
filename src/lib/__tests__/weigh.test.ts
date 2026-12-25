@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { atOf, vnDateOf, weighSig, buildWeighs, byState, diffLabel, expiryNote, itemNet, lineNet, returnSummary, syrupNetOf, toRaw, type WeighItem, type WeighLine } from '../weigh';
+import { atOf, vnDateOf, weighSig, buildWeighs, byState, diffLabel, expiryNote, itemNet, lineNet, returnSummary, skipSum, syrupNetOf, toRaw, type WeighItem, type WeighLine } from '../weigh';
 
 const items: WeighItem[] = [
   { ingredient_id: 'a', name: 'Hạt điều', unit: 'g', states: ['goc', 'san', 'dong'], ratio: 1.3, required: true },
@@ -53,9 +53,11 @@ describe('cân nguyên liệu cuối ngày theo tổng (0181)', () => {
     const b = buildWeighs([{ ingredient_id: 's', name: 'Syrup', unit: 'ml', required: true }], { s: { gross: '', tare: '', full: '3' } });
     expect(b.weighs[0]).toMatchObject({ ingredient_id: 's', lines: [{ state: 'goc', gross: 1080, tare: 0 }] });
   });
-  it('Bỏ qua (0194): lấy số ước tính như hôm qua, gửi dấu skip, không trả bếp', () => {
-    const it0: WeighItem = { ingredient_id: 'do', name: 'Đậu đỏ', unit: 'g', states: ['goc', 'san'], ratio: 1.6, required: true, returns: true, estimate: [{ item_id: 'do2', state: 'san', qty: 210 }] };
-    expect(itemNet(it0, { skip: true })).toBe(210);
+  it('Bỏ qua (0220): lấy số trên sổ đã trừ phần bán, gửi dấu skip, không trả bếp', () => {
+    const it0: WeighItem = { ingredient_id: 'do', name: 'Đậu đỏ', unit: 'g', states: ['goc', 'san'], ratio: 1.6, required: true, returns: true, estimate: [{ item_id: 'do2', state: 'san', qty: 210 }], today: { open: 200, got: 20, sold: 80, other: -8.8 } };
+    expect(itemNet(it0, { skip: true })).toBe(131.2);
+    // còn 10 g nằm trong chai tồn vừa ghi: máy chủ trả 121,2, phần chênh vào khoản khác
+    expect(skipSum(it0, 121.2)).toMatchObject({ open: 200, got: 20, sold: 80, other: -18.8, left: 121.2 });
     expect(buildWeighs([it0], { do: { skip: true } })).toEqual({ weighs: [{ ingredient_id: 'do', skip: true, reason: undefined, note: undefined }], error: null });
     expect(returnSummary([it0], { do: { skip: true } }).rows).toEqual([]);
     expect(buildWeighs([it0], {}).error).toContain('Bỏ qua');

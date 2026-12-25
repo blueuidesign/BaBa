@@ -41,6 +41,7 @@ Dựng một database trống từ **toàn bộ** file trong `supabase/migration
 | `t_100_kiem_tien_len_dau.sql` | 0210: két đổi giữa lúc đếm và lúc lưu thì không lưu, bắt đếm lại (cả khi sửa); đơn chưa thu tiền không chặn; app cũ không gửi số đã thấy thì chạy như trước |
 | `t_215_sua_loi_dot_2.sql` | 0215: kế hoạch giao lưu hàng tươi theo gam gốc; thẻ kho ngày kiểm theo nguyên liệu |
 | `t_216_huy_ban_giao_co_bu.sql` | 0216: hủy lần bàn giao có tiền bù: đã lấy lại, vẫn trong két, chưa từng bù; số lẽ ra lần sau, tiền bù còn tính, Cần xử lý, lịch sử, chọn lại, quyền |
+| `t_220_bo_qua_sua_le_nhan_hang.sql` | 0220: Bỏ qua lúc cân giữ số đã trừ phần bán, không lệch; sữa lẻ để sang mai và đổ đi không gây lệch; phiếu chưa nhận ở màn Bán |
 | `t_218_so_khoi_dau.sql` | 0218: lần cân đầu sau khi đặt kho về 0 là số khởi đầu, thiếu vẫn tính lệch, lần sau so bình thường; ly thiếu ở báo cáo ngày, Tổng quan chuỗi, báo cáo nhân viên |
 | `t_217_khach_hang.sql` | 0217: gắn khách vào đơn, khách chung, quyền xem, số điện thoại, gộp và tách không đổi đơn, tách khách test |
 | `t_90_lich_nhac.sql` | 0190: lịch nhắc chỉ chủ (mọi chi nhánh được nhắc) và admin đặt, sửa, ngừng; nhắc đúng thứ, đúng giờ, đúng người đã chấm công, một lần mỗi ngày; hạn chụp ảnh 08:00 |

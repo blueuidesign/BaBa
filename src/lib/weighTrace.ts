@@ -22,13 +22,13 @@ export function traceLines(r: TraceRow): { label: string; qty: number; kind: 'go
   const out: { label: string; qty: number; kind: 'got' | 'used' | 'other' }[] = [{ label: 'Nhận từ bếp, mua thêm', qty: r.got || 0, kind: 'got' }, used, { label: SPLIT_LABEL.waste, qty: r.split.waste || 0, kind: 'other' }];
   for (const k of ['sent', 'count', 'order_fix'] as const) if (r.split[k]) out.push({ label: SPLIT_LABEL[k], qty: r.split[k]!, kind: 'other' });
   // sai số làm tròn 0,1 g của từng dòng thì bỏ qua
-  if (Math.abs(r.rest) >= 0.5) out.push({ label: 'Chai sữa còn tồn, khoản khác', qty: r.rest, kind: 'other' });
+  if (Math.abs(r.rest) >= 0.5) out.push({ label: 'Chai sữa, sữa lẻ còn tồn, khoản khác', qty: r.rest, kind: 'other' });
   return out;
 }
 
 /** Nhãn một ngày: sổ âm nghĩa là đã bán nhiều hơn số ghi vào kho, nên phần thừa ngày đó không phải thừa thật. */
 export function dayBadge(d: Pick<TraceDay, 'expected' | 'diff' | 'over' | 'estimated' | 'baseline'>): { text: string; tone: 'ok' | 'warn' | 'danger' | 'muted' } {
-  if (d.estimated) return { text: 'Ước tính', tone: 'muted' };
+  if (d.estimated) return { text: 'Chưa cân', tone: 'muted' };
   if (d.baseline) return { text: 'Số khởi đầu', tone: 'muted' };
   if (d.expected < 0) return { text: 'Chưa ghi hàng vào', tone: 'warn' };
   if (!d.over) return { text: 'Trong mức', tone: 'ok' };

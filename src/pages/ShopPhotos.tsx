@@ -10,6 +10,7 @@ import { Empty, Header, Icon, Loading, useToast } from '../components/ui';
 import { dayNav } from '../lib/recall';
 import { DayNavBar, RecallLink } from './RecallDays';
 import { PhotoViewer } from '../components/PhotoViewer';
+import ReceiveFirst, { useWaiting } from '../components/ReceiveFirst';
 import { fetchHistory, STATUS_TEXT, type HistoryRow } from '../lib/history';
 
 const localHM = (iso: string) => new Date(new Date(iso).getTime() + 7 * 3600000).toISOString().slice(11, 16);
@@ -23,6 +24,7 @@ export default function ShopPhotos() {
   const today = vnToday();
   const date = params.get('d') || today;
   const isToday = date === today;
+  const waiting = useWaiting(isToday && outlet?.model !== 'KITCHEN' ? outlet?.id : undefined);
   const [ver, setVer] = useState(0);
   const [urls, setUrls] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState<PhotoKind | null>(null);
@@ -79,6 +81,7 @@ export default function ShopPhotos() {
         {!isToday && (() => { const n = dayNav(date); return <DayNavBar base="/chup-anh" date={date} prev={n.prev} next={n.next} />; })()}
         {loading && !data ? <Loading /> : !st || !ph ? null : (
           <>
+            {isToday && <ReceiveFirst rows={waiting} />}
             <section className="card" style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
               <div className="row between"><span className="strong">{ph.done_at ? 'Đã chụp đủ' : `Đã chụp ${count}/${need} ảnh bắt buộc`}</span>
                 {ph.done_at && <span className="small strong" style={{ color: late ? 'var(--danger)' : 'var(--ink-brand)' }}>{localHM(ph.done_at)}{late ? ' · trễ' : ' · đúng giờ'}</span>}</div>
