@@ -59,7 +59,7 @@ export function csvDownload(rows: (string | number | null | undefined)[][], file
 export async function exportOrders(outletId: string, from: string, to: string, product: (id: string) => { name: string } | undefined) {
   const { data, error } = await supabase
     .from('orders')
-    .select('business_date,seq_in_day,placed_at,status,is_gift,channel,total_vnd,discount_vnd,discount_reason,card_count,card_unit_vnd,card_returned,gift_packs,source,order_lines(product_id,qty,unit_price_vnd,line_total_vnd)')
+    .select('business_date,seq_in_day,placed_at,backdated,status,is_gift,channel,total_vnd,discount_vnd,discount_reason,card_count,card_unit_vnd,card_returned,gift_packs,source,order_lines(product_id,qty,unit_price_vnd,line_total_vnd)')
     .eq('outlet_id', outletId)
     .eq('status', 'active')
     .gte('business_date', from)
@@ -73,7 +73,7 @@ export async function exportOrders(outletId: string, from: string, to: string, p
       rows.push([
         o.business_date,
         o.seq_in_day,
-        new Date(o.placed_at).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Ho_Chi_Minh' }),
+        o.backdated ? 'Ghi bù' : new Date(o.placed_at).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Ho_Chi_Minh' }),
         STATUS_VN[o.status] || o.status,
         o.is_gift ? 'Tặng' : 'Bán',
         CHANNEL_VN[o.channel] || o.channel,

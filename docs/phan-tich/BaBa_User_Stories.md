@@ -145,6 +145,17 @@ Phiên bản 1.2 · 19/11/2026 · Thêm B-3 (giảm giá), B-4 (đổi ngày bá
 - Đơn tặng: không giảm, không ghi card.
 - Đơn mà mọi món có số lượng 0: máy chủ từ chối, không tạo đơn rỗng.
 
+### B-4a Chọn ngày bán khi ghi đơn (24/12, việc 19)
+
+Là chủ cơ sở, tôi ghi bù được đơn quên ghi vào đúng ngày đã bán.
+
+- Rà soát đơn có dòng **Ngày bán**, chỉ chủ cơ sở và quản trị thấy; chọn trong 7 ngày gần nhất. Nhân viên chỉ ghi cho hôm nay.
+- Đơn tiền mặt của ngày cũ phải trả lời "Khách trả tiền mặt lúc nào?", không chọn sẵn. Chọn hôm nay thì tiền vào két hôm nay, doanh thu vẫn ở ngày bán.
+- Đánh dấu tiền mặt cho đơn cũ chưa trả tiền cũng hỏi như vậy. Nhân viên không chọn được "trước khi kiểm két".
+- Lưu xong app nói số nào đã đổi; lần đơn tiếp theo giữ ngày cũ, có nút về hôm nay.
+- Kiểm tiền và báo cáo có dòng **Thu tiền đơn ngày trước**; báo cáo ngày cũ có mục Đơn ghi bù, trả tiền sau.
+- Kho không trừ lần hai nếu ngày đó đã cân nguyên liệu. Không hỏi giờ bán.
+
 ### B-4 Đổi ngày bán của đơn
 **Mô tả.** Là chủ cơ sở, tôi muốn chuyển đơn ghi nhầm ngày sang đúng ngày, một hoặc nhiều đơn một lúc, để doanh thu và kho từng ngày đúng. Thiết kế X06–X10.
 

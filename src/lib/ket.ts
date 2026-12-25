@@ -1,9 +1,10 @@
 import { supabase } from './supabase';
 import { fetchCashGives, givenSplit, type CashGive } from './cashGive';
 import { fetchCashHandovers, takenOf, type CashHandover } from './cash';
+import { cashOnSaleDay, fetchOldCash, oldCashSum, type OldCash } from './backdate';
 import { afterLabel, fetchAfterCount } from './afterCount';
 import { tillAfter } from './till';
-import { vnd } from './format';
+import { ddmm, vnd } from './format';
 
 /**
  * Trong két còn bao nhiêu (thiết kế TM29, TM30; Tùng 11/12 11:29, 11:35).
@@ -24,14 +25,15 @@ async function names(ids: (string | null | undefined)[]) {
 }
 
 export async function fetchKet(oid: string, date: string): Promise<Ket> {
-  const [end, pays, open, shift, gives, hands, after] = await Promise.all([
+  const [end, pays, open, shift, gives, hands, after, old] = await Promise.all([
     supabase.from('day_ends').select('cash_counted_vnd,cash_topup_vnd,created_at,created_by').eq('outlet_id', oid).eq('business_date', date).eq('status', 'active').maybeSingle(),
-    supabase.from('orders').select('total_vnd,payment_method').eq('outlet_id', oid).eq('business_date', date).eq('status', 'active').eq('is_gift', false),
+    supabase.from('orders').select('total_vnd,payment_method,paid_on').eq('outlet_id', oid).eq('business_date', date).eq('status', 'active').eq('is_gift', false),
     supabase.from('cash_opens').select('amount_vnd,created_at,created_by').eq('outlet_id', oid).eq('business_date', date).order('created_at', { ascending: false }).limit(1),
     supabase.rpc('fn_shift_expense', { p_outlet: oid, p_date: date }),
     fetchCashGives(oid, date, date).catch(() => [] as CashGive[]),
     fetchCashHandovers(oid, date, date).catch(() => [] as CashHandover[]),
-    fetchAfterCount(oid, date)
+    fetchAfterCount(oid, date),
+    fetchOldCash(oid, date).catch(() => [] as OldCash[])
   ]);
   const e = end.data as { cash_counted_vnd: number | null; cash_topup_vnd: number; created_at: string; created_by: string | null } | null;
   const o = ((open.data || [])[0] as { amount_vnd: number; created_at: string; created_by: string | null } | undefined) || null;
@@ -61,8 +63,8 @@ export async function fetchKet(oid: string, date: string): Promise<Ket> {
     return { outletId: oid, total, ended: true, opened: !!o, lines, note: 'Tính từ số đếm lúc ghi cuối ngày, các khoản tiền mặt ghi sau lúc đếm và các lần giao sau đó.' };
   }
 
-  const ps = (pays.data || []) as { total_vnd: number; payment_method: string | null }[];
-  const cash = ps.filter((x) => x.payment_method === 'cash').reduce((a, x) => a + x.total_vnd, 0);
+  const ps = (pays.data || []) as { total_vnd: number; payment_method: string | null; paid_on: string | null }[];
+  const cash = cashOnSaleDay(ps), oldVnd = oldCashSum(old); // 0219: đơn ngày trước khách trả hôm nay cũng vào két này
   const transfer = ps.filter((x) => x.payment_method === 'transfer').reduce((a, x) => a + x.total_vnd, 0);
   const given = givenSplit(gives, oid, date, o?.created_at || null);
   const taken = takenOf(hands, oid, date, o?.created_at || null);
@@ -72,8 +74,9 @@ export async function fetchKet(oid: string, date: string): Promise<Ket> {
     ...(given.shift ? [{ label: 'Chủ giao tiền mặt trong ca', sign: '+' as const, vnd: given.shift }] : []),
     { label: 'Chi từ két', sign: '−', vnd: spent },
     { label: 'Tiền bán hàng (tiền mặt)', sign: '+', vnd: cash, sub: transfer ? `Chuyển khoản ${transfer.toLocaleString('vi-VN')} không tính` : undefined },
+    ...(oldVnd ? [{ label: 'Thu tiền đơn ngày trước', sign: '+' as const, vnd: oldVnd, sub: old.map((x) => `đơn #${x.seq_in_day} ngày ${ddmm(x.business_date)}`).join(', ') }] : []),
     ...(taken.total ? [{ label: 'Giao chủ trong ca', sign: '−' as const, vnd: taken.total }] : [])
   ];
-  const total = (o?.amount_vnd || 0) + given.shift - spent + cash - taken.total;
+  const total = (o?.amount_vnd || 0) + given.shift - spent + cash + oldVnd - taken.total;
   return { outletId: oid, total, ended: false, opened: !!o, lines, note: 'Đây là số app tính từ các bản ghi, chưa phải số đếm thật. Muốn đối chiếu thì đếm lúc Ghi cuối ngày, bước Kiểm tiền.' };
 }

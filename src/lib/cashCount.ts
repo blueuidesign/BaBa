@@ -1,7 +1,8 @@
 import type { CashGive } from './cashGive';
 import type { CashHandover } from './cash';
 import { supabase } from './supabase';
-import { timeHM } from './format';
+import { ddmm, timeHM } from './format';
+import { saleTime, type OldCash } from './backdate';
 
 /**
  * Kiểm tiền là bước đầu của Ghi cuối ngày (0210; Tùng 24/12 09:58, 10:07; thiết kế KF01–KF07).
@@ -19,13 +20,15 @@ export async function fetchCashExpected(outletId: string, date: string): Promise
 }
 
 export function cashEntries(p: {
-  open: number; orders: { id: string; seq_in_day: number; placed_at: string; total_vnd: number; payment_method: string | null }[];
+  open: number; orders: { id: string; seq_in_day: number; placed_at: string; total_vnd: number; payment_method: string | null; paid_on?: string | null; backdated?: boolean }[];
+  /** 0219: đơn ngày trước khách trả tiền mặt hôm nay */ old?: OldCash[];
   tills: { name: string; amount_vnd: number }[]; gives: CashGive[]; openAt: string | null; taken: CashHandover[];
 }): CashEntry[] {
   const seen = new Map<string, number>(); // khoản chi không có mã: hai khoản cùng tên, cùng tiền thì đánh số để không gộp
   return [
     ...(p.open ? [{ id: `open:${p.open}`, label: 'Tiền két đầu ca', vnd: p.open }] : []),
-    ...p.orders.filter((o) => o.payment_method === 'cash' && o.total_vnd > 0).map((o) => ({ id: `order:${o.id}`, label: `${timeHM(o.placed_at)} · Đơn số ${o.seq_in_day} tiền mặt`, vnd: o.total_vnd })),
+    ...p.orders.filter((o) => o.payment_method === 'cash' && !o.paid_on && o.total_vnd > 0).map((o) => ({ id: `order:${o.id}`, label: `${saleTime(o)} · Đơn số ${o.seq_in_day} tiền mặt`, vnd: o.total_vnd })),
+    ...(p.old || []).map((o) => ({ id: `order:${o.id}`, label: `Đơn số ${o.seq_in_day} ngày ${ddmm(o.business_date)} trả tiền mặt`, vnd: o.total_vnd })),
     ...p.tills.map((x) => {
       const k = `exp:${x.name}:${x.amount_vnd}`, n = (seen.get(k) || 0) + 1;
       seen.set(k, n);

@@ -17,6 +17,7 @@ Bảng này ghi **app đang làm gì** (đọc từ hàm `fn_*` bản mới nh�
 | Việc | Admin | Chủ cơ sở | Nhân viên | Hàm | Ghi chú |
 |---|---|---|---|---|---|
 | Ghi đơn | ✓ | ✓ | ✓ | `fn_post_order` | Bếp không ghi đơn (Tùng 08/12) |
+| Ghi đơn cho ngày cũ (7 ngày) | ✓ | ✓ | — | `fn_post_order`, `fn_sale_days` | Tùng 24/12 17:09 |
 | Sửa thông tin đơn, đánh dấu tặng | ✓ | ✓ | ✓ | `fn_set_order_info`, `fn_set_order_gift` | |
 | Hủy đơn (bản ghi đảo) | ✓ | ✓ | ✓ đơn trong 7 ngày | `fn_reverse_order` | 0064 |
 | Xem doanh thu | ✓ | ✓ | ✓ | | |
