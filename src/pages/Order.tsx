@@ -7,15 +7,19 @@ import { fetchCustomerList } from '../lib/customers';
 import CustomerPicker, { NO_CUSTOMER, pickPayload, type CustomerPick } from '../components/CustomerPicker';
 import { callOrQueue, enqueue, type QueuedCall } from '../lib/queue';
 import { errorText } from '../lib/supabase';
-import { ddmm, timeHM, uuid, vnd, vnToday } from '../lib/format';
+import { ddmm, timeHM, uuid, vnd, vnToday, weekdayLabel } from '../lib/format';
 import { Bottle, Cup, Header, Icon, Loading, Nav, SugarLess, confirmDialog } from '../components/ui';
 import { allocate, cardBack, cardLabel, cardOff, discChip, discLabel, discPayload, discTotal, lineLabel, totalDiscError, unitsOf, type Disc } from '../lib/discount';
 import { useCardOff } from '../lib/cardOff';
 import { giftOn, useGiftProgram } from '../lib/giftPack';
 import { GiftPackBox } from '../components/GiftPack';
 import DiscountPicker from '../components/DiscountPicker';
+import { PaidWhenField, SaleDaySheet, useSaleTiming } from '../components/PaidWhen';
+import { Pair, col } from '../components/FundBits';
+import { fetchPricesOn, ketWord, paidPayload, useSaleDays, type PaidWhen } from '../lib/backdate';
 import BuffetSheet, { BUFFET_PRICE, BuffetTag, buffetSummary, type BuffetPick } from '../components/BuffetSheet';
 
+const LINK = { border: 0, background: 'transparent', padding: '10px 0 10px 12px', font: 'inherit', fontWeight: 700, fontSize: 14, whiteSpace: 'nowrap', cursor: 'pointer', color: 'var(--ink-brand)' } as const;
 
 export default function Order() {
   const { outlet, catalog, queue, bump } = useApp();
@@ -48,8 +52,29 @@ export default function Order() {
   const [step, setStep] = useState<'pick' | 'review'>('pick');
   const [pay, setPay] = useState<'cash' | 'transfer' | 'gift' | null>(null);
   const [cust, setCust] = useState<CustomerPick>(NO_CUSTOMER);
-  const [saved, setSaved] = useState<null | { seq?: number; at: string; parts: string; total: number; queued: boolean; cust: string; pay: string | null; disc: number; discText: string }>(null);
+  const [saved, setSaved] = useState<null | { seq?: number; at: string; parts: string; total: number; queued: boolean; cust: string; pay: string | null; disc: number; discText: string; /** ghi bù (NB05) */ past?: { date: string; when: PaidWhen | null; ket: string | null } }>(null);
   const today = vnToday();
+  // Chọn ngày bán (0219, NB01–NB06): chỉ chủ cơ sở và admin; null = hôm nay. Ngày đã quá 7 ngày (để app mở qua đêm) thì về hôm nay.
+  const saleDays = useSaleDays(outlet?.id, saved);
+  const [pickedDay, setSaleDay] = useState<string | null>(null);
+  const past = pickedDay && pickedDay !== today && saleDays?.can_pick && saleDays.days.some((x) => x.date === pickedDay) ? pickedDay : null;
+  const day = past || today;
+  const [dayOpen, setDayOpen] = useState(false);
+  const [when, setWhen] = useState<PaidWhen | null>(null);
+  const [tries, setTries] = useState(0);
+  const [cashAsk, setCashAsk] = useState(0); // tiền mặt của đơn ghi bù đang rà soát, để xem trước kết quả két
+  const saleTiming = useSaleTiming(!!past && cashAsk > 0, outlet?.id, day, cashAsk, undefined, tries);
+  const [prices, setPrices] = useState<{ key: string; m: Record<string, number> } | null>(null);
+  const priceKey = past ? `${outlet?.price_list_id}|${past}|${tries}` : '';
+  const [priceErr, setPriceErr] = useState('');
+  useEffect(() => {
+    if (!past || !outlet) return;
+    let live = true;
+    fetchPricesOn(outlet.price_list_id, past).then((m) => { if (live) setPrices({ key: priceKey, m }); }, () => { if (live) setPriceErr(priceKey); });
+    return () => { live = false; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [priceKey]);
+  const dayPrices = past ? (prices?.key === priceKey ? prices.m : null) : undefined; // undefined = hôm nay, null = đang tải
   const nav = useNavigate();
   // Bán khi sổ hết nguyên liệu, khi chưa nhận hàng (thiết kế CN04–CN06)
   const [askOut, setAskOut] = useState<{ pid: string; s: ProductStock; reason: number; note: string } | null>(null);
@@ -65,7 +90,7 @@ export default function Order() {
 
   // Popup "đã lưu đơn" tự đóng sau 5 giây
   useEffect(() => {
-    if (!saved) return;
+    if (!saved || saved.past) return;
     const t = window.setTimeout(() => setSaved(null), 5000);
     return () => window.clearTimeout(t);
   }, [saved]);
@@ -85,7 +110,7 @@ export default function Order() {
   // Bật lại bằng cách đổi SHOW_BOTTLES thành true.
   const SHOW_BOTTLES = false;
   const allowNegative = !SHOW_BOTTLES || !!outlet.settings?.allow_negative_bottles;
-  const products = catalog?.products || [];
+  const products = (catalog?.products || []).filter((p) => !dayPrices || p.is_custom || dayPrices[p.id] != null).map((p) => (dayPrices?.[p.id] != null ? { ...p, price: dayPrices[p.id] } : p));
   const nOf = (m: Record<string, number>, pid: string) => m[pid] || 0;
   const allOf = (pid: string) => nOf(counts, pid) + nOf(countsL, pid) + nOf(cups, pid) + nOf(cupsL, pid);
   const picked = products.filter((p) => allOf(p.id) > 0);
@@ -103,6 +128,7 @@ export default function Order() {
   const nChai = rows.reduce((s, r) => s + (r.container === 'chai' ? r.qty : 0), 0);
   const nCoc = rows.reduce((s, r) => s + (r.container === 'coc' ? r.qty : 0), 0);
   const nLess = rows.reduce((s, r) => s + (r.less ? r.qty : 0), 0);
+  const dayInfo = saleDays?.days.find((x) => x.date === day);
   const bottles = nChai + nCoc;
   const partsLabel = [nChai ? `${nChai} chai` : '', nCoc ? `${nCoc} cốc giấy` : '', nLess ? `${nLess} ít đường` : ''].filter(Boolean).join(' · ');
   const gross = rows.reduce((s, r) => s + r.qty * r.price, 0);
@@ -112,7 +138,7 @@ export default function Order() {
   const setterOf = (cup: boolean, less: boolean) => (cup ? (less ? setCupsL : setCups) : less ? setCountsL : setCounts);
   const mapOf = (cup: boolean, less: boolean) => (cup ? (less ? cupsL : cups) : less ? countsL : counts);
   const isGift = pay === 'gift';
-  const hasGiftPack = giftOn(giftProgram, today);
+  const hasGiftPack = giftOn(giftProgram, day);
   // Giảm giá (5%, 10%, theo tiền mỗi phần hoặc tổng đơn): số phần được giảm và tiền giảm mỗi phần của từng dòng, cùng thứ tự với rows
   const dLines = rows.map((r) => ({ price: r.price, qty: r.qty }));
   const dSel = isGift ? null : discount;
@@ -128,7 +154,12 @@ export default function Order() {
   const someOnly = !!dSel && dSel.kind !== 'order' && discParts < bottles;
   const clearDisc = () => { setDiscount(null); setCards(0); setReason(''); };
   const total = isGift ? 0 : Math.max(0, gross - disc);
-  const stk = data?.stock?.enabled ? data.stock : null;
+  // Đơn ghi bù trả tiền mặt: phải biết khách trả lúc nào
+  const askWhen = !!past && pay === 'cash' && total > 0;
+  const wantAsk = askWhen && step === 'review' ? total : 0;
+  if (wantAsk !== cashAsk) setCashAsk(wantAsk);
+  // Ghi bù thì không nhắc theo hàng đang có hôm nay
+  const stk = data?.stock?.enabled && !past ? data.stock : null;
   const stockOf = (pid: string) => stk?.products.find((x) => x.product_id === pid);
   const pendingMode = !!stk && stk.pending.length > 0;
   /** Thêm 1 món, có hỏi trước khi cần: còn phiếu giao chưa nhận (hỏi một lần trong ngày), hoặc sổ không đủ nguyên liệu (mỗi nguyên liệu một lần trong ngày). Không chặn bán. */
@@ -250,8 +281,9 @@ export default function Order() {
       createdAt: new Date().toISOString(),
       summary: rows.map((r) => `${r.qty} ${r.p.short_name}${r.container === 'coc' ? ' (cốc)' : ''}${r.less ? ' (ít đường)' : ''}`).join(' · '),
       payload: {
-        outlet_id: outlet!.id, client_id: id, business_date: today, placed_at: new Date().toISOString(), lines,
+        outlet_id: outlet!.id, client_id: id, business_date: day, placed_at: new Date().toISOString(), lines,
         ...(isGift ? { is_gift: true, note: 'Tặng' } : pay ? { payment_method: pay } : {}),
+        ...(askWhen ? paidPayload(when) : {}),
         ...pickPayload(cust, data?.customers?.rows || []),
         ...(hasGiftPack ? { gift_packs: giftPack ? 1 : 0 } : {}),
         ...(disc > 0 && !isGift ? { ...discPayload(discount, bottles, reason), ...(card.count ? { card_count: card.count, card_returned: cardBack(card), discount_reason: reason.trim() || null } : {}) } : {})
@@ -267,6 +299,7 @@ export default function Order() {
     setCupMode(false); // lưu xong tự về chai để không ghi nhầm cốc cho đơn sau
     clearDisc();
     setPay(null);
+    setWhen(null);
     setGiftPack(true);
     setCust(NO_CUSTOMER);
     setErr(null);
@@ -278,7 +311,8 @@ export default function Order() {
     setSaved({
       seq: result?.seq_in_day, at: call.payload.placed_at, parts: partsLabel, total: result?.total_vnd ?? total, queued,
       cust: call.payload.customer_name || '', pay: call.payload.is_gift ? 'gift' : call.payload.payment_method || null,
-      disc: result?.discount_vnd ?? disc, discText
+      disc: result?.discount_vnd ?? disc, discText,
+      past: past && !queued ? { date: past, when: askWhen ? when : null, ket: askWhen && when === 'before' && saleTiming.t ? `${ketWord(saleTiming.t.after_net_vnd)} → ${ketWord(saleTiming.t.before_net_vnd)}` : null } : undefined
     });
     reset();
     bump();
@@ -291,6 +325,7 @@ export default function Order() {
   async function save(call = buildCall()) {
     if (busy || !bottles) return;
     if (call.payload.error) return setErr(call.payload.error); // trùng tên nhiều khách: chọn rồi mới lưu (0217)
+    if (askWhen && !when) return setErr('Chọn khách trả tiền mặt lúc nào rồi bấm Lưu.');
     if (discErr) return setErr(discErr); // bớt món sau khi chọn giảm: không lặng lẽ bỏ khoản giảm
     setBusy(true);
     setErr(null);
@@ -379,6 +414,20 @@ export default function Order() {
         <Header title="Rà soát đơn" sub={`${outlet.name} · chưa lưu`} back={() => { setErr(null); setStep('pick'); }}
           right={<button type="button" className="icon-btn" aria-label="Hủy đơn đang ghi" onClick={cancelOrder}><Icon name="x" size={24} sw={2} /></button>} />
         <main className="main with-bar" style={{ paddingBottom: 110 }}>
+          {saleDays?.can_pick && (past ? (
+            <section className="alert warn" style={{ alignItems: 'center', padding: '8px 14px' }}><Icon name="calendar" size={20} />
+              <span style={{ flex: 1, ...col(1) }}><b>Ghi bù cho {weekdayLabel(past)}</b>{dayInfo?.counted_at && <span className="xs">Két đã kiểm {timeHM(dayInfo.counted_at)}</span>}</span>
+              <button type="button" style={LINK} onClick={() => setDayOpen(true)}>Đổi ›</button>
+            </section>
+          ) : (
+            <section className="card" style={{ padding: '6px 16px' }}>
+              <div className="row" style={{ gap: 10, minHeight: 40 }}><Icon name="calendar" size={20} style={{ color: 'var(--ink-muted)' }} />
+                <span className="grow">Ngày bán: <b>Hôm nay, {ddmm(today)}</b></span><button type="button" style={LINK} onClick={() => setDayOpen(true)}>Đổi ›</button></div>
+            </section>
+          ))}
+          {past && !dayPrices && (priceErr === priceKey
+            ? <div className="row between" style={{ gap: 8 }}><span className="err">Chưa tải được giá ngày {ddmm(past)}.</span><button type="button" className="btn secondary sm" onClick={() => setTries((n) => n + 1)}>Thử lại</button></div>
+            : <Loading />)}
           <section className="card" style={{ gap: 8 }}>
             <div className="row between" style={{ alignItems: 'baseline' }}>
               <span className="strong muted">{partsLabel}</span>
@@ -437,21 +486,23 @@ export default function Order() {
               ))}
             </div>
             <span className="xs muted">
-              {isGift ? 'Đơn tặng: không tính tiền, vẫn trừ hàng.' : pay ? 'Bấm lại lần nữa để bỏ chọn.' : 'Chưa chọn thì đơn lưu là chưa nhận tiền, đánh dấu sau ở màn Hóa đơn.'}
+              {isGift ? 'Đơn tặng: không tính tiền, vẫn trừ hàng.' : past && pay === 'transfer' ? `Tính vào tài khoản ngày ${ddmm(past)}. Bấm lại lần nữa để bỏ chọn.` : pay ? 'Bấm lại lần nữa để bỏ chọn.' : 'Chưa chọn thì đơn lưu là chưa nhận tiền, đánh dấu sau ở màn Hóa đơn.'}
             </span>
+            {askWhen && past && <PaidWhenField s={saleTiming} date={past} cash={total} value={when} onPick={(w) => { setErr(null); setWhen(w); }} onRetry={() => setTries((n) => n + 1)} />}
           </section>
 
           <CustomerPicker outletId={outlet.id} data={data?.customers || null} value={cust} onChange={(c) => { setErr(null); setCust(c); }} />
         </main>
         <div className="bar" style={{ bottom: 0, paddingBottom: 'calc(12px + var(--safe-b))' }}>
           {err && <span className="err">{err}</span>}
-          <button className="btn lg block" disabled={busy} onClick={() => save()}>
-            <Icon name="check" size={20} sw={2.2} /> {busy ? 'Đang lưu…' : `Lưu đơn · ${vnd(total)}`}
+          <button className="btn lg block" disabled={busy || dayPrices === null || (askWhen && saleTiming.t === undefined)} onClick={() => save()}>
+            <Icon name="check" size={20} sw={2.2} /> {busy ? 'Đang lưu…' : `${past ? `Lưu vào ${ddmm(past)}` : 'Lưu đơn'} · ${vnd(total)}`}
           </button>
         </div>
         {discSheet}
         {bfSheet}
         {stuckSheet}
+        {dayOpen && saleDays && <SaleDaySheet days={saleDays.days} value={day} onClose={() => setDayOpen(false)} onPick={(d) => { setDayOpen(false); setErr(null); setWhen(null); setSaleDay(d === today ? null : d); }} />}
       </div>
     );
   }
@@ -464,13 +515,19 @@ export default function Order() {
           </button>
         } />
       <main className="main with-bar">
+        {past && (
+          <section className="alert warn" style={{ alignItems: 'center', padding: '8px 14px' }}><Icon name="calendar" size={20} />
+            <span style={{ flex: 1, ...col(1) }}><b>Đang ghi bù cho {ddmm(past)}</b><span className="xs">Giá và công thức lấy theo ngày {ddmm(past)}.</span></span>
+            <button type="button" style={LINK} onClick={() => setSaleDay(null)}>Về hôm nay</button>
+          </section>
+        )}
         {pendingMode && stk && (
           <Link to={`/giao-hang/${stk.pending[0].id}`} className="alert warn small" role="note" style={{ textDecoration: 'none', color: 'inherit' }}>
             <Icon name="warn" size={18} sw={2} />
             <span><b>Có {stk.pending.length} phiếu giao chưa nhận.</b> Kho chi nhánh chưa có số hàng này. Bấm để nhận hàng.</span>
           </Link>
         )}
-        {!catalog ? (
+        {!catalog || (dayPrices === null && priceErr !== priceKey) ? (
           <Loading />
         ) : (
           LINES.map((line) => {
@@ -653,7 +710,29 @@ export default function Order() {
         </>
       )}
 
-      {saved && (
+      {saved?.past && (() => { const x = saved.past; const d = ddmm(x.date); return (
+        <>
+          <div className="pop-back" />
+          <div className="pop" role="dialog" aria-modal="true" aria-label={`Đã lưu đơn vào ngày ${d}`}>
+            <span className="pop-ok"><Icon name="check" size={34} sw={2.6} /></span>
+            <strong style={{ fontSize: 18 }}>Đã lưu đơn số {saved.seq ?? ''} ngày {d}</strong>
+            <span className="num" style={{ fontSize: 28, fontWeight: 700 }}>{vnd(saved.total)}</span>
+            <span className="small muted" style={{ textAlign: 'center' }}>{saved.parts}{saved.cust ? ` · ${saved.cust}` : ''} · {saved.pay === 'cash' ? 'tiền mặt' : saved.pay === 'transfer' ? 'chuyển khoản' : saved.pay === 'gift' ? 'đơn tặng' : 'chưa nhận tiền'} · ghi bù</span>
+            <div style={{ alignSelf: 'stretch', background: 'var(--bg-000, #F7F7F7)', borderRadius: 12, padding: '10px 12px', ...col(5) }}>
+              {saved.pay !== 'gift' && <Pair a={`Doanh thu ${d}`} b={`+ ${vnd(saved.total)}`} />}
+              {x.when === 'today'
+                ? <><Pair a="Két hôm nay" b={`+ ${vnd(saved.total)}`} /><Pair a={`Két và bàn giao ${d}`} b="không đổi" /></>
+                : x.when === 'before' ? <><Pair a={`Két ${d}`} b={<span style={{ color: 'var(--ink-brand)' }}>{x.ket}</span>} /><Pair a={`Bàn giao ${d}, két hôm nay`} b="không đổi" /></>
+                  : x.when === 'after' ? <><Pair a={`Tiền mặt trong két ngày ${d}`} b={`+ ${vnd(saved.total)}`} /><Pair a={`Bàn giao ${d}`} b="không đổi" /></>
+                    : <Pair a="Tiền trong két" b="không đổi" />}
+            </div>
+            <button className="btn block" style={{ marginTop: 4 }} onClick={() => { setSaved(null); window.scrollTo(0, 0); }}>Ghi tiếp cho {d}</button>
+            <button className="btn secondary block" style={{ marginBottom: 20 }} onClick={() => { setSaved(null); setSaleDay(null); }}>Xong, về hôm nay</button>
+          </div>
+        </>
+      ); })()}
+
+      {saved && !saved.past && (
         <>
           <div className="pop-back" onClick={() => setSaved(null)} />
           <div className="pop" role="status" aria-live="polite">

@@ -797,3 +797,10 @@ Các migration 0019, 0020, 0026, 0029, 0030, 0036, 0042–0050 là **dữ liệu
 - Ba bảng này bật RLS, không có policy: chỉ đọc, ghi qua hàm.
 - `orders.customer_id`: khách lúc ghi đơn; null = khách lẻ. Đơn cũ được gắn theo tên trong từng chi nhánh.
 - Khách hiện hành của một đơn = đi hết chuỗi `merged_into` (`_customer_root`).
+
+### Ngày bán và ngày trả tiền của đơn (0219)
+
+- `orders.paid_on`: ngày tiền mặt vào két khi khác ngày bán (`business_date`); null = cùng ngày bán. Chỉ đơn tiền mặt. `orders.backdated`: đơn ghi bù, `placed_at` không phải giờ bán thật.
+- `day_ends.cash_old_vnd`: tiền mặt thu trong ngày của đơn ngày trước, chụp lúc đếm két.
+- `org_cash_settings.backdate_on`: cờ, tắt thì mọi thứ như trước.
+- Tính két luôn qua `_till_date`, `_cash_sales`, `_cash_old`. Đọc cho màn hình: `fn_sale_days`, `fn_backdate_timing`.

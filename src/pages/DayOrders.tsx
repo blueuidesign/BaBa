@@ -6,6 +6,8 @@ import type { Range } from '../lib/period';
 import { invoicePeriod, offOf } from '../lib/invoicePeriod';
 import { PeriodStep } from '../components/PeriodStep';
 import { pctOf, savedDiscRows, showLineDisc } from '../lib/discount';
+import { PaidWhenSheet, type PayTarget } from '../components/PaidWhen';
+import { saleTime, setOrderPay, useSaleDays } from '../lib/backdate';
 import MoveDateSheet from '../components/MoveDateSheet';
 import { BuffetTag, buffetSummary } from '../components/BuffetSheet';
 import { ddmm, timeHM, vnd, vnToday, weekdayLabel } from '../lib/format';
@@ -42,13 +44,15 @@ export default function Invoices() {
   // Chọn nhiều đơn để đổi ngày bán (chủ cơ sở, quản trị; thiết kế X09)
   const [sel, setSel] = useState<Set<string> | null>(null);
   const [moveOpen, setMoveOpen] = useState(false);
+  const [payOld, setPayOld] = useState<PayTarget | null>(null); // đơn ngày trước: hỏi khách trả tiền mặt lúc nào (0219)
+  const saleDays = useSaleDays(outlet?.id);
   const [movedFrom, setMovedFrom] = useState<Record<string, string>>({});
 
   async function load(offset: number) {
     if (!outlet) return;
     const my = offset === 0 ? ++turn.current : turn.current;
     let qy = supabase.from('orders')
-      .select('id,seq_in_day,business_date,placed_at,total_vnd,discount_vnd,discount_kind,discount_value,card_count,card_unit_vnd,is_gift,payment_method,customer_name,channel,order_lines(id,qty,product_id,container,unit_price_vnd,discount_qty,discount_unit_vnd,buffet_combo_id,order_line_items(ingredient_id,qty))')
+      .select('id,seq_in_day,business_date,placed_at,total_vnd,discount_vnd,discount_kind,discount_value,card_count,card_unit_vnd,is_gift,payment_method,paid_on,backdated,customer_name,channel,order_lines(id,qty,product_id,container,unit_price_vnd,discount_qty,discount_unit_vnd,buffet_combo_id,order_line_items(ingredient_id,qty))')
       .eq('outlet_id', outlet.id).eq('status', 'active').lte('business_date', to)
       .order('business_date', { ascending: false }).order('placed_at', { ascending: false }).range(offset, offset + PAGE - 1);
     if (from) qy = qy.gte('business_date', from);
@@ -127,11 +131,12 @@ export default function Invoices() {
   async function mark(o: any, k: 'cash' | 'transfer' | 'gift') {
     if (busyId || o.payment_method || o.is_gift) return;
     setErr(null);
+    if (k === 'cash' && saleDays && o.business_date < vnToday() && o.total_vnd > 0) return setPayOld(o);
     if (k === 'gift' && !(await confirmDialog({ title: 'Đánh dấu đơn tặng?', text: `Đơn ${vnd(o.total_vnd)} sẽ tính 0 đ, hàng vẫn trừ, số đơn giữ nguyên. Sau khi đánh dấu, muốn đổi lại phải vào Sửa đơn.`, ok: 'Đơn tặng', cancel: 'Thôi' }))) return;
     setBusyId(o.id);
     const { error } = k === 'gift'
       ? await supabase.rpc('fn_set_order_gift', { p_order: o.id, p_gift: true })
-      : await supabase.rpc('fn_set_order_info', { p_order: o.id, p_payment: k });
+      : await setOrderPay(o.id, k);
     setBusyId(null);
     if (error) return setErr({ id: o.id, text: errorText(error) });
     toast.show('Đã đánh dấu');
@@ -242,13 +247,13 @@ export default function Invoices() {
                     </div>
                   )}
                   <article className="inv" style={sel && !movable(o) ? { opacity: 0.5 } : sel?.has(o.id) ? { outline: '2px solid var(--brand)' } : undefined}>
-                    <Link to={`/bao-cao/don/${o.id}?from=ds`} className="inv-top" aria-label={sel ? `${sel.has(o.id) ? 'Bỏ chọn' : 'Chọn'} đơn số ${o.seq_in_day}` : `Đơn số ${o.seq_in_day} lúc ${timeHM(o.placed_at)}, ${vnd(o.total_vnd)}. Mở chi tiết`}
+                    <Link to={`/bao-cao/don/${o.id}?from=ds`} className="inv-top" aria-label={sel ? `${sel.has(o.id) ? 'Bỏ chọn' : 'Chọn'} đơn số ${o.seq_in_day}` : `Đơn số ${o.seq_in_day} ${o.backdated ? 'ghi bù' : `lúc ${timeHM(o.placed_at)}`}, ${vnd(o.total_vnd)}. Mở chi tiết`}
                       aria-pressed={sel ? sel.has(o.id) : undefined}
                       onClick={sel ? (e) => { e.preventDefault(); toggle(o); } : undefined}>
                       <span className="row between">
                         <span className="row" style={{ gap: 8 }}>
                           {sel && <span aria-hidden className={`check-box ${sel.has(o.id) ? 'on' : ''}`}>{sel.has(o.id) && <Icon name="check" size={16} sw={3} />}</span>}
-                          <span className="small muted num">{timeHM(o.placed_at)} · đơn số {o.seq_in_day}{o.channel === 'aggregate' ? ' · bổ sung' : ''}</span>
+                          <span className="small muted num">{saleTime(o)} · đơn số {o.seq_in_day}{o.payment_method === 'cash' && o.paid_on ? ` · trả ${ddmm(o.paid_on)}` : ''}{o.channel === 'aggregate' ? ' · bổ sung' : ''}</span>
                         </span>
                         {!sel && <Icon name="chev" size={18} style={{ color: 'var(--ink-muted)' }} />}
                       </span>
@@ -301,9 +306,10 @@ export default function Invoices() {
           </button>
         </div>
       )}
+      {payOld && <PaidWhenSheet outletId={outlet.id} order={payOld} onClose={() => setPayOld(null)} onDone={() => { setPayOld(null); toast.show('Đã đánh dấu tiền mặt'); bump(); }} />}
       {moveOpen && picked.length > 0 && (
         <MoveDateSheet outletId={outlet.id}
-          orders={picked.map((o) => ({ id: o.id, seq: o.seq_in_day, date: o.business_date, time: timeHM(o.placed_at), customer: o.customer_name || 'Khách lẻ',
+          orders={picked.map((o) => ({ id: o.id, seq: o.seq_in_day, date: o.business_date, time: saleTime(o), customer: o.customer_name || 'Khách lẻ',
             total: o.total_vnd, cash: o.payment_method === 'cash', parts: o.order_lines.reduce((a: number, l: any) => a + l.qty, 0) }))}
           onClose={() => setMoveOpen(false)}
           onDone={(r) => {
