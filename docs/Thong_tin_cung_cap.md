@@ -10,6 +10,7 @@ Sổ ghi thông tin gốc, theo quy tắc trong `CLAUDE.md` (Tùng 07/12/2026): 
 
 | Ngày | Ai | Nội dung |
 | --- | --- | --- |
+| 25/12/2026 10:25 | Tùng (test) | "chốt, làm đi" (thiết kế SB01–SB06, sửa báo cáo cuối ngày giữ giờ đếm cũ, gồm cả phần kho) | Đã làm ở 0222 |
 | 25/12/2026 10:16 | Tùng (test) | "6 case chấm công thì nên sửa logic như nào? 07:01 thì mới tính là trễ phải ko? case sai chữ thì bạn tự sửa" | Đã làm ở 0221: mốc 07:00, 11:30, 15:00 tính hết phút đó. "Trễ" (trừ 30.000) vẫn từ 06:11; từ 07:01 thì chờ chủ duyệt. Hai câu sai chữ sửa cùng PR |
 | 25/12/2026 10:14 | Tùng (test) | "ý tôi là nếu chốt logic như vậy liệu có phát sinh thêm sai gì đó khác không" | Đã dựng thử trên bản sao: 3 chỗ phải làm kèm (tách Đếm lại tiền, tính lại lần bàn giao sau đó, tiền bù lúc bàn giao). Kho có lỗi cùng gốc |
 | 25/12/2026 10:12 | Tùng (test) | "các case BG: đúng, không được chỉnh lại giờ tính, phải tính như lúc cũ mới đúng bản chất của sửa chứ. liệu có case nào sai phát sinh từ logic này không" | Chốt: sửa báo cáo cuối ngày thì giữ giờ đếm cũ. Đang thiết kế, chưa code |

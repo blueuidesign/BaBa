@@ -55,7 +55,7 @@ export default function Purchase() {
   }, [params]);
 
   useEffect(() => {
-    if (!editId || loaded === editId) return;
+    if (!editId || !catalog || loaded === editId) return; // chờ danh mục, nếu không sẽ không biết phiếu là hàng gốc hay sẵn dùng
     supabase.rpc('fn_purchase_checked', { p_id: editId }).then(({ data }) => setChecked((data as CheckedRow[]) || []));
     (async () => {
       const { data } = await supabase.from('purchases').select('id,business_date,supplier_id,note,status,cash_source,fund_place,fund_skip,till_outlet_id,purchase_lines(ingredient_id,qty,unit_cost_vnd,expires_at)').eq('id', editId).maybeSingle();
@@ -80,7 +80,7 @@ export default function Purchase() {
       if (kinds.length && kinds.every((k: Kind) => k === kinds[0])) setKind(kinds[0]);
       setLoaded(editId);
     })();
-  }, [editId, loaded]);
+  }, [editId, loaded, !!catalog]);
 
   function stateOf(id: string): Kind {
     const i = catalog?.ingredientById[id];

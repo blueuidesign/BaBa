@@ -562,7 +562,7 @@ export default function DayEnd() {
             <div className="alert warn small" role="status"><Icon name="warn" size={18} sw={2} /><span><b>Bản ghi này không còn hiệu lực.</b> Đã được sửa (thay bằng bản mới) hoặc hoàn tác{ex.reversed_at ? ` lúc ${timeHM(ex.reversed_at)} ${ddmm(vnDay(ex.reversed_at))}` : ''}{ex.reversed_by ? ` bởi ${pName(ex.reversed_by) || '—'}` : ''}. Chỉ xem, số như lúc lưu.</span></div>
           ) : !fromHist && dateNav}
           {dropped && <div className="alert warn small" role="alert"><Icon name="warn" size={18} sw={2} /><span><b>Ngày này đã được lưu trong lúc bạn nhập dở.</b> {byName || 'Người khác'} lưu lúc {timeHM(ex.created_at)}. Số nhập dở trên máy này không dùng nữa, dưới đây là bản đã lưu.</span></div>}
-          <span className="xs muted">{byName ? `${byName} ghi` : 'Ghi'} lúc {timeHM(ex.created_at)}{vnDay(ex.created_at) !== date ? ` ngày ${ddmm(vnDay(ex.created_at))}` : ''}.{ex.edited_at ? ` Đã sửa lúc ${timeHM(ex.edited_at)}${vnDay(ex.edited_at) !== date ? ` ngày ${ddmm(vnDay(ex.edited_at))}` : ''}${pName(ex.edited_by) ? ` bởi ${pName(ex.edited_by)}` : ''}, giờ đếm giữ nguyên.` : ''}{canEditEx ? ' Bấm Sửa để đổi số; bản cũ được giữ trong lịch sử.' : ''}</span>
+          <span className="xs muted">{byName ? `${byName} ghi` : 'Ghi'} lúc {timeHM(ex.created_at)}{vnDay(ex.created_at) !== date ? ` ngày ${ddmm(vnDay(ex.created_at))}` : ''}.{ex.edited_at ? (Math.abs(Date.parse(ex.edited_at) - Date.parse(ex.created_at)) < 5000 ? ` Giờ này là lần đếm lại${pName(ex.edited_by) ? ` của ${pName(ex.edited_by)}` : ''}.` : ` Đã sửa lúc ${timeHM(ex.edited_at)}${vnDay(ex.edited_at) !== date ? ` ngày ${ddmm(vnDay(ex.edited_at))}` : ''}${pName(ex.edited_by) ? ` bởi ${pName(ex.edited_by)}` : ''}, giờ đếm giữ nguyên.`) : ''}{canEditEx ? ' Bấm Sửa để đổi số; bản cũ được giữ trong lịch sử.' : ''}</span>
           <button type="button" className="btn secondary block" style={{ gap: 8 }} onClick={() => { setView(0); window.scrollTo(0, 0); }}><Icon name="history" size={18} sw={2} /> Xem từng bước như lúc ghi</button>
           {/* 0171 (Tùng 12/12 19:37–20:38, BL05–BL09): kết quả là phép so lúc đếm; thay đổi sau khi đếm tách riêng, không tính thiếu thừa */}
           <section className="card">
@@ -963,7 +963,7 @@ export default function DayEnd() {
                 <span className="xs muted">Đếm lại rồi sửa số ở ô trên.</span>
               </div>
               </>}
-              {tu.short ? <CashTopup s={tu} way={way} raw={topupRaw} onWay={(w) => { setWay(w); setErr(null); }} onRaw={(v) => { setTopupRaw(v); setErr(null); }}
+              {tu.short ? <CashTopup fix={keep} s={tu} way={way} raw={topupRaw} onWay={(w) => { setWay(w); setErr(null); }} onRaw={(v) => { setTopupRaw(v); setErr(null); }}
                 reasons={CASH_REASONS} reason={cashReason} onReason={(v) => { setCashReason(v); setErr(null); }} note={note} onNote={setNote} /> : (
                 <div>
                   <div className="small strong">{keep ? 'Ghi lý do lệch' : '3. Vẫn lệch thì ghi lý do'}</div>
@@ -1111,7 +1111,7 @@ export default function DayEnd() {
               <div className="row" style={{ cursor: 'pointer' }} onClick={() => setDiffOpen(!diffOpen)}>
                 <span className="grow" style={{ display: 'flex', flexDirection: 'column' }}>
                   <span className="h2">Chênh lệch nguyên liệu</span>
-                  <span className="xs" style={{ color: t.over || nShort ? 'var(--danger)' : 'var(--ink-muted)', fontWeight: t.over || nShort ? 700 : 400 }}>{weighAt && weighCheck ? `Đong lúc ${timeHM(weighAt)} · ` : ''}{!weighCheck ? 'Chưa đối chiếu' : `${nShort ? `Thiếu ${nShort} ly · ` : ''}${t.over ? `${t.over} loại vượt mức` : 'Không có loại nào vượt mức'}`}{weighCheck ? ` · ${cs.filter((c) => !c.over && !c.estimated && !c.baseline).length} loại trong mức${cs.some((c) => c.baseline) ? ` · ${cs.filter((c) => c.baseline).length} loại số khởi đầu` : ''}${cs.some((c) => !c.over && c.estimated) ? ` · ${cs.filter((c) => !c.over && c.estimated).length} loại chưa cân` : ''}` : ''}</span>
+                  <span className="xs" style={{ color: t.over || nShort ? 'var(--danger)' : 'var(--ink-muted)', fontWeight: t.over || nShort ? 700 : 400 }}>{weighAt && weighCheck ? `Đong lúc ${timeHM(weighAt)} · ` : ''}{!weighCheck ? (weighSend && weighAt ? `Giữ số cân lúc ${timeHM(weighAt)}, không sửa` : 'Chưa đối chiếu') : `${nShort ? `Thiếu ${nShort} ly · ` : ''}${t.over ? `${t.over} loại vượt mức` : 'Không có loại nào vượt mức'}`}{weighCheck ? ` · ${cs.filter((c) => !c.over && !c.estimated && !c.baseline).length} loại trong mức${cs.some((c) => c.baseline) ? ` · ${cs.filter((c) => c.baseline).length} loại số khởi đầu` : ''}${cs.some((c) => !c.over && c.estimated) ? ` · ${cs.filter((c) => !c.over && c.estimated).length} loại chưa cân` : ''}` : ''}</span>
                 </span>
                 <Icon name="chev" size={16} style={{ color: 'var(--ink-muted)', transform: diffOpen ? 'rotate(-90deg)' : 'rotate(90deg)' }} />
                 {editBtn(6)}
@@ -1164,11 +1164,12 @@ export default function DayEnd() {
               <div className="row between small"><span className="muted">Kiểm tiền</span><strong className="num" style={{ color: saved.diff ? 'var(--danger)' : undefined }}>{saved.diff == null ? 'không kiểm' : `lệch ${money(saved.diff)}${topupTail(saved.diff, saved.topup)}`}</strong></div>
             </div>
             {/* SD08 (Tùng 23/12 16:52): nói rõ sau giờ này còn bán, chi thì làm gì */}
-            <div style={{ alignSelf: 'stretch', display: 'flex', flexDirection: 'column', gap: 6, textAlign: 'left' }}>
+            {keep && <span className="small muted">App vẫn tính theo lúc đếm {timeHM(editEx.created_at)}. Bán, chi sau giờ đó không đổi.</span>}
+            {!keep && <div style={{ alignSelf: 'stretch', display: 'flex', flexDirection: 'column', gap: 6, textAlign: 'left' }}>
               <strong className="small">Sau giờ này còn bán hay chi thêm?</strong>
               <span className="small">Chỉ cần ghi đơn hoặc ghi khoản chi như bình thường. <b>Không phải làm lại báo cáo.</b></span>
               <span className="small muted">Chưa bàn giao tiền: số bàn giao tự tính thêm khoản đó.<br />Đã bàn giao rồi: khoản đó tính vào két ngày mai, không phải bàn giao lại.</span>
-            </div>
+            </div>}
             {err && <span className="err">{err}</span>}
             <div className="row" style={{ alignSelf: 'stretch', gap: 8, marginTop: 8 }}>
               <button className="btn secondary" style={{ flex: 1, color: 'var(--danger)', borderColor: 'var(--danger)' }} disabled={busy} onClick={() => undo(saved.id)}>Hoàn tác</button>

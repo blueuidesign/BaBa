@@ -48,6 +48,9 @@ begin
   select * into o from day_ends where id = v_old;
   if sm.ref_table = 'day_ends' and sm.ref_id = v_old then return true; end if;
   if v_new is not null and sm.ref_table = 'day_ends' and sm.ref_id = v_new then return false; end if;
+  -- bản đã sửa hoặc hoàn tác từ trước: dòng của nó và dòng đảo bù nhau nhưng ghi khác giờ, nên bỏ cả hai
+  if exists (select 1 from day_ends d where d.status <> 'active' and d.id <> v_old
+              and d.id = case sm.ref_table when 'day_ends' then sm.ref_id when 'waste_records' then (select w.day_end_id from waste_records w where w.id = sm.ref_id) end) then return true; end if;
   if sm.ref_table = 'waste_records' then
     -- hàng hỏng của chính báo cáo: bản cũ và dòng đảo bỏ ra; lúc mới xem đối chiếu thì _weigh_pending_damage đã tính
     if exists (select 1 from waste_records w where w.id = sm.ref_id and w.day_end_id = v_old) then return v_new is not null; end if;

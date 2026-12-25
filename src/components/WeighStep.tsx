@@ -268,7 +268,7 @@ export default function WeighStep({ items, input, setInput, cups, setCups, cupBo
       <Header title="KIỂM NGUYÊN LIỆU TỒN" sub={sub} back={onBack} right={right} />
       <main className="main with-bar">
         {top}
-        {schedule && (
+        {schedule && !editId && (
           <section className="card" style={{ gap: 2 }}>
             <span className="strong">{schedule.due ? 'Hôm nay cần kiểm' : 'Hôm nay không bắt buộc kiểm'}</span>
             <span className="small muted">{schedule.due
