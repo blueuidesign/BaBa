@@ -6,7 +6,7 @@ import { errorText } from '../../lib/supabase';
 import { deletePlan } from '../../lib/deliveryPlan';
 import { Header, Icon, reasonDialog } from '../../components/ui';
 import { Card, Choice, Clock, Col, CupRow, Kp, LinkBtn, Need, Num, Seg, Sheet, Tick, addDay, dayOfIso, dayWord, dm, g1, green, hm, line, numOf, nw, plain, red, warnC } from '../../components/FlowBits';
-import { canCup, cupsOfOutlet, draftOf, draftWork, fitSoaked, gramRows, hintOf, lateSoaks, livePlans, lockPayload, newDraft, pieces, planProducts, pos, powderRow, rpcFlow, soakBy, suggestCups, supplyLow, supplySuggest, surplusDraft, type Draft, type Flow, type FlowOutlet, type Form, type Surplus, type SurplusMode, type Work } from '../../lib/flow';
+import { canCup, cupsOfOutlet, draftOf, draftWork, fitSoaked, flowErrorText, gramRows, heldRows, hintOf, lateSoaks, livePlans, lockPayload, newDraft, pieces, planProducts, pos, powderRow, rpcFlow, soakBy, suggestCups, supplyLow, supplySuggest, surplusDraft, type Draft, type Flow, type FlowOutlet, type Form, type Surplus, type SurplusMode, type Work } from '../../lib/flow';
 
 /**
  * Kế hoạch nấu-giao của bếp (KG01–KG05, KG07–KG10, KG14–KG16) và Kế hoạch nấu của chi nhánh (KN01, KN02).
@@ -67,7 +67,7 @@ export default function FlowPlanPage({ f, reload }: { f: Flow; reload: () => Pro
   async function lock() {
     setBusy(true); setErr(null);
     try { await rpcFlow('fn_flow_lock_plan', lockPayload(f, draft, outlet!.id, clientId)); bump(); await reload(); nav('/bep/che-bien?buoc=' + (day > f.today ? 'ngam' : 'nau'), { replace: true }); }
-    catch (e) { setErr(`Chưa chốt được: ${errorText(e)}`); setClientId(uuid()); if (hintOf(e) === 'RELOAD') { stale.current = true; await reload(); } }
+    catch (e) { setErr(flowErrorText('Chưa chốt được', e, 'Chốt')); setClientId(uuid()); if (hintOf(e) === 'RELOAD') { stale.current = true; await reload(); } }
     finally { setBusy(false); }
   }
   async function remove() {
@@ -128,7 +128,7 @@ export default function FlowPlanPage({ f, reload }: { f: Flow; reload: () => Pro
   if (view === 'phieu') return shell('Phiếu từng chi nhánh', `Giao ${dayWord(day, f.today)}, ${dm(day)}`, () => go('xem'), <>
     <span className="small muted">Chưa lập phiếu lúc này. Nấu, chia xong thì mở Phiếu giao, app điền sẵn theo số dưới đây.</span>
     {outs.filter((x) => cupsOfOutlet(draft, x.id) > 0).map((x) => { const cup = f.products.filter((p) => (draft.cups[x.id]?.[p.id] || 0) > 0 && formOf(x) === 'cup' && canCup(f, x, p)), gr = gramRows(f, draft, x).filter((r) => r.give > 0), pk = f.packs.filter((p) => draft.pack[x.id]?.[p.id]);
-      return <Card key={x.id} t={x.name} r={<LinkBtn onClick={() => { setOi(outs.indexOf(x)); go('ly'); }}>Sửa</LinkBtn>} sub={sum(x)}>{[...cup.map((p) => [p.name, `${draft.cups[x.id][p.id]} ly`]), ...gr.map((r) => [`${item(r.raw_id).name} ${item(r.raw_id).ready_label || 'sẵn dùng'}`, `${g1(r.give)} g`]), ...pk.map((p) => [p.name, `${g1(draft.pack[x.id][p.id])} ${p.unit === 'cai' ? 'cái' : p.unit}`])].map(([a, b]) => <div key={a} className="row between small" style={{ padding: '4px 0', gap: 8 }}><span>{a}</span><b className="num" style={nw}>{b}</b></div>)}</Card>; })}</>, seenBar('phieu'));
+      return <Card key={x.id} t={x.name} r={<LinkBtn onClick={() => { setOi(outs.indexOf(x)); go('ly'); }}>Sửa</LinkBtn>} sub={sum(x)}>{[...cup.map((p) => [p.name, `${draft.cups[x.id][p.id]} ly`]), ...gr.map((r) => [`${item(r.raw_id).name} ${item(r.raw_id).ready_label || 'sẵn dùng'}`, `${g1(r.give)} g`]), ...pk.map((p) => [p.name, `${g1(draft.pack[x.id][p.id])} ${p.unit === 'cai' ? 'cái' : p.unit}`])].map(([a, b]) => <div key={a} className="row between small" style={{ padding: '4px 0', gap: 8 }}><span>{a}</span><b className="num" style={nw}>{b}</b></div>)}{heldRows(f, draft, x).map((r) => <span key={r.raw_id} className="xs" style={{ ...warnC, padding: '4px 0' }}>Không giao {item(r.raw_id).name}: {r.how.map((h) => `${h.cups} ly ${h.product}`).join(', ')} cần {g1(r.need)} g, chi nhánh còn {g1(pos(x.ready[r.raw_id]))} g</span>)}</Card>; })}</>, seenBar('phieu'));
   // ===== KG05: vật tư =====
   if (view === 'vattu') {
     const setP = (id: string, v: string) => { const n = numOf(v); setDraft({ ...draft, pack: { ...draft.pack, [o.id]: { ...draft.pack[o.id], [id]: Number.isNaN(n) || n == null ? 0 : n } } }); };

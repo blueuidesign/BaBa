@@ -3,8 +3,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useApp } from '../../lib/app';
 import { useLoad } from '../../lib/data';
 import { uuid } from '../../lib/format';
-import { errorText } from '../../lib/supabase';
-import { canCup, hintOf, rpcFlow, type Flow } from '../../lib/flow';
+import { canCup, flowErrorText, hintOf, rpcFlow, type Flow } from '../../lib/flow';
 import { dueplan, fetchRows, fillFromPlan, heldBy, overStock, sizeOf, toLines, unitOf, type Drafts, type Row } from '../../lib/flowTransfer';
 import { GROUP_TITLE, type GroupKey } from '../../lib/transfers';
 import { Header, Icon, Loading, confirmDialog } from '../../components/ui';
@@ -67,7 +66,7 @@ export default function FlowTransfer({ f, reload, share }: { f: Flow; reload: ()
       const r = await rpcFlow<{ transfers: { id: string }[] }>('fn_send_transfers', { from_outlet: outlet!.id, transfers: live.map((o) => ({ to_outlet: o, client_id: d![o].client_id, plan_id: d![o].plan_id, lines: toLines(rows!, d![o].qty) })) });
       try { localStorage.removeItem(keyOf(outlet!.id)); } catch { /* bỏ qua */ }
       bump(); nav(r.transfers.length === 1 ? `/giao-hang/${r.transfers[0].id}/soan` : '/giao-hang', { replace: true });
-    } catch (e) { setErr(`Chưa gửi phiếu nào: ${errorText(e)}`); if (hintOf(e) === 'OVER_STOCK') await reload(); }
+    } catch (e) { setErr(flowErrorText('Chưa gửi phiếu nào', e, 'Gửi')); if (hintOf(e) === 'OVER_STOCK') await reload(); }
     finally { setBusy(false); }
   }
   async function refill() { if (await confirmDialog({ title: 'Điền lại theo kế hoạch?', text: 'Số đang nhập ở mọi phiếu được thay bằng số theo kế hoạch.', ok: 'Điền lại', tone: 'info' })) { setD(filled()); setTxt({}); setEdited(false); } }
@@ -115,7 +114,8 @@ export default function FlowTransfer({ f, reload, share }: { f: Flow; reload: ()
   const shown = gr.filter((r) => r.sub === s && (r.have > 0 || mine[r.key] > 0)), gone = gr.filter((r) => r.sub === s && !shown.includes(r) && (planQty(to, r) || 0) > 0);
   const SUB: Record<GroupKey, string[]> = { cups: ['Sẵn dùng', 'Cấp đông'], done: ['Sẵn dùng', 'Cấp đông'], raw: ['Chưa chế biến', 'Đang ngâm'], pack: ['', ''] };
   const note = (r: Row) => { const p = planQty(to, r), q = mine[r.key] || 0, h = left(r), bad = q > h + 0.0005; return <>{p ? `Kế hoạch ${g1(p)}${q > p ? `, dư ${g1(q - p)}` : ''} · ` : ''}kho còn {g1(h)}{r.unit === 'cai' ? '' : ` ${u(r)}`}{bad && <b style={{ ...warnC, display: 'block' }}>Thừa {g1(q - h)} {u(r)} so với kho</b>}</>; };
-  const myOver = shown.filter((r) => (mine[r.key] || 0) > left(r) + 0.0005).length, others = live.filter((o) => o !== to && live.includes(o));
+  // Đếm cả các tab khác của phiếu đang mở, không chỉ tab đang xem
+  const myOver = over.filter((x) => (mine[x.row.key] || 0) > 0).length, others = live.filter((o) => o !== to && live.includes(o));
   return (
     <div className="screen" key="nhap"><Header title="Phiếu giao mới" sub={`${outlet.name} · ${dm(f.today)}`} back="/giao-hang" /><main className="main no-nav with-bar">
       <button type="button" className="card row between" onClick={() => setSheet('to')} style={{ flexDirection: 'row', border: 0, font: 'inherit', cursor: 'pointer' }}><span className="strong">Giao cho</span><span className="row strong" style={{ ...green, gap: 6 }}>{name(to) || 'Chọn chi nhánh'}<Icon name="chev" size={16} style={{ transform: 'rotate(90deg)' }} /></span></button>
@@ -130,7 +130,7 @@ export default function FlowTransfer({ f, reload, share }: { f: Flow; reload: ()
           {gone.length > 0 && <div className="small" style={{ borderTop: line, padding: '9px 0' }}><b style={warnC}>Kế hoạch có mà kho chưa có:</b> {gone.map((r) => `${r.short} ${g1(planQty(to, r)!)} ${u(r)}`).join(', ')}</div>}
         </Card><span className="small muted">Loại nào hết thì không hiện ở đây. Hàng thật vẫn còn thì Nhập hàng hoặc Kiểm kho trước.</span></>}
       </main>
-      <div className="bar no-nav">{err ? <span className="err">{err}</span> : <span className="small" style={over.length ? warnC : { color: 'var(--ink-muted)' }}>{myOver ? `${myOver} loại giao nhiều hơn kho` : over.length ? `${over.length} loại giao nhiều hơn kho ở phiếu khác` : [to && sizeOf(rows, mine) ? `${name(to)}: ${sizeOf(rows, mine)}` : '', others.length ? `${others.length} phiếu nháp khác` : ''].filter(Boolean).join(' · ') || 'Chưa chọn gì'}</span>}
+      <div className="bar no-nav">{err ? <span className="err">{err}</span> : <span className="small" style={over.length ? warnC : { color: 'var(--ink-muted)' }}>{myOver ? `${myOver} loại ở phiếu này giao nhiều hơn kho` : over.length ? `${over.length} loại giao nhiều hơn kho ở phiếu khác` : [to && sizeOf(rows, mine) ? `${name(to)}: ${sizeOf(rows, mine)}` : '', others.length ? `${others.length} phiếu nháp khác` : ''].filter(Boolean).join(' · ') || 'Chưa chọn gì'}</span>}
         <button type="button" className="btn lg block" disabled={!live.length || badTxt} onClick={() => go('xem')}>Tiếp: xem lại {live.length > 1 ? `${live.length} phiếu` : 'phiếu'}</button></div>
       {sheet === 'to' && <Sheet t="Giao cho" onClose={() => setSheet(null)}>{f.outlets.map((o) => <Choice key={o.id} on={o.id === to} onClick={() => { setTo(o.id); setSub(0); setSheet(null); }} t={o.name} s={sizeOf(rows, d[o.id]?.qty || {}) ? `Phiếu nháp: ${sizeOf(rows, d[o.id].qty)}` : inPlan.has(o.id) ? 'Có trong kế hoạch' : 'Chưa có phiếu nháp'} />)}{live.length > 0 && <LinkBtn onClick={async () => { setSheet(null); if (await confirmDialog({ title: 'Bỏ mọi phiếu nháp?', ok: 'Bỏ hết', danger: true })) { setEdited(true); setD({}); setTxt({}); } }}>Bỏ mọi phiếu nháp</LinkBtn>}</Sheet>}
       {fixSheet}

@@ -1,4 +1,5 @@
-import { supabase } from './supabase';
+import { isNetworkError } from './retryId';
+import { errorText, supabase } from './supabase';
 
 /**
  * Kế hoạch nấu-giao và Chế biến (0224; Tùng 25/12/2026 09:21–13:28; thiết kế CT01–CT14, KG01–KG20, KN01–KN02).
@@ -61,6 +62,9 @@ export type FlowFn = 'fn_flow_lock_plan' | 'fn_flow_soak' | 'fn_flow_cook' | 'fn
 /** Lỗi máy chủ kèm hint: SHORT thiếu hạt khi chia, COUNTED đã kiểm kho sau đó, OVER_STOCK giao quá kho, RELOAD máy khác vừa đổi, POTS còn nồi chưa cân. */
 export type FlowError = Error & { hint?: string; details?: string };
 export const hintOf = (e: unknown) => (e as FlowError | null)?.hint || '';
+/** Rớt mạng thì máy chủ có thể đã ghi rồi, nên không nói chắc là chưa ghi. Bấm lại không ghi hai lần (client_id cũ, src/lib/retryId.ts). */
+export const flowErrorText = (prefix: string, e: unknown, again: string) =>
+  isNetworkError(e as { message?: string; code?: string }) ? `Mất kết nối giữa chừng nên chưa biết đã lưu hay chưa. Có mạng lại thì bấm ${again} lần nữa, app không ghi hai lần.` : `${prefix}: ${errorText(e)}`;
 export async function rpcFlow<T = Record<string, unknown>>(fn: FlowFn, p: Record<string, unknown>): Promise<T> {
   const { data, error } = await supabase.rpc(fn, { p });
   if (error) throw error;
@@ -250,6 +254,8 @@ export function splitPlan(f: Flow, want: { product_id: string; todo: number }[])
     return { ...w, can, miss };
   });
 }
+/** Loại chi nhánh còn đủ nên bếp không giao thêm: nói ra để số ly trên phiếu khác số ly kế hoạch không bị hiểu nhầm là thiếu. */
+export const heldRows = (f: Flow, d: Draft, o: FlowOutlet) => gramRows(f, d, o).filter((r) => r.give <= 0 && r.need > 0);
 /** Gam từng loại một lần chia sẽ trừ (gam sẵn dùng; loại không nấu thì đổi ra gam gốc). */
 export function splitUse(f: Flow, cups: Record<string, number>) {
   const g: Record<string, number> = {};
