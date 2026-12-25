@@ -41,6 +41,9 @@ export const phoneText = (p: string | null) => (p ? `${p.slice(0, 4)} ${p.slice(
 export const birthText = (c: Pick<Customer, 'birth_day' | 'birth_month' | 'birth_year'>) =>
   c.birth_day && c.birth_month ? `${String(c.birth_day).padStart(2, '0')}/${String(c.birth_month).padStart(2, '0')}${c.birth_year ? `/${c.birth_year}` : ''}` : '';
 
+/** Phần hồ sơ khách còn thiếu. */
+export const missingInfo = (c: Pick<Customer, 'phone' | 'birth_day'>) => [!c.phone && 'số điện thoại', !c.birth_day && 'ngày sinh'].filter(Boolean) as string[];
+
 /** Tìm theo tên (không cần dấu) hoặc số điện thoại; tên bắt đầu bằng chữ đã gõ xếp trước. */
 export function searchCustomers<T extends Pick<Customer, 'name' | 'phone' | 'merged'>>(list: T[], q: string): T[] {
   const k = plain(q);

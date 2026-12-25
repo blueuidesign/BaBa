@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { ddmm, vnToday } from '../lib/format';
-import { birthText, nameKey, phoneText, sameName, searchCustomers, type Customer, type CustomerList } from '../lib/customers';
+import { birthText, missingInfo, nameKey, phoneText, sameName, searchCustomers, type Customer, type CustomerList } from '../lib/customers';
 import CustomerSheet, { type Info } from './CustomerSheet';
 import { Icon } from './ui';
 
@@ -29,7 +29,7 @@ export default function CustomerPicker({ outletId, data, value, onChange, onSave
   const pick = (c: Customer) => onChange({ name: c.name, info: c });
   const bought = (c: Customer) => (c.orders ? `mua ${c.orders} lần${c.last ? `, gần nhất ${c.last === today ? 'hôm nay' : ddmm(c.last)}` : ''}` : 'chưa mua');
   const cur = value.info;
-  const missing = cur && !cur.far ? [!cur.phone && 'số điện thoại', !cur.birth_day && 'ngày sinh'].filter(Boolean).join(', ') : '';
+  const missing = cur && !cur.far ? missingInfo(cur).join(', ') : '';
   return (
     <section className="card">
       <div className="h2">Khách hàng</div>
