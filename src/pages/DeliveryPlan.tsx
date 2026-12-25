@@ -11,7 +11,7 @@ import { sellUntil } from '../lib/cookBatch';
 const g = (n: number) => Math.round(n).toLocaleString('vi-VN');
 
 /**
- * Kế hoạch giao của bếp, hai bước theo thiết kế:
+ * Kế hoạch nấu-giao của bếp, hai bước theo thiết kế:
  *  BC02 (1/2): số ly từng món cho từng chi nhánh, mỗi chi nhánh một tab;
  *  BC03 (2/2): cần giao và cần nấu, hạt gốc cần lấy, bột chuyển kho không nấu; nút "Chốt, bắt đầu nấu".
  */
@@ -47,9 +47,9 @@ export default function DeliveryPlan() {
   if (outlet.model !== 'KITCHEN')
     return (
       <div className="screen">
-        <Header title="Kế hoạch giao" sub={outlet.name} back="/" />
+        <Header title="Kế hoạch nấu-giao" sub={outlet.name} back="/" />
         <main className="main no-nav">
-          <Empty icon="truck" title="Kế hoạch giao chỉ lập ở bếp chính" text={`${outlet.name} là chi nhánh. Đổi sang cơ sở bếp rồi mở lại màn này.`}>
+          <Empty icon="truck" title="Kế hoạch nấu-giao chỉ lập ở bếp chính" text={`${outlet.name} là chi nhánh. Đổi sang cơ sở bếp rồi mở lại màn này.`}>
             <Link to="/co-so" className="btn secondary">Đổi cơ sở</Link>
           </Empty>
         </main>
@@ -79,14 +79,14 @@ export default function DeliveryPlan() {
     finally { setBusy(false); }
   }
 
-  if (loading && !plan) return <div className="screen"><Header title="Kế hoạch giao" sub={outlet.name} back="/" /><Loading /></div>;
+  if (loading && !plan) return <div className="screen"><Header title="Kế hoạch nấu-giao" sub={outlet.name} back="/" /><Loading /></div>;
   if (!plan || !cur)
     return (
       <div className="screen">
-        <Header title="Kế hoạch giao" sub={outlet.name} back="/" />
+        <Header title="Kế hoạch nấu-giao" sub={outlet.name} back="/" />
         <main className="main no-nav">
           {error ? <Empty icon="warn" title="Chưa tải được kế hoạch" text="Kiểm tra mạng rồi mở lại màn này." />
-            : <Empty icon="truck" title="Chưa có chi nhánh nào dùng bếp" text="Kế hoạch giao tính cho các chi nhánh bán đồ bếp nấu. Hiện chưa chi nhánh nào được bật." />}
+            : <Empty icon="truck" title="Chưa có chi nhánh nào dùng bếp" text="Kế hoạch nấu-giao tính cho các chi nhánh bán đồ bếp nấu. Hiện chưa chi nhánh nào được bật." />}
         </main>
       </div>
     );
@@ -279,7 +279,7 @@ export default function DeliveryPlan() {
   // ===== Bước 1/2 · BC02 =====
   return (
     <div className="screen">
-      <Header title={editOf ? 'Sửa kế hoạch giao' : 'Kế hoạch giao'} sub={subDays} back={editOf ? '/bep/ke-hoach/lich-su' : '/'} right={<Link to="/bep/ke-hoach/lich-su" className="small strong" style={{ color: 'var(--ink-brand)', textDecoration: 'none' }}>Lịch sử</Link>} />
+      <Header title={editOf ? 'Sửa kế hoạch nấu-giao' : 'Kế hoạch nấu-giao'} sub={subDays} back={editOf ? '/bep/ke-hoach/lich-su' : '/'} right={<Link to="/bep/ke-hoach/lich-su" className="small strong" style={{ color: 'var(--ink-brand)', textDecoration: 'none' }}>Lịch sử</Link>} />
       <main className="main no-nav with-bar">
         {steps(1)}
         <div className="row" style={{ gap: 8, flexWrap: 'wrap' }}>

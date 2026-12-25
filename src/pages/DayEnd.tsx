@@ -30,7 +30,8 @@ import WeighStep, { checkTotals } from '../components/WeighStep';
 import { AfterEdit, AfterWeigh, EditChoice, EditNote } from '../components/EditDayEnd';
 import DayEndView, { weighRows, weighTotals, type SavedCup } from '../components/DayEndView';
 import { PART_LABEL, cupTotal, fetchWeighItems, fetchWeighSchedule, itemNet, prefillWeighs, returnSummary, weighSig, type CupCheck, type CupCount, type WeighCheck, type WeighInput } from '../lib/weigh';
-import { fetchStockOverview } from '../lib/stockOverview';
+import PotsSheet from '../components/PotsSheet';
+import { fetchStockOverview, type Pot } from '../lib/stockOverview';
 import { cupDamage, damageLines, damageSig, damageTotal, defaultWho, usePeople, useWasteCosts } from '../lib/waste';
 import { DayEndParts, DraftLine } from '../components/DayEndDraft';
 import { PART_NAME, changeText, clearDraft, draftFits, draftKey, hasInput, lastMove, missingParts, partOrder, purgeDrafts, readDraft, snapChanges, writeDraft, type DayChange, type DayDraftForm, type DayEndStep, type DaySnap, type StockMove } from '../lib/dayDraft';
@@ -139,6 +140,7 @@ export default function DayEnd() {
   const [draftFail, setDraftFail] = useState(false);
   const [readyKey, setReadyKey] = useState<string | null>(null); // đã đọc bản tạm của khóa này, từ đây mới được ghi
   const [saveFailed, setSaveFailed] = useState(false);
+  const [pots, setPots] = useState<Pot[] | null>(null); // 0224: nồi đang nấu chưa cân
   const editBase = useRef<string | null>(null); // số ban đầu của bản đang sửa: chưa đổi gì thì chưa giữ bản tạm
   const wrote = useRef(false);
   // Có gì đổi từ lúc nhập dở (LT05–LT06, Tùng 22/12 21:43): so số liệu đã thấy lúc nhập với số liệu mới tải
@@ -453,7 +455,7 @@ export default function DayEnd() {
 
   useEffect(() => { if (outlet) fetchOrgSettings(outlet.id).then((x) => setIgnoreVnd(Number(x.cash.diff_ignore_vnd ?? 1000))).catch(() => {}); }, [outlet?.id]);
 
-  async function save(counted = false) {
+  async function save(counted = false, out?: string[]) {
     if (busy) return;
     setBusy(true);
     setErr(null);
@@ -466,7 +468,7 @@ export default function DayEnd() {
       ...(editId ? { p_id: editId } : {}),
       p: {
         ...(recountMode ? { recount: true } : {}),
-        outlet_id: outlet!.id, client_id: uuid(), business_date: date,
+        outlet_id: outlet!.id, client_id: uuid(), business_date: date, ...(out ? { pots_out: out } : {}),
         lines: [...ids].map((pid) => ({ product_id: pid, waste_qty: waste[pid] || 0, left_qty: left[pid] || 0 })),
         ...(cash !== '' ? { cash_counted_vnd: cashBox, cash_topup_vnd: tu.topup, ...(seenCash.current ? { cash_expected_seen: seenCash.current.expected } : {}) } : {}), cash_diff_reason: bigDiff || bgBu ? cashReason : '',
         money_note: note,
@@ -481,6 +483,7 @@ export default function DayEnd() {
       setBlocked(seenCash.current); clearCount(); setRecount(true); setVer((v) => v + 1); window.scrollTo(0, 0);
       return;
     }
+    if ((error as { hint?: string } | null)?.hint === 'POTS') return setPots((await fetchStockOverview(outlet!.id).catch(() => null))?.cooking || []);
     if (error) { setSaveFailed(true); return setErr(`${errorText(error)}${draftFail ? '' : ' Số bạn nhập vẫn còn trên máy này, không cần nhập lại.'}`); }
     if (dKey) clearDraft(dKey);
     wrote.current = false; setDraftAt(null);
@@ -1148,6 +1151,7 @@ export default function DayEnd() {
       </main>
       <div className="bar">
         {err && <span className="err">{err}</span>}
+        {pots && <PotsSheet money pots={pots} onClose={() => setPots(null)} onOut={() => { const ids = pots.map((x) => x.id); setPots(null); save(false, ids); }} />}
         {blocked ? <button className="btn lg block" onClick={() => { setErr(null); setStep(4); }}>Đếm lại tiền</button> : <button className="btn lg block" disabled={busy} onClick={() => save()}><Icon name="check" size={20} sw={2.2} /> {busy ? 'Đang lưu…' : saveFailed ? 'Lưu lại' : editId ? 'Lưu bản sửa' : 'Lưu cuối ngày'}</button>}
       </div>
 

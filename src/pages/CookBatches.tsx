@@ -224,8 +224,8 @@ export default function CookBatches() {
       {toast.node}
       <main className={`main no-nav ${plan ? 'with-bar' : ''}`}>
         {loading && !data ? <Loading /> : !plan ? (
-          <Empty icon="blender" title="Chưa có kế hoạch nấu" text="Mẻ nấu đi theo kế hoạch giao: bếp nhập số ly từng món cho từng chi nhánh, app tính ra từng loại cần nấu bao nhiêu gam.">
-            <Link to="/bep/ke-hoach" className="btn">Lên kế hoạch giao</Link>
+          <Empty icon="blender" title="Chưa có kế hoạch nấu" text="Mẻ nấu đi theo kế hoạch nấu-giao: bếp nhập số ly từng món cho từng chi nhánh, app tính ra từng loại cần nấu bao nhiêu gam.">
+            <Link to="/bep/ke-hoach" className="btn">Lên kế hoạch nấu-giao</Link>
           </Empty>
         ) : (
           <>

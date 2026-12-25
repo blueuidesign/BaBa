@@ -36,7 +36,7 @@ export default function SharePlan() {
         <main className="main no-nav">
           {outlet.model !== 'KITCHEN'
             ? <Empty icon="truck" title="Chia hàng chỉ làm ở bếp chính" text={`${outlet.name} là chi nhánh. Đổi sang cơ sở bếp rồi mở lại màn này.`}><Link to="/co-so" className="btn secondary">Đổi cơ sở</Link></Empty>
-            : <Empty icon="truck" title="Chưa có kế hoạch để chia hàng" text="Chia hàng đi theo kế hoạch giao đã chốt: mỗi chi nhánh cần bao nhiêu gam từng loại."><Link to="/bep/ke-hoach" className="btn">Lên kế hoạch giao</Link></Empty>}
+            : <Empty icon="truck" title="Chưa có kế hoạch để chia hàng" text="Chia hàng đi theo kế hoạch nấu-giao đã chốt: mỗi chi nhánh cần bao nhiêu gam từng loại."><Link to="/bep/ke-hoach" className="btn">Lên kế hoạch nấu-giao</Link></Empty>}
         </main>
       </div>
     );

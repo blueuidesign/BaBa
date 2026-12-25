@@ -1,0 +1,234 @@
+# Chuyển trạng thái: gốc → ngâm → nấu → chia ly (bếp và chi nhánh)
+
+Bản 0.1 · 25/12/2026 · **Chờ Tùng duyệt, chưa code.** Thay cho Thiet_ke_bep_dem_ly_v0.2.md.
+Màn: CT01–CT10 trên canvas thiết kế phần 2; ảnh ở `thiet-ke/chuyen-trang-thai-25-12/`.
+
+## 1. Yêu cầu (Tùng 25/12 09:21, 09:23)
+- Kiểm kho chỉ là kiểm kho, lệch là lệch.
+- Có tính năng riêng: gốc → mang đi ngâm bao nhiêu → chuyển sang nấu bao nhiêu → có thể chia theo ly. Dựa trên kế hoạch nấu.
+- Không phụ thuộc tỷ lệ trung gian, chỉ dùng tỷ lệ sẵn dùng/gốc. Chi nhánh tự ngâm cũng làm được.
+- Lấy thông tin từ luồng thiết kế lại kế hoạch giao, chế biến, chia hàng.
+
+## 2. Nấu xong phải cân, tỷ lệ chỉ để ước lượng (Tùng 25/12 10:18)
+**Lời Tùng:** "nhớ là sau khi nấu xong thì lại cần cân lại đó nhé. như thế mới chính xác, còn tỷ lệ chỉ để ước lượng thôi." Thay cách "không cân sau nấu" của bản trước.
+
+- Đang ngâm vẫn ghi bằng số gam lúc còn khô.
+- Nấu xong, nhập hai số: gam gốc đem nấu (điền sẵn) và **gam cân được** (để trống, hiện mờ số ước). Kho cộng sẵn dùng đúng số cân được.
+- Tỷ lệ chỉ dùng để gợi ý lấy bao nhiêu gốc, và để biết số cân có bất thường không.
+- **Tự đề xuất, chờ Tùng:** (a) điều, óc chó, hạnh nhân chỉ ngâm cũng phải cân sau khi vớt, nên có trạng thái đang ngâm như đậu; (b) số cân lệch quá 20% so với ước lượng thì hỏi lại (CT11), vẫn cho lưu. 20% là số tạm.
+- Chưa cân thì chưa ghi gì: hàng còn ở đang ngâm hoặc gốc. Quên cân thì lộ ra lúc chia ly, vì món cần loại đó báo chưa đủ hàng.
+
+## 3. Sổ ghi gì
+| Bấm | Trừ | Cộng |
+|---|---|---|
+| Đã ngâm (mọi loại cần ngâm) | gốc X | đang ngâm X |
+| Lưu số cân (hàng đang ngâm) | đang ngâm X | sẵn dùng đúng số cân được |
+| Đã hấp, rang, tách, gọt (bí, mè, bắp, thanh long) | gốc X | sẵn dùng đúng số cân được |
+| Chia N ly | sẵn dùng, theo công thức × N | N ly (sẵn dùng hoặc cấp đông) |
+| Hoàn tác | ghi dòng đảo của lần đó, không xóa dòng cũ | |
+
+Đậu phộng và bột mua về dùng ngay, nên lúc chia ly trừ thẳng từ gốc.
+
+## 4. Kế hoạch tính ra số gợi ý
+1. Số ly còn phải chia = số ly kế hoạch − số ly đã chia.
+2. Cần sẵn dùng = số ly còn phải chia × công thức, cộng mọi món dùng loại đó.
+3. Làm thêm = cần − sẵn dùng đang có − đang ngâm × tỷ lệ.
+4. Gốc cần lấy = làm thêm ÷ tỷ lệ, làm tròn lên.
+
+Ví dụ hạt điều: Trí Tuệ 10 ly × 20 g + Vàng 8 × 20 g + Gạo Lứt 6 × 13 g = 438 g. Có 100 g, làm thêm 338 g, lấy 338 ÷ 1,3 = 260 g gốc. Số điền sẵn, sửa được, và chuyển được một phần.
+
+- **Bếp:** dùng Kế hoạch giao đang chạy.
+- **Chi nhánh:** Kế hoạch nấu (CT07). Số ly gợi ý = bán trung bình 7 ngày × số ngày − ly đang có. Mặc định 2 ngày, vì lịch nhắc thứ 2, 4, 6 đang ghi "lượng ngâm, nấu đủ cho 2 ngày" (0190). Dùng lại bảng `cook_plans` có sẵn.
+- Không có kế hoạch vẫn ghi được, chỉ mất số gợi ý.
+
+## 5. Trường hợp ngoại lệ
+- **Chia nhiều hơn số app ghi (CT05):** app hỏi có nấu thêm mà quên ghi, hay cân sai lúc nãy, hay vẫn chia. Vẫn chia thì trừ đủ nguyên liệu và để sẵn dùng âm tới lần kiểm kho sau.
+- **Kho gốc không đủ:** báo đỏ, vẫn cho ghi, gốc âm. Chặn thì nhân viên bỏ không ghi và hàng không bị trừ.
+- **Ghi sai:** hoàn tác từ bước mới nhất ngược lên. Ly đã giao hoặc đã bán thì phải hủy phiếu hoặc đơn trước.
+- **Mất mạng, gửi lại:** mỗi lần bấm có `client_id` nên không ghi trùng.
+- **Ai ghi:** ai có quyền ở cơ sở đó, như màn Chế biến hiện nay.
+
+## 6. Kiểm kho và Ghi cuối ngày
+Kiểm kho (CT10) giữ đúng cách chạy hiện nay: ly và gam lệch bao nhiêu báo bấy nhiêu, không hỏi chia thêm. Quên ghi Chia ly thì ly thừa và gam thiếu, hai số tiền bù nhau khi kiểm cả hai. Chỉ thêm lối tắt "Ghi bù".
+
+**Cần Tùng quyết:** Ghi cuối ngày ở chi nhánh hiện coi ly thừa là chi nhánh tự chia thêm và tự trừ gam (Tùng duyệt 23/12). Đề xuất đổi cho giống Kiểm kho, vì đã có chỗ ghi Chia ly. Nếu giữ thì vẫn chạy, nhưng cùng một số ly thừa có hai cách hiểu ở hai màn.
+
+## 7. Khớp với luồng Kế hoạch giao, chế biến, chia hàng
+| Bên đó | Sau thiết kế này |
+|---|---|
+| G1 giao theo gam | Đã bỏ từ 23/12, giao theo ly |
+| G2 tỷ lệ nấu | Giữ tỷ lệ đang có ở Thiết lập; đây là tỷ lệ duy nhất app dùng, và chỉ để ước lượng. Bắp giữ 1, vì Tùng và Hà chốt 14/12 tính theo trái, 1 trái ra 150 g hạt; số cân 11/12 không dùng |
+| G3 chia phần dư theo số cân sau nấu | Có cân sau nấu (Tùng 25/12 10:18). Phần dư là số ly chia được nhiều hơn kế hoạch, app chia cho chi nhánh theo tỷ lệ kế hoạch (CT06) |
+| CB10–CB12 Ngâm, Nấu, Rang | **Thay** bằng CT01, CT02, giữ ý "cần, đã có, làm thêm" và thanh tiến độ của Tùng 11/12 |
+| CG02 phần dư | **Thay** bằng CT06 |
+| G4–G10, KG01–KG08, CG01, CG03, VM01 | Gom về đây (Tùng 25/12 09:32), xem mục 10 |
+
+## 8. Ảnh hưởng khi code
+- Sửa `Prep.tsx`, `lib/prep.ts`, `fn_prep`, `fn_post_soak_batch`, `fn_post_cook_batch`: mở cho chi nhánh, giữ bắt nhập cân sau (ô để trống, không điền sẵn), cho chuyển một phần, thêm trạng thái đang ngâm cho điều, óc chó, hạnh nhân.
+- Thêm RPC chia ly và hoàn tác, bảng lần chia ly (có `client_id`, RLS theo cơ sở).
+- Chuyển Chia hàng (`SharePlan.tsx`) từ gam sang ly.
+- Nếu Tùng chọn: sửa `_post_day_end_cups`.
+- Bật bằng cờ tính năng. Chỉ thử ở Bếp test, Test - Hạ Long, Hồng Gai.
+
+## 9. Cách kiểm tra
+- Sau mọi chuỗi ngâm, nấu, chia, hoàn tác: tổng các dòng sổ của mỗi loại khớp công thức; hoàn tác hết thì về đúng số đầu.
+- Chia ly rồi giao hoặc bán: nguyên liệu trừ đúng một lần.
+- Gửi trùng `client_id`: chỉ ghi một lần. Người không thuộc cơ sở: bị từ chối.
+
+## 10. Phần nhận từ luồng kế hoạch giao (Tùng 25/12 09:32: gom thành một luồng)
+Nguồn: De_xuat_ke_hoach_giao_che_bien_chia_hang_v0.1.md. Trạng thái từng điểm:
+
+| Điểm | Xử lý | Cơ sở |
+|---|---|---|
+| G4 trang chốt 6 thẻ, xem hết mới Chốt được | Tự quyết, làm theo | Thuần giao diện, đúng ý Tùng 11/12 "đảm bảo đã xem hết" |
+| G5 bột mặc định 0, dưới mức tối thiểu thì gợi ý đủ 7 ngày | **Chờ duyệt** | |
+| G6 nước đường mặc định không giao, bật lên thì gợi ý đường thốt nốt, hoa nhài đủ 7 ngày | **Chờ duyệt** | |
+| G7 vật tư: 30 ly/ngày, giao đủ 7 ngày, ngưỡng báo | **Chờ duyệt**, đề xuất ngưỡng 3 ngày thay vì 2 | Ngày 19/12 Phan Văn Hớn bán 65 ly, nhiều hơn 2 ngày × 30 = 60 ly |
+| G8 thêm ô gam thịt mỗi quả thanh long | Bỏ | Đã có 400 g/quả và tỷ lệ 0,65, tức 260 g thịt/quả (tỷ lệ Tùng duyệt 14/12 là ruột trên cả trái). App ghi gam gốc kèm số quả; bắp cũng kèm số trái, 150 g/trái |
+| G9 dấu tick soạn hàng lưu trên điện thoại | Tự quyết, làm theo | Không ghi sổ |
+| G10 sổ vật tư âm thì coi như 0, có ghi chú | **Chờ duyệt** cùng G7 | 25/12 chai ở Gò Dầu −31, Phan Văn Hớn −13 |
+| "30 ly/ngày" là cả chi nhánh hay mỗi món | Hiểu là cả chi nhánh | Từ 11/12: Gò Dầu trung bình 18 ly/ngày bán, Phan Văn Hớn 14 |
+| Loại nào bếp luôn giữ lại | Không cần cài trước | Ở CT06, bếp bớt số ly của món nào thì giữ lại món đó |
+
+## 11. Kế hoạch giao, kế hoạch nấu (Tùng 25/12 09:50, 09:51)
+Sơ đồ quy trình có minh họa: https://claude.ai/artifact/TRDKxyYNnZYKRadRwntheo. Màn trên canvas phần 2; ảnh ở `thiet-ke/ke-hoach-giao-nau-25-12/`.
+
+| Màn | Nội dung |
+|---|---|
+| KG01 | Số ly từng chi nhánh, app điền sẵn |
+| KG02 | Bốn mục phải xem hết mới chốt được (gộp từ 6 nhóm cũ) |
+| KG03 | Hạt cần nấu: cần, đã có, làm thêm, lấy bao nhiêu gốc; bắp kèm số trái, thanh long kèm số quả |
+| KG04 | Bột mặc định 0 và có nút dùng gợi ý; nước đường mặc định không giao; thanh long |
+| KG05 | Vật tư sắp hết lên đầu, loại còn đủ gom lại |
+| KG06 | Soạn hàng, tick từng dòng (dấu tick lưu trên điện thoại) |
+| KG07, KG08, LH01 | Giao gam đã nấu, vừa giao đã nấu vừa giao gốc, đặt nguồn từng loại; xem mục 12 |
+| KN01, KN02 | Chi nhánh tự nấu: số ly, rồi nguyên liệu cần và loại thiếu |
+| VM01 | Mức vật tư |
+
+**Số ly gợi ý** (cả giao và tự nấu) = bán trung bình 7 ngày × số ngày − ly đang có; âm thì lấy 0. Hai kế hoạch KHÔNG còn trừ lẫn nhau, vì mỗi nguyên liệu ở một chi nhánh chỉ có một nguồn (mục 12).
+
+Khác app hiện nay: kế hoạch giao đang điền sẵn 3 ly/ngày cho mọi món; nước đường đang mặc định giao nguyên liệu; vật tư gõ tay, không có gợi ý.
+Màn KG05, VM01 vẽ theo ngưỡng 3 ngày, còn chờ Tùng chọn.
+
+
+## 12. Từng nguyên liệu: tự nấu hay nhận từ bếp (Tùng 25/12 10:15)
+**Lời Tùng:** 10:09 chốt một chi nhánh một loại hình; 10:15 "Hà lại vừa bảo một số tự nấu, một số nhận từ bếp, nên bạn lại chỉnh lại linh hoạt nhé". Bản 10:15 thay bản 10:09. Cách hiểu: trong cùng một chi nhánh, một số nguyên liệu tự nấu, một số nhận từ bếp.
+
+**Quy tắc:** mỗi cặp (chi nhánh, nguyên liệu) có đúng một nguồn: Tự nấu hoặc Từ bếp (LH01). Tự nấu hết và nhận hết chỉ là hai trường hợp đặc biệt.
+
+| | Loại Tự nấu | Loại Từ bếp |
+|---|---|---|
+| Bếp giao | gam gốc | gam đã nấu, hoặc nằm trong ly |
+| Tính vào hạt bếp phải nấu | không, chỉ trừ kho gốc của bếp | có |
+| Kế hoạch nấu của chi nhánh | phải ngâm, nấu | chỉ hiện để biết đang chờ hàng |
+
+- **Giao theo ly:** chỉ với món mà mọi nguyên liệu cần nấu đều đặt Từ bếp. Món lẫn hai nguồn thì giao gam, chi nhánh chia ly khi đủ các loại.
+- **Không nấu trùng:** một loại chỉ nằm ở một bên, nên hai kế hoạch không phải trừ lẫn nhau.
+- **Gam gốc cần giao** = (bán trung bình × số ngày − ly đang có) × công thức ÷ tỷ lệ − gốc − đang ngâm − sẵn dùng ÷ tỷ lệ.
+- **Đổi cài đặt** áp dụng từ kế hoạch sau; kế hoạch đang chạy và hàng đang có giữ nguyên. Từng kế hoạch sửa riêng được.
+- **Chờ Tùng, Hà:** danh sách loại nhận từ bếp ở Phan Văn Hớn, Gò Dầu; hạt khô giao gốc đủ 7 ngày, đồ tươi đủ 2 ngày; ai được đổi cài đặt (đề xuất chủ cơ sở và admin).
+- **Dữ kiện 25/12:** cả hai chi nhánh có lịch nhắc tự ngâm điều, óc chó, tự hấp bí, bắp (0190); từ 11/12 không có phiếu giao nào; ~~từ 19/12 bán chỉ trừ hàng gốc~~ (sai, sửa 25/12 13:20: bán trừ sổ sẵn dùng, xem mục 19). Mặc định khi bật: Tự nấu hết, tới khi có danh sách.
+- **Khi code:** thêm bảng nguồn theo chi nhánh và nguyên liệu, không đổi nghĩa `outlets.sells_cooked`. RPC lập phiếu không chặn hàng khác nguồn, chỉ báo, để giao đột xuất vẫn ghi được.
+
+## 13. Bảy góp ý của Tùng 25/12 11:07 (mới nhất, thắng các mục trên nếu khác)
+Nguyên văn: "cài đặt tự nấu hay không là chủ cơ sở thiết lập ở bếp chính. Có thể thay đổi cài đặt và có hiệu lực từ ngày cài đặt mới. Kế hoạch giao không cần giao gốc, giao gốc thường giao nhiều lần, nó có ở màn hình phiếu giao là ok. Bếp giao đã nấu, không phải nấu: cái này là lượng bếp đã nấu sẵn từ trước và đã có trong kho bếp phải không? Kế hoạc giao: có 2 loại giao là giao ly đã đong sẵn và gram đã nấu, dù gram đã nấu vẫn phải xem được kiểu xem theo ly và cách quy đổi ra gram từng loại. Cacao và matcha sẽ không nằm trong kế hoạch giao tính theo lượng, chỉ cảnh báo là chi nhánh còn bao nhiêu và còn đủ cho bao nhiêu ly nữa, có cần nhập thêm hay không. Nhớ ngâm là phải ngâm 8 tiếng, nên thường ngâm từ hôm trước rồi. Nên không phải quy trình là liên tiếp đâu nhé, phần này phải tính."
+
+- **LH01:** chủ cơ sở của bếp chính đặt, ở bếp chính. Lưu theo phiên bản `valid_from`/`valid_to`, hiệu lực từ ngày lưu; kế hoạch đã chốt giữ cài đặt lúc chốt.
+- **Bỏ giao gốc khỏi Kế hoạch giao** (KG08 vẽ lại). Gốc đi bằng Phiếu giao. Công thức gam gốc và mức 7 ngày, 2 ngày ở mục 12 không dùng nữa. Thốt nốt, hoa nhài và thanh long nguyên quả cũng là gốc nên đi Phiếu giao; mục nước đường, thanh long ở KG04 bỏ (suy ra từ quy tắc, đã báo Tùng). Thay G5, G6.
+- **Hàng bếp sẽ giao (KN02):** là số trong kế hoạch giao, có thể chưa nấu. Mỗi loại ghi rõ "Đã có sẵn trong kho bếp" hay "Bếp chưa nấu".
+- **Hai dạng giao:** ly đong sẵn, gam đã nấu. Dạng gam có hai cách xem: theo ly kèm gam từng loại (KG07), từng loại kèm phép nhân từ các món (KG09). Số nhập gốc là số ly.
+- **Cacao, matcha (KG04):** chỉ xem. Số ly còn đủ = gam còn ÷ gam mỗi ly (cacao 5 g, matcha 3 g theo công thức hiện hành), làm tròn xuống. "Cần nhập thêm" khi còn không quá 3 ngày bán trung bình (tạm, dùng chung ngưỡng với vật tư, chờ Tùng).
+- **Ngâm 8 tiếng:** kế hoạch có ngày giao. Hạn ngâm = giờ bắt đầu nấu − 8 tiếng; giờ bắt đầu nấu là một thiết lập, tạm 05:00, cần hỏi Hà. Giờ ngâm đủ = giờ bấm Đã ngâm + 8 tiếng, tính từng loại.
+  - Mỗi ngày có **hai kế hoạch cùng mở**: hôm nay nấu, chia, giao; ngày mai lập kế hoạch và ngâm (CT12). Hiện `delivery_plans` chỉ cho một kế hoạch đang chạy mỗi bếp, khi code phải cho một kế hoạch mỗi ngày giao.
+  - Màn Chế biến: tab "Ngâm cho mai" thuộc kế hoạch ngày mai; tab Nấu, Chia ly thuộc kế hoạch hôm nay.
+  - Số ly đang có dùng để gợi ý lấy sau Ghi cuối ngày của chi nhánh; chi nhánh chưa ghi thì báo là số còn đổi.
+  - Sửa tăng kế hoạch khi đã qua hạn ngâm: app tính số ly tối đa theo phần đã ngâm, đang có sẵn; phần thiếu chuyển kế hoạch sau (KG10). Nấu khi chưa đủ 8 tiếng: báo còn bao lâu, vẫn lưu được.
+  - Áp dụng y như vậy cho Kế hoạch nấu của chi nhánh. Lịch nhắc hiện ghi chi nhánh ngâm 06:10 thứ 2, 4, 6, nên app không ép phải ngâm buổi tối, chỉ tính đủ 8 tiếng.
+
+## 14. Vật tư và Phiếu giao (Tùng 25/12 11:12)
+Nguyên văn: "vật tư cũng thường giao nhiều chứ không giao kèm kế hoạch giao đâu, nên vẫn có thì tốt nhưng phải cho tuy chỉnh số lượng nhiều. Các màn hình này cần hoạt động với màn hình phiếu giao hàng, tuy nhiên nếu không dùng các màn hình kế hoạch giao và chế biến thì vẫn có thể phiếu giao hàng bình thường nhé"
+
+- **Vật tư (KG05):** tùy chọn, không bắt buộc xem, mặc định 0. Gõ số bất kỳ, hoặc bấm gợi ý đủ 7 ngày, 30 ngày. Hiện kèm số bếp còn. Kế hoạch còn ba mục bắt buộc xem.
+- **Phiếu giao là màn đang có** (`TransferNew.tsx`, `fn_send_transfer`, 0207), không làm màn giao thứ hai. Thêm một dòng dưới ô Giao cho: có kế hoạch mở cho chi nhánh đó thì cho Điền sẵn (KG12), từ kế hoạch bấm sang thì đã điền (KG11). Sửa được hết, thêm gốc, bột, vật tư được.
+- **Chạy độc lập:** không có kế hoạch, không ghi chế biến thì Phiếu giao y như hiện nay, kho trừ sẵn dùng → đang ngâm → gốc. Cờ tính năng mới tắt thì không thấy gì khác.
+- **Không giao trùng:** phiếu lập riêng có ly hoặc gam đã nấu cho chi nhánh đang có kế hoạch mở thì tự tính vào phần đã giao của kế hoạch. Gốc, bột, vật tư không tính.
+- **Không trừ hai lần (KG13):** phiếu đã trừ thẳng gốc hoặc đang ngâm (`stock_transfer_draws`) mà sau đó mới ghi nấu cùng loại trong ngày thì app hỏi có phải cùng một nồi không. Cùng nồi thì không trừ gốc nữa.
+- **Kiểm khi code:** phiếu không theo kế hoạch cho kết quả sổ giống hệt trước và sau; hủy phiếu trả lại đúng kho và trả lại phần còn phải giao của kế hoạch.
+
+## 15. Màn Nấu nhập hai lần (Tùng 25/12 11:13)
+Nguyên văn: "màn hình nấu thì mang đi nấu nhập trước, lúc sau khi nấu xong lại cân tiếp nhé. Đem đi nấu thì không phải loại nào cũng mang gốc đi nấu, có những loại mang đã ngâm đi nấu mà"
+
+| Lúc | Nhập | Trừ | Cộng |
+|---|---|---|---|
+| Mang đi nấu (CT02) | gam mang đi, điền sẵn | đang ngâm (đậu đỏ, đậu đen, gạo lứt) hoặc gốc (bí, bắp, mè, thanh long) | đang nấu |
+| Nấu xong (CT13) | gam cân được, để trống | đang nấu | sẵn dùng đúng số cân |
+
+- Thay bảng mục 3 và phần "nhập hai số cùng lúc" ở mục 2. Mỗi ô ghi rõ "Lấy từ đã ngâm" hay "Lấy từ kho gốc".
+- Gam lấy từ đã ngâm tính theo lúc còn khô, điền sẵn toàn bộ phần đã ngâm (Tùng 10/12 15:18: lấy hết mang đi nấu).
+- Điều, óc chó, hạnh nhân không nấu: chỉ một lần cân lúc vớt, đang ngâm sang sẵn dùng.
+- "Đang nấu" giữ ở lần nấu chưa cân (mẻ nấu đã có trạng thái Đang nấu từ 0102), không tạo mặt hàng mới; Tồn kho và Kiểm kho phải hiện phần này để không tưởng là thiếu.
+- Hoàn tác "Mang đi nấu" trả về đúng kho nguồn.
+- Kiểm tra trừ hai lần (KG13) đặt ở lúc Mang đi nấu.
+
+
+## 16. Đổi tên và giao hết đồ đã nấu sẵn (Tùng 25/12 11:18, mới nhất)
+Nguyên văn: "không gọi là kế hoạch giao nữa mà gọi là kế hoạch nấu-giao, vì sợ lẫn với màn hình giao hàng. Ngoài ra nếu trong bếp có sẵn rồi thì không phải chỉ giao 220g trong tổng số 300g đã nấu, mà nên cân nhắc giao hết 300g, nhưng điều chỉnh lại kế hoạch nấu-giao cho phù hợp". Và: "màn hình KG07 có nhiều element cùng loại quá, nên chỉnh lại style"
+
+- **Tên:** "Kế hoạch giao" ở các mục trên đọc là **Kế hoạch nấu-giao**. Khi code đổi mọi nhãn trong app (Account, DeliveryPlan, PlanHistory, PlanDetail, Prep, SharePlan, CookBatches, SoakBatches, HistoryViews, OwnerReports, Settings), không đổi tên bảng, đường dẫn. Kế hoạch của chi nhánh vẫn là "Kế hoạch nấu" vì chi nhánh không giao.
+- **Giao hết (KG14, KG15):** loại nào sẵn dùng ở bếp nhiều hơn tổng cần của các chi nhánh nhận từ bếp thì mặc định giao hết, bếp đổi lại được từng loại.
+  1. Chia đủ phần cần của mọi chi nhánh trước.
+  2. Phần thừa chia theo sức bán từng chi nhánh, ra thêm ly nguyên. Số ly = làm tròn xuống (gam giao + gam chi nhánh đang có) ÷ gam mỗi ly.
+  3. Món tăng ly cần loại khác thì cộng loại đó vào phần phải ngâm, nấu (loại từ bếp vào kế hoạch của bếp, loại tự nấu vào Kế hoạch nấu của chi nhánh). Loại đó không kịp ngâm hoặc không đủ gốc thì theo quy tắc KG10.
+  4. Dạng gam: giao cả phần lẻ chưa đủ một ly. Dạng ly: phần lẻ ở lại bếp.
+  5. Kế hoạch sau tự giảm vì chi nhánh đã có nhiều hơn.
+- **Mức dừng (đề xuất, chờ Tùng):** không vượt số bán kịp trước hạn bán của phần đã nấu = bán trung bình × số ngày còn hạn − số đang có. Vượt thì bếp giữ phần còn lại, vẫn chọn giao hết được.
+- Loại dùng chung nhiều món (điều): phần thừa chia vào các món theo sức bán, không ép tăng món thiếu loại khác quá phần kịp làm.
+- Ly đã chia còn ở bếp áp dụng cùng quy tắc.
+- **Giao diện KG01, KG07–KG10:** bỏ ba thanh chọn chồng nhau. Chi nhánh là tab gạch chân kèm số ly; dạng giao và số ngày gom vào một dòng, bấm Đổi mở KG16; xem ly hay gam là nút chữ ở đầu thẻ.
+
+
+## 17. Phiếu giao đối chiếu kho, xem lại mọi chi nhánh (Tùng 25/12 11:22, mới nhất)
+Nguyên văn: "phiếu giao thì trong kho phải có (do đã nấu và chia theo ly) thì mới có thể giao, nên phải đối chiếu với kho và cảnh báo nếu giao thừa. Ngoài ra phiếu giao cần có màn hình xem tổng hợp giao cho tất cả các chi nhánh thì như thế nào." và "kiểu. màn hình review lại ấy"
+
+- **Hiện trạng (TransferNew.tsx, 0207):** đã báo khi vật tư, gốc nhiều hơn bếp có, vẫn gửi được và sổ âm. Ly, gam đã nấu không báo khi thiếu hàng sẵn, kho tự trừ lùi sẵn dùng → sơ chế → gốc. Mỗi lần chỉ lập, xem lại một chi nhánh; SharePlan lập nhiều phiếu nhưng theo gam.
+- **Đối chiếu (KG11, KG17):** kho còn cho phiếu này = ly hoặc gam đã nấu ở bếp − phần trên các phiếu đang lập khác. Nhập vượt thì báo ngay dưới món, chưa chặn nhập.
+- **Xem lại (KG18 theo món, KG19 theo chi nhánh):** mọi phiếu đang lập, cột từng chi nhánh, tổng, kho. Quá ba chi nhánh thì các cột chi nhánh cuộn ngang, giữ cột tên, tổng, kho. Chỉ một phiếu cũng qua màn này. Còn món thừa thì nút là Xử lý món thừa; đủ kho mới có Gửi. Sửa mở lại phiếu của chi nhánh đó.
+- **Xử lý thừa (KG20), ly và gam đã nấu:** bớt số giao cho vừa kho, hoặc ghi bù phần đã nấu, đã chia mà chưa ghi. Ghi bù trừ sẵn dùng → đang ngâm → gốc như 0207 nhưng ghi thành lần chuyển đổi riêng, kho có đủ rồi phiếu mới trừ.
+- **Bếp không dùng Chế biến (mục 14):** mọi ly đều "chưa ghi", nên KG20 hiện một lần cho cả phiếu với nút Ghi bù tất cả. Kết quả kho giống hiện nay, thêm một lần bấm. Thay câu "Phiếu giao y như hiện nay" ở mục 14.
+- **Gốc, bột, syrup, vật tư:** giữ như hiện nay, báo và vẫn gửi được, chờ Tùng nếu muốn chặt hơn.
+- **Khi code:** phiếu nháp chưa trừ kho; Gửi nhiều phiếu trong một giao dịch, máy chủ khóa kho bếp và so lại lúc gửi (hai người cùng lập thì người sau nhận số mới), một `client_id` cho mỗi phiếu; lỗi một phiếu thì không gửi phiếu nào.
+
+
+## 18. Giao thừa thì bắt buộc bớt (Tùng 25/12 13:16, mới nhất)
+Nguyên văn: "người dùng phải bớt số giao cho vừa kho". Thay phần "Xử lý thừa" và "Ghi bù tất cả" ở mục 17.
+
+- Ly và gam đã nấu: tổng mọi phiếu đang lập phải không quá kho bếp thì mới gửi được. KG20 cho bớt ở từng chi nhánh, app không tự bớt. Không có ghi bù trong Phiếu giao; quên ghi nấu, chia ly thì vào Chế biến ghi trước. Máy chủ cũng từ chối phiếu vượt kho.
+- **Chờ Tùng (đề xuất):** chỉ áp cho bếp đã bật màn Chế biến. Bếp chưa bật thì kho không có ly nào được ghi, chặn là không giao được ly nào, trái với lời 11:12 ("vẫn có thể phiếu giao hàng bình thường"); bếp đó giữ cách trừ của 0207.
+- Gốc, bột, syrup, vật tư: chưa đổi, báo và vẫn gửi được; hỏi Tùng có chặn luôn không.
+
+
+## 19. Rà ảnh hưởng tới app đang chạy (Tùng 25/12 13:17, mới nhất)
+Nguyên văn: "đánh giá lại 1 lượt xem có ảnh hưởng đến tính năng nào khác, có gây ra lỗi gì không nhé, nếu không nấu mà dùng màn giao thẳng thì có được không (kho có gì giao đấy)"
+
+**Giao thẳng:** được. Hiểu "kho có gì giao đấy": mọi loại (ly, đã nấu, đang ngâm, gốc, bột, vật tư) giao tối đa bằng kho đang có; phiếu trừ đúng loại ghi trên phiếu, không tự lùi sang loại khác. Áp cho mọi bếp, nên bỏ đề xuất "chỉ áp cho bếp đã bật Chế biến" ở mục 18 và phần "gốc, vật tư chưa đổi". KG13 không còn cần. KG12 vẽ lại.
+
+Đã chạy thử `fn_transfer_preview` ở Bếp test (hàm tự hủy, không ghi gì), kết quả hiện nay: gốc 500 g gửi được; gốc 9.000 g khi kho có 8.100 g vẫn gửi được; đậu đỏ đã nấu 240 g khi có 20 g thì trừ 20 g + 137,5 g gốc; 5 ly khi có 0 ly thì trừ 20 g + 175 g gốc.
+
+Lỗi sẽ có nếu code theo thiết kế mà không xử lý, xếp theo mức nguy hiểm:
+
+| # | Chỗ | Chuyện gì xảy ra | Cách xử lý |
+|---|---|---|---|
+| 1 | Kiểm kho, Ghi cuối ngày khi còn nồi chưa cân | Đếm đưa sổ về số thật (gồm nồi vừa chín), sau đó cân lại cộng lần nữa | CT14; tương tự khi ghi bù lần ngâm, nấu, chia xảy ra trước lần đếm gần nhất: báo và không cộng |
+| 2 | Bật chặn khi sổ kho bếp chưa đúng | Bếp chính 01 trên sổ chỉ có bắp 900 g, óc chó 500 g gốc: mọi phiếu khác bị chặn | Nhập hàng hoặc Kiểm kho một lượt Bếp chính trước khi bật cờ |
+| 3 | `fn_lock_delivery_plan`, `trg_soak_batch_plan`, `trg_cook_batch_plan`, `fn_prep` | Chốt kế hoạch ngày mai thì kế hoạch hôm nay thành `replaced`; lần nấu hôm nay gắn nhầm kế hoạch ngày mai | Thêm ngày giao, một kế hoạch mỗi ngày; app gửi `plan_id` rõ ràng |
+| 4 | `fn_share_plan` | Có phiếu lập riêng sau lúc chốt kế hoạch thì báo lỗi "đã có phiếu giao của kế hoạch này", cả lần gửi bị hủy | Thay bằng gửi nhiều phiếu mới; cộng dồn phần đã giao |
+| 5 | Màn Bán (`fn_sale_availability`) | Chỉ hiện "còn mấy ly" khi ly đến từ phiếu giao (`transfer_in`); chi nhánh tự chia ly sẽ không thấy | Tính cả ly chi nhánh tự chia |
+| 6 | Hạn bán (`_stock_lots`) | Chỉ nhận lô `batch_in`, `transfer_in`, `purchase`, `freeze_in` | Ghi chia ly bằng `batch_in` kèm hạn lấy từ hạt đã nấu sớm hết hạn nhất, không đặt lý do mới |
+| 7 | `fn_post_cook_batch`, `fn_post_soak_batch` | Chỉ cho bếp, chi nhánh ghi sẽ báo lỗi | Mở cho chi nhánh có loại tự nấu |
+| 8 | 10 nồi "đang nấu" của Bếp chính từ 09/12 chưa từng cân | Bật lên sẽ hiện 10 nồi cũ, CT14 hỏi mãi | Chỉ tính nồi từ ngày bật cờ |
+| 9 | Mức dùng trung bình của bếp (`fn_stock_overview`) | Một hạt đi qua ngâm, nấu, chia, giao bị cộng nhiều lần | Chỉ tính lượng rời kho gốc |
+| 10 | `fn_lock_delivery_plan` tự thêm bột, thanh long nguyên quả, nước đường | Trái mục 13, 14 | Bỏ khi cờ bật |
+
+**Đã đọc, không ảnh hưởng:** bán, két, báo cáo tiền; nhận hàng, hủy phiếu (đảo đúng `stock_movements` của phiếu); trả hàng về bếp (đang chặn theo số còn sẵn). Bán trừ ly trước rồi trừ sổ sẵn dùng, nên chi nhánh ghi nấu (gốc → sẵn dùng) khớp với cách bán đang trừ, không trừ hai lần. Lệch cuối ngày so theo tổng quy về gốc (`_weigh_map`), ghi nấu bằng số cân thật vẫn khớp.
+
+Chưa kiểm: chưa có code mới nên chưa chạy test; bảng trên là đọc code, không phải kết quả chạy. Khi code, mỗi dòng thành một ca test trên bản sao.

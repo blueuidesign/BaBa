@@ -117,7 +117,7 @@ export default function SoakBatches() {
           <Empty icon="blender" title="Chưa có loại nào cần ngâm" text="Admin đặt loại cần ngâm ở Thiết lập, mục Ngâm và nấu từng loại hạt." />
         ) : (
           <>
-            {!data!.has_plan && <span className="small muted">Chưa có kế hoạch giao đang chạy nên app chưa gợi ý số cần ngâm. Vẫn ghi mẻ ngâm được.</span>}
+            {!data!.has_plan && <span className="small muted">Chưa có kế hoạch nấu-giao đang chạy nên app chưa gợi ý số cần ngâm. Vẫn ghi mẻ ngâm được.</span>}
             {items.map((i) => {
               const n = soakNeed(i);
               const enough = data!.has_plan && n.more === 0;

@@ -1,6 +1,12 @@
 import { Link, Navigate, Route, Routes, useLocation, useParams } from 'react-router-dom';
 import { BranchPick, useApp } from './lib/app';
 import { DialogHost, Loading, OfflineGate } from './components/ui';
+import { FlowGate } from './components/FlowBits';
+import FlowPrep, { FlowStates } from './pages/flow/FlowPrep';
+import FlowPlanPage from './pages/flow/FlowPlan';
+import FlowTransfer from './pages/flow/FlowTransfer';
+import PickList from './pages/flow/PickList';
+import Sources from './pages/flow/Sources';
 import { OutletAsk } from './components/OutletAsk';
 import Login from './pages/Login';
 import Outlets from './pages/Outlets';
@@ -185,7 +191,9 @@ function AppScreens() {
       <Route path="/chup-anh" element={<OutletAsk fn="/chup-anh"><ShopPhotos /></OutletAsk>} />
       <Route path="/chup-anh/ngay" element={<PhotoDays />} />
       <Route path="/bep/me-ngam" element={<SoakBatches />} />
-      <Route path="/bep/che-bien" element={<Prep />} />
+      <Route path="/bep/che-bien" element={<FlowGate title="Chế biến" old={<Prep />}>{(f, r) => <FlowPrep f={f} reload={r} />}</FlowGate>} />
+      <Route path="/bep/che-bien/kho" element={<FlowGate title="Chế biến" old={<Navigate to="/bep/che-bien" replace />}>{(f) => <FlowStates f={f} />}</FlowGate>} />
+      <Route path="/bep/nguon" element={<Sources />} />
       <Route path="/giao-tien" element={<CashGivePage />} />
       <Route path="/bep/kho-theo-loai" element={<KitchenStates />} />
       <Route path="/nuoc-duong" element={<OutletAsk fn="/nuoc-duong"><Syrup /></OutletAsk>} />
@@ -195,12 +203,13 @@ function AppScreens() {
       <Route path="/bao-cao-ngay" element={<DayReports />} />
       <Route path="/bao-cao-cua-toi" element={<MyReports />} />
       <Route path="/bep/me-nau" element={<CookBatches />} />
-      <Route path="/bep/ke-hoach" element={<DeliveryPlan />} />
+      <Route path="/bep/ke-hoach" element={<FlowGate title="Kế hoạch nấu-giao" old={<DeliveryPlan />}>{(f, r) => <FlowPlanPage f={f} reload={r} />}</FlowGate>} />
       <Route path="/bep/ke-hoach/lich-su" element={<PlanHistory />} />
       <Route path="/bep/ke-hoach/lich-su/:id" element={<PlanDetail />} />
-      <Route path="/bep/chia-hang" element={<SharePlan />} />
+      <Route path="/bep/chia-hang" element={<FlowGate title="Chia cho chi nhánh" old={<SharePlan />}>{(f, r) => (f.kitchen ? <FlowTransfer f={f} reload={r} share /> : <Navigate to="/" replace />)}</FlowGate>} />
       <Route path="/giao-hang" element={<TransferList />} />
-      <Route path="/giao-hang/moi" element={<TransferNew />} />
+      <Route path="/giao-hang/moi" element={<FlowGate title="Phiếu giao mới" old={<TransferNew />}>{(f, r) => (f.kitchen ? <FlowTransfer f={f} reload={r} /> : <TransferNew />)}</FlowGate>} />
+      <Route path="/giao-hang/:id/soan" element={<PickList />} />
       <Route path="/giao-hang/:id" element={<OutletAsk fn="/giao-hang/:id"><TransferDetail /></OutletAsk>} />
       <Route path="/bao-cao" element={<Revenue />} />
       <Route path="/thong-bao" element={<Notifications />} />

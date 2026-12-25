@@ -1,0 +1,58 @@
+import { allocate, byRatio, livePlans, pos, shareCups, type Flow, type FlowPlan } from './flow';
+import { fetchStock } from './data';
+import { fetchStockOverview, supplyRows } from './stockOverview';
+import type { GroupKey, SendLine } from './transfers';
+
+/**
+ * Phiếu giao của bếp kiểu mới (0224; Tùng 25/12 11:12, 11:22, 13:16, 13:17; KG11, KG12, KG17–KG20): kho có gì giao đấy.
+ * Mỗi mặt hàng là một dòng có khóa riêng; nhiều phiếu nháp cùng trừ vào một kho. Máy chủ kiểm lại lúc gửi.
+ */
+export type Row = { key: string; g: GroupKey; sub: 0 | 1; name: string; short: string; note?: string; unit: string; have: number; product_id?: string; raw_id?: string };
+export type DraftQty = Record<string, number>;
+export type Drafts = Record<string, { qty: DraftQty; plan_id: string | null; client_id: string }>;
+export const unitOf = (u: string) => (u === 'cai' ? 'cái' : u);
+
+export async function fetchRows(f: Flow, outletId: string): Promise<Row[]> {
+  const [stock, o] = await Promise.all([fetchStock(outletId), fetchStockOverview(outletId)]);
+  const rows: Row[] = [];
+  for (const p of f.products) { rows.push({ key: `l|${p.id}`, g: 'cups', sub: 0, name: p.name, short: p.short, unit: 'ly', have: Math.floor(pos(p.fresh)), product_id: p.id }); rows.push({ key: `ld|${p.id}`, g: 'cups', sub: 1, name: p.name, short: p.short, note: 'cấp đông', unit: 'ly', have: Math.floor(pos(p.frozen)), product_id: p.id }); }
+  for (const i of f.items) { rows.push({ key: `san|${i.id}`, g: 'done', sub: 0, name: i.name, short: i.name, note: i.ready_label || 'sẵn dùng', unit: i.unit, have: pos(i.ready), raw_id: i.id }); rows.push({ key: `dong|${i.id}`, g: 'done', sub: 1, name: i.name, short: i.name, note: 'cấp đông', unit: i.unit, have: pos(i.frozen), raw_id: i.id }); }
+  for (const i of o.items) rows.push({ key: `i|${i.ingredient_id}`, g: 'raw', sub: 0, name: i.name, short: i.name, unit: i.unit, have: pos(i.dry) });
+  for (const s of supplyRows(stock, o, 'other')) rows.push({ key: `i|${s.ingredient_id}`, g: 'raw', sub: 0, name: s.name, short: s.name, unit: s.unit, have: pos(s.qty) });
+  for (const i of f.items) if (i.soaked > 0.05) rows.push({ key: `ngam|${i.id}`, g: 'raw', sub: 1, name: i.name, short: i.name, note: i.needs_boil ? 'đã luộc' : 'đang ngâm', unit: i.unit, have: pos(i.soaked), raw_id: i.id });
+  for (const s of supplyRows(stock, o, 'packaging')) rows.push({ key: `i|${s.ingredient_id}`, g: 'pack', sub: 0, name: s.name, short: s.name, unit: s.unit, have: pos(s.qty) });
+  const seen = new Set<string>();
+  return rows.filter((r) => !seen.has(r.key) && !!seen.add(r.key));
+}
+export function toLines(rows: Row[], qty: DraftQty): SendLine[] {
+  return rows.filter((r) => qty[r.key] > 0).map((r) => { const [k, id] = r.key.split('|'), q = qty[r.key];
+    return k === 'l' || k === 'ld' ? { product_id: id, state: k === 'ld' ? 'frozen' : 'fresh', qty: q, cooked_on: null } : k === 'i' ? { ingredient_id: id, qty: q, cooked_on: null } : { raw_id: id, state: k, qty: q, cooked_on: null }; });
+}
+/** Điền sẵn theo kế hoạch: phần chưa giao, không quá số kho đang có. Thiếu thì chia bớt theo tỷ lệ. */
+export function fillFromPlan(f: Flow, plan: FlowPlan, rows: Row[]): Record<string, DraftQty> {
+  const out: Record<string, DraftQty> = {}, have = Object.fromEntries(rows.map((r) => [r.key, r.have]));
+  const put = (o: string, k: string, q: number) => { if (q > 0) (out[o] ||= {})[k] = q; };
+  for (const c of shareCups(f, plan)) for (const r of c.rows) put(r.outlet_id, `l|${c.product_id}`, r.give);
+  const by: Record<string, { o: string; q: number }[]> = {};
+  for (const l of plan.lines) { const sent = plan.sent.filter((s) => s.outlet_id === l.outlet_id && s.item_id === l.item_id).reduce((a, s) => a + s.qty, 0), q = Math.max(0, l.qty - sent); if (q > 0) (by[l.raw_id ? `san|${l.raw_id}` : `i|${l.item_id}`] ||= []).push({ o: l.outlet_id, q }); }
+  for (const [k, l] of Object.entries(by)) { const h = Math.floor((have[k] || 0) + 1e-6), need = l.reduce((a, x) => a + x.q, 0), g = need <= h ? l.map((x) => x.q) : byRatio(h, l.map((x) => x.q)); l.forEach((x, i) => put(x.o, k, g[i])); }
+  return out;
+}
+export const dueplan = (f: Flow) => livePlans(f)[0] || null;
+/** Số đã dành trên các phiếu nháp khác. */
+export const heldBy = (d: Drafts, key: string, except?: string) => Object.entries(d).reduce((a, [o, x]) => a + (o === except ? 0 : x.qty[key] || 0), 0);
+export type Over = { row: Row; total: number; by: { outlet_id: string; qty: number }[] };
+export function overStock(rows: Row[], d: Drafts): Over[] {
+  return rows.map((row) => ({ row, total: heldBy(d, row.key), by: Object.entries(d).filter(([, x]) => x.qty[row.key] > 0).map(([outlet_id, x]) => ({ outlet_id, qty: x.qty[row.key] })) })).filter((x) => x.total > x.row.have + 0.0005);
+}
+export const sizeOf = (rows: Row[], q: DraftQty) => { const on = rows.filter((r) => q[r.key] > 0), n = on.filter((r) => r.unit === 'ly').reduce((a, r) => a + q[r.key], 0), k = on.filter((r) => r.unit !== 'ly').length; return [n ? `${n.toLocaleString('vi-VN')} ly` : '', k ? `${k} loại` : ''].filter(Boolean).join(' · '); };
+/** Việc còn lại của kế hoạch cho thẻ Việc của bếp. */
+export const planTodo = (f: Flow, p: FlowPlan) => { const w = allocate(f, livePlans(f))[p.id]; return { w, cook: w.items.filter((x) => x.cooking + x.soaked + x.more > 0.5).length, all: w.items.length, soak: w.items.filter((x) => f.items.find((i) => i.id === x.id)!.needs_soak && x.raw > 0), cups: w.cups.reduce((a, c) => a + c.todo, 0), cupAll: w.cups.reduce((a, c) => a + c.plan, 0) }; };
+/** Chi nhánh nào của kế hoạch chưa giao đủ. */
+export function notSent(f: Flow, p: FlowPlan): string[] {
+  const ids = [...new Set([...p.cups.map((c) => c.outlet_id)])];
+  return ids.filter((o) => {
+    const cup = p.cups.some((c) => c.outlet_id === o && c.form === 'cup' && c.cups > p.sent.filter((s) => s.outlet_id === o && s.product_id === c.product_id).reduce((a, s) => a + s.qty, 0));
+    return cup || p.lines.some((l) => l.outlet_id === o && l.qty > p.sent.filter((s) => s.outlet_id === o && s.item_id === l.item_id).reduce((a, s) => a + s.qty, 0) + 0.5);
+  });
+}

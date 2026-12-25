@@ -262,7 +262,7 @@ function PrepBody({ d }: { d: Detail }) {
       <KV k={`${word[0]} · ${d.raw}`} v={fq(d.raw_qty, unit)} />
       <KV k={`${word[1]} · ${d.out}`} v={d.out_qty != null ? fq(d.out_qty, unit) : 'chưa ghi'} strong />
       {d.kind !== 'thaw' && d.kind !== 'freeze' && ratio != null && <KV k="Tỷ lệ ra" v={num(ratio, 2)} />}
-      {d.kind !== 'thaw' && d.kind !== 'freeze' && <KV k="Theo kế hoạch giao" v={d.plan ? 'Có' : 'Ngoài kế hoạch'} />}
+      {d.kind !== 'thaw' && d.kind !== 'freeze' && <KV k="Theo kế hoạch nấu-giao" v={d.plan ? 'Có' : 'Ngoài kế hoạch'} />}
     </Card>
   );
 }

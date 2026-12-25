@@ -3,7 +3,8 @@ import { useState } from 'react';
 import { useApp } from '../lib/app';
 import { useLoad } from '../lib/data';
 import { ddmm, timeHM, vnd, vnDay } from '../lib/format';
-import { Header, Loading, useToast } from '../components/ui';
+import { rpcFlow } from '../lib/flow';
+import { Header, Loading, confirmDialog, useToast } from '../components/ui';
 import GiftSetup from '../components/GiftSetup';
 import { fetchOrgSettings, saveBox, setOrgSetting, settingLabel, type Box } from '../lib/settings';
 
@@ -14,7 +15,7 @@ const errMsg = (e: unknown) => (e as Error).message || 'lỗi không rõ';
  * Bấm một dòng để sửa. Mỗi lần sửa ghi vào lịch sử thay đổi; bản ghi cũ giữ số lúc ghi.
  */
 export default function Settings() {
-  const { outlet } = useApp();
+  const { outlet, bump } = useApp();
   const toast = useToast();
   const [edit, setEdit] = useState<{ key: string; label: string; value: string; hint?: string; kind: 'num' | 'time' } | null>(null);
   const [box, setBox] = useState<{ id?: string; name: string; tare: string; outlet?: string | null; where?: string } | null>(null);
@@ -37,6 +38,12 @@ export default function Settings() {
   // 0136: loại cần ngâm (chỉ admin)
   async function soak(id: string, on: boolean, name: string) {
     try { await setOrgSetting(outlet!.id, `needs_soak:${id}`, on ? 'true' : 'false'); toast.show(on ? `${name} cần ngâm: Mẻ nấu lấy từ kho đã ngâm.` : `${name} không ngâm: Mẻ nấu lấy từ kho khô.`); reload(); }
+    catch (e) { toast.show(`Chưa đổi được: ${errMsg(e)}`); }
+  }
+  // 0224: bật, tắt Kế hoạch nấu-giao kiểu mới theo từng bếp (chỉ admin)
+  async function flowSet(id: string, on: boolean, name: string) {
+    if (!(await confirmDialog({ title: on ? `Bật Kế hoạch nấu-giao mới ở ${name}?` : `Tắt ở ${name}?`, tone: 'info', ok: on ? 'Bật' : 'Tắt', text: on ? 'Bếp này và các chi nhánh nhận hàng từ bếp dùng màn mới. Phiếu giao không gửi được nhiều hơn kho, nên hãy kiểm kho bếp trước.' : 'Quay lại màn cũ. Số trong kho giữ nguyên.' }))) return;
+    try { await rpcFlow('fn_set_cook_flow', { kitchen_id: id, on }); toast.show(on ? `Đã bật ở ${name}.` : `Đã tắt ở ${name}.`); bump(); reload(); }
     catch (e) { toast.show(`Chưa đổi được: ${errMsg(e)}`); }
   }
   // 0143: chuỗi chế biến từng loại: bước cuối (Nấu, Rang, Tách hạt), luộc trước (chỉ admin)
@@ -108,6 +115,25 @@ export default function Settings() {
               ))}
               {!s.is_admin && <span className="xs muted" style={{ display: 'block', padding: '6px 0' }}>Chỉ admin bật, tắt được, vì việc này đổi cách trừ kho lúc bán.</span>}
             </section>
+
+            {s.kitchen.cook_start && kitchens.length > 0 && (
+              <section className="card tight">
+                <div className="strong" style={{ padding: '12px 0 2px' }}>Kế hoạch nấu-giao</div>
+                {kitchens.map((k) => (
+                  <div key={k.id} className="row between" style={{ minHeight: 48, borderBottom: '1px solid var(--border)' }}>
+                    <span style={{ display: 'flex', flexDirection: 'column' }}><span className="small">{k.name}</span><span className="xs muted">{k.flow ? 'Đang dùng kế hoạch, chế biến, phiếu giao kiểu mới' : 'Đang dùng màn cũ'}</span></span>
+                    <button type="button" role="switch" aria-checked={!!k.flow} aria-label={`${k.name} dùng Kế hoạch nấu-giao mới`} disabled={!s.is_admin} onClick={() => flowSet(k.id, !k.flow, k.name)}
+                      style={{ width: 44, height: 26, borderRadius: 13, border: 0, padding: 3, flexShrink: 0, background: k.flow ? 'var(--brand)' : 'var(--border)', cursor: s.is_admin ? 'pointer' : 'default', opacity: s.is_admin ? 1 : 0.6 }}>
+                      <span style={{ display: 'block', width: 20, height: 20, borderRadius: 10, background: '#fff', transform: k.flow ? 'translateX(18px)' : 'none', transition: 'transform .15s' }} />
+                    </button>
+                  </div>
+                ))}
+                {row('kitchen.cook_start', 'Bếp bắt đầu nấu lúc', s.kitchen.cook_start, s.kitchen.cook_start, 'Hạt phải ngâm xong trước giờ này', 'time')}
+                {row('kitchen.low_days', 'Báo sắp hết khi còn', String(s.kitchen.low_days), `${s.kitchen.low_days} ngày bán`, 'Cacao, matcha, vật tư ở chi nhánh')}
+                {row('kitchen.weigh_warn_pct', 'Cân lệch ước lượng thì hỏi lại', String(s.kitchen.weigh_warn_pct), `trên ${s.kitchen.weigh_warn_pct}%`)}
+                {outlet.model === 'KITCHEN' && <Link to="/bep/nguon" className="row between small strong" style={{ minHeight: 44, color: 'var(--ink-brand)', textDecoration: 'none' }}>Tự nấu hay nhận từ bếp ›</Link>}
+              </section>
+            )}
 
             <section className="card tight">
               <div className="strong" style={{ padding: '12px 0 2px' }}>Giao hàng và hạn dùng</div>
@@ -207,7 +233,7 @@ export default function Settings() {
 
             <section className="card tight">
               <div className="strong" style={{ padding: '12px 0 2px' }}>Tỷ lệ sẵn dùng/gốc</div>
-              {/* Tỷ lệ từng loại hạt (0122, Tùng 09/12 16:11): gam đã nấu ra từ 1 g gốc; Kế hoạch giao và Mẻ nấu dùng số này */}
+              {/* Tỷ lệ từng loại hạt (0122, Tùng 09/12 16:11): gam đã nấu ra từ 1 g gốc; Kế hoạch nấu-giao và Mẻ nấu dùng số này */}
               {(s.cook_items || []).map((c) => {
                 const real = s.ratios.find((r) => r.name === c.name);
                 const from = c.needs_soak ? 'đã ngâm' : 'khô';
@@ -215,7 +241,7 @@ export default function Settings() {
               })}
               {/* 0174 (Tùng 14/12): hàng tươi không qua bếp (thanh long…) cũng có tỷ lệ: ruột dùng được từ 1 g trái */}
               {(s.fresh_items || []).map((c) => row(`cook_ratio:${c.id}`, c.name, String(c.cook_ratio), `1 g mua về ra ${c.cook_ratio.toLocaleString('vi-VN')} g dùng được`, 'Mua về dùng ngay, không qua bếp', 'num', true))}
-              <span className="xs muted" style={{ display: 'block', padding: '6px 0' }}>Chỉ admin sửa tỷ lệ. Tỷ lệ là gam sẵn dùng ra từ 1 g gốc lúc mua (Tùng 14/12), bước ngâm để 1. Công thức món ghi gam sẵn dùng, nên giá vốn = gam × giá gốc ÷ tỷ lệ; đồ đã nấu trong kho cũng tính giá như vậy. Kế hoạch giao tính gốc cần lấy = cần ÷ tỷ lệ; Mẻ nấu điền sẵn theo tỷ lệ, số cân sau để trống cho bếp cân thật. Đổi tỷ lệ chỉ áp cho đơn mới, đơn đã bán giữ giá vốn đã lưu.</span>
+              <span className="xs muted" style={{ display: 'block', padding: '6px 0' }}>Chỉ admin sửa tỷ lệ. Tỷ lệ là gam sẵn dùng ra từ 1 g gốc lúc mua (Tùng 14/12), bước ngâm để 1. Công thức món ghi gam sẵn dùng, nên giá vốn = gam × giá gốc ÷ tỷ lệ; đồ đã nấu trong kho cũng tính giá như vậy. Kế hoạch nấu-giao tính gốc cần lấy = cần ÷ tỷ lệ; Mẻ nấu điền sẵn theo tỷ lệ, số cân sau để trống cho bếp cân thật. Đổi tỷ lệ chỉ áp cho đơn mới, đơn đã bán giữ giá vốn đã lưu.</span>
             </section>
 
             <section className="card tight">
