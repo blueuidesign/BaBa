@@ -41,14 +41,14 @@ export default function PlanHistory() {
           </Empty>
         ) : (data || []).map((p) => (
           <section key={p.id} className="card" style={{ display: 'grid', gap: 4 }}>
-            <div className="row between"><span className="strong">{p.for_date ? 'Giao ngày' : 'Chốt ngày'} {ddmm(p.date)} · {p.cups} ly</span><span className={`badge ${planState(p, vnToday(), !!flowOn).on ? 'info' : 'muted'}`}>{planState(p, vnToday(), !!flowOn).label}</span></div>
-            <span className="xs muted">{p.by} chốt {timeHM(p.created_at)}{p.for_date ? ` ${ddmm(vnDay(p.created_at))}` : ''}</span>
+            <div className="row between"><span className="strong">{p.for_date ? 'Lập ngày' : 'Chốt ngày'} {ddmm(p.date)} · {p.cups} ly</span><span className={`badge ${planState(p, !!flowOn).on ? 'info' : 'muted'}`}>{planState(p, !!flowOn).label}</span></div>
+            <span className="xs muted">{p.by} chốt {timeHM(p.created_at)}{p.for_date ? ` ${ddmm(vnDay(p.created_at))}` : ''}{p.done_at ? `, hoàn thành ${timeHM(p.done_at)} ${ddmm(vnDay(p.done_at))}${p.done_by ? ` (${p.done_by})` : ''}` : ''}</span>
             <span className="small">{p.outlets.map((o) => `${o.name} ${o.cups} ly`).join(' · ')}</span>
             <div className="row between small"><span>Cần nấu</span><span className="num">{g(p.cook_g)} g</span></div>
             <div className="row between small"><span>Đã nấu xong</span><span className="num">{g(p.cooked_g)} g</span></div>
             <div className="row" style={{ gap: 6, marginTop: 4, flexWrap: 'wrap' }}>
               <Link to={`/bep/ke-hoach/lich-su/${p.id}`} className="btn secondary sm">Xem chi tiết ›</Link>
-              {planState(p, vnToday(), !!flowOn).edit && <button type="button" className="btn secondary sm" onClick={() => nav(planState(p, vnToday(), !!flowOn).edit!)}>Sửa kế hoạch</button>}
+              {planState(p, !!flowOn).edit && <button type="button" className="btn secondary sm" onClick={() => nav(planState(p, !!flowOn).edit!)}>Sửa kế hoạch</button>}
               <button type="button" className="btn quiet sm" onClick={() => remove(p.id, `chốt ${ddmm(p.date)}`)}>Xóa</button>
             </div>
             {p.transfers.length ? p.transfers.map((t) => (
