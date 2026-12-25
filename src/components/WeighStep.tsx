@@ -173,7 +173,7 @@ export default function WeighStep({ items, input, setInput, cups, setCups, cupBo
                     <div className="row between small"><span>Lần cân trước, {ddmm(c.since_date!)}</span><span className="num">{f1(c.prev_qty)} {u}</span></div>
                     {!!c.in_qty && <div className="row between small"><span>Nhận thêm</span><span className="num">{sgn(c.in_qty)} {u}</span></div>}
                     <div className="row between small"><span>Đã dùng theo đơn</span><span className="num">{sgn(-c.used_qty)} {u}</span></div>
-                    {!!c.other_qty && Math.abs(c.other_qty) >= 0.5 && <div className="row between small"><span>Chai tồn, hủy, trả bếp, chỉnh sổ</span><span className="num">{sgn(c.other_qty)} {u}</span></div>}
+                    {!!c.other_qty && Math.abs(c.other_qty) >= 0.5 && <div className="row between small"><span>Mang đi nấu, chai tồn, hủy, trả bếp, chỉnh sổ</span><span className="num">{sgn(c.other_qty)} {u}</span></div>}
                   </div>
                 )}
                 <div className="row between small"><span>{c.expected_qty < 0 ? 'Sổ đang âm' : 'Lẽ ra còn'}</span><strong className="num">{f1(c.expected_qty)} {u}</strong></div>
