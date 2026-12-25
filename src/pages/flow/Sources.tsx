@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useApp } from '../../lib/app';
 import { useLoad } from '../../lib/data';
 import { errorText, supabase } from '../../lib/supabase';
@@ -13,19 +14,22 @@ type D = { can_edit: boolean; items: { id: string; name: string }[]; outlets: { 
 export default function Sources() {
   const { outlet, bump } = useApp();
   const toast = useToast();
-  const [oi, setOi] = useState(0);
+  const nav = useNavigate();
+  const [params] = useSearchParams(), cn = params.get('cn'), ve = params.get('ve')?.startsWith('/bep/') ? params.get('ve') : null;
+  const [pickO, setOi] = useState<number | null>(null);
   const [ed, setEd] = useState<Record<string, Record<string, Src>>>({});
   const [err, setErr] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const { data, loading, error, reload } = useLoad(async (oid) => { const { data: d, error: e } = await supabase.rpc('fn_ingredient_sources', { p_kitchen: oid }); if (e) throw e; return d as D; }, []);
   if (!outlet) return null;
+  const oi = pickO ?? Math.max(0, data?.outlets.findIndex((x) => x.id === cn) ?? 0);
   const o = data?.outlets[oi], cur = (id: string): Src => ed[o!.id]?.[id] ?? o!.src[id], today = dm(vnToday());
   const set = (m: Record<string, Src>) => { setErr(null); setEd({ ...ed, [o!.id]: { ...ed[o!.id], ...m } }); };
   const changed = (x: D['outlets'][number]) => Object.entries(ed[x.id] || {}).filter(([k, v]) => x.src[k] !== v);
   const all = data?.outlets.filter((x) => changed(x).length) || [];
   async function save() {
     setBusy(true); setErr(null);
-    try { for (const x of all) await rpcFlow('fn_save_ingredient_sources', { kitchen_id: outlet!.id, outlet_id: x.id, sources: Object.fromEntries(changed(x)) }); setEd({}); toast.show('Đã lưu, áp dụng từ hôm nay'); bump(); await reload(); }
+    try { for (const x of all) await rpcFlow('fn_save_ingredient_sources', { kitchen_id: outlet!.id, outlet_id: x.id, sources: Object.fromEntries(changed(x)) }); setEd({}); bump(); if (ve) return nav(ve, { replace: true }); toast.show('Đã lưu, áp dụng từ hôm nay'); await reload(); }
     catch (e) { setErr(`Chưa lưu được: ${errorText(e)}`); } finally { setBusy(false); }
   }
   // Gom các dòng lưu cùng một lần
@@ -33,7 +37,7 @@ export default function Sources() {
   for (const l of o?.log || []) { const last = log[log.length - 1], g = last && Math.abs(Date.parse(last.at) - Date.parse(l.at)) < 5000 && last.by === l.by ? last : (log.push({ at: l.at, by: l.by, k: [], s: [] }), log[log.length - 1]); (l.source === 'kitchen' ? g.k : g.s).push(l.name.toLowerCase()); }
   const fromKit = o ? data!.items.filter((i) => cur(i.id) === 'kitchen').map((i) => i.name.toLowerCase()) : [];
   return (
-    <div className="screen"><Header title="Tự nấu hay nhận từ bếp" sub={`${outlet.name}${data?.can_edit ? ' · chủ cơ sở cài đặt' : ''}`} back />
+    <div className="screen"><Header title="Tự nấu hay nhận từ bếp" sub={`${outlet.name}${data?.can_edit ? ' · chủ cơ sở cài đặt' : ''}`} back={ve || true} />
       <main className={`main no-nav ${data?.can_edit ? 'with-bar' : ''}`}>
         {error && <div className="alert error small" role="alert">Chưa tải được: {error}</div>}
         {loading && !data && <Loading />}

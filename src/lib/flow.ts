@@ -81,12 +81,22 @@ export const suggestCups = (avg: number, days: number, have: number) => Math.max
 /** Lệch quá ngưỡng so với số ước thì hỏi lại; đúng bằng ngưỡng thì thôi. */
 export const offBy = (q: number, est: number, pct: number) => est > 0 && Math.abs(q - est) * 100 > pct * est + 1e-9;
 
-/** Hạn ngâm của một ngày giao: giờ bắt đầu nấu của ngày đó trừ số giờ ngâm. */
-export function soakBy(f: Pick<Flow, 'set'>, day: string): number {
-  return Date.parse(`${day}T${f.set.cook_start}:00+07:00`) - f.set.soak_hours * 3600_000;
+/** "8 giờ 10 phút". Mẻ ngâm được bao lâu chỉ ghi ra để cơ sở tự tính, app không nhắc phải đủ mấy tiếng (Tùng 25/12 16:06). */
+export function agoText(ms: number) { const m = Math.max(0, Math.floor(ms / 60_000)), h = Math.floor(m / 60); return h ? `${h} giờ${m % 60 ? ` ${m % 60} phút` : ''}` : `${m} phút`; }
+export type SoakEv = { seq: number; tbl: string; ref: string; at: string; moves: { state: string; qty: number }[]; info: { active?: boolean } | null };
+/** Mỗi lần lấy hạt đã ngâm đi nấu: hạt đó đã ngâm từ lúc nào (ngâm trước lấy trước). starts: giờ ngâm thật khi ghi bù. Không đủ dữ liệu thì không trả. */
+export function soakTimes(evs: SoakEv[], starts: Record<string, string> = {}): Record<number, { from: number; to: number }> {
+  const tub: { at: number; left: number }[] = [], out: Record<number, { from: number; to: number }> = {};
+  for (const e of [...evs].sort((a, b) => a.seq - b.seq)) {
+    const q = e.moves.filter((m) => m.state === 'ngam').reduce((a, m) => a + m.qty, 0);
+    if (!q || ((e.tbl === 'soak_batches' || e.tbl === 'cook_batches') && e.info?.active === false)) continue; // lần đã hoàn tác
+    if (q > 0) { if (e.tbl === 'soak_batches') tub.push({ at: Date.parse(starts[e.ref] || e.at), left: q }); continue; }
+    let need = -q; const used: number[] = [];
+    while (need > 0.05 && tub.length) { const b = tub[0], t = Math.min(need, b.left); b.left -= t; need -= t; used.push(b.at); if (b.left <= 0.05) tub.shift(); }
+    if (e.tbl === 'cook_batches' && need <= 0.05 && used.length) { const t = Date.parse(e.at); out[e.seq] = { from: t - Math.max(...used), to: t - Math.min(...used) }; }
+  }
+  return out;
 }
-/** Còn mấy phút nữa mới đủ giờ ngâm; 0 là đủ rồi. */
-export const soakLeft = (f: Pick<Flow, 'set'>, at: string, now: number) => Math.max(0, Math.ceil((Date.parse(at) + f.set.soak_hours * 3600_000 - now) / 60_000));
 
 /** Giao theo ly được khi mọi loại phải nấu trong món đều nhận từ bếp. */
 export function canCup(f: Flow, o: FlowOutlet, p: FlowProduct) {
@@ -327,22 +337,6 @@ export function surplusDraft(f: Flow, base: Draft, modes: Record<string, Surplus
       adds: cand.map((c) => ({ outlet_id: c.o.id, product_id: c.p.id, from: start[`${c.o.id}|${c.p.id}`], to: d.cups[c.o.id]?.[c.p.id] || 0 })).filter((a) => a.to > a.from) });
   }
   return { draft: d, rows };
-}
-
-/** KG10: đã qua hạn ngâm mà kế hoạch còn cần ngâm thêm loại nào. */
-export const lateSoaks = (f: Flow, d: Draft, now: number) => (now <= soakBy(f, d.for_date) ? [] : draftWork(f, d).items.filter((w) => itemOf(f, w.id)!.needs_soak && w.raw > 0));
-/** Bớt ly vừa thêm cho tới khi không phải ngâm thêm loại nào nữa. */
-export function fitSoaked(f: Flow, d: Draft, old: Draft | null): Draft {
-  let x: Draft = { ...d, cups: Object.fromEntries(Object.entries(d.cups).map(([k, v]) => [k, { ...v }])) };
-  for (let n = 0; n < 2000; n++) {
-    const late = draftWork(f, x).items.filter((w) => itemOf(f, w.id)!.needs_soak && w.raw > 0).map((w) => w.id);
-    if (!late.length) break;
-    const c = f.outlets.flatMap((o) => f.products.filter((p) => (x.cups[o.id]?.[p.id] || 0) > 0 && p.recipe.some((r) => late.includes(r.id) && (!f.kitchen || o.src[r.id] === 'kitchen'))).map((p) => ({ o: o.id, p: p.id, n: x.cups[o.id][p.id], up: x.cups[o.id][p.id] - (old?.cups[o.id]?.[p.id] || 0) })))
-      .sort((a, b) => b.up - a.up || b.n - a.n)[0];
-    if (!c) break;
-    x = { ...x, cups: { ...x.cups, [c.o]: { ...x.cups[c.o], [c.p]: c.n - 1 } } };
-  }
-  return x;
 }
 
 /** KG04: cacao, matcha còn đủ mấy ly. Cần nhập khi còn không quá số ngày nhắc trong Thiết lập. */

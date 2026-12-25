@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 vi.mock('../supabase', () => ({ supabase: { rpc: vi.fn() }, errorText: (e: { message?: string }) => e.message || '' }));
-import { allocate, byRatio, canCup, draftWork, fitSoaked, flowErrorText, gramRows, heldRows, lateSoaks, livePlans, lockPayload, newDraft, offBy, planLike, planProducts, rawFor, shareCups, soakBy, soakLeft, splitPlan, suggestCups, supplySuggest, surplusDraft, type Flow, type FlowItem, type FlowPlan } from '../flow';
+import { agoText, allocate, byRatio, canCup, draftWork, flowErrorText, gramRows, heldRows, livePlans, lockPayload, newDraft, offBy, planLike, planProducts, rawFor, shareCups, soakTimes, splitPlan, suggestCups, supplySuggest, surplusDraft, type Flow, type FlowItem, type FlowPlan } from '../flow';
 import { fillFromPlan, overStock, toLines, type Drafts, type Row } from '../flowTransfer';
 import { planState } from '../kitchenStock';
 
@@ -43,15 +43,13 @@ describe('kế hoạch nấu-giao', () => {
     const w = draftWork(f, newDraft(f, D)).items.find((x) => x.id === 'do')!; // 9 ly × 60 = 540
     expect([w.total, w.ready, w.cooking, w.soaked, w.more, w.raw]).toEqual([540, 60, 160, 160, 160, 100]);
   });
-  it('phải ngâm trước giờ bắt đầu nấu 8 tiếng', () => {
-    const f = flow();
-    expect(new Date(soakBy(f, D)).toISOString()).toBe('2027-02-04T14:00:00.000Z');
-    expect(soakLeft(f, '2027-02-04T01:00:00Z', Date.parse('2027-02-04T08:59:03Z'))).toBe(1);
-    const d = newDraft(f, D), by = soakBy(f, D);
-    expect(lateSoaks(f, d, by)).toEqual([]);
-    expect(lateSoaks(f, d, by + 1).map((w) => w.id).sort()).toEqual(['dieu', 'do']);
-    const fit = fitSoaked(f, d, null);
-    expect(draftWork(f, fit).items.filter((w) => w.id !== 'bi' && w.raw > 0)).toEqual([]);
+  it('một mẻ ngâm được bao lâu: ngâm trước lấy trước, bỏ lần đã hoàn tác, ghi bù thì theo giờ ngâm thật', () => {
+    expect([agoText(0), agoText(59 * 60_000), agoText(8 * 3600_000), agoText(8.5 * 3600_000)]).toEqual(['0 phút', '59 phút', '8 giờ', '8 giờ 30 phút']);
+    const e = (seq: number, tbl: string, ref: string, h: number, qty: number, active = true) => ({ seq, tbl, ref, at: new Date(Date.UTC(2027, 1, 4, h)).toISOString(), moves: [{ state: 'ngam', qty }], info: { active } });
+    const H = 3600_000, r = soakTimes([e(6, 'cook_batches', 'n2', 20, -50), e(1, 'soak_batches', 'a', 1, 100), e(2, 'soak_batches', 'x', 2, 500, false), e(3, 'soak_batches', 'x', 2, -500, false), e(4, 'soak_batches', 'b', 5, 100), e(5, 'cook_batches', 'n1', 10, -150)], { b: new Date(Date.UTC(2027, 1, 4, 4)).toISOString() });
+    expect(r).toEqual({ 5: { from: 6 * H, to: 9 * H }, 6: { from: 16 * H, to: 16 * H } });
+    // hạt có trước 14 ngày lịch sử: không đoán
+    expect(soakTimes([e(1, 'cook_batches', 'n', 5, -10)])).toEqual({});
   });
   it('hai kế hoạch không cùng nhận một phần hàng có sẵn', () => {
     const f = flow({}, { bi: { ready: 600, lots: [{ exp: '2027-02-08', qty: 600 }] } });

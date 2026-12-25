@@ -232,3 +232,11 @@ Lỗi sẽ có nếu code theo thiết kế mà không xử lý, xếp theo mứ
 **Đã đọc, không ảnh hưởng:** bán, két, báo cáo tiền; nhận hàng, hủy phiếu (đảo đúng `stock_movements` của phiếu); trả hàng về bếp (đang chặn theo số còn sẵn). Bán trừ ly trước rồi trừ sổ sẵn dùng, nên chi nhánh ghi nấu (gốc → sẵn dùng) khớp với cách bán đang trừ, không trừ hai lần. Lệch cuối ngày so theo tổng quy về gốc (`_weigh_map`), ghi nấu bằng số cân thật vẫn khớp.
 
 Chưa kiểm: chưa có code mới nên chưa chạy test; bảng trên là đọc code, không phải kết quả chạy. Khi code, mỗi dòng thành một ca test trên bản sao.
+
+
+## 20. Sửa sau khi Tùng dùng thử (25/12 16:05, 16:06, mới nhất, thay các mục trên)
+
+- **Bỏ hạn ngâm** (thay mục 13, KG10): không tính, không nhắc giờ ngâm muộn nhất, không hỏi bớt ly khi ngâm trễ, bỏ ô Bếp bắt đầu nấu lúc. App chỉ ghi giờ ngâm và mẻ đã ngâm bao lâu: ở Ngâm, Nấu khi còn trong chậu; ở Lịch sử từng loại khi đã lấy đi nấu.
+- **Màn đầu chỉ tính số ly bán** (thay KG07, KG16): bỏ dòng Ly đong sẵn, đủ bán 2 ngày và xem ra gam. Chọn Ly đong sẵn hay Gam đã nấu cho từng chi nhánh ở bước Phiếu từng chi nhánh; cách quy ra gam cũng nằm ở đó.
+- **Mọi chi nhánh của bếp đều có tab.** Nơi tự nấu mọi loại thì hiện lý do và nút Chọn loại nhận từ bếp, lưu xong quay lại kế hoạch.
+- **Giữ số đang nhập** trên máy theo người, bếp, ngày giao; bỏ khi đã chốt, đã xóa, hoặc máy khác chốt kế hoạch ngày đó.

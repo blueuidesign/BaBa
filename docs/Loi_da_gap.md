@@ -19,11 +19,17 @@ Tùng 25/12/2026 15:59: "ghi mọi lỗi của bạn vào một file nào đó n
 6. **Câu báo lỗi có đúng chuyện vừa xảy ra không?** Phải tạo lỗi thật rồi đọc lại câu báo trên màn. (L05)
 7. **Đã chạy đủ trên production chưa?** So danh sách migration trong repo với production sau mỗi lần đưa lên. (L09)
 8. **Điều sắp khuyên hay mô tả đã được chốt khác đi, hoặc đã bỏ khỏi app chưa?** Tìm trong quyết định cũ và code trước khi nói. (L12, L13)
+9. **Người dùng rời màn giữa chừng rồi quay lại thì số đang nhập còn không?** (L16)
+10. **Cơ sở chưa cài gì bật tính năng lên thì có biết phải làm gì tiếp không?** (L15)
+11. **Nhắc nhở, giới hạn này Tùng có yêu cầu không, hay tôi tự suy ra?** (L14)
 
 ## Các lỗi
 
 | Mã | Ngày | Chuyện gì xảy ra | Vì sao | Cách tránh | Tình trạng |
 | --- | --- | --- | --- | --- | --- |
+| L16 | 25/12/2026 | Ở Kế hoạch nấu-giao, bấm Nhập hàng rồi quay lại thì mất hết số đã gõ (Tùng báo 16:06) | Số chỉ nằm trong màn đang mở. Màn có nút sang màn khác nhưng không ai thử quay lại | Màn nhập liệu có nút sang màn khác thì phải giữ số trên máy và quay về đúng chỗ; thử đi rồi về, và thử tải lại trang | Đã sửa (`src/lib/planDraft.ts`) |
+| L15 | 25/12/2026 | Bật công tắc xong mà kế hoạch vẫn trống, vì còn phải chọn loại nhận từ bếp ở chỗ khác. Tôi chỉ dẫn cũng chưa rõ hai chỗ khác nhau (Tùng báo 16:05) | Bật tính năng cần hai bước mà màn không nói bước còn lại | Bật tính năng xong phải báo việc tiếp theo. Thử từ đầu với cơ sở chưa cài gì, không dùng dữ liệu đã cài sẵn | Đã sửa |
+| L14 | 25/12/2026 | App cảnh báo giờ ngâm muộn nhất theo mốc 8 tiếng, Tùng không cần (16:06) | Tùng nói hạt thường ngâm 8 tiếng để giải thích quy trình; tôi biến thành quy tắc nhắc nhở | Kinh nghiệm làm việc không tự thành quy tắc trong app. Muốn nhắc hay chặn thì hỏi trước | Đã bỏ, chỉ ghi đã ngâm bao lâu |
 | L13 | 25/12/2026 | Đề xuất video hướng dẫn có bước dán tem, trong khi app đã bỏ bước này từ 21/12 (PR 261) | Dựa vào ghi chú quy trình ca đã cũ | Trước khi mô tả app, đối chiếu với code hoặc các việc vừa xong gần đây | Khung chat dự án tự báo |
 | L12 | 25/12/2026 | Khuyên cân lại bắp, trong khi Tùng và Hà đã chốt ngày 14/12 (1 trái = 150 g hạt, tỷ lệ 1) | Không xem quyết định cũ trước khi khuyên | Trước khi nói về định lượng, đọc `Quyet_dinh.md` và ghi chú tỷ lệ sơ chế | Khung chat dự án tự báo |
 | L01 | 25/12/2026 | Kế hoạch nấu-giao trông như không nhập được theo chi nhánh (Tùng báo 15:58) | Màn ẩn tab tên khi chỉ có một chi nhánh, và bỏ chi nhánh tự nấu hết ra ngoài mà không nói. Lúc thử, dữ liệu luôn có hai chi nhánh nên không thấy | Không ẩn tên nơi đang nhập. Danh sách bị lọc thì ghi rõ nơi nào bị bỏ ra, vì sao, kèm nút đổi. Thử với 0, 1, nhiều | Đã sửa, PR 318 |

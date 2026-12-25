@@ -5,8 +5,8 @@ import { useLoad } from '../../lib/data';
 import { uuid } from '../../lib/format';
 import { errorText, supabase } from '../../lib/supabase';
 import { Header, Icon, Loading, confirmDialog, useToast } from '../../components/ui';
-import { Card, Choice, Clock, Col, CupRow, Kp, LinkBtn, Need, Num, Seg, Sheet, addDay, dayOfIso, dayWord, dm, g1, green, hm, line, numOf, nw, red, warnC } from '../../components/FlowBits';
-import { allocate, cookVerb, flowErrorText, hintOf, livePlans, offBy, pieces, pos, readyFrom, rpcFlow, soakBy, soakLeft, soakedFor, splitPlan, splitUse, type Flow, type FlowFn, type FlowItem, type FlowPlan } from '../../lib/flow';
+import { Card, Choice, Col, CupRow, Kp, LinkBtn, Need, Num, Seg, Sheet, addDay, dayOfIso, dayWord, dm, g1, green, hm, line, numOf, nw, red, warnC } from '../../components/FlowBits';
+import { agoText, allocate, cookVerb, flowErrorText, hintOf, livePlans, offBy, pieces, pos, readyFrom, rpcFlow, soakTimes, soakedFor, splitPlan, splitUse, type Flow, type FlowFn, type FlowItem, type FlowPlan } from '../../lib/flow';
 
 /**
  * Chế biến (Tùng 25/12 09:21, 10:18, 11:07, 11:13; thiết kế CT01–CT05, CT08, CT11, CT13): Ngâm · Nấu · Chia ly, dùng chung cho bếp và chi nhánh tự nấu.
@@ -113,9 +113,7 @@ export default function FlowPrep({ f, reload }: { f: Flow; reload: () => Promise
   };
   const doneRow = (key: string, n: string, s: string, onUndo: () => void) => <div key={key} className="row between" style={{ borderTop: line, padding: '9px 0', gap: 8 }}><Col><span className="row" style={{ gap: 6 }}><Icon name="check" size={16} style={green} /><span>{n}</span></span><span className="xs muted" style={{ paddingLeft: 22 }}>{s}</span></Col><LinkBtn onClick={onUndo}>Hoàn tác</LinkBtn></div>;
   const whenTxt = (iso: string) => `${hm(iso)}${dayOfIso(iso) === f.today ? '' : `, ${dm(dayOfIso(iso))}`}`;
-  const fullAt = (iso: string) => { const t = Date.parse(iso) + f.set.soak_hours * 3600_000, left = soakLeft(f, iso, now); return left ? `đủ ${f.set.soak_hours} tiếng lúc ${whenTxt(new Date(t).toISOString())}` : `đã đủ ${f.set.soak_hours} tiếng`; };
-  const soakNote = (i: FlowItem): ReactNode => { const last = i.soaks[i.soaks.length - 1]; if (!last) return `Đang ngâm ${g1(i.soaked)} g`; const left = soakLeft(f, last.at, now); return left ? <b style={warnC}>Còn {left >= 60 ? `${Math.floor(left / 60)} giờ ${left % 60} phút` : `${left} phút`} mới đủ {f.set.soak_hours} tiếng</b> : `Đang ngâm ${g1(i.soaked)} g, đã đủ ${f.set.soak_hours} tiếng`; };
-  const by = soakBy(f, plan?.for_date || addDay(f.today, 1)), late = now > by;
+  const soakNote = (i: FlowItem): ReactNode => (i.soaks.length ? `Đang ngâm ${i.soaks.length > 1 ? i.soaks.map((s) => `${g1(s.left)} g từ ${whenTxt(s.at)}, được ${agoText(now - Date.parse(s.at))}`).join('; ') : `${g1(i.soaked)} g từ ${whenTxt(i.soaks[0].at)}, được ${agoText(now - Date.parse(i.soaks[0].at))}`}` : `Đang ngâm ${g1(i.soaked)} g`);
   const addMore = (list: ReactNode[], t: string) => list.length > 0 && (more[tab] ? <Card t={t}>{list}</Card> : <LinkBtn onClick={() => setMore({ ...more, [tab]: true })} style={{ alignSelf: 'flex-start' }}>+ {t}</LinkBtn>);
 
   let body: ReactNode;
@@ -123,10 +121,9 @@ export default function FlowPrep({ f, reload }: { f: Flow; reload: () => Promise
     const must = mine.filter((i) => i.needs_soak && (wOf(i.id)?.raw || 0) > 0), rest = mine.filter((i) => i.needs_soak && !must.includes(i));
     const row = (i: FlowItem) => { const x = wOf(i.id), lackRaw = x?.short ? <b style={red}>Kho gốc còn {g1(pos(i.raw))} g, thiếu {g1(x.short)} g</b> : `Kho gốc còn ${g1(i.raw)} g`; return doRow(i, `s${i.id}`, 'Hạt khô', x?.raw || null, 'Đã ngâm', (v) => soak(i, v), lackRaw, i.soak_only ? 'ngâm xong vớt ra cân' : `ngâm xong đem ${cookVerb(i)}`); };
     body = <>
-      {plan && must.length > 0 && <Clock late={late} t={late ? `Đã qua ${hm(new Date(by).toISOString())}${dayOfIso(new Date(by).toISOString()) === f.today ? '' : ` ${dm(dayOfIso(new Date(by).toISOString()))}`}, giờ muộn nhất để ngâm` : `Ngâm trước ${hm(new Date(by).toISOString())} ${dayWord(dayOfIso(new Date(by).toISOString()), f.today)}`} s={late ? `Ngâm bây giờ thì ${whenTxt(new Date(now + f.set.soak_hours * 3600_000).toISOString())} mới đủ ${f.set.soak_hours} tiếng` : `Đủ ${f.set.soak_hours} tiếng để bắt đầu nấu lúc ${f.set.cook_start} ${dayWord(plan.for_date, f.today)}`} />}
       {must.length > 0 ? <Card t="Cần ngâm" r={<span className="xs muted">số gam hạt khô</span>}>{must.map(row)}</Card> : plan ? <Card t="Không phải ngâm thêm" sub="Hàng đang có, đang nấu và đang ngâm đủ cho kế hoạch này." /> : null}
       {addMore(rest.map(row), plan ? 'Ngâm loại khác' : 'Ngâm một loại')}
-      {doneSoaks.length > 0 && <Card t="Đã ngâm">{doneSoaks.map((s) => doneRow(s.id, item(s.raw_id)?.name || '', `${g1(s.qty)} g · ngâm ${whenTxt(s.at)}, ${fullAt(s.at)} · ${s.by}`, () => undo('soak', s.id, `ngâm ${g1(s.qty)} g ${item(s.raw_id)?.name}`)))}</Card>}
+      {doneSoaks.length > 0 && <Card t="Đã ngâm">{doneSoaks.map((s) => doneRow(s.id, item(s.raw_id)?.name || '', `${g1(s.qty)} g · ngâm ${whenTxt(s.at)}${item(s.raw_id)?.soaks.some((x) => x.id === s.id) ? `, được ${agoText(now - Date.parse(s.at))}` : ', đã lấy đi nấu'} · ${s.by}`, () => undo('soak', s.id, `ngâm ${g1(s.qty)} g ${item(s.raw_id)?.name}`)))}</Card>}
     </>;
   } else if (tab === 1) {
     const soaked = mine.filter((i) => i.soaked > 0.05 && !i.soak_only), only = mine.filter((i) => i.soaked > 0.05 && i.soak_only);
@@ -139,7 +136,7 @@ export default function FlowPrep({ f, reload }: { f: Flow; reload: () => Promise
       {soaked.length > 0 && <Card t="Mang hàng đã ngâm đi nấu" sub="Số gam tính theo lúc còn khô, điền sẵn phần đã ngâm">{soaked.map((i) => { const d = soakedFor(f, i, plan), v = numOf(vals[`c${i.id}soaked`] ?? String(d)), keep = i.soaked - (v || 0); return doRow(i, `c${i.id}soaked`, i.needs_boil ? 'Lấy từ đã luộc' : 'Lấy từ đã ngâm', d || null, `Mang đi ${i.needs_boil ? 'tách hạt' : cookVerb(i)}`, (z) => cook(i, z, 'soaked'), <>{i.needs_boil ? `Đã luộc ${g1(i.soaked)} g` : soakNote(i)}{v && keep > 0.5 ? <> · <b style={warnC}>còn ngâm lại {g1(keep)} g</b></> : null}</>); })}</Card>}
       {only.length > 0 && <Card t="Chỉ ngâm, vớt ra là cân">{only.map((i) => weighRow(i, `l${i.id}`, soakedFor(f, i, plan), soakNote(i)))}</Card>}
       {must.length > 0 && <Card t="Mang hàng gốc đi nấu" sub="Loại không cần ngâm">{must.map(rawRow)}</Card>}
-      {wait.length > 0 && <Card t="Còn phải ngâm trước" r={<LinkBtn onClick={() => { setPick({ ...pick, 0: plan!.id }); setTab(0); }}>Mở Ngâm</LinkBtn>} sub={wait.map((i) => `${i.name} ${g1(wOf(i.id)!.raw)} g`).join(', ')} />}
+      {wait.length > 0 && <Card t="Còn phải ngâm" r={<LinkBtn onClick={() => { setPick({ ...pick, 0: plan!.id }); setTab(0); }}>Mở Ngâm</LinkBtn>} sub={wait.map((i) => `${i.name} ${g1(wOf(i.id)!.raw)} g`).join(', ')} />}
       {plan && !f.cooking.length && !soaked.length && !only.length && !must.length && !wait.length && <Card t="Không còn gì phải nấu" sub="Hàng sẵn dùng đủ cho kế hoạch này." />}
       {addMore(rest.map(rawRow), plan ? 'Nấu loại khác' : 'Nấu một loại')}
       {inc.length > 0 && <Card t="Nhận từ bếp" r={f.pending ? <LinkBtn onClick={() => nav('/giao-hang')}>Đang giao</LinkBtn> : <b className="small" style={warnC}>Bếp chưa giao</b>} sub={`${inc.map((x) => `${item(x.raw_id)?.name} ${g1(x.qty)} g`).join(', ')}. Nhận hàng xong mới chia ly được món có loại này.`} />}
@@ -187,7 +184,7 @@ export default function FlowPrep({ f, reload }: { f: Flow; reload: () => Promise
 }
 
 /** CT08: từng loại đang có ở bước nào, và các lần ghi gần đây. */
-type Ev = { seq: number; tbl: string; ref: string; reason: string; at: string; by: string; moves: { state: 'goc' | 'ngam' | 'san' | 'dong'; qty: number }[]; info: { cups?: number; product?: string; raw?: number; out?: number; one?: boolean; code?: string } | null };
+type Ev = { seq: number; tbl: string; ref: string; reason: string; at: string; by: string; moves: { state: 'goc' | 'ngam' | 'san' | 'dong'; qty: number }[]; info: { cups?: number; product?: string; raw?: number; out?: number; one?: boolean; code?: string; active?: boolean } | null };
 const ST = { goc: 'Gốc', ngam: 'Đang ngâm', san: 'Sẵn dùng', dong: 'Cấp đông' };
 const evTitle = (e: Ev) => { const back = e.reason === 'reversal' ? 'Hoàn tác: ' : ''; const i = e.info || {};
   if (e.tbl === 'cup_batches') return `${back}Chia ${i.cups} ly ${i.product}`;
@@ -200,6 +197,7 @@ export function FlowStates({ f }: { f: Flow }) {
   const [params, setParams] = useSearchParams();
   const id = params.get('loai') || '', i = f.items.find((x) => x.id === id);
   const { data, loading } = useLoad(async (oid) => { if (!id) return []; const { data: d, error } = await supabase.rpc('fn_flow_history', { p_outlet: oid, p_raw: id }); if (error) throw error; return d as Ev[]; }, [id]);
+  const soak = i?.needs_soak && data ? soakTimes(data, Object.fromEntries(f.done.soaks.map((s) => [s.id, s.at]))) : {};
   const cooking = (rid: string) => f.cooking.filter((c) => c.raw_id === rid).reduce((a, c) => a + c.qty, 0);
   if (!i) return (
     <div className="screen"><Header title="Đang có ở từng bước" sub={outlet?.name} back="/bep/che-bien" /><main className="main no-nav"><Card t="Bấm một loại để xem các lần ghi">
@@ -208,7 +206,7 @@ export function FlowStates({ f }: { f: Flow }) {
   return (
     <div className="screen"><Header title={i.name} sub={outlet?.name} back={() => setParams({})} /><main className="main no-nav">
       <Card t="Đang có ở từng bước"><div className="row" style={{ gap: 4, paddingBottom: 8 }}>{box('Gốc', `${g1(i.raw)} g`)}{i.needs_soak && box('Ngâm', `${g1(i.soaked)} g`)}{!i.soak_only && box('Nấu', `${g1(cooking(i.id))} g`)}{box('Sẵn dùng', `${g1(i.ready)} g`, true)}</div></Card>
-      <Card t="Đã ghi" sub="14 ngày gần đây. Sai thì hoàn tác ở màn Chế biến, từ lần mới nhất trở về trước.">{loading && !data ? <Loading /> : data?.length ? data.map((e) => <div key={`${e.seq}`} style={{ borderTop: line, padding: '9px 0' }}><Col><span className="strong small">{evTitle(e)}</span><span className="small">{e.moves.map((m) => `${ST[m.state]} ${m.qty > 0 ? '+' : ''}${g1(m.qty)} g`).join(', ')}</span><span className="xs muted">{hm(e.at)}, {dm(dayOfIso(e.at))} · {e.by}</span></Col></div>) : <span className="small muted" style={{ borderTop: line, padding: '10px 0' }}>Chưa có lần ghi nào.</span>}</Card>
+      <Card t="Đã ghi" sub="14 ngày gần đây. Sai thì hoàn tác ở màn Chế biến, từ lần mới nhất trở về trước.">{loading && !data ? <Loading /> : data?.length ? data.map((e) => <div key={`${e.seq}`} style={{ borderTop: line, padding: '9px 0' }}><Col><span className="strong small">{evTitle(e)}</span>{soak[e.seq] && <span className="small" style={green}>Đã ngâm {agoText(soak[e.seq].from)}{soak[e.seq].to - soak[e.seq].from >= 60_000 ? ` đến ${agoText(soak[e.seq].to)}` : ''}</span>}<span className="small">{e.moves.map((m) => `${ST[m.state]} ${m.qty > 0 ? '+' : ''}${g1(m.qty)} g`).join(', ')}</span><span className="xs muted">{hm(e.at)}, {dm(dayOfIso(e.at))} · {e.by}</span></Col></div>) : <span className="small muted" style={{ borderTop: line, padding: '10px 0' }}>Chưa có lần ghi nào.</span>}</Card>
       <Card t="Tỷ lệ ước lượng" r={<strong className="num">{i.ratio.toLocaleString('vi-VN')}</strong>} sub="Một gam gốc ra khoảng bấy nhiêu gam sẵn dùng. Chỉ để gợi ý lấy bao nhiêu gốc, kho luôn ghi theo số cân." />
     </main></div>);
 }
