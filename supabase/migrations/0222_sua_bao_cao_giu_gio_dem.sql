@@ -177,11 +177,14 @@ create or replace function public.fn_edit_day_end(p_id uuid, p jsonb) returns js
 language plpgsql security definer set search_path = public as $f$
 declare v day_ends; v_new uuid; r jsonb; v_seq bigint; v_money boolean; v_hand timestamptz;
 begin
-  select * into v from day_ends where id = p_id;
+  select * into v from day_ends where id = p_id for update;
   if not found then raise exception 'Không tìm thấy bản ghi cuối ngày' using errcode = '42501'; end if;
   -- gửi lại lúc mất mạng: bản mới đã có thì trả về luôn
   select id into v_new from day_ends where client_id = nullif(p->>'client_id', '')::uuid;
   if found then return jsonb_build_object('id', v_new, 'duplicate', true); end if;
+  if v.status <> 'active' then
+    raise exception 'Báo cáo này vừa được sửa hoặc hoàn tác ở máy khác nên bản sửa của bạn chưa lưu. Đóng màn này rồi mở lại để xem số mới.' using errcode = 'P0001';
+  end if;
   if coalesce((p->>'recount')::boolean, false) and v.business_date <> public.vn_today() then
     raise exception 'Ngày % đã qua nên không đếm lại két được. Bấm Sửa số đã ghi.', to_char(v.business_date, 'DD/MM') using errcode = 'P0001';
   end if;

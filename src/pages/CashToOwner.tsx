@@ -33,6 +33,7 @@ export default function CashToOwner({ history = false }: { history?: boolean }) 
   const toast = useToast();
   const today = vnToday();
   const [ver, setVer] = useState(0);
+  const [stale, setStale] = useState<string | null>(null);
   const [asking, setAsking] = useState<CashHandover | null>(null);
   const [tab, setTab] = useState<'wait' | 'hist'>('wait');
   const { data, loading, error, reload: again } = useLoad(async () => {
@@ -98,7 +99,8 @@ export default function CashToOwner({ history = false }: { history?: boolean }) 
       <main className="main no-nav">
         {loading && !data ? <Loading /> : !data ? (error ? <Empty icon="coin" title="Chưa tải được tiền trong két" text={`${error} Chưa ghi gì cả. Kiểm tra mạng rồi bấm Tải lại.`}><button type="button" className="btn" onClick={again}>Tải lại</button></Empty> : null) : (
           <>
-            {!history && <CashGiveForm key={`${outlet.id}-${data.box.counted}-${data.box.topup}-${data.box.delta}-${data.box.after}-${data.box.known}-${data.box.ket?.total}`} outletId={outlet.id} box={data.box} keepDefault={data.keepDefault} canManage={canManage} onDone={reload} back="/" />}
+            {!history && stale && <div className="alert warn small" role="alert">{stale} Số bên dưới là số mới. Đã có người bàn giao rồi thì không cần bấm nữa.</div>}
+            {!history && <CashGiveForm key={`${outlet.id}-${data.box.counted}-${data.box.topup}-${data.box.delta}-${data.box.after}-${data.box.known}-${data.box.ket?.total}`} outletId={outlet.id} box={data.box} keepDefault={data.keepDefault} canManage={canManage} onDone={reload} onStale={(t) => { setStale(t); reload(); window.scrollTo(0, 0); }} back="/" />}
             {history && <>
             <div className="row" style={{ gap: 8 }}>
               <button type="button" className={`chip ${tab === 'wait' ? 'on' : ''}`} onClick={() => setTab('wait')}>Chờ nhận {waiting.length || ''}</button>

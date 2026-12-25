@@ -67,7 +67,7 @@ export default function IngredientWaste() {
     });
     setBusy(false);
     if (error) return setErr(errorText(error));
-    toast.show(`Đã ghi hủy ${c.total} mục · ${vnd((data as any)?.total_vnd || 0)}, đã trừ kho`);
+    toast.show(`Đã ghi hủy ${c.total} mục · ${vnd((data as any)?.total_vnd ?? total)}, đã trừ kho`);
     setDamage({});
     bump();
   }
