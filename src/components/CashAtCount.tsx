@@ -30,19 +30,7 @@ export function AfterCountPart({ a, date, outAt, onRecount }: { a: AfterCount; d
         {label(settled ? 'SAU KHI ĐẾM' : 'SAU KHI ĐẾM · CHƯA ĐẾM')}
         {settled && <span className="xs strong" style={{ color: 'var(--ink-brand)', display: 'flex', alignItems: 'center', gap: 4 }}><Icon name="check" size={14} sw={2.4} />Đã gộp vào bàn giao {hm}</span>}
       </div>
-      {items.map((x, i) => {
-        const tag = afterTag(x, outAt);
-        const body = (<>
-          <span className="xs muted" style={{ width: 38, flex: 'none' }}>{afterTime(x)}</span>
-          <span style={{ flex: 1, minWidth: 0 }} className="small">{afterLabel(x)}{tag && <><br /><span className="xs" style={{ background: '#f2f2f2', borderRadius: 6, padding: '1px 6px' }}>{tag}</span></>}</span>
-          <b className="num small" style={{ whiteSpace: 'nowrap', color: x.amount_vnd < 0 ? 'var(--danger)' : undefined }}>{x.amount_vnd > 0 ? '+' : '−'}{vnd(Math.abs(x.amount_vnd)).replace(' đ', '')}</b>
-        </>);
-        // SD34: chạm một khoản là mở đúng màn sửa của khoản đó
-        const to = timingPath(x.order_id ? 'order' : x.ref_kind, x.order_id || x.ref_id);
-        return to
-          ? <Link key={i} to={to} className="row" style={{ gap: 8, minHeight: 44, color: 'inherit', textDecoration: 'none', alignItems: 'center' }}>{body}<Icon name="chev" size={16} /></Link>
-          : <div key={i} className="row" style={{ gap: 8, minHeight: 36, alignItems: 'center' }}>{body}</div>;
-      })}
+      <AfterLines items={items} outAt={outAt} link />
       {!settled && (<>
         <div className="row between small" style={{ borderTop: '1px dashed var(--border)', paddingTop: 4, marginTop: 2 }}><b>Trong két bây giờ lẽ ra</b><b className="num">{vnd(counted + delta)}</b></div>
         <span className="xs muted">{vnd(counted).replace(' đ', '')} {a.topup_vnd ? 'sau khi bù' : 'đếm được'} {delta >= 0 ? '+' : '−'} {vnd(Math.abs(delta)).replace(' đ', '')} sau khi đếm</span>
@@ -53,6 +41,27 @@ export function AfterCountPart({ a, date, outAt, onRecount }: { a: AfterCount; d
       {unpaid}
       {!settled && onRecount && <button className="btn secondary block" style={{ marginTop: 8 }} onClick={onRecount}>Đếm lại</button>}
     </div>
+  );
+}
+
+/** Từng khoản đổi sau giờ đếm. link: chạm là mở màn sửa của khoản đó (đang sửa báo cáo thì không, vì rời màn là mất số tiền). */
+export function AfterLines({ items, outAt = null, link }: { items: AfterCount['items']; outAt?: string | null; link?: boolean }) {
+  return (
+    <>
+      {items.map((x, i) => {
+        const tag = afterTag(x, outAt);
+        const body = (<>
+          <span className="xs muted" style={{ width: 38, flex: 'none' }}>{afterTime(x)}</span>
+          <span style={{ flex: 1, minWidth: 0 }} className="small">{afterLabel(x)}{tag && <><br /><span className="xs" style={{ background: '#f2f2f2', borderRadius: 6, padding: '1px 6px' }}>{tag}</span></>}</span>
+          <b className="num small" style={{ whiteSpace: 'nowrap', color: x.amount_vnd < 0 ? 'var(--danger)' : undefined }}>{x.amount_vnd > 0 ? '+' : '−'}{vnd(Math.abs(x.amount_vnd)).replace(' đ', '')}</b>
+        </>);
+        // SD34: chạm một khoản là mở đúng màn sửa của khoản đó
+        const to = link && timingPath(x.order_id ? 'order' : x.ref_kind, x.order_id || x.ref_id);
+        return to
+          ? <Link key={i} to={to} className="row" style={{ gap: 8, minHeight: 44, color: 'inherit', textDecoration: 'none', alignItems: 'center' }}>{body}<Icon name="chev" size={16} /></Link>
+          : <div key={i} className="row" style={{ gap: 8, minHeight: 36, alignItems: 'center' }}>{body}</div>;
+      })}
+    </>
   );
 }
 

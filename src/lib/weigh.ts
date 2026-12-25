@@ -34,7 +34,7 @@ export type CupCount = { fresh: number; frozen: number; reason?: string; note?: 
 /** So ly với ly (0207, R3): thiếu là lệch, cần lý do; dư là chi nhánh tự chia thêm, app trừ gam. */
 export type CupCheck = { product_id: string; name: string; expected: number; fresh: number; frozen: number; left: number; extra: number; short: number; money: number; default_reason: string | null };
 /** damaged: số ly ghi hủy ở bước Hủy hàng hỏng mà máy chủ chưa biết, vì chưa lưu. */
-export async function checkCups(p: { outlet_id: string; business_date: string; lines: unknown[]; weighs: unknown[]; weighed_at?: string | null }, damaged: Record<string, number> = {}): Promise<CupCheck[]> {
+export async function checkCups(p: { outlet_id: string; business_date: string; lines: unknown[]; weighs: unknown[]; weighed_at?: string | null; edit_id?: string }, damaged: Record<string, number> = {}): Promise<CupCheck[]> {
   const { data, error } = await supabase.rpc('fn_day_end_cup_check', { p });
   if (error) throw error;
   return ((data as CupCheck[]) || []).map((c) => withDamaged(c, damaged[c.product_id] || 0));
@@ -73,7 +73,7 @@ export async function fetchWeighItems(outletId: string, date: string): Promise<W
   if (error) throw error;
   return ((data as WeighItem[]) || []).map((i) => ({ ...i, ratio: Number(i.ratio ?? 1) || 1, skipped: Number(i.skipped || 0), estimate: (i.estimate || []).map((e) => ({ ...e, qty: Number(e.qty) })), today: i.today ? { open: Number(i.today.open), got: Number(i.today.got), sold: Number(i.today.sold), other: Number(i.today.other) } : null, states: i.states?.length ? i.states : ['goc'] }));
 }
-export async function checkWeighs(p: { outlet_id: string; business_date: string; lines: unknown[]; weighs: unknown[]; weighed_at?: string | null; /** 0214: hàng hỏng vừa ghi, chưa trừ sổ */ damage?: unknown[]; /** 0220: sữa lẻ để sang mai và cách xử lý sữa lẻ hôm trước */ leftovers?: unknown[]; leftover_uses?: unknown[] }): Promise<WeighCheck[]> {
+export async function checkWeighs(p: { outlet_id: string; business_date: string; lines: unknown[]; weighs: unknown[]; weighed_at?: string | null; edit_id?: string; /** 0214: hàng hỏng vừa ghi, chưa trừ sổ */ damage?: unknown[]; /** 0220: sữa lẻ để sang mai và cách xử lý sữa lẻ hôm trước */ leftovers?: unknown[]; leftover_uses?: unknown[] }): Promise<WeighCheck[]> {
   const { data, error } = await supabase.rpc('fn_day_end_weigh_check', { p });
   if (error) throw error;
   return ((data as WeighCheck[]) || []).map((c) => ({
@@ -210,6 +210,33 @@ export function buildWeighs(items: WeighItem[], input: Record<string, WeighInput
   }
   for (const [product_id, c] of Object.entries(cups)) weighs.push({ product_id, fresh: c.fresh, frozen: c.frozen });
   return { weighs, error: null };
+}
+/** Lý do thiếu ly ghép thành một dòng khi lưu; splitReason tách lại lúc sửa. */
+export const joinReason = (c: { reason?: string; note?: string } | undefined) => (c?.reason === 'Khác' ? (c.note || '').trim() : [c?.reason, c?.note?.trim()].filter(Boolean).join(': '));
+export function splitReason(t: string | null | undefined): { reason?: string; note?: string } {
+  if (!t) return {};
+  const r = WEIGH_REASONS.find((x) => x !== 'Khác' && (t === x || t.startsWith(`${x}: `)));
+  return r ? { reason: r, note: t.slice(r.length + 2) || undefined } : { reason: 'Khác', note: t };
+}
+type SavedWeighs = {
+  day_end_weighs?: { ingredient_id: string; reason: string | null; note: string | null; estimated?: boolean }[] | null;
+  day_end_weigh_parts?: { ingredient_id: string; state: string; box_id?: string | null; box_label: string | null; tare_each: number; box_count: number; gross_qty: number }[] | null;
+  day_end_cups?: { product_id: string; fresh: number; frozen: number; reason: string | null }[] | null;
+};
+/** Số cân, số ly của bản đã lưu, điền lại vào ô nhập khi sửa (SB05). weighs: dòng gửi máy chủ khi không sửa gì; null thì phải Đối chiếu lại. */
+export function prefillWeighs(ex: SavedWeighs, items: WeighItem[]) {
+  const input: Record<string, WeighInput> = {};
+  for (const w of ex.day_end_weighs || []) {
+    const ps = (ex.day_end_weigh_parts || []).filter((p) => p.ingredient_id === w.ingredient_id && p.state in STATE_LABEL);
+    input[w.ingredient_id] = {
+      ...(w.estimated ? { skip: true } : !ps.length ? { empty: true } : { lines: ps.map((p) => ({
+        state: p.state as WeighState, box: p.box_id || (Number(p.tare_each) ? 'custom' : 'bag'), boxLabel: p.box_label || undefined, tare: String(Number(p.tare_each)), n: p.box_count || 1, gross: String(Number(p.gross_qty)) })) }),
+      reason: w.reason || undefined, note: w.note || undefined };
+  }
+  const cups: Record<string, CupCount> = Object.fromEntries((ex.day_end_cups || []).map((c) => [c.product_id, { fresh: c.fresh, frozen: c.frozen, ...splitReason(c.reason) }]));
+  const need = items.map((i) => ({ ...i, required: i.required && !!input[i.ingredient_id] }));
+  const b = buildWeighs(need, input, cups);
+  return { input, cups, weighs: b.error || !b.weighs.length ? null : b.weighs.map((x) => ('product_id' in x ? { ...x, reason: joinReason(cups[x.product_id]) } : x)) };
 }
 /** Lệch ghi bằng lời: "thiếu 28 g", "thừa 40 g", "khớp". */
 export const diffLabel = (d: number, unit = 'g') => (d === 0 ? 'khớp' : `${d < 0 ? 'thiếu' : 'thừa'} ${Math.abs(r1(d)).toLocaleString('vi-VN')} ${unit}`);

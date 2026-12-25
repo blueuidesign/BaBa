@@ -19,7 +19,7 @@ export type DayDraftForm = {
   /** 0196: giờ đong (lúc gõ số cân cuối cùng, hoặc giờ người ghi tự chọn). Bản tạm cũ không có. */
   weighAt?: string | null;
 };
-export type DayDraft = { v: 1; day: string; at: string; editId: string | null; step: DayEndStep; done: DayEndStep[]; form: DayDraftForm; /** Số liệu người nhập đã thấy lúc nhập dở; bản tạm cũ chưa có */ snap?: DaySnap | null };
+export type DayDraft = { v: 1; day: string; at: string; editId: string | null; step: DayEndStep; done: DayEndStep[]; form: DayDraftForm; /** Số liệu người nhập đã thấy lúc nhập dở; bản tạm cũ chưa có */ snap?: DaySnap | null; /** 0222: đang đếm lại tiền ở bản đã lưu (giờ mới); không có thì là sửa số đã ghi, giữ giờ cũ */ recount?: boolean };
 
 const PREFIX = 'baba.cuoi-ngay.nhap:';
 export const draftKey = (user: string, outlet: string, date: string) => `${PREFIX}${user}:${outlet}:${date}`;
@@ -75,7 +75,7 @@ export type DaySnap = {
   sold: Record<string, number>; cash: number; transfer: number; unpaid: number; open: number; expense: number; given: number; taken: number;
   mv: string; items: string[];
 };
-export type StockMove = { created_at: string; ref_table: string | null; ingredient_id: string };
+export type StockMove = { created_at: string; ref_table: string | null; ingredient_id: string; qty_delta?: number };
 export type DayChange =
   | { kind: 'sold'; add: Record<string, number>; parts: DayEndStep[] }
   | { kind: 'money'; label: string; from: number; to: number; parts: DayEndStep[] }
