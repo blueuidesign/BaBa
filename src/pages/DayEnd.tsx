@@ -340,7 +340,7 @@ export default function DayEnd() {
   const qtyText = (id: string, q: number) => `${num(q)} ${unitLabel(ingById[id]?.unit || '')}`;
   const hasMoney = cash !== '';
   // Kiểm tiền chỉ đối chiếu tiền mặt (Tùng 10/12 19:47; 0145). Hai cách nhập: tổng trong hộp, hoặc số thu được (app cộng két đầu ca).
-  // DB luôn lưu TỔNG tiền mặt trong hộp, để hôm sau điền sẵn vào Tiền đầu ngày.
+  // DB luôn lưu TỔNG tiền mặt trong hộp, để hôm sau ước lượng két đầu ngày.
   const open = data?.open || 0;
   // Tùng 11/12 10:56: bỏ tab Số tiền thu được, chỉ còn Tổng tiền mặt trong hộp
   const mode = cashMode ?? 'box';
@@ -1005,7 +1005,7 @@ export default function DayEnd() {
               <div className="row between small"><span>Chuyển khoản theo đơn (chỉ ghi ra)</span><span className="num">{vnd(data?.eTransfer || 0)}</span></div>
             </>
           )}
-        {cash !== '' && <span className="xs muted">{tu.topup ? `${vnd(cashBox + tu.topup)} (đếm được + bù)` : 'Tổng tiền mặt trong hộp'} sẽ được điền sẵn vào Tiền đầu ngày của hôm sau, bạn bấm Lưu thì mới ghi.</span>}
+        {cash !== '' && <span className="xs muted">{tu.topup ? `${vnd(cashBox + tu.topup)} (đếm được + bù)` : 'Tổng tiền mặt trong hộp'} là số để so với két sáng hôm sau. Bấm Lưu thì mới ghi.</span>}
         </section>
         <section className="card">
           <div className="row"><span className="h2 grow">Tồn sang ngày mai</span><strong>{nLeft} chai</strong>{editBtn(2)}</div>
