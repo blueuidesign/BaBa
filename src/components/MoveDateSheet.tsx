@@ -110,7 +110,7 @@ export default function MoveDateSheet({ outletId, orders, onClose, onDone }: {
                 );
               })}
               <span className="small">
-                <b>{ddmm(to)}</b>: thêm {n > 1 ? `${n} đơn, ` : ''}{vnd(total)} và trừ kho {parts} phần. {n > 1 ? 'Các đơn đánh số tiếp theo thứ tự giờ bán.' : 'Đơn mang số mới của ngày này.'} Giữ nguyên giờ bán.
+                <b>{ddmm(to)}</b>: thêm {n > 1 ? `${n} đơn, ` : ''}{vnd(total)} và trừ kho {parts} phần. {n > 1 ? 'Các đơn đánh số tiếp theo thứ tự cũ.' : 'Đơn mang số mới của ngày này.'} {n > 1 ? 'Các đơn' : 'Đơn'} hiện là Ghi bù vì không có giờ bán ở ngày mới.
               </span>
             </div>
           )}

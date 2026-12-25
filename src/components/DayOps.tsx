@@ -59,7 +59,8 @@ export function DayOps({ outletId, date, part }: { outletId: string; date: strin
             {row('Két đầu ca', m.open == null ? 'chưa ghi' : vnd(m.open))}
             {m.givenShift > 0 && row(<span style={ind}>+ Chủ giao trong ca</span>, vnd(m.givenShift))}
             {m.spent > 0 && row(<span style={ind}>− Chi từ két</span>, vnd(m.spent))}
-            {row(<span style={ind}>+ Bán tiền mặt</span>, vnd(m.cash))}
+            {row(<span style={ind}>+ Bán tiền mặt</span>, vnd(m.cash - m.cashOld))}
+            {m.cashOld > 0 && row(<span style={ind}>+ Thu tiền đơn ngày trước</span>, vnd(m.cashOld))}
             {m.taken > 0 && row(<span style={ind}>− Giao chủ trong ca</span>, vnd(m.taken))}
             {row(<span style={{ ...ind, fontWeight: 700 }}>= Lẽ ra trong hộp</span>, <b>{vnd(m.total)}</b>)}
           </>); })()}

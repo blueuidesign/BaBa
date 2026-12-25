@@ -346,12 +346,12 @@ function CashView(p: Props) {
   // Số lúc lưu: snap giữ số trước khi chủ sửa lịch sử tiền mặt (0173)
   const ex = { ...p.ex, ...(p.ex.snap || {}) };
   if (ex.cash_counted_vnd == null) return <section className="card"><span className="small muted">Lúc ghi không kiểm tiền.</span></section>;
-  const open = n0(ex.cash_open_vnd), given = n0(ex.cash_given_vnd), givenOpen = n0(ex.cash_given_open_vnd), taken = n0(ex.cash_taken_vnd), spent = n0(ex.shift_expense_vnd), sold = n0(ex.expected_cash_vnd);
+  const open = n0(ex.cash_open_vnd), given = n0(ex.cash_given_vnd), givenOpen = n0(ex.cash_given_open_vnd), taken = n0(ex.cash_taken_vnd), spent = n0(ex.shift_expense_vnd), sold = n0(ex.expected_cash_vnd), old = n0(ex.cash_old_vnd);
   const expected = open + given - taken - spent + sold;
   const diff = n0(ex.cash_counted_vnd) - expected;
   const big = Math.abs(diff) > p.ignoreVnd;
   const word = !diff ? 'KHỚP' : `${diff < 0 ? 'THIẾU' : 'THỪA'} ${vnd(Math.abs(diff))}${big ? '' : ' · bỏ qua'}`;
-  const rows: [string, string][] = [['Tiền két đầu ca', vnd(open)], ...(given ? [['Chủ giao tiền mặt trong ca', `+ ${vnd(given)}`] as [string, string]] : []), ['Chi từ két', `− ${vnd(spent)}`], ['Bán tiền mặt theo đơn', `+ ${vnd(sold)}`], ...(taken ? [['Giao chủ trong ca', `− ${vnd(taken)}`] as [string, string]] : [])];
+  const rows: [string, string][] = [['Tiền két đầu ca', vnd(open)], ...(given ? [['Chủ giao tiền mặt trong ca', `+ ${vnd(given)}`] as [string, string]] : []), ['Chi từ két', `− ${vnd(spent)}`], ['Bán tiền mặt theo đơn', `+ ${vnd(sold - old)}`], ...(old ? [['Thu tiền đơn ngày trước', `+ ${vnd(old)}`] as [string, string]] : []), ...(taken ? [['Giao chủ trong ca', `− ${vnd(taken)}`] as [string, string]] : [])];
   const line = (a: ReactNode, b: ReactNode, k: number) => <div key={k} className="row between small"><span>{a}</span><span className="num">{b}</span></div>;
   return (
     <>

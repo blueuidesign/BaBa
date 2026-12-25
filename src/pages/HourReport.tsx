@@ -28,7 +28,7 @@ export default function HourReport() {
       const rows: any[] = [];
       for (let off = 0; ; off += 1000) {
         const { data: got } = await supabase.from('orders').select('id,business_date,placed_at,customer_name,order_lines(qty)')
-          .eq('outlet_id', oid).eq('status', 'active').gte('business_date', from).lte('business_date', today).order('business_date').order('id').range(off, off + 999);
+          .eq('outlet_id', oid).eq('status', 'active').eq('backdated', false).gte('business_date', from).lte('business_date', today).order('business_date').order('id').range(off, off + 999);
         rows.push(...(got || []));
         if (!got || got.length < 1000) break;
       }
@@ -109,7 +109,7 @@ export default function HourReport() {
                   </Fragment>
                 ))}
               </div>
-              <p className="xs muted">Ô càng đậm bán càng nhiều. Số là tổng chai trong kỳ, tính theo giờ ghi đơn. Đơn ghi bù cuối ngày sẽ rơi vào giờ ghi, không phải giờ bán.</p>
+              <p className="xs muted">Ô càng đậm bán càng nhiều. Số là tổng chai trong kỳ, tính theo giờ ghi đơn. Đơn ghi bù cho ngày cũ không có giờ bán nên không tính ở đây.</p>
             </section>
             {v.big.length > 0 && (
               <section className="card">

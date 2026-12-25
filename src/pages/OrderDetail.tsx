@@ -7,6 +7,8 @@ import { timeHM, vnd, vnToday, vnDay } from '../lib/format';
 import { pctOf, savedDiscRows, showLineDisc } from '../lib/discount';
 import { BuffetTag, buffetSummary } from '../components/BuffetSheet';
 import { CashTimingCard, useCashTiming } from '../components/CashTiming';
+import { PaidWhenSheet } from '../components/PaidWhen';
+import { saleTime, setOrderPay, useSaleDays } from '../lib/backdate';
 import CardReturned from '../components/CardReturned';
 import { GiftThumb } from '../components/GiftPack';
 import { usePeople } from '../lib/waste';
@@ -21,11 +23,13 @@ export default function OrderDetail() {
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const [ver, setVer] = useState(0);
+  const [whenOpen, setWhenOpen] = useState(false); // đơn bán ngày trước: hỏi khách trả tiền mặt lúc nào (0219)
+  const saleDays = useSaleDays(outlet?.id);
   const people = usePeople(outlet?.id);
   const { data: o, loading } = useLoad(
     async () => {
       const { data } = await supabase.from('orders')
-        .select('id,outlet_id,seq_in_day,business_date,placed_at,created_at,created_by,reversal_of,reversal_reason,status,total_vnd,discount_vnd,discount_reason,discount_kind,discount_value,card_count,card_unit_vnd,card_returned,gift_packs,is_gift,payment_method,customer_name,customer_id,note,source,channel,order_lines(qty,product_id,container,sugar,unit_price_vnd,discount_qty,discount_unit_vnd,line_total_vnd,unit_cost_vnd,buffet_combo_id,order_line_items(ingredient_id,qty))')
+        .select('id,outlet_id,seq_in_day,business_date,placed_at,created_at,created_by,reversal_of,reversal_reason,status,total_vnd,discount_vnd,discount_reason,discount_kind,discount_value,card_count,card_unit_vnd,card_returned,gift_packs,is_gift,payment_method,paid_on,backdated,customer_name,customer_id,note,source,channel,order_lines(qty,product_id,container,sugar,unit_price_vnd,discount_qty,discount_unit_vnd,line_total_vnd,unit_cost_vnd,buffet_combo_id,order_line_items(ingredient_id,qty))')
         .eq('id', id).maybeSingle();
       if (!data) return null;
       // Lịch sử bản ghi (Tùng 21/12 10:43, L4): ai ghi, đơn hủy lúc nào, lý do gì
@@ -50,11 +54,12 @@ export default function OrderDetail() {
   async function markPay(m: 'cash' | 'transfer' | 'gift') {
     if (busy || o.payment_method || o.is_gift) return;
     setErr(null);
+    if (m === 'cash' && saleDays && o.business_date < vnToday() && o.total_vnd > 0) return setWhenOpen(true);
     if (m === 'gift' && !(await confirmDialog({ title: 'Đánh dấu đơn tặng?', text: `Đơn ${vnd(o.total_vnd)} sẽ tính 0 đ, hàng vẫn trừ, số đơn giữ nguyên. Sau khi đánh dấu, muốn đổi lại phải vào Sửa đơn.`, ok: 'Đơn tặng', cancel: 'Thôi' }))) return;
     setBusy(true);
     const { error } = m === 'gift'
       ? await supabase.rpc('fn_set_order_gift', { p_order: o.id, p_gift: true })
-      : await supabase.rpc('fn_set_order_info', { p_order: o.id, p_payment: m });
+      : await setOrderPay(o.id, m);
     setBusy(false);
     if (error) return setErr(errorText(error));
     bump();
@@ -93,6 +98,7 @@ export default function OrderDetail() {
     <div className="screen">
       <Header title={o ? `Đơn số ${o.seq_in_day}` : 'Chi tiết đơn'} sub={outlet.name} back={back} />
       {toast.node}
+      {whenOpen && o && <PaidWhenSheet outletId={o.outlet_id} order={o} onClose={() => setWhenOpen(false)} onDone={() => { setWhenOpen(false); toast.show('Đã đánh dấu tiền mặt'); bump(); setVer((v) => v + 1); }} />}
       <main className="main">
         {loading && !o ? (
           <Loading />
@@ -104,7 +110,7 @@ export default function OrderDetail() {
         ) : (
           <>
             <section className="card" style={{ gap: 2 }}>
-              <span className="small strong muted">{timeHM(o.placed_at)} · {d(o.business_date)} · {parts} phần</span>
+              <span className="small strong muted">{saleTime(o)} · {d(o.business_date)} · {parts} phần</span>
               <span style={{ fontSize: 28, fontWeight: 700, textDecoration: active ? undefined : 'line-through' }} className="num">{vnd(o.total_vnd)}</span>
               <span className="small">
                 {o.customer_id ? <Link to={`/khach-hang/${o.customer_id}`} className="strong" style={{ color: 'var(--ink-brand)', textDecoration: 'none' }}>{o.customer_name}</Link> : o.customer_name || 'Khách lẻ'}
@@ -207,8 +213,9 @@ export default function OrderDetail() {
             <section className="card" style={{ display: 'grid', gap: 4 }}>
               <div className="h2">Ghi chép</div>
               <div className="row between small"><span className="muted">Người ghi</span><span>{person(o.created_by)}</span></div>
-              <div className="row between small"><span className="muted">Giờ bán</span><span className="num">{timeHM(o.placed_at)} · {d(o.business_date)}</span></div>
-              {o.created_at && timeHM(o.created_at) !== timeHM(o.placed_at) && <div className="row between small"><span className="muted">Lưu lên máy chủ</span><span className="num">{timeHM(o.created_at)}</span></div>}
+              <div className="row between small"><span className="muted">{o.backdated ? 'Ngày bán' : 'Giờ bán'}</span><span className="num">{o.backdated ? '' : `${timeHM(o.placed_at)} · `}{d(o.business_date)}</span></div>
+              {o.payment_method === 'cash' && o.paid_on && <div className="row between small"><span className="muted">Khách trả tiền mặt</span><span className="num">{d(o.paid_on)}</span></div>}
+              {o.created_at && (o.backdated || timeHM(o.created_at) !== timeHM(o.placed_at)) && <div className="row between small"><span className="muted">{o.backdated ? 'Ghi vào app' : 'Lưu lên máy chủ'}</span><span className="num">{timeHM(o.created_at)}{o.backdated ? ` · ${d(vnDay(o.created_at))}` : ''}</span></div>}
             </section>
 
             {o.note && (

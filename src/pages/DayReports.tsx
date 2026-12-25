@@ -16,6 +16,8 @@ import { CashFixPart, FixedVnd, TopupBack } from '../components/CashFix';
 import { TopupRows } from '../components/CashTopup';
 import { topupTail } from '../lib/topup';
 import HandoverShort from '../components/HandoverShort';
+import { lateOrderNote } from '../lib/backdate';
+import { OLD_CASH, OldCashRows } from '../components/OldCash';
 import { buVnd, cashDiff, fetchDayReport, moneyBlock, fetchMonthSummaries, localDate, localHM, pendingSteps, reportText } from '../lib/dayReport';
 
 const shiftDay = (d: string, n: number) => { const t = new Date(`${d}T00:00:00Z`); t.setUTCDate(t.getUTCDate() + n); return t.toISOString().slice(0, 10); };
@@ -154,7 +156,9 @@ export default function DayReports() {
                       {m.givenOpen > 0 && <Row sub a="gồm chủ cơ sở giao" b={vnd(m.givenOpen)} />}
                       {(m.givenShift > 0 || !!e?.fix?.cash_given_vnd) && <Row ind a="+ Chủ giao trong ca" b={e?.fix?.cash_given_vnd ? <FixedVnd now={m.givenShift} before={e.snap?.cash_given_vnd} /> : vnd(m.givenShift)} />}
                       {m.spent > 0 && <Row ind a={<>− Chi từ két{m.spentNote ? <span className="muted"> ({m.spentNote})</span> : null}</>} b={vnd(m.spent)} />}
-                      <Row ind a="+ Bán tiền mặt" b={e?.fix?.expected_cash_vnd ? <FixedVnd now={m.cash} before={e.snap?.expected_cash_vnd} /> : vnd(m.cash)} />
+                      <Row ind a="+ Bán tiền mặt" b={e?.fix?.expected_cash_vnd ? <FixedVnd now={m.cash - m.cashOld} before={(e.snap?.expected_cash_vnd || 0) - m.cashOld} /> : vnd(m.cash - m.cashOld)} />
+                      {m.cashOld > 0 && <Row ind a={`+ ${OLD_CASH}`} b={vnd(m.cashOld)} />}
+                      {m.cashOld > 0 && <OldCashRows rows={r.oldCash || []} link />}
                       {(m.taken > 0 || !!e?.fix?.cash_taken_vnd) && <Row ind a="− Giao chủ trong ca" b={e?.fix?.cash_taken_vnd ? <FixedVnd now={m.taken} before={e.snap?.cash_taken_vnd} /> : vnd(m.taken)} />}
                       {m.taken > 0 && r.taken.length > 1 && r.taken.map((h) => <Row key={h.id} sub a={`${localHM(h.created_at)} ${giverLabel(h)}`} b={vnd(h.declared_vnd)} />)}
                       <div style={{ paddingLeft: 12 }}><Row a="= Lẽ ra trong hộp" b={vnd(m.total)} /></div>
@@ -187,6 +191,14 @@ export default function DayReports() {
                     <Row total a="Doanh thu" b={vnd(r.sales.revenue_vnd)} />
                     <div>{r.sales.bottles} ly bán · {r.sales.gift_bottles || 0} tặng</div>
                   </Sec>
+                  {/* 0219 (NB07): đơn ghi vào sau ngày bán, hoặc bán chịu và khách trả tiền mặt ngày khác */}
+                  {(r.late || []).length > 0 && (
+                    <Sec t={r.late!.some((o) => o.backdated) ? 'ĐƠN GHI BÙ, TRẢ TIỀN SAU' : 'ĐƠN TRẢ TIỀN SAU'}>{r.late!.map((o) => (
+                      <Link key={o.id} to={`/bao-cao/don/${o.id}?from=ds`} className="row" style={{ gap: 8, minHeight: 44, color: 'inherit', textDecoration: 'none' }}>
+                        <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' }}><span className="small strong">Đơn #{o.seq_in_day}</span><span className="xs muted">{lateOrderNote(o, pname(o.created_by), localDate)}</span></span>
+                        <b className="num small">{vnd(o.total_vnd)}</b><Icon name="chev" size={16} style={{ color: 'var(--ink-muted)' }} />
+                      </Link>))}</Sec>
+                  )}
                   {!r.end && <Sec t="CHAI HỦY · CHAI TỒN · HÀNG HỎNG"><div style={bad}>Chưa ghi (ghi ở Ghi cuối ngày)</div></Sec>}
                   {r.end && (
                     <Sec t="CHAI HỦY · CHAI TỒN · HÀNG HỎNG">
