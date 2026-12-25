@@ -4,6 +4,7 @@ import { DialogHost, Loading, OfflineGate } from './components/ui';
 import { FlowGate } from './components/FlowBits';
 import FlowPrep, { FlowStates } from './pages/flow/FlowPrep';
 import FlowPlanPage from './pages/flow/FlowPlan';
+import PlanDone from './pages/flow/PlanDone';
 import FlowTransfer from './pages/flow/FlowTransfer';
 import PickList from './pages/flow/PickList';
 import Sources from './pages/flow/Sources';
@@ -204,6 +205,7 @@ function AppScreens() {
       <Route path="/bao-cao-cua-toi" element={<MyReports />} />
       <Route path="/bep/me-nau" element={<CookBatches />} />
       <Route path="/bep/ke-hoach" element={<FlowGate title="Kế hoạch nấu-giao" old={<DeliveryPlan />}>{(f, r) => <FlowPlanPage f={f} reload={r} />}</FlowGate>} />
+      <Route path="/bep/ke-hoach/xong" element={<FlowGate title="Kế hoạch nấu-giao" old={<Navigate to="/bep/ke-hoach" replace />}>{(f) => <PlanDone f={f} />}</FlowGate>} />
       <Route path="/bep/ke-hoach/lich-su" element={<PlanHistory />} />
       <Route path="/bep/ke-hoach/lich-su/:id" element={<PlanDetail />} />
       <Route path="/bep/chia-hang" element={<FlowGate title="Chia cho chi nhánh" old={<SharePlan />}>{(f, r) => (f.kitchen ? <FlowTransfer f={f} reload={r} share /> : <Navigate to="/" replace />)}</FlowGate>} />

@@ -14,7 +14,7 @@ export default function FlowTasks({ f, returns }: { f: Flow; returns?: { id: str
     if (x.soak.length) out.push({ t: 'Ngâm', s: `Còn ${x.soak.length} loại`, st: 'Mở', to: '/bep/che-bien?buoc=ngam' });
     else if (d.for_date > f.today) out.push({ t: 'Ngâm', s: 'Đã ngâm đủ', st: '✓', to: '/bep/che-bien?buoc=ngam', done: true });
     if (d.for_date <= f.today || d === now) {
-      out.push({ t: 'Nấu rồi cân', s: x.cook ? `Còn ${x.cook} loại${f.cooking.length ? `, ${f.cooking.length} nồi chưa cân` : ''}` : 'Đủ đồ đã nấu', st: x.cook ? 'Mở' : '✓', to: '/bep/che-bien?buoc=nau', done: !x.cook });
+      out.push({ t: 'Chế biến rồi cân', s: x.cook ? `Còn ${x.cook} loại${f.cooking.length ? `, ${f.cooking.length} nồi chưa cân` : ''}` : 'Đủ đồ đã nấu', st: x.cook ? 'Mở' : '✓', to: '/bep/che-bien?buoc=nau', done: !x.cook });
       if (x.cupAll) out.push({ t: 'Chia ly', s: x.cups ? `Còn ${x.cups} ly` : 'Đã chia đủ', st: x.cups ? 'Mở' : '✓', to: '/bep/che-bien?buoc=chia', done: !x.cups });
       if (kit) { const l = notSent(f, d); out.push({ t: 'Soạn hàng, giao', s: l.length ? `Còn ${l.map((o) => f.outlets.find((z) => z.id === o)?.name).join(', ')}` : 'Đã giao đủ', st: l.length ? 'Mở' : '✓', to: d.cups.some((c) => c.form === 'cup') ? '/bep/chia-hang' : '/giao-hang/moi', done: !l.length }); }
     }

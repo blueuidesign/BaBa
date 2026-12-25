@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 vi.mock('../supabase', () => ({ supabase: { rpc: vi.fn() }, errorText: (e: { message?: string }) => e.message || '' }));
-import { agoText, allocate, byRatio, canCup, draftWork, flowErrorText, gramRows, heldRows, livePlans, lockPayload, newDraft, offBy, planLike, planProducts, rawFor, shareCups, soakTimes, splitPlan, suggestCups, supplySuggest, surplusDraft, type Flow, type FlowItem, type FlowPlan } from '../flow';
-import { fillFromPlan, overStock, toLines, type Drafts, type Row } from '../flowTransfer';
+import { agoText, allocate, byRatio, canCup, cupTodos, draftWork, flowErrorText, gramRows, heldRows, livePlans, lockPayload, newDraft, offBy, planLike, planProducts, rawFor, shareCups, soakTimes, splitPlan, suggestCups, supplySuggest, surplusDraft, type Flow, type FlowItem, type FlowPlan } from '../flow';
+import { fillFromPlan, overStock, prepNext, toLines, type Drafts, type Row } from '../flowTransfer';
 import { planState } from '../kitchenStock';
 
 const it_ = (id: string, ratio: number, x: Partial<FlowItem> = {}): FlowItem => ({ id, name: id, unit: 'g', ratio, needs_soak: false, soak_only: false, needs_boil: false, final: 'nau', piece_g: null, ready_label: 'đã hấp', ready_id: `${id}.s`, src: 'self', raw: 10000, soaked: 0, ready: 0, frozen: 0, lots: [], soaks: [], ...x });
@@ -36,6 +36,22 @@ describe('kế hoạch nấu-giao', () => {
   it('món có loại chi nhánh tự làm: kế hoạch chỉ giao gam loại từ bếp, không giao hàng gốc', () => {
     const f = flow(), d = newDraft(f, D); d.form = { A: 'cup', B: 'cup' };
     expect(gramRows(f, d, f.outlets[1]).filter((r) => r.give > 0).map((r) => [r.raw_id, r.give])).toEqual([['bi', 240]]);
+  });
+  it('việc còn lại của kế hoạch: loại ngâm dở vừa phải ngâm thêm vừa nấu được phần đã ngâm; loại không ngâm nấu ngay', () => {
+    const f = flow({}, { do: { soaked: 100 } }), p = asPlan(f, newDraft(f, D)), n = prepNext({ ...f, plans: [p] }, p);
+    expect(n.soak.map((w) => w.id).sort()).toEqual(['dieu', 'do']);
+    expect(n.cook.map((w) => w.id).sort()).toEqual(['bi', 'do']);
+    const g = flow({}, { do: { raw: 0, soaked: 5000 }, dieu: { ready: 9000, lots: [{ exp: '2027-02-07', qty: 9000 }] }, bi: { ready: 9000, lots: [{ exp: '2027-02-07', qty: 9000 }] } }), q = asPlan(g, newDraft(g, D)), m = prepNext({ ...g, plans: [q] }, q);
+    expect([m.soak.length, m.cook.map((w) => w.id)]).toEqual([0, ['do']]);
+  });
+  it('chia ly theo chi nhánh: ly để dành cho nơi nào tính cho nơi đó, phần chung chia theo số còn thiếu; phiếu giao điền theo đó', () => {
+    const f0 = flow(), d = newDraft(f0, D); d.form = { A: 'cup', B: 'cup' }; // đỏ: A 5, B 4
+    const f = { ...f0, products: f0.products.map((p) => (p.id === 'md' ? { ...p, fresh: 5, lots: [{ exp: '2027-02-07', qty: 5 }] } : p)) };
+    const p = asPlan(f, d, { split_out: [{ outlet_id: 'B', product_id: 'md', cups: 4 }] }), w = allocate(f, [p]).P;
+    expect(cupTodos(p, w).filter((x) => x.product_id === 'md').map((x) => [x.outlet_id, x.todo])).toEqual([['A', 4], ['B', 0]]);
+    expect(shareCups(f, p).find((x) => x.product_id === 'md')!.rows.map((x) => x.give)).toEqual([1, 4]);
+    const q = { ...p, sent: [{ outlet_id: 'B', item_id: 'x', product_id: 'md', raw_id: null, qty: 4, got: 0 }] }, g = { ...f, products: f.products.map((z) => (z.id === 'md' ? { ...z, fresh: 1, lots: [{ exp: '2027-02-07', qty: 1 }] } : z)) };
+    expect(cupTodos(q, allocate(g, [q]).P).filter((x) => x.product_id === 'md').map((x) => x.todo)).toEqual([4, 0]);
   });
   it('gốc phải lấy = gam sẵn dùng ÷ tỷ lệ, làm tròn lên; phần có sẵn, đang ngâm, đang nấu đều được trừ', () => {
     expect(rawFor(660, 1.6)).toBe(413);

@@ -43,7 +43,15 @@ begin
   perform t.throws(format('select fn_flow_lock_plan(%L)', jsonb_build_object('outlet_id', k, 'for_date', d0 + 1, 'days', 2, 'client_id', gen_random_uuid(), 'expected_plan', null, 'extra', '[]'::jsonb, 'pack', '[]'::jsonb, 'cups', jsonb_build_array(jsonb_build_object('outlet_id', a, 'product_id', md, 'cups', 4, 'form', 'cup')))), 'máy chưa thấy bản đã chốt thì không ghi đè');
 
   -- chia ly rồi giao: không giao quá kho
-  perform fn_flow_split(jsonb_build_object('outlet_id', k, 'client_id', gen_random_uuid(), 'lines', jsonb_build_array(jsonb_build_object('product_id', md, 'cups', 10))));
+  -- 0226: một lần chia cho nhiều chi nhánh: kho cộng một số chung, số để dành từng nơi ghi riêng
+  perform t.throws(format('select fn_flow_split(%L)', jsonb_build_object('outlet_id', k, 'client_id', gen_random_uuid(), 'lines', jsonb_build_array(jsonb_build_object('product_id', md, 'cups', 1, 'outlet_id', k)))), 'chi nhánh không thuộc bếp thì từ chối');
+  cl := gen_random_uuid();
+  w := jsonb_build_object('outlet_id', k, 'plan_id', (fn_flow(k)#>>'{plans,0,id}'), 'client_id', cl, 'lines', jsonb_build_array(jsonb_build_object('product_id', md, 'cups', 6, 'outlet_id', a), jsonb_build_object('product_id', md, 'cups', 3, 'outlet_id', b), jsonb_build_object('product_id', md, 'cups', 1)));
+  perform fn_flow_split(w); perform fn_flow_split(w);
+  perform t.eq((select count(*) from cup_batches where outlet_id = k)::int, 1, 'gửi lại không chia hai lần');
+  perform t.eq((select shares from cup_batches where client_id = cl), jsonb_build_object(a::text, 6, b::text, 3), 'để dành 6 và 3, 1 ly để chung');
+  perform t.eq((select (z->>'cups')::int from jsonb_array_elements(fn_flow(k)#>'{plans,0,split_out}') z where z->>'outlet_id' = a::text), 6, 'kế hoạch đọc được số đã chia cho từng nơi');
+  perform t.eq(public._item_bal(k, public._cup_item(md, 'fresh')), 10::numeric, 'kho bếp cộng 10 ly');
   perform t.eq(public._item_bal(k, public._cooked_item(dd)), 11::numeric, 'chia 10 ly trừ 600 g');
   perform t.throws(format('select fn_send_transfers(%L)', jsonb_build_object('from_outlet', k, 'transfers', jsonb_build_array(jsonb_build_object('to_outlet', a, 'client_id', gen_random_uuid(), 'lines', jsonb_build_array(jsonb_build_object('product_id', md, 'state', 'fresh', 'qty', 6))), jsonb_build_object('to_outlet', b, 'client_id', gen_random_uuid(), 'lines', jsonb_build_array(jsonb_build_object('product_id', md, 'state', 'fresh', 'qty', 5)))))), 'hai phiếu cộng lại quá kho thì không phiếu nào được gửi');
   perform t.eq((select count(*) from stock_transfers where from_outlet = k)::int, 0, 'không còn phiếu dở');

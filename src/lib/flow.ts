@@ -23,6 +23,8 @@ export type FlowPlan = {
   id: string; for_date: string; days: number | null; at: string; by: string; cups: PlanCupRow[];
   lines: { outlet_id: string; item_id: string; raw_id: string | null; qty: number }[];
   cook: { raw_id: string; total: number; need: number; made: number }[]; split: Record<string, number>; sent: SentRow[];
+  /** 0226: số ly đã chia để dành cho từng chi nhánh */
+  split_out?: { outlet_id: string; product_id: string; cups: number }[];
 };
 export type Cooking = { id: string; raw_id: string; qty: number; soaked: boolean; at: string; by: string; plan_id: string | null };
 export type FlowOutlet = {
@@ -36,7 +38,7 @@ export type Flow = {
   done: {
     soaks: { id: string; raw_id: string; qty: number; at: string; by: string; plan_id: string | null }[];
     weighs: { id: string; raw_id: string; qty: number; out: number; soaked: boolean; one: boolean; skipped: boolean; at: string; by: string; plan_id: string | null }[];
-    splits: { id: string; product_id: string; cups: number; frozen: boolean; at: string; by: string; plan_id: string | null }[];
+    splits: { id: string; product_id: string; cups: number; frozen: boolean; at: string; by: string; plan_id: string | null; shares?: Record<string, number> | null }[];
   };
   plans: FlowPlan[]; incoming: { for_date: string; raw_id: string; qty: number; ready: boolean }[]; pending: number;
   packs: { id: string; name: string; unit: string; qty: number }[]; outlets: FlowOutlet[];
@@ -104,7 +106,7 @@ export function canCup(f: Flow, o: FlowOutlet, p: FlowProduct) {
 }
 
 export type Draft = { id: string | null; for_date: string; days: number; cups: Record<string, Record<string, number>>; form: Record<string, Form>; extra: Record<string, Record<string, number>>; pack: Record<string, Record<string, number>> };
-export type PlanLike = Pick<FlowPlan, 'id' | 'for_date' | 'cups' | 'lines' | 'cook' | 'sent' | 'split'>;
+export type PlanLike = Pick<FlowPlan, 'id' | 'for_date' | 'cups' | 'lines' | 'cook' | 'sent' | 'split' | 'split_out'>;
 
 const productOf = (f: Flow, id: string) => f.products.find((p) => p.id === id);
 const itemOf = (f: Flow, id: string) => f.items.find((i) => i.id === id);
@@ -172,7 +174,7 @@ export function planLike(f: Flow, d: Draft): PlanLike {
       cook.push({ raw_id: id, total, need: Math.max(0, Math.round(total - pos(itemOf(f, id)!.ready - made))), made });
     }
   }
-  return { id: d.id || 'draft', for_date: d.for_date, cups, lines, cook, sent: old?.sent || [], split: old?.split || {} };
+  return { id: d.id || 'draft', for_date: d.for_date, cups, lines, cook, sent: old?.sent || [], split: old?.split || {}, split_out: old?.split_out || [] };
 }
 
 /** Một loại trong một kế hoạch: cần bao nhiêu gam sẵn dùng nữa và lấy từ đâu. raw: gam gốc phải lấy thêm; short: kho gốc thiếu bao nhiêu. */
@@ -252,7 +254,7 @@ export function soakedFor(f: Flow, i: FlowItem, plan: { for_date: string } | nul
 }
 
 /** Chia được mấy ly mỗi món từ hàng đang có, lần lượt theo danh sách để không tính một hạt cho hai món. */
-export function splitPlan(f: Flow, want: { product_id: string; todo: number }[]) {
+export function splitPlan<T extends { product_id: string; todo: number }>(f: Flow, want: T[]) {
   const have: Record<string, number> = {};
   for (const i of f.items) have[i.id] = pos(i.ready);
   for (const o of f.others) have[o.id] = pos(o.qty) * o.ratio;
@@ -283,13 +285,27 @@ export function byRatio(n: number, w: number[]): number[] {
   return out;
 }
 /** CT06: ly trong kho chia cho chi nhánh. Thiếu thì chia bớt theo tỷ lệ kế hoạch, dư thì phần dư cũng theo tỷ lệ. */
+/** Ly đã chia để dành cho một chi nhánh mà chưa giao. */
+const keptFor = (p: PlanLike, o: string, pid: string) => pos((p.split_out || []).filter((s) => s.outlet_id === o && s.product_id === pid).reduce((a, s) => a + s.cups, 0) - p.sent.filter((s) => s.outlet_id === o && s.product_id === pid).reduce((a, s) => a + s.qty, 0));
+export type CupTodo = { outlet_id: string; product_id: string; plan: number; todo: number };
+/** Còn phải chia bao nhiêu ly cho từng chi nhánh (Tùng 25/12 16:21): ly đã có tính cho nơi được để dành trước, phần chung chia theo số còn thiếu. */
+export function cupTodos(p: PlanLike, w: PlanWork): CupTodo[] {
+  return w.cups.flatMap((c) => {
+    const rows = p.cups.filter((x) => x.product_id === c.product_id && x.form === 'cup' && x.cups > 0).map((x) => { const left = pos(x.cups - p.sent.filter((s) => s.outlet_id === x.outlet_id && s.product_id === c.product_id).reduce((a, s) => a + s.qty, 0)); return { ...x, left, keep: Math.min(left, keptFor(p, x.outlet_id, c.product_id)) }; });
+    const sum = rows.reduce((a, r) => a + r.keep, 0), keep = sum > c.have ? byRatio(c.have, rows.map((r) => r.keep)) : rows.map((r) => r.keep), rest = byRatio(Math.max(0, c.have - sum), rows.map((r, i) => r.left - keep[i]));
+    return rows.map((r, i) => ({ outlet_id: r.outlet_id, product_id: c.product_id, plan: r.cups, todo: r.left - keep[i] - rest[i] }));
+  });
+}
 export function shareCups(f: Flow, plan: PlanLike) {
   return f.products.map((p) => {
     const rows = plan.cups.filter((c) => c.product_id === p.id && c.form === 'cup').map((c) => ({ outlet_id: c.outlet_id, plan: c.cups, left: Math.max(0, c.cups - plan.sent.filter((s) => s.outlet_id === c.outlet_id && s.product_id === p.id).reduce((a, s) => a + s.qty, 0)) }));
     const left = rows.reduce((a, r) => a + r.left, 0), have = Math.floor(pos(p.fresh) + 1e-9);
-    const give = have <= left ? byRatio(have, rows.map((r) => r.left)) : byRatio(have - left, rows.map((r) => r.plan)).map((x, i) => x + rows[i].left);
+    // Ly đã để dành cho nơi nào thì về nơi đó trước, phần còn lại chia như cũ
+    const mark = rows.map((r) => keptFor(plan, r.outlet_id, p.id)), marks = mark.reduce((a, x) => a + x, 0), first = marks > have ? byRatio(have, mark) : mark, rest = have - first.reduce((a, x) => a + x, 0);
+    const need = rows.map((r, i) => pos(r.left - first[i])), lack = need.reduce((a, x) => a + x, 0);
+    const give = (rest <= lack ? byRatio(rest, need) : byRatio(rest - lack, rows.map((r) => r.plan)).map((x, i) => x + need[i])).map((x, i) => x + first[i]);
     // Đã giao đủ kế hoạch thì phần còn trong kho không tự chia thêm lần nữa
-    return { product_id: p.id, have, left, over: left > 0 ? Math.max(0, have - left) : 0, rows: rows.map((r, i) => ({ ...r, give: left > 0 ? give[i] : 0 })) };
+    return { product_id: p.id, have, left, over: left > 0 ? Math.max(0, have - left) : 0, rows: rows.map((r, i) => ({ ...r, give: left > 0 ? give[i] : first[i] })) };
   }).filter((x) => x.rows.length > 0);
 }
 

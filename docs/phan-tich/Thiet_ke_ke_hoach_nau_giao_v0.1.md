@@ -239,4 +239,8 @@ Chưa kiểm: chưa có code mới nên chưa chạy test; bảng trên là đ�
 - **Bỏ hạn ngâm** (thay mục 13, KG10): không tính, không nhắc giờ ngâm muộn nhất, không hỏi bớt ly khi ngâm trễ, bỏ ô Bếp bắt đầu nấu lúc. App chỉ ghi giờ ngâm và mẻ đã ngâm bao lâu: ở Ngâm, Nấu khi còn trong chậu; ở Lịch sử từng loại khi đã lấy đi nấu.
 - **Màn đầu chỉ tính số ly bán** (thay KG07, KG16): bỏ dòng Ly đong sẵn, đủ bán 2 ngày và xem ra gam. Chọn Ly đong sẵn hay Gam đã nấu cho từng chi nhánh ở bước Phiếu từng chi nhánh; cách quy ra gam cũng nằm ở đó.
 - **Mọi chi nhánh của bếp đều có tab.** Nơi tự nấu mọi loại thì hiện lý do và nút Chọn loại nhận từ bếp, lưu xong quay lại kế hoạch.
+- **Chốt xong có màn Tạo kế hoạch thành công** (KG24, Tùng 16:14): loại phải ngâm kèm nút Đi ngâm, loại chế biến được ngay kèm nút Đi chế biến.
+- **Bước Nấu đổi tên thành Chế biến** (CT16, 16:24). Đầu bước có thẻ cam liệt kê loại chưa ngâm của mọi kế hoạch đang mở; chỉ nhắc, phần đã ngâm và loại không cần ngâm vẫn làm được.
+- **Chia ly theo từng chi nhánh** (CT17–CT19, 16:21): `cup_batches.shares` (0226) ghi số ly để dành cho từng nơi. Kho bếp vẫn chung một số ly cho mỗi món; phiếu giao điền sẵn theo phần để dành trước, bếp vẫn đổi được. Tab Để ở bếp là ly chưa dành cho ai. Chọn quá hàng sẵn dùng (tính tổng mọi chi nhánh) thì báo đỏ và hỏi lại trước khi ghi.
+- **Chia ly không bắt buộc** (CT20, 16:26): kế hoạch toàn giao gam thì màn chỉ sang Lập phiếu giao.
 - **Giữ số đang nhập** trên máy theo người, bếp, ngày giao; bỏ khi đã chốt, đã xóa, hoặc máy khác chốt kế hoạch ngày đó.

@@ -75,7 +75,7 @@ export default function FlowPlanPage({ f, reload }: { f: Flow; reload: () => Pro
   }
   async function lock() {
     setBusy(true); setErr(null);
-    try { await rpcFlow('fn_flow_lock_plan', lockPayload(f, draft, outlet!.id, clientId)); dirty.current = false; clearPlanDraft(keyOf(day)); bump(); await reload(); nav('/bep/che-bien?buoc=' + (day > f.today ? 'ngam' : 'nau'), { replace: true }); }
+    try { await rpcFlow('fn_flow_lock_plan', lockPayload(f, draft, outlet!.id, clientId)); dirty.current = false; clearPlanDraft(keyOf(day)); bump(); await reload(); nav(`/bep/ke-hoach/xong?ngay=${day}${old ? '&sua=1' : ''}`, { replace: true }); }
     catch (e) { setErr(flowErrorText('Chưa chốt được', e, 'Chốt')); setClientId(uuid()); if (hintOf(e) === 'RELOAD') { stale.current = true; await reload(); } }
     finally { setBusy(false); }
   }
@@ -85,7 +85,6 @@ export default function FlowPlanPage({ f, reload }: { f: Flow; reload: () => Pro
     try { await deletePlan(old.id, r); dirty.current = false; clearPlanDraft(keyOf(day)); bump(); await reload(); setDraft({ ...draft, id: null }); nav('/', { replace: true }); } catch (e) { setErr(`Chưa xóa được: ${errorText(e)}`); }
   }
 
-  const needSoak = work.items.some((w) => item(w.id).needs_soak && w.raw > 0);
   const sum = (x: FlowOutlet) => { const n = f.products.reduce((a, p) => a + (formOf(x) === 'cup' && canCup(f, x, p) ? draft.cups[x.id]?.[p.id] || 0 : 0), 0), k = gramRows(f, draft, x).filter((r) => r.give > 0).length; return [n ? `${n} ly` : '', k ? `${k} loại đã nấu` : ''].filter(Boolean).join(', ') || '0 ly'; };
   // Luôn hiện tên chi nhánh, kể cả khi chỉ có một, để biết đang nhập cho nơi nào
   const tabs = kit && <div style={{ display: 'flex', borderBottom: line, margin: '-4px 0 0' }}>{f.outlets.map((x) => <button key={x.id} type="button" aria-pressed={x.id === o.id} onClick={() => setOid(x.id)} style={{ ...plain, flex: 1, minWidth: 0, textAlign: 'center', padding: '4px 2px 9px', marginBottom: -1, borderBottom: x.id === o.id ? '2.5px solid var(--brand)' : '2.5px solid transparent', display: 'flex', flexDirection: 'column' }}><span className={`small ${x.id === o.id ? 'strong' : 'muted'}`} style={{ ...(x.id === o.id ? green : {}), overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{x.name}</span><span className="xs muted">{outs.includes(x) ? `${cupsOfOutlet(draft, x.id)} ly` : 'tự nấu'}</span></button>)}</div>;
@@ -126,7 +125,7 @@ export default function FlowPlanPage({ f, reload }: { f: Flow; reload: () => Pro
       {b.length > 0 && <Card t="Nấu thẳng" r={<span className="xs muted">{b.length} loại</span>}>{b.map(nd)}</Card>}
       {!work.items.length && <Card t={kit ? 'Không có loại nào phải nấu' : 'Không có loại nào tự nấu'} />}
       {incRows.length > 0 && <Card t="Nhận từ bếp, không phải nấu" sub="Theo cài đặt của chủ cơ sở">{incRows.map(([id, q]) => { const x = f.incoming.find((z) => z.raw_id === id && z.for_date === day), have = pos(f.outlets.find((z) => z.id === o.id)?.ready[id]); return <div key={id} className="row between" style={{ borderTop: line, padding: '8px 0', gap: 8 }}><Col><span className="strong small">{item(id).name}</span><span className="xs strong" style={x || have >= q ? green : warnC}>{x ? `Kế hoạch của bếp giao ${g1(x.qty)} g${x.ready ? ', bếp đã có sẵn' : ', bếp chưa nấu xong'}` : have >= q ? `Chi nhánh đang có ${g1(have)} g` : 'Bếp chưa có trong kế hoạch, báo bếp'}</span></Col><span className="num strong" style={nw}>{g1(q)} g</span></div>; })}</Card>}</>,
-      kit ? seenBar('hat') : <>{lack.length > 0 && <span className="small" style={warnC}>{lack.map((w) => item(w.id).name).join(', ')} thiếu, vẫn chốt được</span>}<button type="button" className="btn lg block" disabled={busy} onClick={lock}>{busy ? 'Đang chốt…' : needSoak ? 'Chốt, bắt đầu ngâm' : 'Chốt kế hoạch'}</button></>);
+      kit ? seenBar('hat') : <>{lack.length > 0 && <span className="small" style={warnC}>{lack.map((w) => item(w.id).name).join(', ')} thiếu, vẫn chốt được</span>}<button type="button" className="btn lg block" disabled={busy} onClick={lock}>{busy ? 'Đang chốt…' : 'Chốt kế hoạch'}</button></>);
   }
   // ===== KG04: cacao, matcha =====
   if (view === 'bot') return shell('Cacao và matcha', 'Chỉ để xem, không tính vào kế hoạch', () => go('xem'), <>

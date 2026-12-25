@@ -1,4 +1,4 @@
-import { allocate, byRatio, livePlans, pos, shareCups, type Flow, type FlowPlan } from './flow';
+import { allocate, byRatio, livePlans, pos, shareCups, type Flow, type FlowPlan, type Work } from './flow';
 import { fetchStock } from './data';
 import { fetchStockOverview, supplyRows } from './stockOverview';
 import type { GroupKey, SendLine } from './transfers';
@@ -48,6 +48,12 @@ export function overStock(rows: Row[], d: Drafts): Over[] {
 export const sizeOf = (rows: Row[], q: DraftQty) => { const on = rows.filter((r) => q[r.key] > 0), n = on.filter((r) => r.unit === 'ly').reduce((a, r) => a + q[r.key], 0), k = on.filter((r) => r.unit !== 'ly').length; return [n ? `${n.toLocaleString('vi-VN')} ly` : '', k ? `${k} loại` : ''].filter(Boolean).join(' · '); };
 /** Việc còn lại của kế hoạch cho thẻ Việc của bếp. */
 export const planTodo = (f: Flow, p: FlowPlan) => { const w = allocate(f, livePlans(f))[p.id]; return { w, cook: w.items.filter((x) => x.cooking + x.soaked + x.more > 0.5).length, all: w.items.length, soak: w.items.filter((x) => f.items.find((i) => i.id === x.id)!.needs_soak && x.raw > 0), cups: w.cups.reduce((a, c) => a + c.todo, 0), cupAll: w.cups.reduce((a, c) => a + c.plan, 0) }; };
+/** Việc chế biến còn lại của một kế hoạch: loại còn phải ngâm, và loại làm tiếp được ngay (không cần ngâm, đã ngâm sẵn, hoặc nồi chờ cân). Một loại ngâm dở có ở cả hai. */
+export function prepNext(f: Flow, p: FlowPlan): { soak: Work[]; cook: Work[] } {
+  const l = allocate(f, livePlans(f))[p.id].items, wet = (w: Work) => !!f.items.find((i) => i.id === w.id)?.needs_soak;
+  return { soak: l.filter((w) => wet(w) && w.raw > 0), cook: l.filter((w) => w.cooking > 0.5 || w.soaked > 0.5 || (!wet(w) && w.raw > 0)) };
+}
+export const prepLink = (step: 'ngam' | 'nau' | 'chia', p?: { id: string } | null) => `/bep/che-bien?buoc=${step}${p ? `&kh=${p.id}` : ''}`;
 /** Chi nhánh nào của kế hoạch chưa giao đủ. */
 export function notSent(f: Flow, p: FlowPlan): string[] {
   const ids = [...new Set([...p.cups.map((c) => c.outlet_id)])];
