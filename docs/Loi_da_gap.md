@@ -18,11 +18,14 @@ Tùng 25/12/2026 15:59: "ghi mọi lỗi của bạn vào một file nào đó n
 5. **Sửa, hủy hay ghi bù thì giờ xảy ra có còn đúng không?** Đơn và phiếu cũ có lấy nhầm số liệu của ngày sau không? (L04, L08)
 6. **Câu báo lỗi có đúng chuyện vừa xảy ra không?** Phải tạo lỗi thật rồi đọc lại câu báo trên màn. (L05)
 7. **Đã chạy đủ trên production chưa?** So danh sách migration trong repo với production sau mỗi lần đưa lên. (L09)
+8. **Điều sắp khuyên hay mô tả đã được chốt khác đi, hoặc đã bỏ khỏi app chưa?** Tìm trong quyết định cũ và code trước khi nói. (L12, L13)
 
 ## Các lỗi
 
 | Mã | Ngày | Chuyện gì xảy ra | Vì sao | Cách tránh | Tình trạng |
 | --- | --- | --- | --- | --- | --- |
+| L13 | 25/12/2026 | Đề xuất video hướng dẫn có bước dán tem, trong khi app đã bỏ bước này từ 21/12 (PR 261) | Dựa vào ghi chú quy trình ca đã cũ | Trước khi mô tả app, đối chiếu với code hoặc các việc vừa xong gần đây | Khung chat dự án tự báo |
+| L12 | 25/12/2026 | Khuyên cân lại bắp, trong khi Tùng và Hà đã chốt ngày 14/12 (1 trái = 150 g hạt, tỷ lệ 1) | Không xem quyết định cũ trước khi khuyên | Trước khi nói về định lượng, đọc `Quyet_dinh.md` và ghi chú tỷ lệ sơ chế | Khung chat dự án tự báo |
 | L01 | 25/12/2026 | Kế hoạch nấu-giao trông như không nhập được theo chi nhánh (Tùng báo 15:58) | Màn ẩn tab tên khi chỉ có một chi nhánh, và bỏ chi nhánh tự nấu hết ra ngoài mà không nói. Lúc thử, dữ liệu luôn có hai chi nhánh nên không thấy | Không ẩn tên nơi đang nhập. Danh sách bị lọc thì ghi rõ nơi nào bị bỏ ra, vì sao, kèm nút đổi. Thử với 0, 1, nhiều | Đã sửa, PR 318 |
 | L02 | 25/12/2026 | Ly mới chia và phiếu giao theo gam lấy hạn bán của hàng cũ đã quá hạn | Bộ thử dựng kho sạch, không có hàng quá hạn còn sót. Kho Bếp test thật thì có | Mọi bộ thử kho phải có một lô quá hạn còn sót | Chưa sửa, chờ Tùng chọn cách tính |
 | L03 | 25/12/2026 | Kế hoạch coi hàng quá hạn ở chi nhánh là đang có, nên giao thiếu | Cùng gốc với L02: cộng tồn mà không xét hạn | Chỗ nào cộng tồn để quyết định nấu, giao thì phải xét hạn bán | Chưa sửa, đi cùng L02 |
