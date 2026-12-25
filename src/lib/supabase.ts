@@ -1,4 +1,5 @@
 import { createClient } from '@supabase/supabase-js';
+import { noteResult, withRetryId } from './retryId';
 
 const url = import.meta.env.VITE_SUPABASE_URL as string;
 const key = import.meta.env.VITE_SUPABASE_ANON_KEY as string;
@@ -18,7 +19,7 @@ export function errorText(err: unknown): string {
   if (!e) return 'Có lỗi không rõ, thử lại sau.';
   if (typeof navigator !== 'undefined' && !navigator.onLine) return 'Mất mạng. Kiểm tra kết nối rồi thử lại.';
   const msg = e.message || '';
-  if (/Failed to fetch|NetworkError|network/i.test(msg)) return 'Không kết nối được máy chủ. Kiểm tra mạng rồi thử lại.';
+  if (/Failed to fetch|NetworkError|network|Load failed/i.test(msg)) return 'Không kết nối được máy chủ. Kiểm tra mạng rồi thử lại.';
   if (/Token has expired|invalid/i.test(msg) && /otp|token/i.test(msg)) return 'Mã không đúng hoặc đã hết hạn.';
   if (/rate limit|security purposes/i.test(msg)) return 'Bạn thao tác quá nhanh. Đợi một chút rồi thử lại.';
   if (e.code === 'VIEW_AS') return msg;
@@ -52,7 +53,16 @@ const blocked = (): any => {
   return p;
 };
 const origRpc = supabase.rpc.bind(supabase);
-(supabase as any).rpc = (fn: string, ...rest: any[]) => (readViewAs() && isWriteFn(fn) ? blocked() : (origRpc as any)(fn, ...rest));
+(supabase as any).rpc = (fn: string, ...rest: any[]) => {
+  if (!isWriteFn(fn)) return (origRpc as any)(fn, ...rest);
+  if (readViewAs()) return blocked();
+  // Rớt mạng rồi bấm lại: giữ client_id của lần trước để không ghi hai lần (src/lib/retryId.ts)
+  const args = withRetryId(fn, rest[0]);
+  const q = (origRpc as any)(fn, args, ...rest.slice(1));
+  const then = q.then.bind(q);
+  q.then = (ok: any, bad: any) => then((r: any) => { noteResult(fn, args, r?.error); return r; }).then(ok, bad);
+  return q;
+};
 const origFrom = supabase.from.bind(supabase);
 (supabase as any).from = (t: string) => {
   const b: any = origFrom(t);
