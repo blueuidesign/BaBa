@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
 import { errorText, supabase } from '../lib/supabase';
-import { formError, phoneOf, type Customer, type CustomerForm } from '../lib/customers';
+import { birthDigits, birthParts, birthText, formError, phoneOf, type Customer, type CustomerForm } from '../lib/customers';
 import { uuid, vnToday } from '../lib/format';
+import BirthInput from './BirthInput';
 import { Icon } from './ui';
 
 export type Info = Pick<Customer, 'id' | 'name' | 'phone' | 'birth_day' | 'birth_month' | 'birth_year'>;
@@ -21,7 +22,7 @@ export default function CustomerSheet({ outletId, cur, name = '', consented = fa
     const phone = !cur && phoneOf(name);
     return {
       name: cur?.name || (phone ? '' : name), phone: cur?.phone || (phone ? name : ''),
-      day: cur?.birth_day ? String(cur.birth_day) : '', month: cur?.birth_month ? String(cur.birth_month) : '', year: cur?.birth_year ? String(cur.birth_year) : '',
+      birth: cur ? birthDigits(birthText(cur)) : '',
       consent: consented || !!cur?.phone || !!cur?.birth_day
     };
   });
@@ -45,10 +46,11 @@ export default function CustomerSheet({ outletId, cur, name = '', consented = fa
   async function save() {
     const e = formError(f, vnToday());
     if (e) return setErr(e);
+    const birth = birthParts(f.birth);
     setBusy(true);
     const { data, error } = await supabase.rpc('fn_save_customer', { p: {
       ...(cur ? { id: cur.id } : { client_id: clientId }), outlet_id: outletId, name: f.name.trim(), phone: f.phone.trim(),
-      birth_day: f.day, birth_month: f.month, birth_year: f.year, consent: f.consent
+      birth_day: birth.day, birth_month: birth.month, birth_year: birth.year, consent: f.consent
     } });
     setBusy(false);
     if (error) return setErr(errorText(error));
@@ -56,10 +58,7 @@ export default function CustomerSheet({ outletId, cur, name = '', consented = fa
   }
 
   const left = { textAlign: 'left' as const };
-  const num = (k: 'day' | 'month' | 'year', label: string, max: number) => (
-    <label className="input-wrap"><input style={left} inputMode="numeric" value={f[k]} placeholder={label} aria-label={`${label} sinh`} maxLength={max} onChange={(e) => set({ [k]: e.target.value.replace(/\D/g, '') })} /></label>
-  );
-  const needConsent = !!f.phone.trim() || !!f.day || !!f.month;
+  const needConsent = !!f.phone.trim() || !!f.birth;
   return (
     <>
       <div className="sheet-back" onClick={onClose} />
@@ -91,8 +90,8 @@ export default function CustomerSheet({ outletId, cur, name = '', consented = fa
         {(!found || afterSale) && (
           <>
             <div className="field"><span className="label">Ngày sinh</span>
-              <div className="grid3">{num('day', 'Ngày', 2)}{num('month', 'Tháng', 2)}{num('year', 'Năm', 4)}</div>
-              <span className="xs muted">Không biết năm thì để trống ô Năm.</span>
+              <label className="input-wrap"><BirthInput value={f.birth} onChange={(birth) => set({ birth })} /></label>
+              <span className="xs muted">Chỉ gõ số, ví dụ 05031990. Không biết năm thì gõ 4 số đầu.</span>
             </div>
             {needConsent && (
               <button type="button" role="checkbox" aria-checked={f.consent} className="row" onClick={() => set({ consent: !f.consent })}

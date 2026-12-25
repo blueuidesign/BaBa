@@ -59,19 +59,30 @@ export const sameName = (list: Customer[], name: string) => {
   return k ? list.filter((c) => nameKey(c.name) === k || c.merged.some((m) => nameKey(m.name) === k)) : [];
 };
 
-/** Lỗi khi nhập hồ sơ khách; null là lưu được. Máy chủ kiểm lại y như vậy. */
-export type CustomerForm = { name: string; phone: string; day: string; month: string; year: string; consent: boolean };
+/** Các chữ số ngày sinh trong ô một dòng, tối đa 8 số. pad: dán hoặc gõ "5/3/1990" thì hiểu là 05/03/1990 (lúc xóa thì không, để số không tự đổi). */
+export function birthDigits(raw: string, pad = false): string {
+  const s = pad ? raw.trim().replace(/^(\d)\D+/, '0$1/').replace(/^(\d\d)\D*(\d)\D+/, '$1/0$2/') : raw;
+  return s.replace(/\D/g, '').slice(0, 8);
+}
+/** Hiện dd/mm/yyyy. Dấu gạch chỉ hiện khi đã có số sau nó, nên bấm xóa không bị mắc ở dấu gạch. */
+export const birthMask = (d: string) => [d.slice(0, 2), d.slice(2, 4), d.slice(4, 8)].filter(Boolean).join('/');
+/** Tách chữ số ngày sinh để gửi máy chủ, không có năm thì để rỗng. */
+export const birthParts = (d: string) => ({ day: d.slice(0, 2), month: d.slice(2, 4), year: d.slice(4, 8) });
+
+/** Lỗi khi nhập hồ sơ khách; null là lưu được. Máy chủ kiểm lại y như vậy. birth là các chữ số ddmmyyyy hoặc ddmm. */
+export type CustomerForm = { name: string; phone: string; birth: string; consent: boolean };
 export function formError(f: CustomerForm, today: string): string | null {
   if (!nameKey(f.name)) return 'Chưa có tên khách.';
   if (f.phone.trim() && !phoneOf(f.phone)) return 'Số điện thoại phải có 10 số và bắt đầu bằng 0.';
-  const d = +f.day, m = +f.month, y = +f.year;
-  if (f.day || f.month || f.year) {
-    if (!f.day || !f.month) return 'Ngày sinh cần cả ngày và tháng. Không biết thì để trống cả ba ô.';
-    const max = m >= 1 && m <= 12 ? new Date(Date.UTC(f.year ? y : 2000, m, 0)).getUTCDate() : 0;
-    if (d < 1 || d > max) return `Không có ngày ${f.day}/${f.month}${f.year ? `/${f.year}` : ''}.`;
-    if (f.year && (y < 1900 || `${f.year}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}` > today)) return `Năm sinh ${f.year} không đúng. Sửa lại, hoặc để trống ô Năm.`;
+  if (f.birth) {
+    if (f.birth.length < 4) return 'Ngày sinh cần đủ 2 số ngày và 2 số tháng, ví dụ 05/03. Không biết thì để trống.';
+    const { day, month, year } = birthParts(f.birth);
+    const d = +day, m = +month, y = +year;
+    const max = m >= 1 && m <= 12 ? new Date(Date.UTC(year.length === 4 ? y : 2000, m, 0)).getUTCDate() : 0;
+    if (d < 1 || d > max) return `Không có ngày ${birthMask(f.birth)}. Gõ lại ngày sinh.`;
+    if (year && (year.length < 4 || y < 1900 || `${year}-${month}-${day}` > today)) return `Năm sinh ${year} không đúng. Gõ đủ 4 số, hoặc bỏ phần năm.`;
   }
-  if ((f.phone.trim() || f.day) && !f.consent) return 'Hỏi khách rồi đánh dấu “Khách đồng ý cho lưu”.';
+  if ((f.phone.trim() || f.birth) && !f.consent) return 'Hỏi khách rồi đánh dấu “Khách đồng ý cho lưu”.';
   return null;
 }
 
