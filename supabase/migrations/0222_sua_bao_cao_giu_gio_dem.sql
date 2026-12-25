@@ -257,7 +257,7 @@ begin
   -- xem trước đối chiếu khi đang sửa: app gửi edit_id
   perform pg_temp.va('fn_day_end_weigh_check', '  v_lines := coalesce', $x$  perform set_config('baba.edit_keep', coalesce((select d.id::text from day_ends d where d.id = nullif(p->>'edit_id', '')::uuid and d.outlet_id = v_outlet and d.status = 'active'), ''), true), set_config('baba.edit_new', '', true);
   v_lines := coalesce$x$);
-  perform pg_temp.va('fn_day_end_cup_check', '  if not exists (select 1 from public._weigh_items(v_outlet, v_date))', $x$  perform set_config('baba.edit_keep', coalesce((select d.id::text from day_ends d where d.id = nullif(p->>'edit_id', '')::uuid and d.outlet_id = v_outlet and d.status = 'active'), ''), true), set_config('baba.edit_new', '', true);
+  perform pg_temp.va('fn_day_end_cup_check', 'if not exists (select 1 from public._weigh_items(v_outlet, v_date))', $x$  perform set_config('baba.edit_keep', coalesce((select d.id::text from day_ends d where d.id = nullif(p->>'edit_id', '')::uuid and d.outlet_id = v_outlet and d.status = 'active'), ''), true), set_config('baba.edit_new', '', true);
   if not exists (select 1 from public._weigh_items(v_outlet, v_date))$x$);
 
   -- hoàn tác hẳn báo cáo: sau đó đã kiểm lần khác thì sổ giữ số của lần đó
