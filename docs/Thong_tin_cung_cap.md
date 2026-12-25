@@ -10,6 +10,7 @@ Sổ ghi thông tin gốc, theo quy tắc trong `CLAUDE.md` (Tùng 07/12/2026): 
 
 | Ngày | Ai | Nội dung |
 | --- | --- | --- |
+| 25/12/2026 09:44 | Tùng (việc 27) | "ngày tháng năm của nhập ngày sinh gộp thành 1 ô thôi nhé, và khi nhập cũng khỏi cần phải bấm dấu gạch, ngày 2 số, tháng 2 số, năm 4 số. Bàn phím tự động hiện số" | Đã làm: một ô ngày sinh ở mọi màn khách hàng, tự chèn dấu gạch, không biết năm thì gõ 4 số đầu |
 | 25/12/2026 09:31 | Tùng (test) | "những gì chưa đưa lên app thì đưa ngay" | 0220 chạy production 09:3x, merge PR 311 ngay, không chờ 12:00 |
 | 25/12/2026 09:30 | Tùng (test) | "tôi thấy số case như vậy là quá ít, hãy dùng các kỹ thuật test, tôi nghĩ tầm 400 case là vừa. Tập trung vào các nghiệp vụ phức tạp" | Đang làm: thêm khoảng 300 case, chạy trên bản sao |
 | 25/12/2026 08:15 | Tùng (test) | "code đi" (màn NH01–NH07) | Đã code ở 0220, PR 311; đã chạy production 25/12 |

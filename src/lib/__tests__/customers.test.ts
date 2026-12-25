@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { birthText, formError, groupByCustomer, missingInfo, pairReason, phoneOf, phoneText, sameName, searchCustomers, suggestPairs, type Customer } from '../customers';
+import { birthDigits, birthMask, birthText, formError, groupByCustomer, missingInfo, pairReason, phoneOf, phoneText, sameName, searchCustomers, suggestPairs, type Customer } from '../customers';
 import { isWriteFn } from '../supabase';
 
 const c = (id: string, name: string, o: Partial<Customer> = {}): Customer => ({ id, name, phone: null, birth_day: null, birth_month: null, birth_year: null, shared: false, orders: 1, last: null, outlets: [], ids: [id], merged: [], ...o });
@@ -18,14 +18,27 @@ describe('khách hàng (0217)', () => {
     expect(phoneOf('090123')).toBeNull();
     expect(phoneText('0901234567')).toBe('0901 234 567');
   });
+  it('ô ngày sinh một dòng tự chèn dấu gạch (25/12)', () => {
+    let v = '';
+    const seen = [...'05031990'].map((k) => birthMask((v = birthDigits(birthMask(v) + k, true))));
+    expect(seen).toEqual(['0', '05', '05/0', '05/03', '05/03/1', '05/03/19', '05/03/199', '05/03/1990']);
+    expect(birthDigits('05/03/19901')).toBe('05031990');
+    expect(birthDigits('5/3/1990', true)).toBe('05031990');
+    expect(birthDigits('05/')).toBe('05');
+    expect(birthDigits('1/03')).toBe('103'); // đang xóa số giữa chừng: không tự thêm số 0
+    const f = { name: 'Lan', phone: '', birth: '050319', consent: true };
+    expect(formError(f, '2026-12-24')).toMatch(/Năm sinh 19/);
+    expect(formError({ ...f, birth: '0503' }, '2026-12-24')).toBeNull();
+    expect(formError({ ...f, birth: '0513' }, '2026-12-24')).toMatch(/Không có ngày/);
+  });
   it('ngày sinh', () => {
     expect(birthText({ birth_day: 5, birth_month: 3, birth_year: null })).toBe('05/03');
-    const f = { name: 'Lan', phone: '', day: '', month: '', year: '', consent: false };
+    const f = { name: 'Lan', phone: '', birth: '', consent: false };
     expect(formError(f, '2026-12-24')).toBeNull();
-    expect(formError({ ...f, day: '29', month: '2', consent: true }, '2026-12-24')).toBeNull();
-    expect(formError({ ...f, day: '29', month: '2', year: '2025', consent: true }, '2026-12-24')).toMatch(/Không có ngày/);
-    expect(formError({ ...f, day: '5', consent: true }, '2026-12-24')).toMatch(/cả ngày và tháng/);
-    expect(formError({ ...f, day: '25', month: '12', year: '2026', consent: true }, '2026-12-24')).toMatch(/Năm sinh/);
+    expect(formError({ ...f, birth: '2902', consent: true }, '2026-12-24')).toBeNull();
+    expect(formError({ ...f, birth: '29022025', consent: true }, '2026-12-24')).toMatch(/Không có ngày/);
+    expect(formError({ ...f, birth: '05', consent: true }, '2026-12-24')).toMatch(/2 số tháng/);
+    expect(formError({ ...f, birth: '25122026', consent: true }, '2026-12-24')).toMatch(/Năm sinh/);
     expect(formError({ ...f, phone: '0901234567' }, '2026-12-24')).toMatch(/đồng ý/);
   });
   it('tìm theo tên không dấu, tên đã gộp, số điện thoại', () => {
