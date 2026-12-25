@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { mustAskReason, stockMark, type ProductStock } from '../saleStock';
+import { mustAskReason, stockMark, type ProductStock, pendingSize, toAsk, type PendingTransfer } from '../saleStock';
 
 const s: ProductStock = { product_id: 'p', cups: 2, ingredient_id: 'i', name: 'Đậu đen', need: 50, on_hand: 100 };
 
@@ -20,5 +20,18 @@ describe('màn Bán: nhãn sắp hết và hết nguyên liệu', () => {
     expect(mustAskReason(s, 2, ['i'], false)).toBe(false);
     expect(mustAskReason(s, 2, [], true)).toBe(false);
     expect(mustAskReason(undefined, 5, [], false)).toBe(false);
+  });
+});
+
+describe('Phiếu giao chưa nhận ở màn Bán (NH04, NH05, 0220)', () => {
+  const p = (x: Partial<PendingTransfer>): PendingTransfer => ({ id: 'a', code: 'PG-1', from_name: 'Bếp', created_at: '', lines: 1, cups: 0, foods: 0, packs: 0, acked: false, sold: 0, ...x });
+  it('hỏi mỗi phiếu một lần, phiếu chỉ có vật tư thì không hỏi', () => {
+    const l = [p({ id: 'ly', cups: 12, packs: 3 }), p({ id: 'vt', packs: 2 }), p({ id: 'da', foods: 1, acked: true }), p({ id: 'moi', foods: 1 })];
+    expect(toAsk(l, []).map((t) => t.id)).toEqual(['ly', 'moi']);
+    expect(toAsk(l, ['ly']).map((t) => t.id)).toEqual(['moi']);
+  });
+  it('kể phiếu gồm những gì', () => {
+    expect(pendingSize(p({ cups: 12, packs: 3 }))).toBe('12 ly, 3 loại vật tư');
+    expect(pendingSize(p({ foods: 2 }))).toBe('2 loại nguyên liệu');
   });
 });

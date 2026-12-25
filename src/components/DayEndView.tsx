@@ -241,7 +241,7 @@ function WeighView({ skipped, rows, saved, products, nameOf, colorOf }: { skippe
                 disabled={!has} onClick={() => setOpen(isOpen ? null : r.ingredient_id)}>
                 <span className="grow" style={{ display: 'flex', flexDirection: 'column' }}>
                   <span className="strong">{r.name}</span>
-                  {r.estimated && <span className="xs muted">Bỏ qua, ước tính như hôm qua</span>}
+                  {r.estimated && <span className="xs muted">Bỏ qua, app tự tính{n0(r.expected_qty) < 0 ? `, sổ đang âm ${f1(-n0(r.expected_qty))} ${r.unit} gốc` : ''}</span>}
                   {bySt.length > 0 && <span className="xs muted">{bySt.map(([s, v]) => `${PART_LABEL[s] || s} ${f1(v)} ${r.unit}`).join(' · ')}</span>}
                 </span>
                 {has ? <strong className="num">{r.estimated ? '≈ ' : ''}{f1(total)} {r.unit}</strong> : <span className="badge muted">Hết</span>}

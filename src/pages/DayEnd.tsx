@@ -589,7 +589,7 @@ export default function DayEnd() {
           {wr.length > 0 && (
             <section className="card" style={wt.over || cupsShort.length ? { border: '1.5px solid var(--danger)' } : undefined}>
               <div className="row" style={{ gap: 8 }}><span className="h2 grow">Nguyên liệu đã cân</span>{stepLink(4, 'Cân')}</div>
-              <span className="small">{wt.withQty} loại có số, {wr.length - wt.withQty} loại đã hết{cupsSaved ? ` · ${cupsSaved} ly chia sẵn` : ''}{wr.some((r) => r.estimated) ? ` · ${wr.filter((r) => r.estimated).length} loại ước tính` : ''}</span>
+              <span className="small">{wt.withQty} loại có số, {wr.length - wt.withQty} loại đã hết{cupsSaved ? ` · ${cupsSaved} ly chia sẵn` : ''}{wr.some((r) => r.estimated) ? ` · ${wr.filter((r) => r.estimated).length} loại chưa cân` : ''}</span>
               {cupsShort.map((c) => <span key={c.product_id} className="small" style={{ color: 'var(--danger)' }}>{nameOf(c.product_id)}: thiếu {c.short_qty} ly{c.reason ? ` · ${c.reason}` : ''}</span>)}
               <div className="row" style={{ gap: 8 }}>
                 <div className="kpi" style={{ flex: 1 }}><span className="xs muted">Vượt mức</span><strong className="num" style={{ color: wt.over ? 'var(--danger)' : undefined }}>{wt.over} loại</strong></div>
@@ -813,7 +813,7 @@ export default function DayEnd() {
   if (step === 6 && needWeigh)
     return (
       <WeighStep top={draftLine} items={weighItems} input={weighIn} setInput={(v) => { if (weighSig(weighItems, v) !== weighSig(weighItems, weighIn)) touchWeigh(); setWeighIn(v); setWeighSend(null); }} cups={cups} setCups={(v) => { if (cupSig(v) !== cupSig(cups)) { touchWeigh(); setWeighSend(null); } setCups(v); }} cupBook={cupBook} products={products}
-        damaged={cupDamage(damage, data?.damage || [], !!editId, ingById)} damage={damageLines(damage)}
+        damaged={cupDamage(damage, data?.damage || [], !!editId, ingById)} damage={damageLines(damage)} leftovers={leftoverLines(milk)} leftoverUses={Object.entries(uses).map(([product_id, action]) => ({ product_id, action }))}
         outletId={outlet!.id} date={date} schedule={sched} weighAt={weighAt} setWeighAt={(v) => { setWeighAt(v); setWeighSend(null); }}
         onSkipAll={() => { setWeighOpt(false); setWeighAt(null); setWeighIn({}); setCups({}); setCupCheck([]); setWeighCheck(null); setWeighSend(null); setErr(null); setStep(missingParts(done, false, false)[0] ?? 5); }}
         lines={[...new Set([...Object.keys(waste), ...Object.keys(left)])].map((pid) => ({ product_id: pid, waste_qty: waste[pid] || 0, left_qty: left[pid] || 0 }))}
@@ -1058,7 +1058,7 @@ export default function DayEnd() {
               <div className="row" style={{ cursor: 'pointer' }} onClick={() => setDiffOpen(!diffOpen)}>
                 <span className="grow" style={{ display: 'flex', flexDirection: 'column' }}>
                   <span className="h2">Chênh lệch nguyên liệu</span>
-                  <span className="xs" style={{ color: t.over || nShort ? 'var(--danger)' : 'var(--ink-muted)', fontWeight: t.over || nShort ? 700 : 400 }}>{weighAt && weighCheck ? `Đong lúc ${timeHM(weighAt)} · ` : ''}{!weighCheck ? 'Chưa đối chiếu' : `${nShort ? `Thiếu ${nShort} ly · ` : ''}${t.over ? `${t.over} loại vượt mức` : 'Không có loại nào vượt mức'}`}{weighCheck ? ` · ${cs.filter((c) => !c.over && !c.estimated && !c.baseline).length} loại trong mức${cs.some((c) => c.baseline) ? ` · ${cs.filter((c) => c.baseline).length} loại số khởi đầu` : ''}${cs.some((c) => !c.over && c.estimated) ? ` · ${cs.filter((c) => !c.over && c.estimated).length} loại ước tính` : ''}` : ''}</span>
+                  <span className="xs" style={{ color: t.over || nShort ? 'var(--danger)' : 'var(--ink-muted)', fontWeight: t.over || nShort ? 700 : 400 }}>{weighAt && weighCheck ? `Đong lúc ${timeHM(weighAt)} · ` : ''}{!weighCheck ? 'Chưa đối chiếu' : `${nShort ? `Thiếu ${nShort} ly · ` : ''}${t.over ? `${t.over} loại vượt mức` : 'Không có loại nào vượt mức'}`}{weighCheck ? ` · ${cs.filter((c) => !c.over && !c.estimated && !c.baseline).length} loại trong mức${cs.some((c) => c.baseline) ? ` · ${cs.filter((c) => c.baseline).length} loại số khởi đầu` : ''}${cs.some((c) => !c.over && c.estimated) ? ` · ${cs.filter((c) => !c.over && c.estimated).length} loại chưa cân` : ''}` : ''}</span>
                 </span>
                 <Icon name="chev" size={16} style={{ color: 'var(--ink-muted)', transform: diffOpen ? 'rotate(-90deg)' : 'rotate(90deg)' }} />
                 {editBtn(6)}
@@ -1075,7 +1075,7 @@ export default function DayEnd() {
                     <div key={c.ingredient_id} style={{ borderBottom: '1px solid var(--border)', paddingBottom: 4 }}>
                       <div className="row small"><span className="grow">{c.name}</span><span className="num" style={{ width: 58, textAlign: 'right' }}>{f1(c.net_qty)}</span><span className="num muted" style={{ width: 58, textAlign: 'right' }}>{f1(c.expected_qty)}</span>
                         <strong className="num" style={{ width: 62, textAlign: 'right', color: c.over ? 'var(--danger)' : c.baseline ? undefined : 'var(--ok)' }}>{c.baseline ? 'khởi đầu' : `${c.diff_qty > 0 ? '+' : c.diff_qty < 0 ? '−' : ''}${f1(Math.abs(c.diff_qty))}`}</strong></div>
-                      {c.over && <div className="xs" style={{ color: 'var(--danger)' }}>Vượt mức {f1(c.limit_qty)} {c.unit}{c.money ? ` · ≈ ${sv(c.money)}` : ''} · {c.estimated ? 'chưa cân, ước tính như hôm qua' : weighIn[c.ingredient_id]?.reason || c.default_reason || 'chưa có lý do'}</div>}
+                      {c.over && <div className="xs" style={{ color: 'var(--danger)' }}>Vượt mức {f1(c.limit_qty)} {c.unit}{c.money ? ` · ≈ ${sv(c.money)}` : ''} · {weighIn[c.ingredient_id]?.reason || c.default_reason || 'chưa có lý do'}</div>}
                       {c.parts.length > 1 && <div className="xs muted">{c.parts.filter((p) => p.state !== 'het').map((p) => `${PART_LABEL[p.state] || p.state} ${f1(p.net)}`).join(' · ')}</div>}
                     </div>
                   ))}

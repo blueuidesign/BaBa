@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { OUT_REASONS, fetchSaleStock, logStockOutSale, mustAskReason, stockMark, type ProductStock } from '../lib/saleStock';
+import { OUT_REASONS, fetchSaleStock, forSale, logStockOutSale, mustAskReason, pendingSize, stockMark, toAsk, type ProductStock } from '../lib/saleStock';
+import { TruckBox } from '../components/ReceiveFirst';
 import { LINES, useApp } from '../lib/app';
 import { fetchBottles, fetchDaySales, useLoad } from '../lib/data';
 import { fetchCustomerList } from '../lib/customers';
@@ -53,9 +54,8 @@ export default function Order() {
   const nav = useNavigate();
   // Bán khi sổ hết nguyên liệu, khi chưa nhận hàng (thiết kế CN04–CN06)
   const [askOut, setAskOut] = useState<{ pid: string; s: ProductStock; reason: number; note: string } | null>(null);
-  const [askPending, setAskPending] = useState<string | null>(null);
   const [askedNow, setAskedNow] = useState<string[]>([]);
-  const [ackNow, setAckNow] = useState(false);
+  const [ackNow, setAckNow] = useState<string[]>([]);
 
   const { data } = useLoad(async (oid) => {
     // Sổ đồ đã nấu và phiếu giao chưa nhận (0098): chỉ có ở chi nhánh dùng bếp. Lỗi thì màn Bán vẫn chạy như cũ.
@@ -130,10 +130,15 @@ export default function Order() {
   const total = isGift ? 0 : Math.max(0, gross - disc);
   const stk = data?.stock?.enabled ? data.stock : null;
   const stockOf = (pid: string) => stk?.products.find((x) => x.product_id === pid);
-  const pendingMode = !!stk && stk.pending.length > 0;
-  /** Thêm 1 món, có hỏi trước khi cần: còn phiếu giao chưa nhận (hỏi một lần trong ngày), hoặc sổ không đủ nguyên liệu (mỗi nguyên liệu một lần trong ngày). Không chặn bán. */
+  // Phiếu giao chưa nhận (NH04, NH05; Tùng 24/12 17:07): hỏi ngay khi mở màn, mỗi phiếu một lần; không chặn bán
+  const pend = data?.stock?.pending || [];
+  const pendSale = pend.filter(forSale);
+  const ask = toAsk(pend, ackNow);
+  const askCups = ask.reduce((a, t) => a + t.cups, 0);
+  const pendTo = (l: { id: string }[]) => (l.length === 1 ? `/giao-hang/${l[0].id}` : '/giao-hang');
+  const pendingMode = pendSale.length > 0;
+  /** Thêm 1 món, có hỏi trước khi cần: sổ không đủ nguyên liệu (mỗi nguyên liệu một lần trong ngày). Không chặn bán. */
   function tryInc(pid: string) {
-    if (stk && pendingMode && !stk.pending_acked && !ackNow) return setAskPending(pid);
     const st = stockOf(pid);
     if (stk && st && mustAskReason(st, allOf(pid), [...stk.asked, ...askedNow], pendingMode)) return setAskOut({ pid, s: st, reason: 0, note: '' });
     inc(pid);
@@ -149,12 +154,9 @@ export default function Order() {
     logStockOutSale({ outlet_id: outlet.id, kind: 'out_of_stock', ingredient_id: a.s.ingredient_id, product_id: a.pid, on_hand: a.s.on_hand, reason: OUT_REASONS[a.reason], note: a.note.trim(), client_id: uuid() }).catch(() => undefined);
   }
   function sellBeforeReceive() {
-    if (!askPending || !outlet || !stk) return;
-    const pid = askPending;
-    setAskPending(null);
-    setAckNow(true);
-    inc(pid);
-    logStockOutSale({ outlet_id: outlet.id, kind: 'not_received', transfer_id: stk.pending[0]?.id, reason: 'Bán trước khi nhận hàng', client_id: uuid() }).catch(() => undefined);
+    if (!outlet) return;
+    setAckNow((l) => [...l, ...ask.map((t) => t.id)]);
+    for (const t of ask) logStockOutSale({ outlet_id: outlet.id, kind: 'not_received', transfer_id: t.id, reason: 'Bán trước khi nhận hàng', client_id: uuid() }).catch(() => undefined);
   }
 
   function inc(pid: string) {
@@ -464,11 +466,15 @@ export default function Order() {
           </button>
         } />
       <main className="main with-bar">
-        {pendingMode && stk && (
-          <Link to={`/giao-hang/${stk.pending[0].id}`} className="alert warn small" role="note" style={{ textDecoration: 'none', color: 'inherit' }}>
-            <Icon name="warn" size={18} sw={2} />
-            <span><b>Có {stk.pending.length} phiếu giao chưa nhận.</b> Kho chi nhánh chưa có số hàng này. Bấm để nhận hàng.</span>
-          </Link>
+        {pend.length > 0 && (
+          <div className="row" role="note" style={{ gap: 10, background: '#fff1e0', border: '1.5px solid var(--warn)', borderRadius: 14, padding: '10px 12px' }}>
+            <span style={{ color: 'var(--warn)', flexShrink: 0, display: 'flex' }}><Icon name="truck" size={20} /></span>
+            <span className="grow" style={{ display: 'flex', flexDirection: 'column', minWidth: 0 }}>
+              <span className="small strong">{pend.length > 1 ? `${pend.length} phiếu giao chưa nhận` : 'Có hàng giao, chưa nhận'}</span>
+              <span className="xs">{!pendSale.length ? pendingSize(pend[0]) : Math.max(...pendSale.map((t) => t.sold)) ? `Đã bán ${Math.max(...pendSale.map((t) => t.sold))} ly khi chưa nhận` : 'Nhận rồi hãy bán để kho trừ đúng'}</span>
+            </span>
+            <Link to={pendTo(pend)} className="btn" style={{ minHeight: 38, padding: '0 14px', whiteSpace: 'nowrap', flexShrink: 0 }}>Nhận hàng</Link>
+          </div>
         )}
         {!catalog ? (
           <Loading />
@@ -614,16 +620,18 @@ export default function Order() {
 
       {stuckSheet}
 
-      {askPending && stk && stk.pending[0] && (
+      {ask.length > 0 && (
         <>
-          <div className="sheet-back" onClick={() => setAskPending(null)} />
-          <div className="sheet" role="alertdialog" aria-label="Có phiếu giao chưa nhận">
-            <strong style={{ fontSize: 17 }}>Có phiếu giao chưa nhận</strong>
-            <span className="small">{stk.pending[0].from_name} gửi phiếu {stk.pending[0].code} lúc {timeHM(stk.pending[0].created_at)}, gồm {stk.pending[0].lines} dòng. Chưa nhận thì kho chi nhánh chưa có số hàng này, và sổ sẽ âm khi bán.</span>
-            <span className="xs muted">Chọn bán trước sẽ được ghi vào lịch sử, kèm tên bạn và giờ, rồi báo cho chủ.</span>
+          <div className="sheet-back" />
+          <div className="sheet" role="alertdialog" aria-label="Nhận hàng rồi hãy bán">
+            <span className="row" style={{ gap: 10 }}><TruckBox />
+              <span style={{ display: 'flex', flexDirection: 'column', minWidth: 0 }}><strong style={{ fontSize: 17 }}>Nhận hàng rồi hãy bán</strong>
+                {ask.map((t) => <span key={t.id} className="small muted">{t.code} · {t.from_name} gửi {timeHM(t.created_at)} · {pendingSize(t)}</span>)}</span></span>
+            <span className="small">{askCups ? `Bán trước khi bấm nhận thì app chưa biết quầy có ${askCups} ly này. App sẽ trừ nhầm vào nguyên liệu, cuối ngày đối chiếu bị lệch.` : 'Bán trước khi bấm nhận thì app chưa biết quầy có số hàng này. Sổ nguyên liệu sẽ bị trừ âm, cuối ngày đối chiếu bị lệch.'}</span>
+            <span className="xs muted">Chọn Bán trước thì app ghi lại tên bạn, giờ và báo cho chủ.</span>
             <div className="row" style={{ gap: 8 }}>
               <button className="btn secondary" style={{ flex: 1 }} onClick={sellBeforeReceive}>Bán trước</button>
-              <button className="btn" style={{ flex: 1 }} onClick={() => nav(`/giao-hang/${stk.pending[0].id}`)}>Nhận hàng ngay</button>
+              <button className="btn" style={{ flex: 1 }} onClick={() => nav(pendTo(ask))}>Nhận hàng</button>
             </div>
           </div>
         </>

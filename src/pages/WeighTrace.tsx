@@ -59,7 +59,7 @@ export default function WeighTrace() {
                   )}
                 </Fragment>))}
                 <Row s={total} a={<b>Lẽ ra còn</b>} b={<b>{q(r.expected)}</b>} />
-                <Row s={line} a={r.estimated ? 'Chưa cân, ước tính như hôm trước' : <>Cân {when(date, r.timed ? r.at : null)}</>} b={<b>{q(r.net)}</b>} />
+                <Row s={line} a={r.estimated ? 'Chưa cân, app tự tính' : <>Cân {when(date, r.timed ? r.at : null)}</>} b={<b>{q(r.estimated ? r.expected : r.net)}</b>} />
                 <div className="row between" style={{ marginTop: 10, padding: '10px 12px', borderRadius: 12, background: r.over ? 'var(--danger-bg)' : 'var(--bg)', color: r.over ? 'var(--danger)' : undefined }}>
                   <span className="strong">{r.baseline ? 'Số khởi đầu' : r.diff === 0 ? 'Khớp' : r.diff < 0 ? 'Thiếu' : 'Thừa'}</span>
                   {r.diff !== 0 && <strong className="num" style={{ whiteSpace: 'nowrap' }}>{q(Math.abs(r.diff))}{r.money ? ` · ≈ ${num(Math.abs(r.money))} đ` : ''}</strong>}
@@ -73,7 +73,7 @@ export default function WeighTrace() {
             {r && after && (
               <section className="card" style={{ gap: 0 }}>
                 <span className="strong" style={{ marginBottom: 6 }}>Mang sang ngày mai</span>
-                <Row a={r.estimated ? 'Ước tính' : 'Cân được'} b={q(r.net)} />
+                <Row a={r.estimated ? 'App tự tính' : 'Cân được'} b={q(r.net)} />
                 <Row s={line} a={`Bán sau khi cân${after.orders ? ` (${after.orders} đơn)` : ''}`} b={q(-after.sold)} />
                 {!!after.other && <Row s={line} a="Nhận, hủy, kiểm kho sau khi lưu" b={sq(after.other)} />}
                 <Row s={total} a={<b>Còn lại cuối ngày {ddmm(date)}</b>} b={<b>{q(r.net - after.sold + after.other)}</b>} />

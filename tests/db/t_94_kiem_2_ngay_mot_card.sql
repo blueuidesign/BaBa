@@ -1,4 +1,4 @@
--- 0194: một loại card, dây gai 0,6 m; kiểm nguyên liệu tồn ít nhất 2 ngày một lần, Bỏ qua = ước tính như hôm qua; Kiểm kho có hoặc không ghi Hao hụt; Tồn kho chung
+-- 0194: một loại card, dây gai 0,6 m; kiểm nguyên liệu tồn ít nhất 2 ngày một lần, Bỏ qua = app tự tính, đã trừ phần bán (0220); Kiểm kho có hoặc không ghi Hao hụt; Tồn kho chung
 begin;
 do $$
 declare
@@ -58,25 +58,25 @@ begin
   perform t.eq((x->>'since_date')::date, d0, 'tính từ ngày cân trước');
   -- Bỏ qua: ước tính như hôm qua = 10 ly, lẽ ra còn 6 → thừa 4 ly, chủ thấy
   x := (select e from jsonb_array_elements(fn_day_end_weigh_items(a)) e where (e->>'ingredient_id')::uuid = raw);
-  perform t.eq((x->'estimate'->0->>'qty')::numeric, need * 10, 'màn kiểm nhận số ước tính như hôm qua');
+  perform t.eq((x->'estimate'->0->>'qty')::numeric, need * 6, 'màn kiểm nhận số trên sổ, đã trừ 4 ly bán hôm nay (0220)');
   w := jsonb_build_array(jsonb_build_object('ingredient_id', raw, 'skip', true));
   x := fn_day_end_weigh_check(jsonb_build_object('outlet_id', a, 'lines', '[]'::jsonb, 'weighs', w))->0;
-  perform t.ok((x->>'estimated')::boolean and (x->>'diff_qty')::numeric = round(need * 4 / 2, 1), 'bỏ qua: so số hôm qua với lẽ ra còn');
+  perform t.ok((x->>'estimated')::boolean and (x->>'diff_qty')::numeric = 0 and not (x->>'over')::boolean and (x->>'net_qty')::numeric = round(need * 6 / 2, 1), 'bỏ qua: số còn là lẽ ra còn, không lệch (0220)');
   de := (fn_post_day_end(jsonb_build_object('outlet_id', a, 'client_id', gen_random_uuid(), 'lines', '[]'::jsonb, 'weighs', w))->>'id')::uuid;
-  perform t.ok((select estimated and reason = 'Chưa cân, ước tính như hôm qua' from day_end_weighs where day_end_id = de), 'lưu dấu ước tính và lý do');
+  perform t.ok((select estimated and reason = 'Chưa cân, app tự tính' from day_end_weighs where day_end_id = de), 'lưu dấu ước tính và lý do');
   perform t.eq((select sum(item_qty) from day_end_weigh_parts where day_end_id = de and state = 'dong'), need * 5, 'phần cấp đông giữ như lần cân trước');
-  perform t.eq((select sum(qty_delta) from stock_movements where outlet_id = a and ingredient_id = cooked), need * 10, 'sổ nhận số ước tính');
+  perform t.eq((select sum(qty_delta) from stock_movements where outlet_id = a and ingredient_id = cooked), need * 6, 'sổ giữ số đã trừ phần bán (0220)');
   perform t.ok((fn_weigh_schedule(a, vn_today() + 1)->>'due')::boolean, 'chỉ bỏ qua, chưa cân loại nào: hôm sau vẫn bắt buộc');
   -- Tồn kho: 5 ly cấp đông, 5 ly sẵn dùng
   x := (select e from jsonb_array_elements(fn_stock_overview(a)->'items') e where (e->>'ingredient_id')::uuid = raw);
   perform t.eq((x->>'frozen')::numeric, need * 5, 'Tồn kho: cấp đông theo lần kiểm');
-  perform t.eq((x->>'ready')::numeric, need * 5, 'Tồn kho: sẵn dùng là phần còn lại');
+  perform t.eq((x->>'ready')::numeric, need * 1, 'Tồn kho: sẵn dùng là phần còn lại');
   perform fn_reverse_day_end(de);
 
   -- Đếm theo ly rồi bỏ qua phần còn lại: không cộng hai lần
   w := jsonb_build_array(jsonb_build_object('ingredient_id', raw, 'skip', true), jsonb_build_object('product_id', prod, 'fresh', 3, 'frozen', 0));
   x := (select e from jsonb_array_elements(fn_day_end_weigh_check(jsonb_build_object('outlet_id', a, 'lines', '[]'::jsonb, 'weighs', w))) e where (e->>'ingredient_id')::uuid = raw);
-  perform t.eq((x->>'net_qty')::numeric, round(need * 7 / 2, 1), 'ly chia sẵn nằm trong số hôm qua: 3 ly ra khỏi phần ước tính');
+  perform t.eq((x->>'net_qty')::numeric, round(need * 3 / 2, 1), 'chia thêm 3 ly từ phần để chung: phần app tự tính còn 3 ly');
   -- Cân thật hôm nay với 2 ly chia sẵn, rồi bán 1 ly: Theo ly còn 1
   w := jsonb_build_array(jsonb_build_object('ingredient_id', raw, 'lines', jsonb_build_array(jsonb_build_object('state', 'san', 'gross', need * 4))), jsonb_build_object('product_id', prod, 'fresh', 2, 'frozen', 0));
   de := (fn_post_day_end(jsonb_build_object('outlet_id', a, 'client_id', gen_random_uuid(), 'lines', '[]'::jsonb, 'weighs', w))->>'id')::uuid;
