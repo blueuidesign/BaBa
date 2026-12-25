@@ -10,6 +10,7 @@ Sổ ghi thông tin gốc, theo quy tắc trong `CLAUDE.md` (Tùng 07/12/2026): 
 
 | Ngày | Ai | Nội dung |
 | --- | --- | --- |
+| 25/12/2026 09:13 | Tùng | "tôi cần tính năng ghi ngày sinh và số điện thoại của khách cũ ngay trên màn hình xác nhận đơn bán, hãy thiết kế". Đã vẽ KQ13–KQ17, chờ duyệt, chưa code. |
 | 24/12/2026 16:28 | Tùng (test) | "liệt kê các case cần tôi confirm nhé" | Đã gửi 4 quy tắc cần chốt (D5, B10, D1, K3) và 3 việc cần người làm |
 | 24/12/2026 16:26 | Tùng (việc 27) | "chạy đi" (cho phép chạy migration trên production) | Đã chạy 16:28, đơn cũ giữ nguyên, 72 khách thật và 1 khách test |
 | 24/12/2026 16:23 | Tùng (test) | "ảnh HB05 là ổn đấy, đếm theo ly phải hiện riêng như vậy. Xem có ảnh hưởng đến chỗ nào khác không" | Đã làm (0218): báo cáo ngày, và ba chỗ khác cũng thiếu ly: Tổng quan chuỗi, báo cáo nhân viên, Báo cáo của tôi |
