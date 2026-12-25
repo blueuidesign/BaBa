@@ -10,6 +10,8 @@ Sổ ghi thông tin gốc, theo quy tắc trong `CLAUDE.md` (Tùng 07/12/2026): 
 
 | Ngày | Ai | Nội dung |
 | --- | --- | --- |
+| 25/12/2026 15:21 | Tùng | "hãy gán blueui là chủ cơ sở nhé, vậy là anh ta có thể bấm" | Đã gán làm chủ ở Bếp test, Test - Hạ Long, Quầy Hồng Gai, không gán ở cơ sở thật |
+| 25/12/2026 15:08 | Tùng | "test chạy thật các tính năng mới đưa lên nhé" | Đã bấm trên app thật ở ba cơ sở test; hai lỗi sửa ở 0225, bốn điểm của kế hoạch nấu-giao gửi luồng đó |
 | 25/12/2026 13:28 | Tùng (việc 1, 2) | "lập kế hoạch test test case nhé, gửi vào artifact quản lý test case, sau đó code nhé" | 100 case ở bảng theo dõi test, đã code ở 0224 (nhánh nau-giao), chưa chạy production |
 | 25/12/2026 13:17 | Tùng (việc 1, 2) | "đánh giá lại 1 lượt xem có ảnh hưởng đến tính năng nào khác, có gây ra lỗi gì không nhé, nếu không nấu mà dùng màn giao thẳng thì có được không (kho có gì giao đấy)" | 10 chỗ dễ lỗi ở mục 19 đặc tả. Giao thẳng được: mọi loại tối đa bằng kho, không tự lùi sang loại khác |
 | 25/12/2026 13:16 | Tùng (việc 1, 2) | "người dùng phải bớt số giao cho vừa kho" | Không có ghi bù trong phiếu giao. Đã code (KG20) |

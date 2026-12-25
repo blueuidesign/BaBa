@@ -150,7 +150,7 @@ export default function Purchase() {
     const sig = JSON.stringify(payloadLines.map((l) => [l.ingredient_id, l.qty]));
     if (editId) {
       const why = await reasonDialog({
-        title: 'Lưu phiếu đã sửa?', text: 'Phiếu cũ sẽ hủy (kho và chi phí trừ lại), phiếu mới ghi theo số vừa sửa.', ok: 'Lưu', cancel: 'Thôi',
+        title: 'Lưu phiếu đã sửa?', text: 'Phiếu cũ chuyển sang đã hủy, phiếu mới ghi theo số vừa sửa. Loại nào đã được cân, kiểm kho sau khi nhập thì kho giữ số đã cân.', ok: 'Lưu', cancel: 'Thôi',
         reason: { label: 'Lý do sửa', placeholder: 'Vd: gõ nhầm số gam', required: true }
       });
       if (!why?.trim()) return;
