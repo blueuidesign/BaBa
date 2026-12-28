@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 vi.mock('../supabase', () => ({ supabase: { rpc: vi.fn() }, errorText: (e: { message?: string }) => e.message || '' }));
-import { agoText, allocate, byRatio, canCup, cupTodos, draftWork, flowErrorText, gramRows, heldRows, openPlan, lockPayload, newDraft, offBy, planLike, planProducts, rawFor, soakTimes, fitCups, gramCups, hasPre, inOrder, prepSplit, splitUse, toGram, toUnit, wrapRows, sumRows, cookBtn, withHow, powderSuggest, suggestCups, supplySuggest, surplusDraft, type Flow, type FlowItem, type FlowPlan } from '../flow';
+import { editRange } from '../../components/EditTaken';
+import { agoText, allOf, allocate, byRatio, canCup, cupTodos, draftWork, flowErrorText, gramRows, heldRows, openPlan, lockPayload, newDraft, offBy, planLike, planProducts, rawFor, soakTimes, fitCups, gramCups, hasPre, inOrder, prepSplit, splitUse, toGram, toUnit, wrapRows, sumRows, cookBtn, withHow, powderSuggest, suggestCups, supplySuggest, surplusDraft, type Flow, type FlowItem, type FlowPlan } from '../flow';
 import { branchCheck, cupCheck, noEdit, notSent, overStock, planCheck, planOutlets, planSlips, prepNext, dryNeeds, asDrafts, toLines, type Drafts, type Row } from '../flowTransfer';
 import { planState } from '../kitchenStock';
 
@@ -63,8 +64,17 @@ describe('kế hoạch nấu-giao', () => {
     const e = (seq: number, tbl: string, ref: string, h: number, qty: number, active = true) => ({ seq, tbl, ref, at: new Date(Date.UTC(2027, 1, 4, h)).toISOString(), moves: [{ state: 'ngam', qty }], info: { active } });
     const H = 3600_000, r = soakTimes([e(6, 'cook_batches', 'n2', 20, -50), e(1, 'soak_batches', 'a', 1, 100), e(2, 'soak_batches', 'x', 2, 500, false), e(3, 'soak_batches', 'x', 2, -500, false), e(4, 'soak_batches', 'b', 5, 100), e(5, 'cook_batches', 'n1', 10, -150)], { b: new Date(Date.UTC(2027, 1, 4, 4)).toISOString() });
     expect(r).toEqual({ 5: { from: 6 * H, to: 9 * H }, 6: { from: 16 * H, to: 16 * H } });
+    // sửa lượng (0233) chỉnh lần ngâm cũ, không phải một lần nấu: ngâm 100 sửa thành 60 lúc 6 giờ, nấu 60 lúc 9 giờ
+    expect(soakTimes([e(1, 'soak_batches', 'a', 1, 100), { ...e(2, 'soak_batches', 'a', 6, -40), edit: {} }, e(3, 'cook_batches', 'n', 9, -60)])).toEqual({ 3: { from: 8 * H, to: 8 * H } });
     // hạt có trước 14 ngày lịch sử: không đoán
     expect(soakTimes([e(1, 'cook_batches', 'n', 5, -10)])).toEqual({});
+  });
+  it('sửa lượng mang đi: không dưới phần đã nấu, không quá phần đang có; bắp theo trái làm tròn xuống', () => {
+    const i = it_('do', 1.6, { needs_soak: true, raw: 400, soaked: 200 }), t = { id: 'x', qty: 500, at: '', by: '' };
+    expect(editRange(i, { ...t, kind: 'soak' })).toEqual({ min: 300, max: 900 });
+    expect(editRange(i, { ...t, kind: 'start', soaked: true })).toEqual({ min: 0, max: 700 });
+    expect(editRange({ ...i, raw: -50 }, { ...t, kind: 'start' })).toEqual({ min: 0, max: 500 });
+    expect([allOf(it_('b', 1, { needs_boil: true, piece_g: 150 }), 520), allOf(i, 300.47), allOf(i, -5)]).toEqual([3.4, 300.4, 0]);
   });
   it('hai kế hoạch không cùng nhận một phần hàng có sẵn', () => {
     const f = flow({}, { bi: { ready: 600, lots: [{ exp: '2027-02-08', qty: 600 }] } });

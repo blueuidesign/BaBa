@@ -1255,6 +1255,13 @@
    "w": 390,
    "h": 844,
    "title": "PG40 · Tạo phiếu giao mới: luôn là giao độc lập"
+  },
+  "CT41.dc.html": {
+   "x": 2350,
+   "y": 29200,
+   "w": 390,
+   "h": 1355,
+   "title": "CT41 · Mang đi quá kho gốc: khóa nút, chỉ chỗ làm tiếp"
   }
  },
  "order": [
@@ -1418,6 +1425,7 @@
   "CT33.dc.html",
   "CT34.dc.html",
   "CT35.dc.html",
+  "CT41.dc.html",
   "CT38.dc.html",
   "PG35.dc.html",
   "CT39.dc.html",
@@ -1572,9 +1580,9 @@
   "row_sua_luong": {
    "x": 0,
    "y": 28900,
-   "text": "CT31–CT35 · CHỜ DUYỆT 28/12: sửa lượng đã mang đi ngâm, nấu (Tùng 28/12 14:10)",
+   "text": "CT31–CT35, CT41 · ĐÃ LÊN APP 28/12: sửa lượng đã mang đi ngâm, nấu; không mang đi quá lượng trong kho (Tùng 28/12 14:10, 14:57, 14:58). Số trên hình là số mẫu",
    "kind": "title1",
-   "maxW": 2270
+   "maxW": 2740
   },
   "row_phieu_ke_hoach": {
    "x": 0,
