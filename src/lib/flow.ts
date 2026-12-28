@@ -274,8 +274,7 @@ export const soakedFor = (i: FlowItem) => Math.round(pos(i.soaked) * 10) / 10;
 export function fitCups<T extends { product_id: string; n: number }>(f: Flow, want: T[]): T[] {
   const have: Record<string, number> = {};
   for (const i of f.items) have[i.id] = pos(i.ready);
-  for (const o of f.others) have[o.id] = pos(o.qty) * o.ratio;
-  const out = want.map((w) => ({ ...w, n: 0 })), rec = want.map((w) => productOf(f, w.product_id)?.recipe || []), open = new Set(want.map((_, k) => k).filter((k) => want[k].n > 0 && rec[k].length));
+  const out = want.map((w) => ({ ...w, n: 0 })), rec = want.map((w) => (productOf(f, w.product_id)?.recipe || []).filter((r) => itemOf(f, r.id))), open = new Set(want.map((_, k) => k).filter((k) => want[k].n > 0 && rec[k].length));
   while (open.size) {
     const k = [...open].sort((a, b) => out[a].n / want[a].n - out[b].n / want[b].n || a - b)[0];
     if (out[k].n >= want[k].n || rec[k].some((r) => (have[r.id] ?? 0) < r.g - 0.01)) { open.delete(k); continue; }
@@ -305,9 +304,10 @@ export function sumRows(f: Flow, plan: PlanLike | null, w: PlanWork | null): Sum
 export type WrapRow = SumRow & { /** gam gốc đã mang đi */ brought: number; got: number; /** có sẵn từ trước */ pre: number; /** đã chia, giao trước đó và chia lần này */ cut: number; left: number; /** dương là dư, âm là thiếu so với kế hoạch */ diff: number };
 export function wrapRows(f: Flow, plan: PlanLike | null, w: PlanWork | null, cups: Record<string, number> = {}): WrapRow[] {
   const use = Object.fromEntries(splitUse(f, cups).map((u) => [u.id, u.q])), weighs = f.done.weighs.filter((x) => !plan || x.plan_id === plan.id);
-  const rows = sumRows(f, plan, w), extra = Object.keys(use).filter((id) => !rows.some((r) => r.id === id)).map((id): SumRow => { const i = itemOf(f, id), o = f.others.find((x) => x.id === id), ratio = i?.ratio || o?.ratio || 1; return { id, name: i?.name || o?.name || '', cook: !!i, ratio, need: 0, out: 0, ready: 0, doing: 0, lack: 0, stock: i ? pos(i.ready) : pos(o?.qty) * ratio }; });
-  return [...rows, ...extra].map((r) => {
-    const mine = weighs.filter((x) => x.raw_id === r.id), got = mine.reduce((a, x) => a + x.out, 0), have = r.out + r.stock, now = (use[r.id] || 0) * (r.cook ? 1 : r.ratio);
+  const rows = sumRows(f, plan, w), extra = Object.keys(use).filter((id) => !rows.some((r) => r.id === id)).map((id): SumRow => { const i = itemOf(f, id)!; return { id, name: i.name, cook: true, ratio: i.ratio, need: 0, out: 0, ready: 0, doing: 0, lack: 0, stock: pos(i.ready) }; });
+  // Loại không phải chế biến (đậu phộng, cacao, matcha, thanh long) không hiện ở Chế biến, chỉ hỏi giao hay không ở phiếu giao (Tùng 28/12 14:29)
+  return [...rows, ...extra].filter((r) => r.cook).map((r) => {
+    const mine = weighs.filter((x) => x.raw_id === r.id), got = mine.reduce((a, x) => a + x.out, 0), have = r.out + r.stock, now = use[r.id] || 0;
     return { ...r, brought: mine.reduce((a, x) => a + x.qty, 0), got, pre: pos(have - got), cut: r.out + now, left: pos(r.stock - now), diff: !r.need ? 0 : r.lack > 0.5 ? Math.min(-r.lack, have - r.need) : have - r.need };
   });
 }
@@ -320,11 +320,11 @@ export function prepSplit(f: Flow, i: FlowItem, planId: string | null) {
 
 /** Loại chi nhánh còn đủ nên bếp không giao thêm: nói ra để số ly trên phiếu khác số ly kế hoạch không bị hiểu nhầm là thiếu. */
 export const heldRows = (f: Flow, d: Draft, o: FlowOutlet) => gramRows(f, d, o).filter((r) => r.give <= 0 && r.need > 0);
-/** Gam từng loại một lần chia sẽ trừ (gam sẵn dùng; loại không nấu thì đổi ra gam gốc). */
+/** Gam sẵn dùng từng loại một lần chia cần. Chỉ tính loại phải chế biến: thanh long, đậu phộng, bột thiếu thì không bắt giảm số ly (Tùng 28/12 14:31). Máy chủ vẫn trừ đủ theo công thức. */
 export function splitUse(f: Flow, cups: Record<string, number>) {
   const g: Record<string, number> = {};
-  for (const [pid, n] of Object.entries(cups)) if (n > 0) for (const r of productOf(f, pid)?.recipe || []) { const o = f.others.find((x) => x.id === r.id); addTo(g, r.id, (n * r.g) / (o ? o.ratio : 1)); }
-  return Object.entries(g).map(([id, q]) => { const i = itemOf(f, id), o = f.others.find((x) => x.id === id); return { id, name: i?.name || o?.name || '', q, have: pos(i ? i.ready : o?.qty) }; });
+  for (const [pid, n] of Object.entries(cups)) if (n > 0) for (const r of productOf(f, pid)?.recipe || []) if (itemOf(f, r.id)) addTo(g, r.id, n * r.g);
+  return Object.entries(g).map(([id, q]) => { const i = itemOf(f, id)!; return { id, name: i.name, q, have: pos(i.ready) }; });
 }
 
 /** Chia n phần theo tỷ lệ w, tổng đúng n: phần lẻ lớn nhất được thêm trước. */
@@ -338,7 +338,7 @@ export function byRatio(n: number, w: number[]): number[] {
 }
 /** CT06: ly trong kho chia cho chi nhánh. Thiếu thì chia bớt theo tỷ lệ kế hoạch, dư thì phần dư cũng theo tỷ lệ. */
 /** Ly đã chia để dành cho một chi nhánh mà chưa giao. */
-const keptFor = (p: PlanLike, o: string, pid: string) => pos((p.split_out || []).filter((s) => s.outlet_id === o && s.product_id === pid).reduce((a, s) => a + s.cups, 0) - p.sent.filter((s) => s.outlet_id === o && s.product_id === pid).reduce((a, s) => a + s.qty, 0));
+export const keptFor = (p: PlanLike, o: string, pid: string) => pos((p.split_out || []).filter((s) => s.outlet_id === o && s.product_id === pid).reduce((a, s) => a + s.cups, 0) - p.sent.filter((s) => s.outlet_id === o && s.product_id === pid).reduce((a, s) => a + s.qty, 0));
 export type CupTodo = { outlet_id: string; product_id: string; plan: number; todo: number };
 /** Còn phải chia bao nhiêu ly cho từng chi nhánh (Tùng 25/12 16:21): ly đã có tính cho nơi được để dành trước, phần chung chia theo số còn thiếu. */
 export function cupTodos(p: PlanLike, w: PlanWork): CupTodo[] {
@@ -347,18 +347,6 @@ export function cupTodos(p: PlanLike, w: PlanWork): CupTodo[] {
     const sum = rows.reduce((a, r) => a + r.keep, 0), keep = sum > c.have ? byRatio(c.have, rows.map((r) => r.keep)) : rows.map((r) => r.keep), rest = byRatio(Math.max(0, c.have - sum), rows.map((r, i) => r.left - keep[i]));
     return rows.map((r, i) => ({ outlet_id: r.outlet_id, product_id: c.product_id, plan: r.cups, todo: r.left - keep[i] - rest[i] }));
   });
-}
-export function shareCups(f: Flow, plan: PlanLike) {
-  return f.products.map((p) => {
-    const rows = plan.cups.filter((c) => c.product_id === p.id && c.form === 'cup').map((c) => ({ outlet_id: c.outlet_id, plan: c.cups, left: Math.max(0, c.cups - sentCups(plan, c.outlet_id, p.id)) }));
-    const left = rows.reduce((a, r) => a + r.left, 0), have = Math.floor(pos(p.fresh) + 1e-9);
-    // Ly đã để dành cho nơi nào thì về nơi đó trước, phần còn lại chia như cũ
-    const mark = rows.map((r) => keptFor(plan, r.outlet_id, p.id)), marks = mark.reduce((a, x) => a + x, 0), first = marks > have ? byRatio(have, mark) : mark, rest = have - first.reduce((a, x) => a + x, 0);
-    const need = rows.map((r, i) => pos(r.left - first[i])), lack = need.reduce((a, x) => a + x, 0);
-    const give = (rest <= lack ? byRatio(rest, need) : byRatio(rest - lack, rows.map((r) => r.plan)).map((x, i) => x + need[i])).map((x, i) => x + first[i]);
-    // Đã giao đủ kế hoạch thì phần còn trong kho không tự chia thêm lần nữa
-    return { product_id: p.id, have, left, over: left > 0 ? Math.max(0, have - left) : 0, rows: rows.map((r, i) => ({ ...r, give: left > 0 ? give[i] : first[i] })) };
-  }).filter((x) => x.rows.length > 0);
 }
 
 /**
@@ -411,6 +399,13 @@ export function powderRow(f: Flow, o: FlowOutlet, p: Flow['powders'][number]) {
   const cups = p.g ? Math.floor(pos(qty) / p.g + 1e-9) : 0;
   return { qty, cups, avg, need: cups <= avg * f.set.low_days };
 }
+/** Có giao kèm bột thì điền sẵn bao nhiêu gam (Tùng 28/12 14:16): đủ cho số ly giao theo gam của kế hoạch, ít nhất đủ 7 ngày bán, trừ phần chi nhánh còn; không quá kho bếp. */
+export function powderSuggest(f: Flow, d: Draft, o: FlowOutlet, p: Flow['powders'][number]) {
+  const g = p.g || 0, qty = o.supplies[p.id]?.qty || 0, plan = planLike(f, d).cups.filter((c) => c.outlet_id === o.id && c.form === 'gram' && p.products?.includes(c.product_id)).reduce((a, c) => a + c.cups, 0);
+  const want = Math.max(Math.ceil((plan * g - pos(qty)) / 10 - 1e-9) * 10, supplySuggest(powderRow(f, o, p).avg * g, qty, 7));
+  return Math.max(0, Math.min(want, Math.floor(powderStock(f, p.id) + 1e-6)));
+}
+export const powderStock = (f: Flow, id: string) => pos(f.others.find((x) => x.id === id)?.qty);
 /** KG05: gợi ý vật tư đủ dùng n ngày, trừ phần đang còn (sổ âm coi như 0), làm tròn lên hàng chục. */
 export const supplySuggest = (use: number, qty: number, days: number) => Math.max(0, Math.ceil((use * days - pos(qty)) / 10 - 1e-9) * 10);
 export const supplyLow = (f: Flow, s: { qty: number; use: number } | undefined) => !!s && s.use > 0 && pos(s.qty) <= s.use * f.set.low_days;
@@ -437,5 +432,9 @@ export const toUnit = (i: FlowItem, g: number, up = false) => { const p = pieceG
 export const toGram = (i: FlowItem, n: number) => n * (pieceG(i) || 1);
 /** Tên bước nấu theo loại: hấp, rang, tách hạt. */
 export const cookVerb = (i: FlowItem) => (i.needs_boil ? 'tách hạt' : i.final === 'rang' ? 'rang' : i.ready_label?.replace(/^đã\s+/i, '') || 'nấu');
+/** Tên loại kèm cách làm: Mè đen (rang), Đậu đỏ (hấp) (Tùng 28/12 14:20). */
+export const withHow = (i: FlowItem) => `${i.name} (${cookVerb(i)})`;
+/** Chữ trên nút ở bước Chế biến: đúng ba tên Tùng đưa 28/12 14:21. */
+export const cookBtn = (i: FlowItem) => (i.needs_boil || i.final === 'tach' ? 'Tách hạt' : i.final === 'rang' ? 'Rang' : 'Nấu');
 /** Tên gọi quen: "khoảng 10 trái" */
 export const pieces = (i: { name: string; piece_g: number | null }, raw: number) => { if (!i.piece_g || raw <= 0) return ''; const n = Math.max(1, Math.round(raw / i.piece_g)); return `khoảng ${n} ${/thanh long/i.test(i.name) ? 'quả' : 'trái'}`; };

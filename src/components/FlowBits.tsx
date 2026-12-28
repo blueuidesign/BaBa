@@ -41,7 +41,7 @@ export function Num({ l, v, set, ph, u = 'g', w, whole, label }: { l?: string; v
   return (
     <span style={{ ...(w ? { width: w, flexShrink: 0 } : { flex: 1, minWidth: 0 }), display: 'flex', flexDirection: 'column', gap: 3 }}>{l && <span className="xs muted" style={nw}>{l}</span>}
       <span className="row" style={{ border: `1px solid ${bad ? 'var(--danger)' : 'var(--border-strong)'}`, borderRadius: 10, height: 40, padding: '0 9px', background: '#fff', boxSizing: 'border-box', gap: 4 }}>
-        <input className="num" aria-label={label} inputMode={whole ? 'numeric' : 'decimal'} value={v} placeholder={ph} onChange={(e) => set(e.target.value.replace(whole ? /[^0-9]/g : /[^0-9.,]/g, ''))}
+        <input className="num ghost-ph" aria-label={label} inputMode={whole ? 'numeric' : 'decimal'} value={v} placeholder={ph} onChange={(e) => set(e.target.value.replace(whole ? /[^0-9]/g : /[^0-9.,]/g, ''))}
           style={{ border: 0, outline: 0, background: 'none', width: '100%', minWidth: 0, fontSize: 16, fontWeight: 700, fontFamily: 'inherit', color: 'var(--ink)', padding: 0 }} />
         <span className="xs muted">{u === 'cai' ? 'cái' : u}</span></span></span>
   );

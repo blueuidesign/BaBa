@@ -278,3 +278,23 @@ Chưa kiểm: chưa có code mới nên chưa chạy test; bảng trên là đ�
 - Màn: `/thiet-lap/nguon` (`Sources.tsx`), mở từ Tài khoản → Thiết lập → Tự nấu hay nhận từ bếp, hoặc từ màn Bếp và chi nhánh. Đường cũ `/bep/nguon` tự chuyển sang.
 - Đứng ở bếp hay ở chi nhánh đều mở được; ở chi nhánh thì app cài cho bếp cấp hàng của chi nhánh đó. Chỉ chủ của bếp và admin thấy mục này.
 - Màn Kế hoạch nấu-giao không còn nút chọn, chỉ ghi món nào chi nhánh tự nấu và đổi ở đâu (KG29, KG30).
+
+## 25. Giao kèm bột, phiếu từng chi nhánh, giao thêm ngoài kế hoạch (Tùng 28/12 14:16–14:22)
+
+- **Cacao, matcha (KG31, 0232):** bật Giao kèm cho từng chi nhánh thì bột vào `delivery_plan_lines`; không còn lập phiếu giao riêng trong màn kế hoạch. Số điền sẵn (`powderSuggest`): số lớn hơn giữa đủ cho kế hoạch và 7 ngày bán, trừ phần chi nhánh còn, không quá kho bếp. Đây là số Claude chọn, sửa được.
+- **Phiếu từng chi nhánh (KG33, KG34):** đổi cách xem (theo ly, theo nguyên liệu) không đổi số giao; cách giao (ly đong sẵn hay từng nguyên liệu) là dòng "Bếp giao" riêng của từng nơi.
+- **Giao thêm ngoài kế hoạch (PG32–PG34):** nằm trong phiếu theo kế hoạch, có mục riêng, gõ số được. Phần này giữ khỏi kho trước và cộng riêng, ly của kế hoạch không dùng nó (`planSlips`, `beyond`). Giao độc lập giữ như cũ.
+- **Chế biến (CT36, CT37):** tên loại kèm cách làm (`withHow`: hấp, rang, tách hạt); nút ghi Nấu, Rang, Tách hạt (`cookBtn`).
+- **Loại không phải chế biến** (đậu phộng, cacao, matcha, thanh long; `f.others`): không hiện ở Chế biến được và Tổng hợp (`wrapRows`). Phiếu theo kế hoạch hỏi có giao không bằng công tắc ở từng chi nhánh (`dryNeeds`), không tự thêm.
+- **Chia ly** chỉ bắt giảm khi thiếu loại phải chế biến (`splitUse`, `fitCups`, `fn_flow_split` 0232). Kho bếp vẫn trừ đủ mọi loại theo công thức, sổ được phép âm.
+- **Chế biến được**: ly đã chia, đã giao là một phần riêng của thanh màu, tách khỏi "Có sẵn" (bếp có ly chia từ trước thì được tính vào kế hoạch).
+
+## 26. Phiếu theo kế hoạch giao cả ly và nguyên liệu, đổi được lượng (Tùng 28/12 14:36, 14:37; thay phần Phiếu giao của mục 22, 23, 25; PG36–PG40, CT39–CT40)
+
+- **Hai lối vào tách hẳn:** Tạo phiếu giao mới ở màn Giao hàng (`/giao-hang/moi`, `FlowTransfer.tsx`) luôn là giao độc lập. Phiếu theo kế hoạch (`/bep/chia-hang`, `PlanSlip.tsx`) mở từ việc Soạn hàng, giao, từ màn Xong chế biến và màn Hoàn thành kế hoạch. Bỏ hai tab Theo kế hoạch, Giao độc lập.
+- **App điền sẵn** (`planSlips`): ly đã đong ở Chế biến cho nơi nào thì giao ly cho nơi đó, kể cả nơi kế hoạch định giao nguyên liệu (gam bớt đi tương ứng). Ly đong không ghi nơi nhận thì bù cho nơi nhận theo ly còn thiếu, không giao quá kế hoạch. Phần ly chưa đong giao bằng nguyên liệu, trừ phần chi nhánh đang có.
+- **Từng nguyên liệu tính riêng:** kho thiếu một loại thì vẫn giao các loại kia. Kho thiếu thì chia theo tỷ lệ giữa các chi nhánh.
+- **Dòng nào cũng đổi được** (`SlipEdit.qty`): số người dùng gõ giữ khỏi kho trước, phần còn lại mới chia cho dòng app tự điền. Bớt ly thì gam nguyên liệu tự tăng tương ứng. Giao quá kho thì báo đỏ và không gửi được.
+- **Thêm hàng:** vật tư, bột và hàng tươi (cacao, matcha, thanh long, đậu phộng), nguyên liệu, ly. Kho hết thì vẫn hiện tên, ghi "kho hết".
+- **Số ly chi nhánh có được** chỉ tính theo loại phải chế biến. Thanh long, bột thiếu thì kể ở dòng riêng, kèm nút giao đúng số thiếu.
+- **Các lần ngâm, cân, chia ly** nằm ở màn riêng (`?ds=ngam|can|chia`); màn Chế biến chỉ còn dòng "4 lần cân".

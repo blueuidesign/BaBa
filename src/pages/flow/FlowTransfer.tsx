@@ -7,14 +7,12 @@ import { flowErrorText, hintOf, openPlan, rpcFlow, type Flow } from '../../lib/f
 import { fetchRows, heldBy, overStock, sizeOf, toLines, unitOf, type Drafts, type Row } from '../../lib/flowTransfer';
 import { GROUP_TITLE, type GroupKey } from '../../lib/transfers';
 import { Header, Icon, Loading, confirmDialog } from '../../components/ui';
-import PlanSlip from './PlanSlip';
 import { MiniStep } from '../../components/WeighParts';
 import { Card, Choice, Col, CupRow, Kp, LinkBtn, Num, Seg, Sheet, dm, g1, green, line, numOf, nw, plain, red, warnC } from '../../components/FlowBits';
 
 /** Phiếu giao của bếp (KG11, KG12, KG17–KG20, CT06): nhiều phiếu một lượt, đối chiếu kho ngay lúc nhập, xem lại mọi chi nhánh rồi gửi một lần.
- * Tùng 25/12 17:58, 28/12 11:49: hai cách. Theo kế hoạch thì app tự chia, xem tổng quan rồi gửi (PlanSlip.tsx). Giao độc lập là màn dưới đây: chọn chi nhánh, gõ số lượng tùy ý, không tính vào kế hoạch. */
+ * Màn này luôn là giao độc lập, không tính vào kế hoạch nấu-giao (Tùng 28/12 14:36). Phiếu theo kế hoạch nằm ở PlanSlip.tsx. */
 const GROUPS: GroupKey[] = ['cups', 'done', 'raw', 'pack'];
-type Mode = 'plan' | 'free';
 const keyOf = (id: string) => `baba.phieu-nhap.${id}.rieng`;
 
 export default function FlowTransfer({ f, reload }: { f: Flow; reload: () => Promise<void> }) {
@@ -22,7 +20,7 @@ export default function FlowTransfer({ f, reload }: { f: Flow; reload: () => Pro
   const nav = useNavigate();
   const [params] = useSearchParams();
   const { data: rows, loading, error } = useLoad((oid) => fetchRows(f, oid), [f]);
-  const open = openPlan(f), [mode, setMode] = useState<Mode>(() => (!open || params.get('kieu') === 'rieng' ? 'free' : 'plan'));
+  const open = openPlan(f);
   const [to, setTo] = useState(() => params.get('den') || (f.outlets.length === 1 ? f.outlets[0].id : ''));
   const [grp, setGrp] = useState<GroupKey>(() => (params.get('nhom') as GroupKey) || 'cups');
   const [sub, setSub] = useState(0);
@@ -48,9 +46,6 @@ export default function FlowTransfer({ f, reload }: { f: Flow; reload: () => Pro
   useEffect(() => { if (d && outlet) try { localStorage.setItem(keyOf(outlet.id), JSON.stringify({ day: f.today, d })); } catch { /* máy không cho lưu */ } }, [d]);
   if (!outlet) return null;
   if (!rows || !d) return <div className="screen"><Header title="Phiếu giao mới" sub={outlet.name} back="/giao-hang" /><main className="main no-nav">{loading ? <Loading /> : <div className="alert error small">Chưa tải được kho: {error}</div>}</main></div>;
-
-  const tabs = open && <Seg l={['Theo kế hoạch', 'Giao độc lập']} on={mode === 'plan' ? 0 : 1} set={(i) => { setMode(i ? 'free' : 'plan'); setErr(null); }} />;
-  if (open && mode === 'plan') return <PlanSlip {...{ f, rows, reload, tabs }} plan={open} toFree={() => { setMode('free'); window.scrollTo(0, 0); }} />;
 
   const mine = d[to]?.qty || {};
   const setQ = (o: string, key: string, q: number) => { setErr(null); setD((m) => { const cur = m![o] || { qty: {}, plan_id: null, client_id: uuid() }, qty = { ...cur.qty, [key]: q }; if (!(q > 0)) delete qty[key]; return { ...m!, [o]: { ...cur, qty } }; }); };
@@ -103,7 +98,7 @@ export default function FlowTransfer({ f, reload }: { f: Flow; reload: () => Pro
   const myOver = over.filter((x) => (mine[x.row.key] || 0) > 0).length, others = live.filter((o) => o !== to && live.includes(o));
   return (
     <div className="screen" key="nhap"><Header title="Phiếu giao mới" sub={`${outlet.name} · ${dm(f.today)}`} back="/giao-hang" /><main className="main no-nav with-bar">
-      {tabs}{open && <span className="small muted">Kho có gì giao nấy, không so với kế hoạch {dm(open.for_date)} và không tính là đã giao cho kế hoạch.</span>}
+      {open && <span className="small muted">Phiếu độc lập, không tính vào kế hoạch nấu-giao. Giao theo kế hoạch thì mở Soạn hàng, giao ở Trang chủ.</span>}
       <button type="button" className="card row between" onClick={() => setSheet('to')} style={{ flexDirection: 'row', border: 0, font: 'inherit', cursor: 'pointer' }}><span className="strong">Giao cho</span><span className="row strong" style={{ ...green, gap: 6 }}>{name(to) || 'Chọn chi nhánh'}<Icon name="chev" size={16} style={{ transform: 'rotate(90deg)' }} /></span></button>
       {!open && to && <Kp t="Chưa có kế hoạch nấu-giao" s="Vẫn lập phiếu được, kho có gì thì giao nấy" b="Lập kế hoạch" onClick={() => nav('/bep/ke-hoach')} />}
       {to && <><div className="grid2">{GROUPS.map((g) => { const n = on(g), t = g === 'cups' ? `${n.reduce((a, r) => a + mine[r.key], 0)} ly` : `${n.length} loại`, has = rows.some((r) => r.g === g && r.have > 0); return <button key={g} type="button" aria-pressed={g === grp} onClick={() => { setGrp(g); setSub(0); }} style={{ ...plain, display: 'flex', flexDirection: 'column', gap: 1, padding: '9px 12px', minHeight: 56, borderRadius: 12, background: '#fff', border: g === grp ? '2px solid var(--brand)' : '1.5px solid var(--border)' }}><span className="strong" style={{ fontSize: 14.5, ...(g === grp ? green : {}) }}>{GROUP_TITLE[g]}</span><span className="xs num" style={n.length ? { ...green, fontWeight: 600 } : { color: 'var(--ink-muted)' }}>{n.length ? t : has ? 'chưa chọn' : 'kho chưa có'}</span></button>; })}</div>

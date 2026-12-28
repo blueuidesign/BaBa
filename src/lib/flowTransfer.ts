@@ -1,4 +1,4 @@
-import { hasPre, allocate, byRatio, pos, sentCups, shareCups, type Flow, type FlowPlan, type Work } from './flow';
+import { hasPre, allocate, byRatio, keptFor, pos, sentCups, type Flow, type FlowPlan, type Work } from './flow';
 import { fetchStock } from './data';
 import { fetchStockOverview, supplyRows } from './stockOverview';
 import type { GroupKey, SendLine } from './transfers';
@@ -43,14 +43,16 @@ export function prepNext(f: Flow, p: FlowPlan): { soak: Work[]; cook: Work[] } {
   return { soak: l.filter((w) => wet(w) && w.raw > 0), cook: l.filter((w) => w.cooking > 0.5 || w.soaked > 0.5 || (!wet(w) && w.raw > 0)) };
 }
 export const prepLink = (step: 'ngam' | 'nau' | 'duoc' | 'chia') => `/bep/che-bien?buoc=${step}`;
+/** Mọi chi nhánh có hàng trong kế hoạch, kể cả nơi chỉ nhận vật tư, bột. */
+export const planOutlets = (p: FlowPlan) => [...new Set([...p.cups.filter((c) => c.cups > 0).map((c) => c.outlet_id), ...p.lines.filter((l) => l.qty > 0).map((l) => l.outlet_id)])];
 /** Chi nhánh nào của kế hoạch chưa giao đủ. Giao bằng nguyên liệu thay cho ly đong sẵn mà đủ làm số ly kế hoạch thì cũng là đã giao đủ (Tùng 28/12 11:23). */
 export function notSent(f: Flow, p: FlowPlan): string[] {
-  return [...new Set(p.cups.map((c) => c.outlet_id))].filter((o) => {
+  return planOutlets(p).filter((o) => {
     if (!planCheck(f, p, o, [], {}).some((x) => x.lack > 0.5)) return false;
     return packLack(f, p, o).length > 0 || cupCheck(f, p, o, [], {}).short.some((x) => x.from_kitchen);
   });
 }
-export const packLack = (f: Flow, p: FlowPlan, o: string, rows: Row[] = [], d: Drafts = {}) => planCheck(f, p, o, rows, d).filter((x) => x.lack > 0.5 && f.packs.some((k) => `i|${k.id}` === x.key));
+export const packLack = (f: Flow, p: FlowPlan, o: string, rows: Row[] = [], d: Drafts = {}) => planCheck(f, p, o, rows, d).filter((x) => x.lack > 0.5 && [...f.packs, ...f.powders].some((k) => `i|${k.id}` === x.key));
 
 // ===== Đối chiếu kế hoạch lúc giao (Tùng 25/12 17:58) =====
 /** Một dòng kế hoạch của một chi nhánh: đã giao, phiếu này, còn thiếu. have: kho bếp còn cho phiếu này. */
@@ -58,7 +60,7 @@ export type PlanCheck = { key: string; name: string; unit: string; plan: number;
 export function planCheck(f: Flow, plan: FlowPlan, o: string, rows: Row[], d: Drafts): PlanCheck[] {
   const mk = (key: string, name: string, unit: string, q: number, sent: number): PlanCheck => { const slip = d[o]?.qty[key] || 0, have = pos((rows.find((r) => r.key === key)?.have || 0) - heldBy(d, key, o)); return { key, name, unit, plan: q, sent, slip, lack: Math.max(0, Math.round((q - sent - slip) * 10) / 10), have }; };
   const cups = plan.cups.filter((c) => c.outlet_id === o && c.form === 'cup' && c.cups > 0).map((c) => mk(`l|${c.product_id}`, f.products.find((p) => p.id === c.product_id)?.name || 'Món', 'ly', c.cups, plan.sent.filter((s) => s.outlet_id === o && s.product_id === c.product_id).reduce((a, s) => a + s.qty, 0)));
-  const lines = plan.lines.filter((l) => l.outlet_id === o && l.qty > 0).map((l) => { const i = l.raw_id ? f.items.find((x) => x.id === l.raw_id) : null, p = l.raw_id ? null : f.packs.find((x) => x.id === l.item_id); return mk(l.raw_id ? `san|${l.raw_id}` : `i|${l.item_id}`, i?.name || p?.name || 'Hàng khác', i?.unit || p?.unit || '', l.qty, plan.sent.filter((s) => s.outlet_id === o && s.item_id === l.item_id).reduce((a, s) => a + s.qty, 0)); });
+  const lines = plan.lines.filter((l) => l.outlet_id === o && l.qty > 0).map((l) => { const i = l.raw_id ? f.items.find((x) => x.id === l.raw_id) : null, p = l.raw_id ? null : f.packs.find((x) => x.id === l.item_id) || f.others.find((x) => x.id === l.item_id); return mk(l.raw_id ? `san|${l.raw_id}` : `i|${l.item_id}`, i?.name || p?.name || 'Hàng khác', i?.unit || p?.unit || '', l.qty, plan.sent.filter((s) => s.outlet_id === o && s.item_id === l.item_id).reduce((a, s) => a + s.qty, 0)); });
   return [...cups, ...lines];
 }
 /**
@@ -85,85 +87,83 @@ export function branchCheck(f: Flow, plan: FlowPlan, o: string, rows: Row[], d: 
 /**
  * Chi nhánh nhận phiếu này xong làm được bao nhiêu ly từng món, so với kế hoạch (Tùng 28/12 11:21): ly đong sẵn (đã giao và trên phiếu) cộng số ly làm được từ nguyên liệu
  * (chi nhánh đang có, đang trên đường, trên phiếu). Một nguyên liệu dùng cho nhiều món thì chia dần từng ly cho món đang thiệt nhất.
- * Loại chi nhánh tự nấu coi như đủ và ghi tên ra để người giao biết.
+ * Loại chi nhánh tự nấu coi như đủ và ghi tên ra để người giao biết. Loại không phải chế biến (thanh long, bột…) không làm giảm số ly, chỉ kể ở short để hỏi có giao không (Tùng 28/12 14:29, 14:31).
  */
 export type CupLine = { id: string; name: string; plan: number; /** ly đong sẵn */ cup: number; /** ly làm được từ nguyên liệu */ made: number; /** dương là dư, âm là thiếu */ diff: number; miss: string[]; self: string[]; form: 'cup' | 'gram' };
-export type CupShort = { id: string; name: string; key: string; /** theo đơn vị kho: thanh long tính nguyên quả */ g: number; kitchen: number; from_kitchen: boolean };
-export function cupCheck(f: Flow, plan: FlowPlan, o: string, rows: Row[], d: Drafts, /** số ly muốn giao khi chỉnh khác kế hoạch */ goal: Record<string, number> = {}): { rows: CupLine[]; short: CupShort[]; rest: { id: string; name: string; g: number }[]; /** gam còn lại ở chi nhánh sau khi làm hết số ly làm được */ left: Record<string, number> } {
-  const out = f.outlets.find((x) => x.id === o); if (!out) return { rows: [], short: [], rest: [], left: {} };
+export type CupShort = { id: string; name: string; key: string; /** theo đơn vị kho: thanh long tính nguyên quả */ g: number; kitchen: number; /** loại bếp phải chế biến rồi giao */ from_kitchen: boolean };
+export function cupCheck(f: Flow, plan: FlowPlan, o: string, rows: Row[], d: Drafts): { rows: CupLine[]; short: CupShort[]; rest: { id: string; name: string; g: number }[] } {
+  const out = f.outlets.find((x) => x.id === o); if (!out) return { rows: [], short: [], rest: [] };
   const slip = d[o]?.qty || {}, other = (id: string) => f.others.find((x) => x.id === id), item = (id: string) => f.items.find((x) => x.id === id);
   const ratio = (id: string) => other(id)?.ratio || 1, self = (id: string) => !!item(id) && out.src[id] !== 'kitchen', keyOf = (id: string) => (item(id) ? `san|${id}` : `i|${id}`);
   const nameOf = (id: string) => item(id)?.name || other(id)?.name || f.powders.find((x) => x.id === id)?.name || '';
-  const have: Record<string, number> = {};
   const stock = (id: string) => {
     const s = plan.sent.filter((x) => x.outlet_id === o && (item(id) ? x.raw_id === id : x.item_id === id)), way = s.reduce((a, x) => a + x.qty - x.got, 0);
     return (item(id) ? pos(out.ready[id]) + way + (slip[`san|${id}`] || 0) + (slip[`dong|${id}`] || 0) : pos(out.supplies[id]?.qty) + way + (slip[`i|${id}`] || 0)) * ratio(id);
   };
   const base = plan.cups.filter((c) => c.outlet_id === o && c.cups > 0).map((c) => {
     const p = f.products.find((x) => x.id === c.product_id)!, cup = plan.sent.filter((s) => s.outlet_id === o && s.product_id === c.product_id).reduce((a, s) => a + s.qty, 0) + (slip[`l|${c.product_id}`] || 0) + (slip[`ld|${c.product_id}`] || 0);
-    return { c, p, cup, want: Math.max(0, (goal[c.product_id] ?? c.cups) - cup), made: 0 };
+    return { c, p, cup, want: Math.max(0, c.cups - cup), made: 0 };
   }).filter((x) => x.p);
-  for (const x of base) for (const r of x.p.recipe) if (!self(r.id)) have[r.id] ??= stock(r.id);
+  // total: gam cần cho mọi ly chưa có sẵn; have: gam còn lại sau khi làm hết số ly làm được
+  const have: Record<string, number> = {}, all: Record<string, number> = {}, total: Record<string, number> = {};
+  for (const x of base) for (const r of x.p.recipe) if (!self(r.id)) { have[r.id] ??= all[r.id] = stock(r.id); total[r.id] = (total[r.id] || 0) + x.want * r.g; }
   const open = new Set(base.filter((x) => x.want > 0));
   while (open.size) {
-    const x = [...open].sort((a, b) => a.made / a.want - b.made / b.want)[0], rec = x.p.recipe.filter((r) => !self(r.id));
+    const x = [...open].sort((a, b) => a.made / a.want - b.made / b.want)[0], rec = x.p.recipe.filter((r) => item(r.id) && !self(r.id));
     if (x.made >= x.want || rec.some((r) => have[r.id] < r.g - 0.01)) { open.delete(x); continue; }
     for (const r of rec) have[r.id] -= r.g;
     x.made++;
   }
-  const lackG: Record<string, number> = {};
-  for (const x of base) for (const r of x.p.recipe) if (!self(r.id)) lackG[r.id] = (lackG[r.id] || 0) + (x.want - x.made) * r.g;
-  const short = Object.entries(lackG).filter(([id, g]) => g - have[id] > 0.5).map(([id, g]) => ({ id, name: nameOf(id), key: keyOf(id), g: Math.ceil((g - have[id]) / ratio(id) - 1e-6), kitchen: pos((rows.find((r) => r.key === keyOf(id))?.have || 0) - heldBy(d, keyOf(id))), from_kitchen: !!item(id) || !!other(id) }));
+  const short = Object.entries(total).filter(([id, g]) => g - all[id] > 0.5).map(([id, g]) => ({ id, name: nameOf(id), key: keyOf(id), g: Math.ceil((g - all[id]) / ratio(id) - 1e-6), kitchen: pos((rows.find((r) => r.key === keyOf(id))?.have || 0) - heldBy(d, keyOf(id))), from_kitchen: !!item(id) }));
   return {
-    left: have,
-    rows: base.map((x) => { const lack = x.want - x.made; return { form: x.c.form, id: x.p.id, name: x.p.name, plan: x.c.cups, cup: x.cup, made: x.made, diff: x.cup + x.made - x.c.cups, miss: lack > 0 ? x.p.recipe.filter((r) => short.some((s) => s.id === r.id)).map((r) => nameOf(r.id)) : [], self: x.made > 0 ? x.p.recipe.filter((r) => self(r.id)).map((r) => nameOf(r.id)) : [] }; }),
-    short, rest: Object.entries(have).filter(([id, g]) => item(id) && g - (lackG[id] || 0) > 0.5).map(([id, g]) => ({ id, name: nameOf(id), g: Math.round((g - (lackG[id] || 0)) * 10) / 10 })),
+    rows: base.map((x) => ({ form: x.c.form, id: x.p.id, name: x.p.name, plan: x.c.cups, cup: x.cup, made: x.made, diff: x.cup + x.made - x.c.cups, miss: x.want > x.made ? x.p.recipe.filter((r) => item(r.id) && short.some((s) => s.id === r.id)).map((r) => nameOf(r.id)) : [], self: x.made > 0 ? x.p.recipe.filter((r) => self(r.id)).map((r) => nameOf(r.id)) : [] })),
+    short, rest: Object.entries(total).filter(([id, g]) => item(id) && all[id] - g > 0.5).map(([id, g]) => ({ id, name: nameOf(id), g: Math.round((all[id] - g) * 10) / 10 })),
   };
 }
 
-// ===== Phiếu theo kế hoạch: app tự tính, người dùng chỉ chỉnh số ly (Tùng 28/12 11:49) =====
-/** cups: tổng số ly muốn giao cho chi nhánh (tính cả đã giao) khi chỉnh khác kế hoạch; extra: vật tư, bột giao kèm; skip: chưa giao lần này. */
-export type SlipEdit = { cups: Record<string, Record<string, number>>; extra: Record<string, Record<string, number>>; skip: Record<string, boolean> };
-export const noEdit = (): SlipEdit => ({ cups: {}, extra: {}, skip: {} });
+// ===== Phiếu theo kế hoạch: app điền sẵn, người dùng đổi được từng dòng (Tùng 28/12 11:49, 14:36) =====
+/** qty: số người dùng đã gõ cho một dòng, thay hẳn số app điền; gồm cả hàng thêm ngoài kế hoạch. skip: chưa giao lần này. */
+export type SlipEdit = { qty: Record<string, DraftQty>; skip: Record<string, boolean> };
+export const noEdit = (): SlipEdit => ({ qty: {}, skip: {} });
 /**
- * Chia kho bếp cho mọi chi nhánh của kế hoạch, ra số lượng từng dòng phiếu. Thứ tự lấy: ly đã đong → gam của chi nhánh nhận theo gam → vật tư, bột →
- * phần ly chưa đong thì giao bằng nguyên liệu, chỉ lấy khi đủ mọi loại cho cả ly để không giao lẻ loại không làm được gì. Kho thiếu thì chia bớt theo tỷ lệ, không bao giờ quá kho (trừ vật tư, bột do người dùng gõ).
+ * Điền sẵn phiếu cho mọi chi nhánh của kế hoạch. Ly đã đong ở Chế biến thì giao ly; phần ly còn lại giao bằng từng nguyên liệu (Tùng 28/12 14:36), mỗi loại tính riêng,
+ * trừ phần chi nhánh đang có. Loại không phải chế biến không tự giao kèm, trừ khi đã chọn trong kế hoạch. Dòng người dùng đã gõ giữ khỏi kho trước, phần còn lại chia cho các dòng khác;
+ * kho thiếu thì chia theo tỷ lệ, số app điền không bao giờ quá kho.
+ * need: số mỗi dòng cần trước khi so với kho.
  */
-export function planSlips(f: Flow, plan: FlowPlan, rows: Row[], e: SlipEdit): { d: Record<string, DraftQty>; goal: Record<string, Record<string, number>> } {
-  const os = f.outlets.map((o) => o.id).filter((o) => !e.skip[o] && plan.cups.some((c) => c.outlet_id === o)), d: Record<string, DraftQty> = Object.fromEntries(os.map((o) => [o, {}])), goal: Record<string, Record<string, number>> = Object.fromEntries(os.map((o) => [o, {}]));
-  const pool: Record<string, number> = Object.fromEntries(rows.map((r) => [r.key, Math.floor(r.have + 1e-6)])), src = (o: string, id: string) => f.outlets.find((x) => x.id === o)!.src[id] === 'kitchen';
-  const put = (o: string, k: string, q: number) => { if (q > 0) d[o][k] = (d[o][k] || 0) + q; };
-  const share = (k: string, l: { o: string; q: number }[]) => { const h = pos(pool[k]), t = l.reduce((a, x) => a + x.q, 0), g = t <= h ? l.map((x) => x.q) : byRatio(h, l.map((x) => x.q)); l.forEach((x, i) => put(x.o, k, g[i])); pool[k] = h - g.reduce((a, x) => a + x, 0); };
-  for (const c of shareCups(f, plan)) share(`l|${c.product_id}`, c.rows.filter((r) => os.includes(r.outlet_id)).map((r) => { const sent = sentCups(plan, r.outlet_id, c.product_id), n = e.cups[r.outlet_id]?.[c.product_id] ?? sent + Math.max(r.left, r.give); goal[r.outlet_id][c.product_id] = n; return { o: r.outlet_id, q: pos(n - sent) }; }));
-  const need: Record<string, Record<string, number>> = {}, add = (k: string, o: string, q: number) => { (need[k] ||= {})[o] = (need[k][o] || 0) + q; };
-  for (const l of plan.lines) if (l.raw_id && os.includes(l.outlet_id)) add(l.raw_id, l.outlet_id, l.qty - plan.sent.filter((s) => s.outlet_id === l.outlet_id && s.item_id === l.item_id).reduce((a, s) => a + s.qty, 0));
-  for (const c of plan.cups) if (c.form === 'gram' && os.includes(c.outlet_id)) {
-    const n = (goal[c.outlet_id][c.product_id] = e.cups[c.outlet_id]?.[c.product_id] ?? c.cups);
-    if (n !== c.cups) for (const r of f.products.find((p) => p.id === c.product_id)?.recipe || []) if (f.items.some((i) => i.id === r.id) && src(c.outlet_id, r.id)) add(r.id, c.outlet_id, (n - c.cups) * r.g);
+export function planSlips(f: Flow, plan: FlowPlan, rows: Row[], e: SlipEdit): { d: Record<string, DraftQty>; need: Record<string, DraftQty> } {
+  const os = f.outlets.filter((o) => !e.skip[o.id] && planOutlets(plan).includes(o.id)).map((o) => o.id), d: Record<string, DraftQty> = Object.fromEntries(os.map((o) => [o, {}])), need: Record<string, DraftQty> = Object.fromEntries(os.map((o) => [o, {}]));
+  const pool: DraftQty = Object.fromEntries(rows.map((r) => [r.key, Math.floor(r.have + 1e-6)])), own = (o: string, k: string) => e.qty[o]?.[k] != null, isItem = (id: string) => f.items.some((i) => i.id === id);
+  const recipe = (pid: string) => f.products.find((p) => p.id === pid)?.recipe || [], src = (o: string, id: string) => isItem(id) && f.outlets.find((x) => x.id === o)!.src[id] === 'kitchen';
+  for (const o of os) for (const [k, q] of Object.entries(e.qty[o] || {})) { if (q > 0) d[o][k] = q; pool[k] = pos((pool[k] || 0) - q); }
+  const share = (k: string, all: { o: string; q: number }[]) => {
+    for (const x of all) if (x.q > 0) need[x.o][k] = (need[x.o][k] || 0) + x.q;
+    const l = all.filter((x) => x.q > 0 && !own(x.o, k)), h = pos(pool[k]), g = l.reduce((a, x) => a + x.q, 0) <= h ? l.map((x) => x.q) : byRatio(h, l.map((x) => x.q));
+    l.forEach((x, i) => { if (g[i] > 0) d[x.o][k] = (d[x.o][k] || 0) + g[i]; }); pool[k] = h - g.reduce((a, x) => a + x, 0);
+  };
+  const sent = (o: string, item: string) => plan.sent.filter((s) => s.outlet_id === o && s.item_id === item).reduce((a, s) => a + s.qty, 0);
+  // Ly đã đong cho nơi nào thì về nơi đó trước, kể cả nơi kế hoạch định giao nguyên liệu; ly đong mà không ghi nơi nhận thì bù cho nơi kế hoạch còn thiếu ly
+  for (const p of f.products) {
+    const k = `l|${p.id}`, kept = os.map((o) => ({ o, q: keptFor(plan, o, p.id) }));
+    share(k, kept);
+    share(k, os.map((o, i) => { const c = plan.cups.find((x) => x.outlet_id === o && x.product_id === p.id && x.form === 'cup'); return { o, q: c && !own(o, k) ? Math.min(pos(c.cups - sentCups(plan, o, p.id) - kept[i].q), pos(rows.find((r) => r.key === k)?.have)) : 0 }; }));
   }
-  for (const [id, m] of Object.entries(need)) share(`san|${id}`, Object.entries(m).map(([o, q]) => ({ o, q: Math.ceil(pos(q) - 1e-6) })));
-  for (const l of plan.lines) if (!l.raw_id && os.includes(l.outlet_id) && e.extra[l.outlet_id]?.[`i|${l.item_id}`] == null) share(`i|${l.item_id}`, [{ o: l.outlet_id, q: pos(l.qty - plan.sent.filter((s) => s.outlet_id === l.outlet_id && s.item_id === l.item_id).reduce((a, s) => a + s.qty, 0)) }]);
-  for (const o of os) for (const [k, q] of Object.entries(e.extra[o] || {})) { put(o, k, q); pool[k] = pos((pool[k] || 0) - q); }
-  // Ly chưa đong: thêm dần từng ly cho món đang thiệt nhất, mỗi ly phải đủ mọi loại
-  const now: Drafts = Object.fromEntries(os.map((o) => [o, { qty: d[o], plan_id: plan.id, client_id: '' }])), left: Record<string, Record<string, number>> = {}, more: Record<string, Record<string, number>> = {};
-  const open = os.flatMap((o) => { const c = cupCheck(f, plan, o, rows, now, goal[o]); left[o] = c.left; more[o] = {}; return c.rows.filter((x) => x.form === 'cup' && goal[o][x.id] > x.cup + x.made).map((x) => ({ o, n: x.cup + x.made, want: goal[o][x.id], rec: (f.products.find((p) => p.id === x.id)?.recipe || []).filter((r) => !f.items.some((i) => i.id === r.id) || src(o, r.id)) })); });
-  while (open.length) {
-    open.sort((a, b) => a.n / a.want - b.n / b.want);
-    const x = open[0], take = x.rec.map((r) => { const own = Math.min(r.g, pos(left[x.o][r.id])), it = f.items.some((i) => i.id === r.id), ratio = it ? 1 : f.others.find((z) => z.id === r.id)?.ratio || 1; return { id: r.id, own, k: it ? `san|${r.id}` : `i|${r.id}`, q: (r.g - own) / ratio, powder: f.powders.some((p) => p.id === r.id) }; });
-    // Cacao, matcha không tự giao kèm: chi nhánh hết thì chỉ báo (Tùng 25/12 11:07)
-    if (x.n >= x.want || take.some((t) => t.q > 0.01 && (t.powder || t.q > pos(pool[t.k]) + 0.01))) { open.shift(); continue; }
-    for (const t of take) { left[x.o][t.id] = pos(left[x.o][t.id]) - t.own; if (t.q > 0.01) { pool[t.k] -= t.q; more[x.o][t.k] = (more[x.o][t.k] || 0) + t.q; } }
-    x.n++;
-  }
-  // Làm tròn lên cả gam ở từng nơi, nhưng tổng không quá kho
-  for (const o of os) for (const [k, q] of Object.entries(more[o])) put(o, k, Math.max(0, Math.min(Math.ceil(q - 1e-6), Math.floor((rows.find((r) => r.key === k)?.have || 0) + 1e-6) - os.reduce((a, x) => a + (d[x][k] || 0), 0))));
-  return { d, goal };
+  const grams = (l: { o: string; id: string; q: number }[]) => { for (const i of f.items) share(`san|${i.id}`, l.filter((x) => x.id === i.id).map((x) => ({ o: x.o, q: Math.ceil(pos(x.q) - 1e-6) }))); };
+  // Nơi nhận theo nguyên liệu: đúng số gam đã chốt, trừ phần đã nằm trong ly đong sẵn
+  const poured = (o: string, pid: string) => (d[o][`l|${pid}`] || 0) + (d[o][`ld|${pid}`] || 0) + plan.sent.filter((s) => s.outlet_id === o && s.product_id === pid).reduce((a, s) => a + s.qty, 0);
+  grams(plan.lines.filter((l) => l.raw_id && os.includes(l.outlet_id)).map((l) => ({ o: l.outlet_id, id: l.raw_id!, q: l.qty - sent(l.outlet_id, l.item_id) - plan.cups.filter((c) => c.outlet_id === l.outlet_id && c.form === 'gram').reduce((a, c) => a + Math.min(c.cups, poured(l.outlet_id, c.product_id)) * (recipe(c.product_id).find((r) => r.id === l.raw_id)?.g || 0), 0) })));
+  for (const l of plan.lines) if (!l.raw_id && os.includes(l.outlet_id)) share(`i|${l.item_id}`, [{ o: l.outlet_id, q: pos(l.qty - sent(l.outlet_id, l.item_id)) }]);
+  // Nơi nhận theo ly mà chưa đong: phần chi nhánh còn thiếu, không quá đúng công thức của số ly chưa đong
+  const now = asDrafts(plan, d);
+  grams(os.flatMap((o) => { const c = cupCheck(f, plan, o, rows, now), rest = c.rows.filter((x) => x.form === 'cup' && x.plan > x.cup); return c.short.filter((s) => src(o, s.id)).map((s) => ({ o, id: s.id, q: Math.min(s.g, rest.reduce((a, x) => a + (x.plan - x.cup) * (recipe(x.id).find((r) => r.id === s.id)?.g || 0), 0)) })); }));
+  return { d, need };
 }
-/** Bột, hàng dùng ngay mà chi nhánh thiếu và bếp đang có: giao kèm thì làm thêm được ly. Trả về số cần thêm, trống nếu thêm cũng không ra ly nào. */
-export function slipAdds(f: Flow, plan: FlowPlan, rows: Row[], e: SlipEdit, o: string): { key: string; name: string; q: number; unit: string }[] {
-  const lack = (x: SlipEdit) => { const { d, goal } = planSlips(f, plan, rows, x), c = cupCheck(f, plan, o, rows, asDrafts(plan, d), goal[o]); return { n: c.rows.reduce((a, r) => a + pos((goal[o]?.[r.id] ?? r.plan) - r.cup - r.made), 0), c, d }; };
-  const now = lack(e), l = now.c.short.filter((x) => x.key.startsWith('i|') && Math.floor(x.kitchen + 1e-6) > 0).map((x) => ({ key: x.key, name: x.name, q: Math.min(x.g, Math.floor(x.kitchen + 1e-6)), unit: rows.find((r) => r.key === x.key)?.unit || 'g' }));
-  return l.length && lack(withAdds(e, o, l, now.d[o])).n < now.n ? l : [];
+/** Hàng không phải chế biến (đậu phộng, cacao, matcha, thanh long) mà chi nhánh thiếu, cộng loại đã chọn giao kèm lúc lập kế hoạch: người giao chọn có giao không (Tùng 28/12 14:29).
+ * lack: chi nhánh thiếu bao nhiêu nếu phiếu này không giao; q: số gợi ý, không quá kho bếp. */
+export type DryNeed = { key: string; name: string; unit: string; lack: number; have: number; q: number };
+export function dryNeeds(f: Flow, plan: FlowPlan, rows: Row[], d: Drafts, o: string): DryNeed[] {
+  const keys = f.others.map((x) => `i|${x.id}`), qty = Object.fromEntries(Object.entries(d[o]?.qty || {}).filter(([k]) => !keys.includes(k))), short = cupCheck(f, plan, o, rows, { ...d, [o]: { qty, plan_id: plan.id, client_id: '' } }).short;
+  return f.others.map((x) => { const key = `i|${x.id}`, left = pos(plan.lines.filter((l) => l.outlet_id === o && l.item_id === x.id).reduce((a, l) => a + l.qty, 0) - plan.sent.filter((s) => s.outlet_id === o && s.item_id === x.id).reduce((a, s) => a + s.qty, 0)), lack = short.find((s) => s.key === key)?.g || 0, have = Math.floor(pos(rows.find((r) => r.key === key)?.have) + 1e-6);
+    return { key, name: x.name, unit: x.unit, lack, have, q: Math.min(Math.max(left, lack), have), planned: left > 0.5 }; }).filter((x) => x.lack > 0 || x.planned);
 }
-export const withAdds = (e: SlipEdit, o: string, l: { key: string; q: number }[], now: DraftQty = {}): SlipEdit => ({ ...e, extra: { ...e.extra, [o]: { ...e.extra[o], ...Object.fromEntries(l.map((x) => [x.key, (now[x.key] || 0) + x.q])) } } });
 export const asDrafts = (plan: FlowPlan, d: Record<string, DraftQty>, ids: Record<string, string> = {}): Drafts => Object.fromEntries(Object.entries(d).map(([o, qty]) => [o, { qty, plan_id: plan.id, client_id: ids[o] || '' }]));
