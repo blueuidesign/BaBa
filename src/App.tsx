@@ -210,7 +210,7 @@ function AppScreens() {
       <Route path="/bep/ke-hoach/xong" element={<FlowGate title="Kế hoạch nấu-giao" old={<Navigate to="/bep/ke-hoach" replace />}>{(f) => <PlanDone f={f} />}</FlowGate>} />
       <Route path="/bep/ke-hoach/lich-su" element={<PlanHistory />} />
       <Route path="/bep/ke-hoach/lich-su/:id" element={<PlanDetail />} />
-      <Route path="/bep/chia-hang" element={<FlowGate title="Chia cho chi nhánh" old={<SharePlan />}>{(f, r) => (f.kitchen ? <FlowTransfer f={f} reload={r} share /> : <Navigate to="/" replace />)}</FlowGate>} />
+      <Route path="/bep/chia-hang" element={<FlowGate title="Phiếu giao mới" old={<SharePlan />}>{(f, r) => (f.kitchen ? <Navigate to="/giao-hang/moi" replace /> : <Navigate to="/" replace />)}</FlowGate>} />
       <Route path="/giao-hang" element={<TransferList />} />
       <Route path="/giao-hang/moi" element={<FlowGate title="Phiếu giao mới" old={<TransferNew />}>{(f, r) => (f.kitchen ? <FlowTransfer f={f} reload={r} /> : <TransferNew />)}</FlowGate>} />
       <Route path="/giao-hang/:id/soan" element={<PickList />} />

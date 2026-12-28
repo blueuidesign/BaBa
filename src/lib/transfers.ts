@@ -102,7 +102,7 @@ export function stateLabel(t: Pick<Transfer, 'state'>): string {
 }
 /** Bốn nhóm của phiếu (PG03–PG08): ly chia sẵn, đã chế biến, gốc bột syrup, vật tư. */
 export type GroupKey = 'cups' | 'done' | 'raw' | 'pack';
-export const GROUP_TITLE: Record<GroupKey, string> = { cups: 'Đã chia theo ly', done: 'Đã chế biến', raw: 'Gốc, bột, syrup', pack: 'Vật tư' };
+export const GROUP_TITLE: Record<GroupKey, string> = { cups: 'Đã chia theo ly', done: 'Nguyên liệu sẵn dùng', raw: 'Gốc, bột, syrup', pack: 'Vật tư' };
 export const groupOf = (l: Pick<TransferLine, 'product_id' | 'state' | 'grp'>): GroupKey => (l.product_id ? 'cups' : l.state === 'san' || l.state === 'dong' ? 'done' : l.grp === 'packaging' ? 'pack' : 'raw');
 export function groupLines(lines: TransferLine[]): { key: GroupKey; title: string; lines: TransferLine[] }[] {
   return (['cups', 'done', 'raw', 'pack'] as GroupKey[]).map((key) => ({ key, title: GROUP_TITLE[key], lines: lines.filter((l) => groupOf(l) === key) })).filter((g) => g.lines.length);

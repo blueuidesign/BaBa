@@ -253,3 +253,22 @@ Chưa kiểm: chưa có code mới nên chưa chạy test; bảng trên là đ�
 - **Chia ly** điền sẵn đúng số ly kế hoạch, luôn vào Sẵn dùng. Quá gam sẵn dùng thì báo đỏ và không cho ghi; giảm tay hoặc bấm Giảm cho vừa hàng đang có (chia đều theo tỷ lệ). Bỏ ghi bù "làm từ trước mà quên ghi" trên màn; máy chủ vẫn nhận.
 - **Phiếu giao có hai cách.** Theo kế hoạch: đối chiếu phiếu với kế hoạch, và xem nguyên liệu kế hoạch không giao (matcha, cacao, hàng dùng ngay) chi nhánh còn đủ không. Chỉ nhắc, không chặn. Giao độc lập (`solo`): không đối chiếu, phiếu không gắn kế hoạch nên không tính là đã giao.
 - **Tạm giả định, chờ Tùng, Hà:** ly matcha, cacao đong sẵn ở bếp đã có bột. Nếu bột cho lúc bán thì phải sửa chỗ trừ kho.
+
+## 22. Bốn bước Chế biến, một màn Phiếu giao (Tùng 28/12 11:17–11:23, mới nhất, thay các mục trên; migration 0231; CT25–CT30, PG27–PG31)
+
+- **Ngâm/Sơ chế** gồm ngâm hạt và luộc bắp (`soak_batches.method = 'luoc'`). Bắp gõ theo trái (`piece_g` 150 g), kho vẫn giữ gam. Dưới ô số chỉ một câu "Kho còn … gốc, thiếu …". Thiếu vẫn ghi được, sổ âm.
+- **Chế biến** chỉ ghi lúc mang đi. Hàng đã sơ chế điền sẵn mang hết; thanh màu tách phần có sẵn từ trước, vừa sơ chế, chưa sơ chế (`prepSplit`). Loại không cần sơ chế (mè, bí đỏ) lấy thẳng kho gốc theo kế hoạch.
+- **Chế biến được** là chỗ cân và tổng quan mọi loại: có sẵn, vừa được, đang làm, còn thiếu. Điều, óc chó, hạnh nhân chỉ ngâm nên vớt ra cân ở đây.
+- **Chia ly** không còn Để ở bếp. Bấm tiếp ra màn **Tổng hợp chế biến** (`wrapRows`): ly từng món và từng nguyên liệu (có, chia ly, còn lại, thừa thiếu so kế hoạch). Xác nhận xong mới ghi. Xác nhận không khóa, vẫn quay lại làm thêm được.
+- **Phiếu giao chỉ một màn** (`/giao-hang/moi`; `/bep/chia-hang` chuyển về đây). Thẻ "<chi nhánh> làm được" (`cupCheck`): ly đong sẵn cộng số ly làm được từ nguyên liệu chi nhánh đang có, đang trên đường và trên phiếu. Nguyên liệu dùng chung thì chia dần từng ly cho món đang thiệt nhất. Nút Thêm hết đưa nguyên liệu còn thiếu vào phiếu (`gramFill`).
+- **Giao nguyên liệu thay cho ly** thì đổi ra số ly đã giao (`gramCups`), kế hoạch không đòi chế biến, chia, giao lại phần đó.
+
+## 23. Phiếu theo kế hoạch tự chia, thứ tự Ngâm/Sơ chế (Tùng 28/12 11:49–11:50, thay phần Phiếu giao của mục 22; PG27–PG31, CT25)
+
+- **Thứ tự** (`prepRank`, xếp một lần lúc đọc dữ liệu nên mọi màn giống nhau): ngâm rồi hấp, ngâm rồi rang, ngâm vớt ra là cân, luộc, rồi loại không sơ chế. Lý do: ngâm lâu nhất nên làm trước, luộc xong ngay nên làm sau.
+- **Tab Theo kế hoạch / Giao độc lập** nằm trên cùng, trước phần chọn chi nhánh.
+- **Theo kế hoạch** (`PlanSlip.tsx`): bảng số ly mỗi chi nhánh có được so với kế hoạch, thẻ từng chi nhánh (giao gì, kho thiếu loại nào), bảng hàng lấy từ kho bếp. Một nút gửi mọi phiếu. Chi nhánh nào chưa giao thì bấm Để giao sau.
+- **App chia kho** (`planSlips`): ly đã đong trước, rồi gam của nơi nhận theo gam, rồi vật tư. Ly kế hoạch chưa đong thì giao bằng nguyên liệu, chỉ khi đủ mọi loại cho cả ly. Kho thiếu thì chia bớt theo tỷ lệ, không quá kho.
+- **Chỉnh phiếu** theo số ly từng món, gam tự tính. Chỉ vật tư và bột có ô gõ số. Cacao, matcha không tự giao kèm; chi nhánh hết thì hiện nút Giao kèm.
+- **Giao độc lập** giữ cách cũ: chọn chi nhánh, gõ số tùy ý, không tính vào kế hoạch.
+- `fn_flow.sent` trả mọi hàng trên phiếu theo kế hoạch, kể cả bột giao kèm, để lần sau không đòi giao lại.

@@ -12,11 +12,11 @@ export default function FlowTasks({ f, returns }: { f: Flow; returns?: { id: str
   else {
     const x = planTodo(f, p);
     rows.push({ t: name, s: cupsWord(p, kit), st: '', to: '/bep/ke-hoach', done: true });
-    rows.push(x.soak.length ? { t: 'Ngâm', s: `Còn ${x.soak.length} loại`, st: 'Mở', to: '/bep/che-bien?buoc=ngam' } : { t: 'Ngâm', s: 'Đã ngâm đủ', st: '', to: '/bep/che-bien?buoc=ngam', done: true });
-    rows.push({ t: 'Chế biến rồi cân', s: x.cook ? `Còn ${x.cook} loại${f.cooking.length ? `, ${f.cooking.length} nồi chưa cân` : ''}` : 'Đủ đồ đã nấu', st: x.cook ? 'Mở' : '', to: '/bep/che-bien?buoc=nau', done: !x.cook });
+    rows.push(x.soak.length ? { t: 'Ngâm/Sơ chế', s: `Còn ${x.soak.length} loại`, st: 'Mở', to: '/bep/che-bien?buoc=ngam' } : { t: 'Ngâm/Sơ chế', s: 'Đã đủ', st: '', to: '/bep/che-bien?buoc=ngam', done: true });
+    rows.push({ t: 'Chế biến rồi cân', s: x.cook ? `Còn ${x.cook} loại${f.cooking.length ? `, ${f.cooking.length} nồi chưa cân` : ''}` : 'Đủ đồ đã nấu', st: x.cook ? 'Mở' : '', to: `/bep/che-bien?buoc=${f.cooking.length ? 'duoc' : 'nau'}`, done: !x.cook });
     if (x.cupAll) rows.push({ t: 'Chia ly', s: x.cups ? `Còn ${x.cups} ly` : 'Đã chia đủ', st: x.cups ? 'Mở' : '', to: '/bep/che-bien?buoc=chia', done: !x.cups });
     const l = kit ? notSent(f, p) : [];
-    if (kit) rows.push({ t: 'Soạn hàng, giao', s: l.length ? `Còn ${l.map((o) => f.outlets.find((z) => z.id === o)?.name).join(', ')}` : 'Đã giao đủ', st: l.length ? 'Mở' : '', to: p.cups.some((c) => c.form === 'cup') ? '/bep/chia-hang' : '/giao-hang/moi', done: !l.length });
+    if (kit) rows.push({ t: 'Soạn hàng, giao', s: l.length ? `Còn ${l.map((o) => f.outlets.find((z) => z.id === o)?.name).join(', ')}` : 'Đã giao đủ', st: l.length ? 'Mở' : '', to: '/giao-hang/moi', done: !l.length });
     if (rows.every((r) => r.done) || (kit && p.sent.length > 0)) rows.push({ t: 'Hoàn thành kế hoạch', s: 'Xong thì mới lập được kế hoạch mới', st: 'Mở', to: '/bep/ke-hoach/hoan-thanh' });
   }
   if ((returns || []).length) rows.push({ t: 'Nhận hàng trả về', s: returns!.map((r) => r.from_name).join(', '), st: 'Nhận', to: returns!.length === 1 ? `/giao-hang/${returns![0].id}` : '/giao-hang' });
