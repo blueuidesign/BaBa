@@ -1302,15 +1302,22 @@
    "x": 2350,
    "y": 32800,
    "w": 390,
-   "h": 1526,
+   "h": 1546,
    "title": "PG41 · Phiếu theo kế hoạch: bếp dư tô vàng đậm, thiếu tô đỏ"
   },
   "PG42.dc.html": {
    "x": 2820,
    "y": 32800,
    "w": 390,
-   "h": 1519,
+   "h": 1529,
    "title": "PG42 · Chi nhánh đang có đủ nguyên liệu: ghi rõ đã có, không giao thêm"
+  },
+  "PG43.dc.html": {
+   "x": 3290,
+   "y": 32800,
+   "w": 390,
+   "h": 1546,
+   "title": "PG43 · Bấm Giao luôn: phần lẻ vào phiếu, bếp hết dư"
   }
  },
  "order": [
@@ -1490,7 +1497,8 @@
   "CT43.dc.html",
   "CT44.dc.html",
   "PG41.dc.html",
-  "PG42.dc.html"
+  "PG42.dc.html",
+  "PG43.dc.html"
  ],
  "notes": {
   "row_chua_nhan_hang": {
@@ -1650,9 +1658,9 @@
   "row_dong_ly_0": {
    "x": 0,
    "y": 32500,
-   "text": "KG35–KG36, CT42–CT44, PG41–PG42 · ĐÃ LÊN APP 28/12: đong ly vào lọ nhỏ mặc định 0, không so với số ly kế hoạch; phiếu giao tô vàng đậm loại bếp dư, đỏ loại bếp thiếu (Tùng 28/12 16:14, 16:18; thay KG33, KG34, CT28–CT30, PG36, PG37). Số trên hình là số mẫu",
+   "text": "KG35–KG36, CT42–CT44, PG41–PG43 · ĐÃ LÊN APP 28/12: đong ly vào lọ nhỏ mặc định 0, không so với số ly kế hoạch; phiếu giao tô vàng đậm loại bếp dư, đỏ loại bếp thiếu (Tùng 28/12 16:14–17:03; thay KG33, KG34, CT28–CT30, PG36, PG37). Số trên hình là số mẫu",
    "kind": "title1",
-   "maxW": 3210
+   "maxW": 3680
   }
  },
  "designSystems": []
