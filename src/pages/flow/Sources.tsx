@@ -1,6 +1,6 @@
 import { useState } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
-import { useApp } from '../../lib/app';
+import { useSearchParams } from 'react-router-dom';
+import { kitchenOf, useApp } from '../../lib/app';
 import { useLoad } from '../../lib/data';
 import { errorText, supabase } from '../../lib/supabase';
 import { rpcFlow } from '../../lib/flow';
@@ -8,19 +8,19 @@ import { Empty, Header, Loading, useToast } from '../../components/ui';
 import { Card, Col, LinkBtn, Seg, dm, hm, dayOfIso, line } from '../../components/FlowBits';
 import { vnToday } from '../../lib/format';
 
-/** LH01 (Tùng 25/12 10:15, 11:07): chủ cơ sở đặt ở bếp chính từng nguyên liệu mỗi chi nhánh tự nấu hay nhận từ bếp. Hiệu lực từ ngày lưu; kế hoạch đã chốt giữ cài đặt cũ. */
+/** LH01 (Tùng 25/12 10:15, 11:07): chủ cơ sở đặt ở bếp chính từng nguyên liệu mỗi chi nhánh tự nấu hay nhận từ bếp. Hiệu lực từ ngày lưu; kế hoạch đã chốt giữ cài đặt cũ.
+ * Tùng 28/12 14:08: chỉ nằm trong Thiết lập (Tài khoản → Thiết lập), không mở từ màn Kế hoạch nấu-giao. Đang ở chi nhánh thì cài cho bếp cấp hàng của chi nhánh đó. */
 type Src = 'self' | 'kitchen';
 type D = { can_edit: boolean; items: { id: string; name: string }[]; outlets: { id: string; name: string; src: Record<string, Src>; log: { at: string; from: string; by: string; name: string; source: Src }[] }[] };
 export default function Sources() {
-  const { outlet, bump } = useApp();
+  const { outlet, outlets, bump } = useApp();
   const toast = useToast();
-  const nav = useNavigate();
-  const [params] = useSearchParams(), cn = params.get('cn'), ve = params.get('ve')?.startsWith('/bep/') ? params.get('ve') : null;
+  const [params] = useSearchParams(), kid = kitchenOf(outlet), cn = params.get('cn') || (outlet?.model === 'KITCHEN' ? null : outlet?.id);
   const [pickO, setOi] = useState<number | null>(null);
   const [ed, setEd] = useState<Record<string, Record<string, Src>>>({});
   const [err, setErr] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const { data, loading, error, reload } = useLoad(async (oid) => { const { data: d, error: e } = await supabase.rpc('fn_ingredient_sources', { p_kitchen: oid }); if (e) throw e; return d as D; }, []);
+  const { data, loading, error, reload } = useLoad(async () => { if (!kid) return null; const { data: d, error: e } = await supabase.rpc('fn_ingredient_sources', { p_kitchen: kid }); if (e) throw e; return d as D; }, [kid]);
   if (!outlet) return null;
   const oi = pickO ?? Math.max(0, data?.outlets.findIndex((x) => x.id === cn) ?? 0);
   const o = data?.outlets[oi], cur = (id: string): Src => ed[o!.id]?.[id] ?? o!.src[id], today = dm(vnToday());
@@ -29,18 +29,20 @@ export default function Sources() {
   const all = data?.outlets.filter((x) => changed(x).length) || [];
   async function save() {
     setBusy(true); setErr(null);
-    try { for (const x of all) await rpcFlow('fn_save_ingredient_sources', { kitchen_id: outlet!.id, outlet_id: x.id, sources: Object.fromEntries(changed(x)) }); setEd({}); bump(); if (ve) return nav(ve, { replace: true }); toast.show('Đã lưu, áp dụng từ hôm nay'); await reload(); }
+    try { for (const x of all) await rpcFlow('fn_save_ingredient_sources', { kitchen_id: kid, outlet_id: x.id, sources: Object.fromEntries(changed(x)) }); setEd({}); bump(); toast.show('Đã lưu, áp dụng từ hôm nay'); await reload(); }
     catch (e) { setErr(`Chưa lưu được: ${errorText(e)}`); } finally { setBusy(false); }
   }
   // Gom các dòng lưu cùng một lần
   const log: { at: string; by: string; k: string[]; s: string[] }[] = [];
   for (const l of o?.log || []) { const last = log[log.length - 1], g = last && Math.abs(Date.parse(last.at) - Date.parse(l.at)) < 5000 && last.by === l.by ? last : (log.push({ at: l.at, by: l.by, k: [], s: [] }), log[log.length - 1]); (l.source === 'kitchen' ? g.k : g.s).push(l.name.toLowerCase()); }
+  const kitName = outlets.find((x) => x.id === kid)?.name;
   const fromKit = o ? data!.items.filter((i) => cur(i.id) === 'kitchen').map((i) => i.name.toLowerCase()) : [];
   return (
-    <div className="screen"><Header title="Tự nấu hay nhận từ bếp" sub={`${outlet.name}${data?.can_edit ? ' · chủ cơ sở cài đặt' : ''}`} back={ve || true} />
+    <div className="screen"><Header title="Tự nấu hay nhận từ bếp" sub={`Thiết lập${kitName ? ` · ${kitName}` : ''}`} back />
       <main className={`main no-nav ${data?.can_edit ? 'with-bar' : ''}`}>
         {error && <div className="alert error small" role="alert">Chưa tải được: {error}</div>}
-        {loading && !data && <Loading />}
+        {!kid && <Empty icon="truck" title={`${outlet.name} chưa gắn với bếp nào`} text="Admin gắn chi nhánh vào bếp ở Tài khoản → Thiết lập → Bếp và chi nhánh." />}
+        {loading && kid && !data && <Loading />}
         {data && !o && <Empty icon="truck" title="Chưa có chi nhánh nào nhận hàng từ bếp này" />}
         {data && o && <>
           {data.outlets.length > 1 && <Seg l={data.outlets.map((x) => x.name)} on={oi} set={setOi} />}
