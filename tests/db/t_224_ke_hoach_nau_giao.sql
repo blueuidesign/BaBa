@@ -90,6 +90,9 @@ begin
   insert into stock_movements (outlet_id, ingredient_id, qty_delta, reason, ref_table, ref_id, business_date) values (k, public._cooked_item(dd), 50, 'batch_in', 'test', gen_random_uuid(), d0);
   tr := fn_send_transfers(jsonb_build_object('from_outlet', k, 'transfers', jsonb_build_array(jsonb_build_object('to_outlet', a, 'solo', true, 'client_id', gen_random_uuid(), 'lines', jsonb_build_array(jsonb_build_object('raw_id', dd, 'state', 'san', 'qty', 10))))));
   perform t.ok((select plan_id is null from stock_transfers where id = (tr#>>'{transfers,0,id}')::uuid), 'giao độc lập thì không gắn kế hoạch');
+  insert into stock_movements (outlet_id, ingredient_id, qty_delta, reason, ref_table, ref_id, business_date) values (k, dd, 50, 'purchase', 'test', gen_random_uuid(), d0);
+  perform fn_send_transfers(jsonb_build_object('from_outlet', k, 'transfers', jsonb_build_array(jsonb_build_object('to_outlet', a, 'plan_id', pid, 'client_id', gen_random_uuid(), 'lines', jsonb_build_array(jsonb_build_object('ingredient_id', dd, 'qty', 20))))));
+  perform t.eq((select (z->>'qty')::numeric from jsonb_array_elements(fn_flow(k)#>'{plans,0,sent}') z where z->>'item_id' = dd::text), 20::numeric, '0231: hàng giao kèm phiếu theo kế hoạch cũng tính là đã giao');
   update delivery_plans set for_date = d0 - 5 where id = pid;
   perform t.eq(fn_flow(k)#>>'{plans,0,id}', pid::text, 'qua ngày kế hoạch vẫn còn');
   update cup_batches set created_at = created_at - interval '4 days' where outlet_id = k;

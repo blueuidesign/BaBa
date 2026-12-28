@@ -110,9 +110,13 @@ export function todaySteps(a: { me: AttRow | null; st: AttSettings; pending: str
   return steps;
 }
 
-/** Nhóm "Không bắt buộc" cuối thẻ Hôm nay (Tùng 22/12 14:31, 20:48, 20:58; thiết kế HN08–HN09): nấu nước đường khi nào cần. */
-export function optionalSteps(a: { syrupPlan: { ml: number } | null }): { key: string; icon: string; title: string; sub: string; to: string; action: string }[] {
-  const p = a.syrupPlan;
+/**
+ * Nhóm "Không bắt buộc" cuối thẻ Hôm nay (Tùng 22/12 14:31, 20:48, 20:58; thiết kế HN08–HN09): nấu nước đường khi nào cần.
+ * Dòng phụ ghi số ml còn lại trên sổ (Tùng 28/12 11:27). Sổ bằng 0 hoặc âm là có lần nấu chưa ghi hoặc chưa đếm, nên không hiện số.
+ */
+export function optionalSteps(a: { syrupPlan: { ml: number } | null; syrupMl: number | null }): { key: string; icon: string; title: string; sub: string; to: string; action: string }[] {
+  const p = a.syrupPlan, ml = (n: number) => `${n.toLocaleString('vi-VN')} ml`;
+  const left = a.syrupMl == null ? 0 : Math.round(a.syrupMl);
   return [{ key: 'syrup', icon: 'blender', title: 'Nấu nước đường', to: p ? '/nuoc-duong?buoc=2' : '/nuoc-duong', action: p ? 'Đã nấu' : 'Lên kế hoạch',
-    sub: p ? `Đang nấu, dự tính ${p.ml.toLocaleString('vi-VN')} ml` : 'Dùng khi cần nấu nước đường' }];
+    sub: p ? `Đang nấu, dự tính ${ml(p.ml)}${left > 0 ? ` · còn ${ml(left)}` : ''}` : left > 0 ? `Còn ${ml(left)}` : 'Chưa rõ còn bao nhiêu ml, nấu xong nhớ ghi' }];
 }

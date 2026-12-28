@@ -21,6 +21,8 @@ begin
     d := public._patch_once(d, $a$b.created_at >= greatest(f, now() - interval '40 hours')$a$, $b$(b.created_at >= greatest(f, now() - interval '40 hours') or b.plan_id in (select op.id from delivery_plans op where op.kitchen_id = p_outlet and op.status = 'open'))$b$);
     d := public._patch_once(d, $a$b.finished_at >= now() - interval '24 hours'$a$, $b$(b.finished_at >= now() - interval '24 hours' or b.plan_id in (select op.id from delivery_plans op where op.kitchen_id = p_outlet and op.status = 'open'))$b$);
     d := public._patch_once(d, $a$b.created_at >= now() - interval '24 hours'$a$, $b$(b.created_at >= now() - interval '24 hours' or b.plan_id in (select op.id from delivery_plans op where op.kitchen_id = p_outlet and op.status = 'open'))$b$);
+    -- Tùng 28/12 11:49: bột, hàng dùng ngay giao kèm phiếu theo kế hoạch cũng là đã giao, nếu không màn phiếu sẽ đòi giao lần nữa
+    d := public._patch_once(d, $a$ and (i.cup_of is not null or i.cooked_of is not null or i.grp = 'packaging')$a$, '');
     execute d;
   end if;
 end $do$;

@@ -51,10 +51,16 @@ describe('thẻ Hôm nay', () => {
     expect(s.find((x) => x.key === 'end')!.late).toBe(true);
   });
   it('Nấu nước đường ở nhóm Không bắt buộc, không nằm trong các bước đánh số (Tùng 22/12 20:48)', () => {
-    expect(optionalSteps({ syrupPlan: null })).toEqual([expect.objectContaining({ key: 'syrup', action: 'Lên kế hoạch', sub: 'Dùng khi cần nấu nước đường', to: '/nuoc-duong' })]);
-    expect(optionalSteps({ syrupPlan: { ml: 2500 } })[0]).toMatchObject({ action: 'Đã nấu', sub: 'Đang nấu, dự tính 2.500 ml', to: '/nuoc-duong?buoc=2' });
+    expect(optionalSteps({ syrupPlan: null, syrupMl: 1240.4 })).toEqual([expect.objectContaining({ key: 'syrup', action: 'Lên kế hoạch', sub: 'Còn 1.240 ml', to: '/nuoc-duong' })]);
+    expect(optionalSteps({ syrupPlan: { ml: 2500 }, syrupMl: 300 })[0]).toMatchObject({ action: 'Đã nấu', sub: 'Đang nấu, dự tính 2.500 ml · còn 300 ml', to: '/nuoc-duong?buoc=2' });
     const s = todaySteps({ me: me({}), st, pending: null, cashOpen: 200000, ended: false, nowHM: '08:00', photosDone: true });
     expect(s.some((x) => x.key === 'syrup' || x.to === '/nuoc-duong')).toBe(false);
+  });
+  it('Nấu nước đường: sổ bằng 0, âm hoặc chưa có thì không hiện số ml (Tùng 28/12 11:27)', () => {
+    for (const syrupMl of [0, 0.3, -1882.4, null]) {
+      expect(optionalSteps({ syrupPlan: null, syrupMl })[0].sub).toBe('Chưa rõ còn bao nhiêu ml, nấu xong nhớ ghi');
+      expect(optionalSteps({ syrupPlan: { ml: 2500 }, syrupMl })[0].sub).toBe('Đang nấu, dự tính 2.500 ml');
+    }
   });
   it('Ghi cuối ngày không chờ Chụp ảnh (Tùng 11/12 16:39)', () => {
     const st2 = { ...st, day_end_open: '08:00' };

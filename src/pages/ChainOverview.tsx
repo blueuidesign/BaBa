@@ -128,7 +128,8 @@ export function OverviewBody() {
             <section className="card">
               <div className="strong" style={{ marginBottom: 4 }}>Lãi gộp ngày</div>
               {row('Doanh thu', g(s.revenue))}{row('Giá vốn hàng đã bán', `− ${g(s.cogs)}`)}
-              <div style={{ borderTop: '1px solid var(--border)', marginTop: 4 }}>{row(`Lãi gộp${s.grossPct !== null ? ` ${s.grossPct}%` : ''}`, g(s.gross), true)}</div>
+              <div style={{ borderTop: '1px solid var(--border)', marginTop: 4 }}>{row(`Lãi gộp${s.grossPct !== null ? ` ${s.grossPct}%` : ''}`, g(s.gross), !s.packCost)}</div>
+              {s.packCost > 0 && <>{row(`Quà tặng · ${s.packs} phần`, `− ${g(s.packCost)}`)}<div style={{ borderTop: '1px solid var(--border)', marginTop: 4 }}>{row('Lãi sau quà tặng', g(s.gross - s.packCost), true)}</div></>}
             </section>
             <ShrinkCard sh={data.sh} title="Hao hụt ngày" />
           </>
@@ -189,6 +190,7 @@ function MonthView({ data, s, chain }: { data: any; s: ReturnType<typeof chainSa
       <section className="card">
         <div className="row between"><span className="strong">Lãi ròng · {chain ? 'cả chuỗi' : 'cả cụm'}</span><button type="button" className="btn quiet" onClick={() => setOpen(!open)}>{open ? 'Thu gọn' : 'Xem từng dòng'} {open ? '▴' : '▾'}</button></div>
         {row(`Lãi gộp ${b.length} chi nhánh`, g(n.gross))}
+        {n.packs > 0 && row(`Quà tặng · ${s.packs} phần`, `− ${g(n.packs)}`)}
         {row('Hao hụt', `− ${g(n.loss)}`)}
         {open && <div style={{ paddingLeft: 12 }} className="muted">{row('Tặng', `− ${g(n.gift)}`)}{row('Hủy', `− ${g(n.waste)}`)}{row('Chênh lệch khi cân', lossLabel(n.diff))}</div>}
         {row(`Vận hành ${b.length} chi nhánh`, `− ${g(n.opexBranch)}`)}

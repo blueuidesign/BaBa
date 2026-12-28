@@ -7,7 +7,7 @@ import { OutletOverride, scopeName, useApp } from '../lib/app';
 import { GROUP_COLOR, monthLabel } from '../lib/reports';
 import { addDays, addMonths, rangeOf, type Range } from '../lib/period';
 import UnpaidOrders from '../components/UnpaidOrders';
-import { GiftPackReport } from '../components/GiftPack';
+import { GiftCostLine, GiftPackReport } from '../components/GiftPack';
 import TopCustomers from './TopCustomers';
 import { supabase } from '../lib/supabase';
 import { useLoad } from '../lib/data';
@@ -258,14 +258,17 @@ function RevenueInner({ chips }: { chips?: ReactNode }) {
     }
     if (k > vnToday()) return null;
     const d = prof.g.by_day.find((x) => x.d === k);
-    const gross = d ? d.revenue - d.cogs : 0;
+    const gross = d ? d.revenue - d.cogs - (d.gift_pack_cost || 0) : 0;
     if (range === 'month' && prof.n?.months[0]) {
       const m = prof.n.months[0];
       return gross - (m.opex_total + m.depreciation) / daysInMonth(m.month);
     }
     return gross;
   };
-  const profitName = (range === 'month' && netMode) || byMonth ? 'lãi ròng' : 'lãi gộp';
+  // Quà tặng mỗi đơn (0228) là mục riêng sau lãi gộp
+  const packCost = Number(prof?.g.gift_pack_cost) || 0;
+  const afterGift = prof ? prof.g.revenue - prof.g.cogs - packCost : 0;
+  const profitName = (range === 'month' && netMode) || byMonth ? 'lãi ròng' : packCost > 0 ? 'lãi sau quà tặng' : 'lãi gộp';
   const hasProfit = canManage && !!prof && (!byMonth || !!prof.n);
   const maxV = Math.max(1, ...slots.map((s) => {
     const r = series.get(s);
@@ -355,6 +358,7 @@ function RevenueInner({ chips }: { chips?: ReactNode }) {
                 <div className="pl-line"><span>Doanh thu</span><span>{vnd(N!.revenue)}</span></div>
                 <Link className="pl-line pl-link" to={`/bao-cao/gia-von?${new URLSearchParams({ tu: from, den: lastDay, nhan: range === 'all' && !custOn ? 'Toàn bộ' : rangeLabel }).toString()}`}><span>Giá vốn hàng đã bán <Icon name="chev" size={14} sw={2.4} /></span><span>− {vnd(N!.cogs)}</span></Link>
                 <div className="pl-line"><span>Lãi gộp<small>{pct(N!.gross, N!.revenue)}% doanh thu</small></span><span>{money(N!.gross)}</span></div>
+                <GiftCostLine qty={N!.gift_pack_qty} cost={N!.gift_pack_cost} />
                 <div className="pl-line"><span>Hao hụt</span><span>− {vnd(N!.loss)}</span></div>
                 <div className="pl-line sub"><span>Chai tặng, dùng thử · {N!.gift_qty} chai</span><span>{vnd(N!.gift_cost)}</span></div>
                 <div className="pl-line sub"><span>Chai hủy · {N!.waste_qty} chai</span><span>{vnd(N!.waste_cost)}</span></div>
@@ -379,7 +383,7 @@ function RevenueInner({ chips }: { chips?: ReactNode }) {
                   <div style={{ display: 'flex', flexDirection: 'column', gap: 6, padding: '10px 12px', background: 'var(--bg-200)', borderRadius: 'var(--radius-md)' }}>
                     <div className="row between small"><span>Đã thu hồi vốn thiết bị</span><strong className="num">{num(Math.max(0, N!.recovered / (prof.n.invest_depr_total ?? prof.n.invest_total)) * 100, 0)}%</strong></div>
                     <span className="progress"><span style={{ width: `${Math.min(100, Math.max(0, (N!.recovered / (prof.n.invest_depr_total ?? prof.n.invest_total)) * 100))}%`, background: GROUP_COLOR.dau_tu }} /></span>
-                    <span className="xs muted">Đã thu hồi {money(N!.recovered)} ÷ đầu tư thiết bị {vnd(prof.n.invest_depr_total ?? prof.n.invest_total)}. Đã thu hồi = lãi gộp − hao hụt − vận hành, không trừ khấu hao. Đạt 100% là đã lấy lại đủ tiền mua thiết bị.</span>
+                    <span className="xs muted">Đã thu hồi {money(N!.recovered)} ÷ đầu tư thiết bị {vnd(prof.n.invest_depr_total ?? prof.n.invest_total)}. Đã thu hồi = lãi gộp −{N!.gift_pack_cost > 0 ? ' quà tặng −' : ''} hao hụt − vận hành, không trừ khấu hao. Đạt 100% là đã lấy lại đủ tiền mua thiết bị.</span>
                   </div>
                 )}
                 {(prof.n.deposit_total || 0) > 0 && (
@@ -399,12 +403,14 @@ function RevenueInner({ chips }: { chips?: ReactNode }) {
                 <span className="h2">Lãi gộp {periodLabel}</span>
                 <div className="pl-line"><span>Doanh thu</span><span>{vnd(prof.g.revenue)}</span></div>
                 <Link className="pl-line pl-link" to={`/bao-cao/gia-von?${new URLSearchParams({ tu: from, den: lastDay, nhan: range === 'all' && !custOn ? 'Toàn bộ' : rangeLabel }).toString()}`}><span>Giá vốn hàng đã bán <Icon name="chev" size={14} sw={2.4} /></span><span>− {vnd(prof.g.cogs)}</span></Link>
+                {packCost > 0 && <div className="pl-line"><span>Lãi gộp<small>{pct(prof.g.revenue - prof.g.cogs, prof.g.revenue)}% doanh thu</small></span><span>{money(prof.g.revenue - prof.g.cogs)}</span></div>}
+                <GiftCostLine qty={prof.g.gift_pack_qty} cost={packCost} />
                 <div className="pl-total">
-                  <span>Lãi gộp<small>{pct(prof.g.revenue - prof.g.cogs, prof.g.revenue)}% doanh thu</small></span>
-                  <span style={{ color: neg(prof.g.revenue - prof.g.cogs) }}>{money(prof.g.revenue - prof.g.cogs)}</span>
+                  <span>{packCost > 0 ? 'Lãi sau quà tặng' : 'Lãi gộp'}<small>{pct(afterGift, prof.g.revenue)}% doanh thu</small></span>
+                  <span style={{ color: neg(afterGift) }}>{money(afterGift)}</span>
                 </div>
                 {prof.g.parts_no_cost > 0 && <p className="xs" style={{ color: 'var(--warn)', margin: 0 }}>{prof.g.parts_no_cost} chai chưa có giá vốn (món chưa có công thức) nên lãi gộp đang cao hơn thật.</p>}
-                <p className="xs muted">Giá vốn là nguyên liệu, syrup, bao bì của {prof.g.parts} chai đã bán và túi đựng theo đơn, tính theo giá chuẩn. Bấm vào dòng giá vốn để xem chi tiết. Chưa trừ vận hành và khấu hao; xem báo cáo tháng.</p>
+                <p className="xs muted">Giá vốn là nguyên liệu, syrup, bao bì của {prof.g.parts} chai đã bán và túi đựng, tính theo giá chuẩn. Bấm vào dòng giá vốn để xem chi tiết. Chưa trừ vận hành và khấu hao; xem báo cáo tháng.</p>
                 {range === 'day' && prof.g.parts > 0 && <Link to={`/bao-cao/lai-gop?d=${from}`} className="text-link">Xem lãi gộp từng món →</Link>}
                 {data!.knoteOrders > 0 && <p className="xs muted">Gồm {data!.knoteOrders} đơn chép từ Knote (trước khi dùng app).</p>}
               </section>

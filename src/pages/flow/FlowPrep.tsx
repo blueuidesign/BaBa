@@ -15,6 +15,8 @@ import { agoText, allocate, cookVerb, cupTodos, fitCups, flowErrorText, hasPre, 
  * Nấu nhập hai lần: lúc mang đi thì trừ kho nguồn, nấu xong cân thì cộng đúng số cân. Không có kế hoạch vẫn ghi được từng loại.
  */
 type Ask = { kind: 'off'; name: string; q: number; est: number; raw: number; go: () => void } | { kind: 'counted'; name: string; msg: string; go: (a: 'outside' | 'counted') => void } ;
+/** Việc sơ chế xếp theo thứ tự làm (Tùng 28/12 11:49): ngâm lâu nhất nên làm trước, luộc xong ngay nên làm sau. */
+const PRE: [string, string, (i: FlowItem) => boolean][] = [['Ngâm trước', 'Ngâm xong còn hấp hoặc rang', (i) => !i.needs_boil && !i.soak_only], ['Ngâm, vớt ra là cân', 'Không phải nấu', (i) => i.soak_only && !i.needs_boil], ['Luộc', 'Luộc xong rồi tách hạt', (i) => i.needs_boil]];
 const STEPS = ['ngam', 'nau', 'duoc', 'chia'];
 /** Màu dùng chung: có sẵn từ trước, vừa làm, chưa làm. */
 const C = { old: 'var(--brand)', fresh: '#8FBCA3', todo: '#EBD3A8', rest: 'var(--border)' };
@@ -133,7 +135,7 @@ export default function FlowPrep({ f, reload }: { f: Flow; reload: () => Promise
     const all = mine.filter(hasPre), must = all.filter((i) => (wOf(i.id)?.raw || 0) > 0), rest = all.filter((i) => !must.includes(i));
     const row = (i: FlowItem) => { const x = wOf(i.id); return doRow(i, { k: `s${i.id}`, def: x?.raw ? toUnit(i, x.raw, true) : null, l: i.needs_boil ? 'Mang đi luộc' : 'Mang đi ngâm (hạt khô)', btn: `Đã ${preVerb(i)}`, go: (v) => soak(i, v), how: i.needs_boil ? 'luộc, rồi tách hạt' : i.soak_only ? 'ngâm, vớt ra cân' : `ngâm, rồi ${cookVerb(i)}`, top: needLine(i), foot: stockLine(i) }); };
     body = <>
-      {must.length > 0 ? <Card t="Cần ngâm, sơ chế">{must.map(row)}</Card> : plan ? <Card t="Không phải ngâm, sơ chế thêm" sub="Hàng đang có và đang làm đủ cho kế hoạch này." /> : null}
+      {must.length > 0 ? PRE.map(([t, sub, ok]) => { const l = must.filter(ok); return l.length > 0 && <Card key={t} t={t} sub={sub} r={<span className="xs muted">{l.length} loại</span>}>{l.map(row)}</Card>; }) : plan ? <Card t="Không phải ngâm, sơ chế thêm" sub="Hàng đang có và đang làm đủ cho kế hoạch này." /> : null}
       {addMore(rest.map(row), plan ? 'Ngâm, sơ chế loại khác' : 'Ngâm, sơ chế một loại')}
       {f.done.soaks.length > 0 && <Card t="Đã ngâm, sơ chế">{f.done.soaks.map((s) => { const i = item(s.raw_id); return i && doneRow(s.id, i.name, `${rawText(i, s.qty)} · ${preVerb(i)} ${whenTxt(s.at)}${!i.soaks.some((x) => x.id === s.id) ? ', đã lấy đi chế biến' : i.needs_boil ? '' : `, được ${agoText(now - Date.parse(s.at))}`} · ${s.by}`, () => undo('soak', s.id, `${preVerb(i)} ${rawText(i, s.qty)} ${i.name}`)); })}</Card>}
     </>;

@@ -51,7 +51,7 @@ export async function fetchFlow(outletId: string): Promise<Flow | null> {
   const { data, error } = await supabase.rpc('fn_flow', { p_outlet: outletId });
   if (error) throw error;
   if (!data?.on) return null;
-  const f = data as Flow;
+  const f = { ...(data as Flow), items: inOrder((data as Flow).items) };
   return f.kitchen ? { ...f, plans: f.plans.map((p) => ({ ...p, gram_cups: gramCups(f, p) })) } : f;
 }
 const known = new Map<string, boolean>();
@@ -218,7 +218,7 @@ export function gramCups(f: Flow, p: FlowPlan): NonNullable<FlowPlan['gram_cups'
   });
 }
 /** Số ly của kế hoạch đã giao cho một chi nhánh, tính cả phần giao bằng nguyên liệu. */
-const sentCups = (p: Pick<PlanLike, 'sent' | 'gram_cups'>, o: string, pid: string) => p.sent.filter((s) => s.outlet_id === o && s.product_id === pid).reduce((a, s) => a + s.qty, 0) + (p.gram_cups || []).filter((s) => s.outlet_id === o && s.product_id === pid).reduce((a, s) => a + s.cups, 0);
+export const sentCups = (p: Pick<PlanLike, 'sent' | 'gram_cups'>, o: string, pid: string) => p.sent.filter((s) => s.outlet_id === o && s.product_id === pid).reduce((a, s) => a + s.qty, 0) + (p.gram_cups || []).filter((s) => s.outlet_id === o && s.product_id === pid).reduce((a, s) => a + s.cups, 0);
 export function allocate(f: Flow, plans: PlanLike[]): Record<string, PlanWork> {
   const cupLots = Object.fromEntries(f.products.map((p) => [p.id, lotsOf(Math.floor(pos(p.fresh)), p.lots)]));
   const ready = Object.fromEntries(f.items.map((i) => [i.id, lotsOf(i.ready, i.lots)]));
@@ -421,6 +421,12 @@ export function lockPayload(f: Flow, d: Draft, outletId: string, clientId: strin
   const flat = (x: Record<string, Record<string, number>>) => Object.entries(x).flatMap(([outlet_id, v]) => Object.entries(v).filter(([, q]) => q > 0).map(([ingredient_id, qty]) => ({ outlet_id, ingredient_id, qty })));
   return { outlet_id: outletId, for_date: d.for_date, days: d.days, client_id: clientId, expected_plan: d.id, cups: m.cups, extra: flat(d.extra), pack: flat(d.pack) };
 }
+/**
+ * Thứ tự làm việc, dùng chung cho mọi màn (Tùng 28/12 11:49): ngâm trước vì lâu nhất (loại còn phải hấp, rồi loại rang, rồi loại vớt ra là xong), luộc sau vì làm xong ngay, cuối cùng là loại không cần sơ chế.
+ * Trong một nhóm thì giữ thứ tự của danh mục.
+ */
+export const prepRank = (i: Pick<FlowItem, 'needs_soak' | 'needs_boil' | 'soak_only' | 'final'>) => (i.needs_boil ? 3 : i.soak_only ? 2 : i.needs_soak ? (i.final === 'rang' ? 1 : 0) : 4);
+export const inOrder = <T extends Pick<FlowItem, 'needs_soak' | 'needs_boil' | 'soak_only' | 'final'>>(l: T[]): T[] => l.map((x, k) => ({ x, k })).sort((a, b) => prepRank(a.x) - prepRank(b.x) || a.k - b.k).map((z) => z.x);
 /** Phải ngâm hoặc luộc trước rồi mới chế biến tiếp (luộc bắp là sơ chế, Tùng 28/12 11:17). */
 export const hasPre = (i: Pick<FlowItem, 'needs_soak' | 'needs_boil'> | undefined) => !!i && (i.needs_soak || i.needs_boil);
 export const preVerb = (i: FlowItem) => (i.needs_boil ? 'luộc' : 'ngâm');

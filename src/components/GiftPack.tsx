@@ -1,7 +1,7 @@
 import { supabase } from '../lib/supabase';
 import { fetchGiftProgram } from '../lib/giftPack';
 import { useLoad } from '../lib/data';
-import { ddmm, num } from '../lib/format';
+import { ddmm, num, vnd } from '../lib/format';
 
 /** Ảnh nhỏ túi quà của chương trình tặng quà mỗi đơn (0208). */
 export function GiftThumb({ size = 44, off }: { size?: number; off?: boolean }) {
@@ -32,8 +32,8 @@ export function GiftPackReport({ from, to }: { from: string; to: string }) {
     return { given: given.count || 0, skipped: skipped.count || 0, program };
   }, [from, to]);
   const p = data?.program;
-  const running = !!p?.from && p.from < to && (!p.to || p.to >= from);
-  if (!data || (!running && !data.given && !data.skipped)) return null;
+  // Không có phần quà nào thì ẩn, không để 0 phần (Tùng 28/12 10:59)
+  if (!data?.given) return null;
   const note = [p?.from && p.from >= from && p.from < to ? `Từ ${ddmm(p.from)}` : '', data.skipped ? `${num(data.skipped)} đơn không tặng` : ''].filter(Boolean).join(' · ');
   return (
     <section className="card" style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: '10px 16px 10px 10px' }}>
@@ -41,5 +41,19 @@ export function GiftPackReport({ from, to }: { from: string; to: string }) {
       <span className="grow"><span className="strong" style={{ display: 'block' }}>Quà đã tặng</span><span className="xs muted">{note || 'Mỗi đơn một phần quà'}</span></span>
       <span style={{ whiteSpace: 'nowrap' }}><span className="num" style={{ fontSize: 22, fontWeight: 700, color: 'var(--ink-brand)' }}>{num(data.given)}</span> <span className="small muted">phần</span></span>
     </section>
+  );
+}
+
+/** Mục Quà tặng riêng, trừ sau Lãi gộp (0228, thiết kế TQ11–TQ13). Kỳ không có quà thì không hiện. */
+export function GiftCostLine({ qty, cost }: { qty?: number; cost?: number }) {
+  const n = Number(qty) || 0;
+  if (!n || !cost) return null;
+  const unit = cost / n;
+  return (
+    <div className="pl-line">
+      <span className="row" style={{ gap: 6, alignItems: 'baseline' }}><span className="sw" style={{ width: 8, height: 8, borderRadius: 2, background: '#B98A3A' }} />
+        <span>Quà tặng<small>{num(n)} phần{Number.isInteger(unit) ? ` × ${vnd(unit)}` : ''}</small></span></span>
+      <span>− {vnd(cost)}</span>
+    </div>
   );
 }

@@ -4,17 +4,18 @@ import { useApp } from '../../lib/app';
 import { useLoad } from '../../lib/data';
 import { uuid } from '../../lib/format';
 import { flowErrorText, hintOf, openPlan, rpcFlow, type Flow } from '../../lib/flow';
-import { cupCheck, fetchRows, fillFromPlan, gramFill, heldBy, overStock, packLack, sizeOf, toLines, unitOf, type Drafts, type Row } from '../../lib/flowTransfer';
+import { fetchRows, heldBy, overStock, sizeOf, toLines, unitOf, type Drafts, type Row } from '../../lib/flowTransfer';
 import { GROUP_TITLE, type GroupKey } from '../../lib/transfers';
 import { Header, Icon, Loading, confirmDialog } from '../../components/ui';
+import PlanSlip from './PlanSlip';
 import { MiniStep } from '../../components/WeighParts';
 import { Card, Choice, Col, CupRow, Kp, LinkBtn, Num, Seg, Sheet, dm, g1, green, line, numOf, nw, plain, red, warnC } from '../../components/FlowBits';
 
 /** Phiếu giao của bếp (KG11, KG12, KG17–KG20, CT06): nhiều phiếu một lượt, đối chiếu kho ngay lúc nhập, xem lại mọi chi nhánh rồi gửi một lần.
- * Tùng 25/12 17:58: hai cách, Theo kế hoạch (điền sẵn, đối chiếu cả hàng chi nhánh còn) hoặc Giao độc lập (không đối chiếu, không tính vào kế hoạch). */
+ * Tùng 25/12 17:58, 28/12 11:49: hai cách. Theo kế hoạch thì app tự chia, xem tổng quan rồi gửi (PlanSlip.tsx). Giao độc lập là màn dưới đây: chọn chi nhánh, gõ số lượng tùy ý, không tính vào kế hoạch. */
 const GROUPS: GroupKey[] = ['cups', 'done', 'raw', 'pack'];
 type Mode = 'plan' | 'free';
-const keyOf = (id: string, m: Mode) => `baba.phieu-nhap.${id}${m === 'free' ? '.rieng' : ''}`;
+const keyOf = (id: string) => `baba.phieu-nhap.${id}.rieng`;
 
 export default function FlowTransfer({ f, reload }: { f: Flow; reload: () => Promise<void> }) {
   const { outlet, bump } = useApp();
@@ -22,13 +23,10 @@ export default function FlowTransfer({ f, reload }: { f: Flow; reload: () => Pro
   const [params] = useSearchParams();
   const { data: rows, loading, error } = useLoad((oid) => fetchRows(f, oid), [f]);
   const open = openPlan(f), [mode, setMode] = useState<Mode>(() => (!open || params.get('kieu') === 'rieng' ? 'free' : 'plan'));
-  const plan = mode === 'plan' ? open : null, inPlan = new Set(plan?.cups.map((c) => c.outlet_id));
-  const [to, setTo] = useState(() => params.get('den') || [...inPlan][0] || (f.outlets.length === 1 ? f.outlets[0].id : ''));
+  const [to, setTo] = useState(() => params.get('den') || (f.outlets.length === 1 ? f.outlets[0].id : ''));
   const [grp, setGrp] = useState<GroupKey>(() => (params.get('nhom') as GroupKey) || 'cups');
   const [sub, setSub] = useState(0);
   const [d, setD] = useState<Drafts | null>(null);
-  // Chưa ai sửa thì điền lại theo kho mới nhất mỗi lần mở (vừa chia ly xong là có ly); đã sửa hoặc đã bấm gửi thì giữ nguyên
-  const [edited, setEdited] = useState(false);
   const [txt, setTxt] = useState<Record<string, string>>({});
   const [view, setView] = useState<'nhap' | 'xem'>('nhap');
   const [by, setBy] = useState(0);
@@ -38,69 +36,50 @@ export default function FlowTransfer({ f, reload }: { f: Flow; reload: () => Pro
   const [busy, setBusy] = useState(false);
   const name = (id: string) => f.outlets.find((o) => o.id === id)?.name || '';
 
-  const filled = (): Drafts => { const m = plan && rows ? fillFromPlan(f, plan, rows) : {}; return Object.fromEntries(Object.entries(m).map(([o, qty]) => [o, { qty, plan_id: plan!.id, client_id: uuid() }])); };
-  // Bản nháp giữ trên máy trong ngày; phiếu theo kế hoạch khác thì điền lại
+  // Bản nháp giữ trên máy trong ngày
   useEffect(() => {
     if (!rows || d || !outlet) return;
-    let old: { day: string; plan: string | null; d: Drafts; edited?: boolean } | null = null;
-    try { old = JSON.parse(localStorage.getItem(keyOf(outlet.id, mode)) || 'null'); } catch { /* bỏ qua */ }
-    const fresh = filled(), keep = !!old && !!old.edited && old.day === f.today && old.plan === (plan?.id || null) && Object.keys(old.d).length > 0, draft = keep ? old!.d : fresh;
-    setEdited(keep);
+    let old: { day: string; d: Drafts } | null = null;
+    try { old = JSON.parse(localStorage.getItem(keyOf(outlet.id)) || 'null'); } catch { /* bỏ qua */ }
+    const draft = old && old.day === f.today ? old.d : {};
     setD(draft);
-    if (!params.get('nhom')) { const first = GROUPS.find((g) => rows.some((r) => r.g === g && ((draft[to]?.qty[r.key] || 0) > 0 || (!plan && r.have > 0)))); if (first) setGrp(first); }
-  }, [rows, mode]);
-  const swap = (m: Mode) => { if (m === mode) return; setMode(m); setD(null); setTxt({}); setErr(null); };
-  useEffect(() => { if (d && outlet) try { localStorage.setItem(keyOf(outlet.id, mode), JSON.stringify({ day: f.today, plan: plan?.id || null, d, edited })); } catch { /* máy không cho lưu */ } }, [d, edited]);
+    if (!params.get('nhom')) { const first = GROUPS.find((g) => rows.some((r) => r.g === g && ((draft[to]?.qty[r.key] || 0) > 0 || r.have > 0))); if (first) setGrp(first); }
+  }, [rows]);
+  useEffect(() => { if (d && outlet) try { localStorage.setItem(keyOf(outlet.id), JSON.stringify({ day: f.today, d })); } catch { /* máy không cho lưu */ } }, [d]);
   if (!outlet) return null;
   if (!rows || !d) return <div className="screen"><Header title="Phiếu giao mới" sub={outlet.name} back="/giao-hang" /><main className="main no-nav">{loading ? <Loading /> : <div className="alert error small">Chưa tải được kho: {error}</div>}</main></div>;
 
+  const tabs = open && <Seg l={['Theo kế hoạch', 'Giao độc lập']} on={mode === 'plan' ? 0 : 1} set={(i) => { setMode(i ? 'free' : 'plan'); setErr(null); }} />;
+  if (open && mode === 'plan') return <PlanSlip {...{ f, rows, reload, tabs }} plan={open} toFree={() => { setMode('free'); window.scrollTo(0, 0); }} />;
+
   const mine = d[to]?.qty || {};
-  const setQ = (o: string, key: string, q: number) => { setErr(null); setEdited(true); setD((m) => { const cur = m![o] || { qty: {}, plan_id: null, client_id: uuid() }, qty = { ...cur.qty, [key]: q }; if (!(q > 0)) delete qty[key]; return { ...m!, [o]: { ...cur, qty } }; }); };
+  const setQ = (o: string, key: string, q: number) => { setErr(null); setD((m) => { const cur = m![o] || { qty: {}, plan_id: null, client_id: uuid() }, qty = { ...cur.qty, [key]: q }; if (!(q > 0)) delete qty[key]; return { ...m!, [o]: { ...cur, qty } }; }); };
   const live = Object.entries(d).filter(([, x]) => Object.keys(x.qty).length > 0).map(([o]) => o).sort((a, b) => f.outlets.findIndex((x) => x.id === a) - f.outlets.findIndex((x) => x.id === b));
   const over = overStock(rows, d), left = (r: Row, o = to) => Math.max(0, r.have - heldBy(d, r.key, o));
-  const planQty = (o: string, r: Row) => { if (!plan) return null; const a = r.key.startsWith('l|') ? plan.cups.find((c) => c.outlet_id === o && c.form === 'cup' && c.product_id === r.product_id)?.cups : plan.lines.find((l) => l.outlet_id === o && (r.key.startsWith('san|') ? l.raw_id === r.raw_id : !l.raw_id && r.key === `i|${l.item_id}`))?.qty; return a || null; };
   const u = (r: Row) => unitOf(r.unit);
   const go = (v: typeof view) => { setView(v); setErr(null); window.scrollTo(0, 0); };
   const badTxt = Object.entries(txt).some(([k, v]) => d[k.split('~')[0]] && Number.isNaN(numOf(v)));
 
   async function send() {
     if (over.length) return setFix(over[0].row.key);
-    setBusy(true); setErr(null); setEdited(true);
+    setBusy(true); setErr(null);
     try {
-      const r = await rpcFlow<{ transfers: { id: string }[] }>('fn_send_transfers', { from_outlet: outlet!.id, transfers: live.map((o) => ({ to_outlet: o, client_id: d![o].client_id, plan_id: d![o].plan_id, ...(open && mode === 'free' ? { solo: true } : {}), lines: toLines(rows!, d![o].qty) })) });
-      try { localStorage.removeItem(keyOf(outlet!.id, mode)); } catch { /* bỏ qua */ }
-      bump(); nav(plan ? `/bep/ke-hoach/hoan-thanh?phieu=${r.transfers.map((x) => x.id).join(',')}` : r.transfers.length === 1 ? `/giao-hang/${r.transfers[0].id}/soan` : '/giao-hang', { replace: true });
+      const r = await rpcFlow<{ transfers: { id: string }[] }>('fn_send_transfers', { from_outlet: outlet!.id, transfers: live.map((o) => ({ to_outlet: o, client_id: d![o].client_id, plan_id: null, ...(open ? { solo: true } : {}), lines: toLines(rows!, d![o].qty) })) });
+      try { localStorage.removeItem(keyOf(outlet!.id)); } catch { /* bỏ qua */ }
+      bump(); nav(r.transfers.length === 1 ? `/giao-hang/${r.transfers[0].id}/soan` : '/giao-hang', { replace: true });
     } catch (e) { setErr(flowErrorText('Chưa gửi phiếu nào', e, 'Gửi')); if (hintOf(e) === 'OVER_STOCK') await reload(); }
     finally { setBusy(false); }
   }
-  async function refill() { if (await confirmDialog({ title: 'Điền lại theo kế hoạch?', text: 'Số đang nhập ở mọi phiếu được thay bằng số theo kế hoạch.', ok: 'Điền lại', tone: 'info' })) { setD(filled()); setTxt({}); setEdited(false); } }
 
   // KG20: bớt số giao cho vừa kho
   const fr = fix ? rows.find((r) => r.key === fix) : null, ft = fr ? heldBy(d, fr.key) : 0, fo = fr ? Math.round((ft - fr.have) * 10) / 10 : 0;
-  const fixIds = fr ? f.outlets.filter((o) => (d[o.id]?.qty[fr.key] || 0) > 0 || planQty(o.id, fr)).map((o) => o.id) : [];
+  const fixIds = fr ? f.outlets.filter((o) => (d[o.id]?.qty[fr.key] || 0) > 0).map((o) => o.id) : [];
   const fixSheet = fr && <Sheet t={fo > 0 ? `${fr.short} thừa ${g1(fo)} ${u(fr)}` : `${fr.short} đã vừa kho`} onClose={() => setFix(null)}>
     <span className="small">Kho bếp có {g1(fr.have)} {u(fr)}, các phiếu đang giao {g1(ft)} {u(fr)}. Bớt cho vừa kho thì mới gửi được.</span>
-    <div>{fixIds.map((o) => { const v = d[o]?.qty[fr.key] || 0, pq = planQty(o, fr); return <div key={o} className="row between" style={{ borderTop: line, padding: '10px 0', gap: 8 }}><Col><span className="strong">{name(o)}</span>{pq && <span className="xs muted">Kế hoạch {g1(pq)} {u(fr)}</span>}</Col>{fr.unit === 'ly' ? <MiniStep v={v} set={(n) => setQ(o, fr.key, n)} /> : <Num w={110} u={fr.unit} label={`Giao ${name(o)}`} v={txt[`${o}~${fr.key}`] ?? (v ? String(v).replace('.', ',') : '')} set={(z) => { setTxt({ ...txt, [`${o}~${fr.key}`]: z }); const n = numOf(z); if (!Number.isNaN(n)) setQ(o, fr.key, n || 0); }} />}</div>; })}
+    <div>{fixIds.map((o) => { const v = d[o]?.qty[fr.key] || 0; return <div key={o} className="row between" style={{ borderTop: line, padding: '10px 0', gap: 8 }}><Col><span className="strong">{name(o)}</span></Col>{fr.unit === 'ly' ? <MiniStep v={v} set={(n) => setQ(o, fr.key, n)} /> : <Num w={110} u={fr.unit} label={`Giao ${name(o)}`} v={txt[`${o}~${fr.key}`] ?? (v ? String(v).replace('.', ',') : '')} set={(z) => { setTxt({ ...txt, [`${o}~${fr.key}`]: z }); const n = numOf(z); if (!Number.isNaN(n)) setQ(o, fr.key, n || 0); }} />}</div>; })}
       <div className="row between" style={{ borderTop: line, padding: '10px 0 2px' }}><span className="strong">Tổng giao</span><b className="num" style={fo > 0 ? warnC : green}>{g1(ft)} / {g1(fr.have)} {u(fr)}</b></div></div>
     {fo > 0 && <span className="small" style={warnC}>Còn phải bớt {g1(fo)} {u(fr)}</span>}
     <button type="button" className="btn lg block" disabled={fo > 0} onClick={() => { const n = over.find((x) => x.row.key !== fr.key); setFix(n ? n.row.key : null); }}>{over.some((x) => x.row.key !== fr.key) ? 'Món tiếp theo' : 'Xong'}</button></Sheet>;
-
-  /** Đối chiếu một chi nhánh với kế hoạch theo số ly làm được (Tùng 28/12 11:21): ly đong sẵn cộng ly làm từ nguyên liệu, thừa thiếu từng món, rồi nguyên liệu và vật tư còn thiếu. Chỉ nhắc, không chặn. */
-  const add = (o: string, key: string, q: number, have: number, u2: string) => { const n = Math.min(q, Math.floor(have + 1e-6)), cur = d[o]?.qty[key] || 0; return n > 0 ? <LinkBtn onClick={() => { setQ(o, key, cur + n); setTxt((m) => { const z = { ...m }; delete z[`${o}~${key}`]; return z; }); }}>Thêm {g1(n)} {u2}</LinkBtn> : <span className="xs strong" style={red}>kho bếp hết</span>; };
-  const check = (o: string) => {
-    if (!plan || !inPlan.has(o)) return null;
-    const c = cupCheck(f, plan, o, rows, d), packs = packLack(f, plan, o, rows, d);
-    return <>
-      {c.rows.map((x) => { const free = (rows.find((r) => r.key === `l|${x.id}`)?.have || 0) - heldBy(d, `l|${x.id}`); return <div key={x.id} style={{ borderTop: line, padding: '8px 0', display: 'flex', flexDirection: 'column', gap: 2 }}>
-        <div className="row between" style={{ gap: 8 }}><span className="small strong">{x.name}</span><span className="small num" style={nw}>{x.cup + x.made}/{x.plan} ly <b style={x.diff < 0 ? red : green}>{x.diff < 0 ? `thiếu ${-x.diff}` : x.diff > 0 ? `dư ${x.diff}` : 'đủ'}</b></span></div>
-        <div className="row between xs" style={{ gap: 8, alignItems: 'baseline' }}><span className="muted">{[x.cup ? `${x.cup} ly đong sẵn` : '', x.made ? `${x.made} ly làm từ nguyên liệu` : ''].filter(Boolean).join(', ')}{x.miss.length > 0 ? `${x.cup + x.made ? '. ' : ''}Thiếu ${x.miss.join(', ')}` : ''}{x.self.length > 0 ? `. Chi nhánh tự nấu ${x.self.join(', ')}` : ''}</span>{x.diff < 0 && free > 0 && add(o, `l|${x.id}`, -x.diff, free, 'ly')}</div></div>; })}
-      {c.short.length > 0 && <div style={{ borderTop: line, padding: '9px 0 4px' }}><div className="row between" style={{ gap: 8 }}><span className="small strong">Nguyên liệu còn thiếu</span>{c.short.filter((x) => x.kitchen >= 1).length > 1 && <LinkBtn onClick={() => toGrams(o)}>Thêm hết</LinkBtn>}</div>{c.short.map((x) => <div key={x.id} className="row between small" style={{ padding: '4px 0', gap: 8 }}><span>{x.name} <b className="num" style={red}>{g1(x.g)} g</b></span>{add(o, x.key, x.g, x.kitchen, 'g')}</div>)}</div>}
-      {c.rest.length > 0 && <span className="xs muted" style={{ borderTop: line, paddingTop: 8 }}>Làm đủ số ly trên thì chi nhánh còn dư {c.rest.map((x) => `${x.name} ${g1(x.g)} g`).join(', ')}.</span>}
-      {packs.length > 0 && <div style={{ borderTop: line, padding: '9px 0 4px' }}><span className="small strong">Vật tư còn thiếu</span>{packs.map((x) => <div key={x.key} className="row between small" style={{ padding: '4px 0', gap: 8 }}><span>{x.name} <b className="num" style={warnC}>{g1(x.lack)} {unitOf(x.unit)}</b></span>{add(o, x.key, x.lack, x.have - x.slip, unitOf(x.unit))}</div>)}</div>}
-    </>;
-  };
-  const sumOf = (o: string) => { if (!plan || !inPlan.has(o)) return null; const n = cupCheck(f, plan, o, rows, d).rows.reduce((a, x) => a + Math.max(0, -x.diff), 0); return <b className="small" style={{ ...(n ? red : green), ...nw }}>{n ? `thiếu ${n} ly` : 'đủ số ly'}</b>; };
-  const toGrams = (o: string) => { setErr(null); setEdited(true); const qty = gramFill(f, plan!, o, rows, d); setTxt((m) => Object.fromEntries(Object.entries(m).filter(([k]) => !k.startsWith(`${o}~`)))); setD({ ...d, [o]: { ...(d[o] || { plan_id: plan!.id, client_id: uuid() }), qty } }); if (view === 'nhap') { setGrp('done'); setSub(0); } };
 
   // KG18, KG19: xem lại mọi chi nhánh
   if (view === 'xem') {
@@ -112,7 +91,6 @@ export default function FlowTransfer({ f, reload }: { f: Flow; reload: () => Pro
       {by === 0 ? GROUPS.map((g) => { const l = used.filter((r) => r.g === g); return l.length > 0 && <Card key={g} t={gt[g]}><div style={{ overflowX: 'auto' }}><div style={{ ...grid, paddingBottom: 6, alignItems: 'end' }}><span />{[...os.map(name), 'Tổng', 'Kho'].map((x, i) => <span key={i} className={`xs ${i >= os.length ? 'strong' : 'muted'}`} style={{ textAlign: 'right', lineHeight: 1.2, overflowWrap: 'anywhere' }}>{x.replace(/^Quầy /, '').replace(/^Test - /, '')}</span>)}</div>
         {l.map((r) => { const t = heldBy(d, r.key), bad = t > r.have + 0.0005; return <button key={r.key} type="button" onClick={() => setFix(r.key)} style={{ ...plain, display: 'block', width: '100%', borderTop: line, padding: '9px 0' }}><span style={grid}><span className="strong small" style={{ lineHeight: 1.25 }}>{r.short}{r.note && <span className="xs muted" style={{ fontWeight: 400 }}> {r.note}</span>}</span>{os.map((o) => { const q = d[o].qty[r.key]; return cell(q ? g1(q) : '–', q ? undefined : { color: 'var(--ink-muted)' }, o); })}{cell(<b>{g1(t)}</b>, bad ? warnC : undefined)}{cell(g1(r.have), { color: 'var(--ink-muted)' })}</span>{bad && <b className="xs" style={warnC}>Thừa {g1(t - r.have)} {u(r)} so với kho</b>}</button>; })}</div></Card>; })
         : os.map((o) => <Card key={o} t={name(o)} r={<LinkBtn onClick={() => { setTo(o); go('nhap'); }}>Sửa</LinkBtn>} sub={sizeOf(rows, d[o].qty)}>{used.filter((r) => d[o].qty[r.key]).map((r) => <div key={r.key} className="row between small" style={{ padding: '4px 0', gap: 8 }}><span>{r.name}{r.note && <span className="muted"> {r.note}</span>}</span><b className="num" style={nw}>{g1(d[o].qty[r.key])} {u(r)}</b></div>)}</Card>)}
-      {plan && f.outlets.filter((o) => inPlan.has(o.id)).map((o) => <Card key={`dc-${o.id}`} t={`${o.name} làm được`} r={sumOf(o.id)}>{check(o.id)}</Card>)}
       </main><div className="bar no-nav">{err ? <span className="err">{err}</span> : <span className="small" style={over.length ? warnC : green}>{over.length ? `Còn ${over.length} loại giao nhiều hơn kho` : os.length > 1 ? `Kho đủ cho cả ${os.length} phiếu` : 'Kho đủ cho phiếu này'}</span>}<button type="button" className="btn lg block" disabled={busy || !os.length} onClick={send}>{busy ? 'Đang gửi…' : over.length ? 'Bớt món thừa' : `Gửi ${os.length} phiếu`}</button></div>{fixSheet}</div>;
   }
 
@@ -120,15 +98,13 @@ export default function FlowTransfer({ f, reload }: { f: Flow; reload: () => Pro
   const on = (g: GroupKey) => rows.filter((r) => r.g === g && mine[r.key] > 0), gr = rows.filter((r) => r.g === grp), two = gr.some((r) => r.sub === 1 && (r.have > 0 || mine[r.key])) && grp !== 'pack', s = two ? sub : 0;
   const shown = gr.filter((r) => r.sub === s && (r.have > 0 || mine[r.key] > 0));
   const SUB: Record<GroupKey, string[]> = { cups: ['Sẵn dùng', 'Cấp đông'], done: ['Sẵn dùng', 'Cấp đông'], raw: ['Chưa chế biến', 'Đang ngâm'], pack: ['', ''] };
-  const note = (r: Row) => { const p = planQty(to, r), q = mine[r.key] || 0, h = left(r), bad = q > h + 0.0005; return <>{p ? `Kế hoạch ${g1(p)}${q > p ? `, dư ${g1(q - p)}` : ''} · ` : ''}kho còn {g1(h)}{r.unit === 'cai' ? '' : ` ${u(r)}`}{bad && <b style={{ ...warnC, display: 'block' }}>Thừa {g1(q - h)} {u(r)} so với kho</b>}</>; };
+  const note = (r: Row) => { const q = mine[r.key] || 0, h = left(r), bad = q > h + 0.0005; return <>kho còn {g1(h)}{r.unit === 'cai' ? '' : ` ${u(r)}`}{bad && <b style={{ ...warnC, display: 'block' }}>Thừa {g1(q - h)} {u(r)} so với kho</b>}</>; };
   // Đếm cả các tab khác của phiếu đang mở, không chỉ tab đang xem
   const myOver = over.filter((x) => (mine[x.row.key] || 0) > 0).length, others = live.filter((o) => o !== to && live.includes(o));
   return (
     <div className="screen" key="nhap"><Header title="Phiếu giao mới" sub={`${outlet.name} · ${dm(f.today)}`} back="/giao-hang" /><main className="main no-nav with-bar">
+      {tabs}{open && <span className="small muted">Kho có gì giao nấy, không so với kế hoạch {dm(open.for_date)} và không tính là đã giao cho kế hoạch.</span>}
       <button type="button" className="card row between" onClick={() => setSheet('to')} style={{ flexDirection: 'row', border: 0, font: 'inherit', cursor: 'pointer' }}><span className="strong">Giao cho</span><span className="row strong" style={{ ...green, gap: 6 }}>{name(to) || 'Chọn chi nhánh'}<Icon name="chev" size={16} style={{ transform: 'rotate(90deg)' }} /></span></button>
-      {open && <><Seg l={['Theo kế hoạch', 'Giao độc lập']} on={mode === 'plan' ? 0 : 1} set={(i) => swap(i ? 'free' : 'plan')} />{mode === 'free' && <span className="small muted">Kho có gì giao nấy, không so với kế hoạch {dm(open.for_date)} và không tính là đã giao cho kế hoạch.</span>}</>}
-      {to && plan && inPlan.has(to) && <Card t={`${name(to)} làm được`} sub={`So với kế hoạch ${dm(plan.for_date)}`} r={sumOf(to)}>{check(to)}<div className="row" style={{ gap: 18, flexWrap: 'wrap', paddingTop: 4 }}>{edited && <LinkBtn onClick={refill}>Điền lại theo kế hoạch</LinkBtn>}</div></Card>}
-      {to && plan && !inPlan.has(to) && <Kp t={`${name(to)} không có trong kế hoạch ${dm(plan.for_date)}`} s="Vẫn giao được, chọn Giao độc lập" b="Giao độc lập" onClick={() => swap('free')} />}
       {!open && to && <Kp t="Chưa có kế hoạch nấu-giao" s="Vẫn lập phiếu được, kho có gì thì giao nấy" b="Lập kế hoạch" onClick={() => nav('/bep/ke-hoach')} />}
       {to && <><div className="grid2">{GROUPS.map((g) => { const n = on(g), t = g === 'cups' ? `${n.reduce((a, r) => a + mine[r.key], 0)} ly` : `${n.length} loại`, has = rows.some((r) => r.g === g && r.have > 0); return <button key={g} type="button" aria-pressed={g === grp} onClick={() => { setGrp(g); setSub(0); }} style={{ ...plain, display: 'flex', flexDirection: 'column', gap: 1, padding: '9px 12px', minHeight: 56, borderRadius: 12, background: '#fff', border: g === grp ? '2px solid var(--brand)' : '1.5px solid var(--border)' }}><span className="strong" style={{ fontSize: 14.5, ...(g === grp ? green : {}) }}>{GROUP_TITLE[g]}</span><span className="xs num" style={n.length ? { ...green, fontWeight: 600 } : { color: 'var(--ink-muted)' }}>{n.length ? t : has ? 'chưa chọn' : 'kho chưa có'}</span></button>; })}</div>
         <Card t={{ cups: 'Ly đã chia trong kho bếp', done: 'Nguyên liệu sẵn dùng trong kho bếp', raw: 'Hàng gốc, bột trong kho bếp', pack: 'Vật tư trong kho bếp' }[grp]} sub={others.length ? 'Kho còn = kho bếp trừ phần trên các phiếu nháp khác' : undefined}>
@@ -140,7 +116,7 @@ export default function FlowTransfer({ f, reload }: { f: Flow; reload: () => Pro
       </main>
       <div className="bar no-nav">{err ? <span className="err">{err}</span> : <span className="small" style={over.length ? warnC : { color: 'var(--ink-muted)' }}>{myOver ? `${myOver} loại ở phiếu này giao nhiều hơn kho` : over.length ? `${over.length} loại giao nhiều hơn kho ở phiếu khác` : [to && sizeOf(rows, mine) ? `${name(to)}: ${sizeOf(rows, mine)}` : '', others.length ? `${others.length} phiếu nháp khác` : ''].filter(Boolean).join(' · ') || 'Chưa chọn gì'}</span>}
         <button type="button" className="btn lg block" disabled={!live.length || badTxt} onClick={() => go('xem')}>Tiếp: xem lại {live.length > 1 ? `${live.length} phiếu` : 'phiếu'}</button></div>
-      {sheet === 'to' && <Sheet t="Giao cho" onClose={() => setSheet(null)}>{f.outlets.map((o) => <Choice key={o.id} on={o.id === to} onClick={() => { setTo(o.id); setSub(0); setSheet(null); }} t={o.name} s={sizeOf(rows, d[o.id]?.qty || {}) ? `Phiếu nháp: ${sizeOf(rows, d[o.id].qty)}` : inPlan.has(o.id) ? 'Có trong kế hoạch' : 'Chưa có phiếu nháp'} />)}{live.length > 0 && <LinkBtn onClick={async () => { setSheet(null); if (await confirmDialog({ title: 'Bỏ mọi phiếu nháp?', ok: 'Bỏ hết', danger: true })) { setEdited(true); setD({}); setTxt({}); } }}>Bỏ mọi phiếu nháp</LinkBtn>}</Sheet>}
+      {sheet === 'to' && <Sheet t="Giao cho" onClose={() => setSheet(null)}>{f.outlets.map((o) => <Choice key={o.id} on={o.id === to} onClick={() => { setTo(o.id); setSub(0); setSheet(null); }} t={o.name} s={sizeOf(rows, d[o.id]?.qty || {}) ? `Phiếu nháp: ${sizeOf(rows, d[o.id].qty)}` : 'Chưa có phiếu nháp'} />)}{live.length > 0 && <LinkBtn onClick={async () => { setSheet(null); if (await confirmDialog({ title: 'Bỏ mọi phiếu nháp?', ok: 'Bỏ hết', danger: true })) { setD({}); setTxt({}); } }}>Bỏ mọi phiếu nháp</LinkBtn>}</Sheet>}
       {fixSheet}
     </div>);
 }
