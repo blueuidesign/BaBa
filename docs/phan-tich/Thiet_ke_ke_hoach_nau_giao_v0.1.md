@@ -43,7 +43,7 @@ Ví dụ hạt điều: Trí Tuệ 10 ly × 20 g + Vàng 8 × 20 g + Gạo Lứt
 
 ## 5. Trường hợp ngoại lệ
 - **Chia nhiều hơn số app ghi (CT05):** app hỏi có nấu thêm mà quên ghi, hay cân sai lúc nãy, hay vẫn chia. Vẫn chia thì trừ đủ nguyên liệu và để sẵn dùng âm tới lần kiểm kho sau.
-- **Kho gốc không đủ:** báo đỏ, vẫn cho ghi, gốc âm. Chặn thì nhân viên bỏ không ghi và hàng không bị trừ.
+- **Kho gốc không đủ:** (đã thay bằng mục 27 từ 28/12: chặn) báo đỏ, vẫn cho ghi, gốc âm. Chặn thì nhân viên bỏ không ghi và hàng không bị trừ.
 - **Ghi sai:** hoàn tác từ bước mới nhất ngược lên. Ly đã giao hoặc đã bán thì phải hủy phiếu hoặc đơn trước.
 - **Mất mạng, gửi lại:** mỗi lần bấm có `client_id` nên không ghi trùng.
 - **Ai ghi:** ai có quyền ở cơ sở đó, như màn Chế biến hiện nay.
@@ -256,7 +256,7 @@ Chưa kiểm: chưa có code mới nên chưa chạy test; bảng trên là đ�
 
 ## 22. Bốn bước Chế biến, một màn Phiếu giao (Tùng 28/12 11:17–11:23, mới nhất, thay các mục trên; migration 0231; CT25–CT30, PG27–PG31)
 
-- **Ngâm/Sơ chế** gồm ngâm hạt và luộc bắp (`soak_batches.method = 'luoc'`). Bắp gõ theo trái (`piece_g` 150 g), kho vẫn giữ gam. Dưới ô số chỉ một câu "Kho còn … gốc, thiếu …". Thiếu vẫn ghi được, sổ âm.
+- **Ngâm/Sơ chế** gồm ngâm hạt và luộc bắp (`soak_batches.method = 'luoc'`). Bắp gõ theo trái (`piece_g` 150 g), kho vẫn giữ gam. Dưới ô số chỉ một câu "Kho còn … gốc, thiếu …". (Từ mục 27: thiếu thì không ghi được.) Thiếu vẫn ghi được, sổ âm.
 - **Chế biến** chỉ ghi lúc mang đi. Hàng đã sơ chế điền sẵn mang hết; thanh màu tách phần có sẵn từ trước, vừa sơ chế, chưa sơ chế (`prepSplit`). Loại không cần sơ chế (mè, bí đỏ) lấy thẳng kho gốc theo kế hoạch.
 - **Chế biến được** là chỗ cân và tổng quan mọi loại: có sẵn, vừa được, đang làm, còn thiếu. Điều, óc chó, hạnh nhân chỉ ngâm nên vớt ra cân ở đây.
 - **Chia ly** không còn Để ở bếp. Bấm tiếp ra màn **Tổng hợp chế biến** (`wrapRows`): ly từng món và từng nguyên liệu (có, chia ly, còn lại, thừa thiếu so kế hoạch). Xác nhận xong mới ghi. Xác nhận không khóa, vẫn quay lại làm thêm được.
@@ -298,3 +298,10 @@ Chưa kiểm: chưa có code mới nên chưa chạy test; bảng trên là đ�
 - **Thêm hàng:** vật tư, bột và hàng tươi (cacao, matcha, thanh long, đậu phộng), nguyên liệu, ly. Kho hết thì vẫn hiện tên, ghi "kho hết".
 - **Số ly chi nhánh có được** chỉ tính theo loại phải chế biến. Thanh long, bột thiếu thì kể ở dòng riêng, kèm nút giao đúng số thiếu.
 - **Các lần ngâm, cân, chia ly** nằm ở màn riêng (`?ds=ngam|can|chia`); màn Chế biến chỉ còn dòng "4 lần cân".
+
+## 27. Sửa lượng đã mang đi, và không mang đi quá lượng đang có (Tùng 28/12 14:10, 14:57, 14:58; CT31–CT35, CT41; 0233)
+
+- **Sửa lượng** (`fn_flow_edit`, `EditTaken.tsx`): nút Sửa ở các lần ngâm, đang chế biến, đã cân. Giữ nguyên lần ghi (giờ, người, kế hoạch), sổ kho chỉ thêm đúng phần chênh (`batch_use`, `batch_in`), số cũ và mới ghi ở `batch_edits`. Hoàn tác nằm trong khung Sửa.
+- **Số cân được, ly đã chia, phiếu giao không đổi.** Cân nhầm thì hoàn tác lần cân rồi cân lại.
+- **Giới hạn:** lần ngâm không xuống dưới phần đã mang đi nấu; không lần nào vượt phần đang có ở kho nguồn; đã kiểm kho sau lần ghi thì không sửa; máy khác vừa sửa thì phải xem số mới (`seen`). Người sửa: người ghi và chủ cơ sở.
+- **Không quá lượng đang có** (thay mục 5 và mục 22): mang đi ngâm, luộc, hoặc nấu thẳng từ gốc không quá kho gốc (hint `OVER_RAW`); nấu không quá phần đã sơ chế; chia ly không quá phần sẵn dùng. Hàng về mà chưa ghi thì Nhập hàng trước, sổ sai thì Kiểm kho; màn có sẵn hai nút này và nút lấy đúng số đang có. Nấu thẳng từ gốc (bí đỏ, mè đen) là phần Claude áp dụng thêm theo cùng ý.

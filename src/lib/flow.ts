@@ -28,7 +28,9 @@ export type FlowPlan = {
   /** ly trong kế hoạch đã giao bằng nguyên liệu thay cho ly đong sẵn, tính lúc đọc */
   gram_cups?: { outlet_id: string; product_id: string; cups: number }[];
 };
-export type Cooking = { id: string; raw_id: string; qty: number; soaked: boolean; at: string; by: string; plan_id: string | null };
+/** Lần sửa gần nhất của lượng mang đi, và lúc kiểm kho nếu đã kiểm sau lần ghi (khi đó không sửa được nữa). */
+export type Fixable = { edited?: { from: number; at: string; by: string } | null; locked?: string | null };
+export type Cooking = { id: string; raw_id: string; qty: number; soaked: boolean; at: string; by: string; plan_id: string | null } & Fixable;
 export type FlowOutlet = {
   id: string; name: string; src: Record<string, 'self' | 'kitchen'>; ready: Record<string, number>; closed: boolean;
   products: { id: string; avg: number; cups: number }[]; supplies: Record<string, { qty: number; use: number }>;
@@ -38,8 +40,8 @@ export type Flow = {
   set: { cook_start: string; soak_hours: number; low_days: number; warn_pct: number; sell_days: number; plan_days: number };
   items: FlowItem[]; others: FlowOther[]; products: FlowProduct[]; cooking: Cooking[];
   done: {
-    soaks: { id: string; raw_id: string; qty: number; at: string; by: string; plan_id: string | null }[];
-    weighs: { id: string; raw_id: string; qty: number; out: number; soaked: boolean; one: boolean; skipped: boolean; at: string; by: string; plan_id: string | null }[];
+    soaks: ({ id: string; raw_id: string; qty: number; at: string; by: string; plan_id: string | null } & Fixable)[];
+    weighs: ({ id: string; raw_id: string; qty: number; out: number; soaked: boolean; one: boolean; skipped: boolean; at: string; by: string; plan_id: string | null } & Fixable)[];
     splits: { id: string; product_id: string; cups: number; frozen: boolean; at: string; by: string; plan_id: string | null; shares?: Record<string, number> | null }[];
   };
   plans: FlowPlan[]; incoming: { for_date: string; raw_id: string; qty: number; ready: boolean }[]; pending: number;
@@ -64,7 +66,7 @@ export async function fetchFlowOn(outletId: string): Promise<boolean> {
 }
 /** Lần hỏi gần nhất trên máy này, để màn không nháy lúc mở. */
 export const flowOnCached = (outletId?: string) => (outletId ? known.get(outletId) : undefined);
-export type FlowFn = 'fn_flow_lock_plan' | 'fn_flow_soak' | 'fn_flow_cook' | 'fn_flow_weigh' | 'fn_flow_split' | 'fn_flow_undo' | 'fn_finish_flow_plan' | 'fn_send_transfers' | 'fn_save_ingredient_sources' | 'fn_set_cook_flow';
+export type FlowFn = 'fn_flow_lock_plan' | 'fn_flow_soak' | 'fn_flow_cook' | 'fn_flow_weigh' | 'fn_flow_split' | 'fn_flow_undo' | 'fn_flow_edit' | 'fn_finish_flow_plan' | 'fn_send_transfers' | 'fn_save_ingredient_sources' | 'fn_set_cook_flow';
 /** Lỗi máy chủ kèm hint: SHORT thiếu hạt khi chia, COUNTED đã kiểm kho sau đó, OVER_STOCK giao quá kho, RELOAD máy khác vừa đổi, POTS còn nồi chưa cân. */
 export type FlowError = Error & { hint?: string; details?: string };
 export const hintOf = (e: unknown) => (e as FlowError | null)?.hint || '';
@@ -89,12 +91,15 @@ export const offBy = (q: number, est: number, pct: number) => est > 0 && Math.ab
 
 /** "8 giờ 10 phút". Mẻ ngâm được bao lâu chỉ ghi ra để cơ sở tự tính, app không nhắc phải đủ mấy tiếng (Tùng 25/12 16:06). */
 export function agoText(ms: number) { const m = Math.max(0, Math.floor(ms / 60_000)), h = Math.floor(m / 60); return h ? `${h} giờ${m % 60 ? ` ${m % 60} phút` : ''}` : `${m} phút`; }
-export type SoakEv = { seq: number; tbl: string; ref: string; at: string; moves: { state: string; qty: number }[]; info: { active?: boolean } | null };
+export type SoakEv = { seq: number; reason?: string; tbl: string; ref: string; at: string; moves: { state: string; qty: number }[]; info: { active?: boolean } | null; edit?: object | null };
 /** Mỗi lần lấy hạt đã ngâm đi nấu: hạt đó đã ngâm từ lúc nào (ngâm trước lấy trước). starts: giờ ngâm thật khi ghi bù. Không đủ dữ liệu thì không trả. */
 export function soakTimes(evs: SoakEv[], starts: Record<string, string> = {}): Record<number, { from: number; to: number }> {
   const tub: { at: number; left: number }[] = [], out: Record<number, { from: number; to: number }> = {};
-  for (const e of [...evs].sort((a, b) => a.seq - b.seq)) {
-    const q = e.moves.filter((m) => m.state === 'ngam').reduce((a, m) => a + m.qty, 0);
+  const wet = (e: SoakEv) => e.moves.filter((m) => m.state === 'ngam').reduce((a, m) => a + m.qty, 0);
+  // Sửa lượng (0233) là chỉnh lần ghi cũ, không phải một lần ngâm hay nấu mới
+  const fix: Record<string, number> = {}; for (const e of evs) if (e.edit) addTo(fix, e.ref, wet(e));
+  for (const e of evs.filter((x) => !x.edit).sort((a, b) => a.seq - b.seq)) {
+    const q = wet(e) + (e.reason === 'reversal' ? 0 : fix[e.ref] || 0);
     if (!q || ((e.tbl === 'soak_batches' || e.tbl === 'cook_batches') && e.info?.active === false)) continue; // lần đã hoàn tác
     if (q > 0) { if (e.tbl === 'soak_batches') tub.push({ at: Date.parse(starts[e.ref] || e.at), left: q }); continue; }
     let need = -q; const used: number[] = [];
@@ -429,6 +434,8 @@ export const preVerb = (i: FlowItem) => (i.needs_boil ? 'luộc' : 'ngâm');
 export const pieceG = (i: FlowItem) => (i.needs_boil && i.piece_g ? i.piece_g : 0);
 /** Số điền vào ô từ số gam; up: phần còn phải lấy thì làm tròn lên cả trái. */
 export const toUnit = (i: FlowItem, g: number, up = false) => { const p = pieceG(i); return p ? (up ? Math.ceil(g / p - 1e-6) : Math.round((g / p) * 10) / 10) : Math.round(g * 10) / 10; };
+/** Số lớn nhất gõ được khi lấy hết một kho: làm tròn xuống để không quá kho. */
+export const allOf = (i: FlowItem, g: number) => Math.floor((pos(g) / (pieceG(i) || 1)) * 10 + 1e-6) / 10;
 export const toGram = (i: FlowItem, n: number) => n * (pieceG(i) || 1);
 /** Tên bước nấu theo loại: hấp, rang, tách hạt. */
 export const cookVerb = (i: FlowItem) => (i.needs_boil ? 'tách hạt' : i.final === 'rang' ? 'rang' : i.ready_label?.replace(/^đã\s+/i, '') || 'nấu');
