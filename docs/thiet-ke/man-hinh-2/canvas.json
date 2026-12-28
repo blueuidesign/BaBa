@@ -1565,7 +1565,7 @@
   "row_giao_kem": {
    "x": 0,
    "y": 26000,
-   "text": "KG31–KG34, CT36–CT38 · CHỜ DUYỆT 28/12 (PG32–PG35 là bản cũ, thay bằng PG36–PG39 ở dưới): giao kèm bột trong kế hoạch, phiếu từng chi nhánh xem theo ly hoặc nguyên liệu, giao thêm ngoài kế hoạch, chữ ở Chế biến (Tùng 28/12 14:16–14:31)",
+   "text": "KG31–KG34, CT36–CT38 · ĐÃ LÊN APP 28/12 (PG32–PG35 là bản cũ, thay bằng PG36–PG39 ở dưới): giao kèm bột trong kế hoạch, phiếu từng chi nhánh xem theo ly hoặc nguyên liệu, giao thêm ngoài kế hoạch, chữ ở Chế biến (Tùng 28/12 14:16–14:31)",
    "kind": "title1",
    "maxW": 5090
   },
@@ -1579,7 +1579,7 @@
   "row_phieu_ke_hoach": {
    "x": 0,
    "y": 30600,
-   "text": "CT39–CT40, PG36–PG40 · CHỜ DUYỆT 28/12: phiếu theo kế hoạch giao ly đã đong và nguyên liệu, đổi được từng lượng; phiếu tạo ở Giao hàng luôn độc lập; các lần cân mở màn riêng (Tùng 28/12 14:36, 14:37). Số trên hình là số mẫu",
+   "text": "CT39–CT40, PG36–PG40 · ĐÃ LÊN APP 28/12: phiếu theo kế hoạch giao ly đã đong và nguyên liệu, đổi được từng lượng; phiếu tạo ở Giao hàng luôn độc lập; các lần cân mở màn riêng (Tùng 28/12 14:36, 14:37). Số trên hình là số mẫu",
    "kind": "title1",
    "maxW": 3210
   }
