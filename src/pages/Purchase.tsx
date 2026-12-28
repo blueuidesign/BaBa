@@ -24,6 +24,8 @@ export default function Purchase() {
   const [params] = useSearchParams();
   // Sửa phiếu (Tùng 09/12 18:58, 0130): ?sua=<id phiếu>; lưu = hủy phiếu cũ rồi ghi phiếu mới, phải có lý do
   const editId = params.get('sua');
+  // Mở từ Kế hoạch nấu-giao thì lưu hay bấm quay lại đều về đúng chỗ đang làm dở (Tùng 25/12 16:06)
+  const home = params.get('ve')?.startsWith('/bep/') ? params.get('ve')! : '/kho';
   const [loaded, setLoaded] = useState<string | null>(null);
   // Loại phiếu (Tùng 09/12 21:05; 10/12 10:06): bắt buộc chọn, mặc định Khô; mở từ tab nào của Tồn kho thì chọn sẵn loại đó
   const [kind, setKind] = useState<Kind>(KINDS.find((k) => k[2] === params.get('loai'))?.[0] || 'dry');
@@ -177,12 +179,12 @@ export default function Purchase() {
     sessionStorage.setItem('kho-baba-last-purchase', JSON.stringify(ls));
     setLastSaved(ls);
     bump();
-    nav('/kho', { replace: true });
+    nav(home, { replace: true });
   }
 
   return (
     <div className="screen">
-      <Header title={editId ? 'Sửa phiếu nhập' : 'Nhập hàng'} back={editId ? '/kho/nhap/phieu' : '/kho'} sub={outlet.name}
+      <Header title={editId ? 'Sửa phiếu nhập' : 'Nhập hàng'} back={editId ? '/kho/nhap/phieu' : home} sub={outlet.name}
         right={editId ? undefined : <Link to="/kho/nhap/phieu" className="small strong" style={{ color: 'var(--ink-brand)', textDecoration: 'none', paddingRight: 6 }}>Phiếu đã nhập ›</Link>} />
       {editId && !canManage && <p className="err" style={{ margin: '8px 16px 0' }}>Chỉ chủ cơ sở sửa được phiếu nhập.</p>}
       <main className="main with-bar">

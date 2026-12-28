@@ -94,7 +94,7 @@ export default function Account() {
             {/* Tiền mặt một lối vào chung (TM22–TM27, Tùng 11/12 11:13) */}
             {(outlet.model !== 'KITCHEN' || canManage) && <Item icon="coin" title="Tiền mặt" sub={canManage ? 'Két còn, nhận tiền, bàn giao, giao tiền cho chi nhánh, lịch sử' : 'Két còn, giao tiền cho chủ, bàn giao, lịch sử'} to="/tien-mat" />}
             {(outlet.model === 'KITCHEN' || flowOn) && <Item icon="scale" title={outlet.model === 'KITCHEN' ? 'Kế hoạch nấu-giao' : 'Kế hoạch nấu'} sub={outlet.model === 'KITCHEN' ? 'Số ly cho từng chi nhánh, ra gam cần giao và cần nấu' : 'Số ly cần có, ra phần phải ngâm và nấu'} to="/bep/ke-hoach" />}
-            {(outlet.model === 'KITCHEN' || flowOn) && <Item icon="blender" title="Chế biến" sub={flowOn ? 'Ngâm, nấu rồi cân, chia ly' : 'Ngâm, nấu, rang, tách theo kế hoạch nấu-giao; rà soát rồi chốt'} to="/bep/che-bien" />}
+            {(outlet.model === 'KITCHEN' || flowOn) && <Item icon="blender" title="Chế biến" sub={flowOn ? 'Ngâm, chế biến rồi cân, chia ly' : 'Ngâm, nấu, rang, tách theo kế hoạch nấu-giao; rà soát rồi chốt'} to="/bep/che-bien" />}
             {outlet.model === 'KITCHEN' && <Item icon="blender" title="Lịch sử mẻ nấu" sub="Mẻ ngoài kế hoạch, hoàn tác mẻ cũ" to="/bep/me-nau" />}
             <Item icon="truck" title="Giao hàng" sub={outlet.model === 'KITCHEN' ? 'Lập phiếu giao cho chi nhánh, nhận hàng trả về' : 'Nhận hàng bếp gửi, phiếu chuyển kho'} to="/giao-hang" />
             <Item icon="box" title="Tồn kho và nhập hàng" sub="Nguyên liệu, bao bì, nhắc đặt hàng" to="/kho" />

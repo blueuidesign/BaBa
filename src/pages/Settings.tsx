@@ -42,8 +42,8 @@ export default function Settings() {
   }
   // 0224: bật, tắt Kế hoạch nấu-giao kiểu mới theo từng bếp (chỉ admin)
   async function flowSet(id: string, on: boolean, name: string) {
-    if (!(await confirmDialog({ title: on ? `Bật Kế hoạch nấu-giao mới ở ${name}?` : `Tắt ở ${name}?`, tone: 'info', ok: on ? 'Bật' : 'Tắt', text: on ? 'Bếp này và các chi nhánh nhận hàng từ bếp dùng màn mới. Phiếu giao không gửi được nhiều hơn kho, nên hãy kiểm kho bếp trước.' : 'Quay lại màn cũ. Số trong kho giữ nguyên.' }))) return;
-    try { await rpcFlow('fn_set_cook_flow', { kitchen_id: id, on }); toast.show(on ? `Đã bật ở ${name}.` : `Đã tắt ở ${name}.`); bump(); reload(); }
+    if (!(await confirmDialog({ title: on ? `Bật Kế hoạch nấu-giao mới ở ${name}?` : `Tắt ở ${name}?`, tone: 'info', ok: on ? 'Bật' : 'Tắt', text: on ? 'Bếp này và các chi nhánh nhận hàng từ bếp dùng màn mới. Phiếu giao không gửi được nhiều hơn kho, nên hãy kiểm kho bếp trước. Bật xong phải chọn loại từng chi nhánh nhận từ bếp, nếu không kế hoạch chưa có gì để tính.' : 'Quay lại màn cũ. Số trong kho giữ nguyên.' }))) return;
+    try { await rpcFlow('fn_set_cook_flow', { kitchen_id: id, on }); toast.show(on ? `Đã bật ở ${name}. Tiếp theo: chọn loại từng chi nhánh nhận từ bếp.` : `Đã tắt ở ${name}.`); bump(); reload(); }
     catch (e) { toast.show(`Chưa đổi được: ${errMsg(e)}`); }
   }
   // 0143: chuỗi chế biến từng loại: bước cuối (Nấu, Rang, Tách hạt), luộc trước (chỉ admin)
@@ -128,10 +128,9 @@ export default function Settings() {
                     </button>
                   </div>
                 ))}
-                {row('kitchen.cook_start', 'Bếp bắt đầu nấu lúc', s.kitchen.cook_start, s.kitchen.cook_start, 'Hạt phải ngâm xong trước giờ này', 'time')}
                 {row('kitchen.low_days', 'Báo sắp hết khi còn', String(s.kitchen.low_days), `${s.kitchen.low_days} ngày bán`, 'Cacao, matcha, vật tư ở chi nhánh')}
                 {row('kitchen.weigh_warn_pct', 'Cân lệch ước lượng thì hỏi lại', String(s.kitchen.weigh_warn_pct), `trên ${s.kitchen.weigh_warn_pct}%`)}
-                {outlet.model === 'KITCHEN' && <Link to="/bep/nguon" className="row between small strong" style={{ minHeight: 44, color: 'var(--ink-brand)', textDecoration: 'none' }}>Tự nấu hay nhận từ bếp ›</Link>}
+                {outlet.model === 'KITCHEN' && <Link to="/bep/nguon" className="row between small strong" style={{ minHeight: 44, color: 'var(--ink-brand)', textDecoration: 'none' }}>Chọn loại từng chi nhánh nhận từ bếp ›</Link>}
               </section>
             )}
 
