@@ -10,6 +10,8 @@ Sổ ghi thông tin gốc, theo quy tắc trong `CLAUDE.md` (Tùng 07/12/2026): 
 
 | Ngày | Ai | Nội dung |
 | --- | --- | --- |
+| 28/12/2026 10:42 | Tùng | "đổi lại thành 1.2 nhé" | Óc chó về lại 1,2 lúc 10:42 (ghi `org_settings_log`). Lúc để 1,27 (10:41–10:42) không có đơn nào. |
+| 28/12/2026 10:40 | Tùng | "chỉnh tỷ lệ ngâm của óc chó thành 1.27 nhé." | Đổi `cook_ratio` óc chó 1,2 → 1,27 lúc 10:41; Tùng hủy ngay sau đó (dòng trên). |
 | 28/12/2026 08:32 | Tùng | Bấm thẻ "Đổi tên 'Đậu đỏ khô' ở đâu?": "Đổi tên trong danh mục" | Migration 0229, kiểm thử t_229 |
 | 28/12/2026 08:32 | Tùng | "vậy là vẫn bán bình thường kể cả kho âm, không nhập kho. Còn giá vốn thì cứ tính theo giá mua và tỷ lệ quy đổi nấu/gốc đúng không?" | Đã trả lời: đúng; giá mua là giá chuẩn cài trong app, không phải giá từng phiếu nhập |
 | 28/12/2026 08:25 | Tùng | "Nhớ ghi tất cả các lỗi này để sau phân tích tại sao lại có sự sai sót đó để bổ sung và cải thiện quy trình tést" | Đã ghi L17 và mục "Vì sao bộ test không bắt được" ở `docs/Loi_da_gap.md`. Chưa thêm case vào bộ test |
