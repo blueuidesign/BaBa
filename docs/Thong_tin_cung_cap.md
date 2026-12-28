@@ -10,6 +10,7 @@ Sổ ghi thông tin gốc, theo quy tắc trong `CLAUDE.md` (Tùng 07/12/2026): 
 
 | Ngày | Ai | Nội dung |
 | --- | --- | --- |
+| 28/12/2026 11:27 | Tùng | "Trong menu nấu nước đường ở trên trang chủ, dòng phụ đề ghi luông còn bao nhiêu ml nước đường còn lại nhé. Khỏi cần ghi "Dùng khi cần nấu nước đường"" | Đã code: `optionalSteps`; sổ bằng 0 hoặc âm thì ghi "Chưa rõ còn bao nhiêu ml, nấu xong nhớ ghi". Lên app sau 12:00 |
 | 28/12/2026 08:32 | Tùng | Bấm thẻ "Đổi tên 'Đậu đỏ khô' ở đâu?": "Đổi tên trong danh mục" | Migration 0229, kiểm thử t_229 |
 | 28/12/2026 08:32 | Tùng | "vậy là vẫn bán bình thường kể cả kho âm, không nhập kho. Còn giá vốn thì cứ tính theo giá mua và tỷ lệ quy đổi nấu/gốc đúng không?" | Đã trả lời: đúng; giá mua là giá chuẩn cài trong app, không phải giá từng phiếu nhập |
 | 28/12/2026 08:25 | Tùng | "Nhớ ghi tất cả các lỗi này để sau phân tích tại sao lại có sự sai sót đó để bổ sung và cải thiện quy trình tést" | Đã ghi L17 và mục "Vì sao bộ test không bắt được" ở `docs/Loi_da_gap.md`. Chưa thêm case vào bộ test |
