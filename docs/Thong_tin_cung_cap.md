@@ -10,6 +10,9 @@ Sổ ghi thông tin gốc, theo quy tắc trong `CLAUDE.md` (Tùng 07/12/2026): 
 
 | Ngày | Ai | Nội dung |
 | --- | --- | --- |
+| 28/12/2026 14:10 | Tùng (việc 1, 2) | "đúng, như vậy là đúng. NHưng ngoài ra có chức năng cho sửa lượng mang đi ngâm, nấu sao cho tốt, không được gây ra nhiều lỗi phụ" | Xác nhận: xóa hay hoàn thành kế hoạch thì số ngâm, nấu và kho giữ nguyên. Phần sửa lượng: đang thiết kế, gửi duyệt trước khi code |
+| 28/12/2026 14:08 | Tùng (việc 1, 2) | "việc chọn loại nhận từ bếp khi làm kế hoạch nấu -giao thì không nên để trong màn hình kế hoạch nấu - giao, nó phải nằm trong thiết lập chụng" | Bỏ nút khỏi màn kế hoạch, thêm mục Tự nấu hay nhận từ bếp ở Tài khoản → Thiết lập (KG29–KG30, LH02–LH03) |
+| 28/12/2026 14:06 | Tùng (việc 1, 2) | "nêu giáo kế hoạch nấu -giao thì mọi dữ liệu liên quan nguyên liệu mang đi ngâm nấu sẽ ra sao?" | Đã trả lời: giữ nguyên, kho không cộng trả lại; Tùng xác nhận 14:10 |
 | 28/12/2026 11:50 | Tùng (việc 1, 2) | "sau đó code và đưa lên app luôn nhé, tôi sẽ check tiếp" | PR 322, migration 0231 |
 | 28/12/2026 11:49 | Tùng (việc 1, 2) | "Cần ngâm, sơ chế, cần hiển thị thứ tự phù hợp nhé. CHia nguyên liệu sẵn dùng theo kế hoạch thì không thể cho gõ tay được, cái này đâu phải tự do. Đã là theo kế hoạch thì cái tab THeo kế hoạch/ Giao độc lập cần lên trước tab giao cho chi nhánh nào. Theo kế hoạch thì nên xem tổng quan được chia cho các chi nhánh bao nhiêu, có đủ hteo kế hoachj không, và cũng không nên để ngừoi dùng phải bấm chi tiết từng gram cho từng loại (dĩ nhiên có thẻ điều chỉnh so với kế hoạch)" | Đã lên app 28/12: CT25, PG27–PG31 (PR 322, 0231) |
 | 28/12/2026 11:33 | Tùng | "lên app luôn" (dòng phụ Nấu nước đường, không chờ 12:00) | PR 324 |

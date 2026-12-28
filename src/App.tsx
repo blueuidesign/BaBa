@@ -195,7 +195,8 @@ function AppScreens() {
       <Route path="/bep/me-ngam" element={<SoakBatches />} />
       <Route path="/bep/che-bien" element={<FlowGate title="Chế biến" old={<Prep />}>{(f, r) => <FlowPrep f={f} reload={r} />}</FlowGate>} />
       <Route path="/bep/che-bien/kho" element={<FlowGate title="Chế biến" old={<Navigate to="/bep/che-bien" replace />}>{(f) => <FlowStates f={f} />}</FlowGate>} />
-      <Route path="/bep/nguon" element={<Sources />} />
+      <Route path="/bep/nguon" element={<Navigate to="/thiet-lap/nguon" replace />} />
+      <Route path="/thiet-lap/nguon" element={<Sources />} />
       <Route path="/giao-tien" element={<CashGivePage />} />
       <Route path="/bep/kho-theo-loai" element={<KitchenStates />} />
       <Route path="/nuoc-duong" element={<OutletAsk fn="/nuoc-duong"><Syrup /></OutletAsk>} />

@@ -75,10 +75,11 @@ export function FlowGate({ title, old, children }: { title: string; old: ReactNo
   if (!data || data.oid !== outlet?.id) return <div className="screen"><Header title={title} sub={outlet?.name} back="/" /><main className="main no-nav">{loading ? <Loading /> : <div className="alert error small" role="alert">Chưa tải được: {error}. <LinkBtn onClick={() => reload()}>Tải lại</LinkBtn></div>}</main></div>;
   return <>{data.f ? children(data.f, reload) : old}</>;
 }
-/** Cờ của cơ sở đang chọn; undefined là chưa biết. */
-export function useFlowOn(): boolean | undefined {
+/** Cờ của cơ sở đang chọn, hoặc của `of` nếu truyền vào; undefined là chưa biết. */
+export function useFlowOn(of?: string | null): boolean | undefined {
   const { outlet, dataVersion } = useApp();
-  const [on, setOn] = useState(() => flowOnCached(outlet?.id));
-  useEffect(() => { if (!outlet) return; let live = true; setOn(flowOnCached(outlet.id)); fetchFlowOn(outlet.id).then((v) => { if (live) setOn(v); }).catch(() => {}); return () => { live = false; }; }, [outlet?.id, dataVersion]);
+  const id = of === undefined ? outlet?.id : of || undefined;
+  const [on, setOn] = useState(() => flowOnCached(id));
+  useEffect(() => { if (!id) return setOn(undefined); let live = true; setOn(flowOnCached(id)); fetchFlowOn(id).then((v) => { if (live) setOn(v); }).catch(() => {}); return () => { live = false; }; }, [id, dataVersion]);
   return on;
 }

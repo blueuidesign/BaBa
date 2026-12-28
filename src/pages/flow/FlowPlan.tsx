@@ -172,9 +172,10 @@ export default function FlowPlanPage({ f, reload }: { f: Flow; reload: () => Pro
   const extraG = added.flatMap((s) => s.adds).filter((a) => a.outlet_id === o.id);
   const gLine = (id: string) => { const up = extraG.filter((a) => a.product_id === id).reduce((a, x) => a + x.to - x.from, 0), self = kit ? prod(id).recipe.filter((r) => f.items.some((i) => i.id === r.id) && o.src[r.id] !== 'kitchen') : [];
     return up || self.length ? <>{self.length > 0 && <>{o.name} tự nấu {self.map((r) => item(r.id).name.toLowerCase()).join(', ')}</>}{up > 0 && <>{self.length > 0 && <br />}<b style={green}>Thêm {up} ly để giao hết đồ có sẵn</b></>}</> : null; };
-  // Món toàn loại chi nhánh tự nấu: bếp không phải làm gì nên không có ô nhập, nhưng nói rõ món nào và đổi ở đâu
+  // Món toàn loại chi nhánh tự nấu: bếp không phải làm gì nên không có ô nhập, nhưng nói rõ món nào
   const selfOnly = kit ? f.products.filter((p) => o.products.some((x) => x.id === p.id) && !ps.includes(p)) : [];
-  const toSrc = () => leave(`/bep/nguon?cn=${o.id}`);
+  // Tùng 28/12 14:08: chọn loại nhận từ bếp chỉ nằm trong Thiết lập; ở đây chỉ nói đổi ở đâu
+  const where = canManage ? ' Muốn đổi thì vào Tài khoản → Thiết lập → Tự nấu hay nhận từ bếp.' : ' Chủ cơ sở đổi được trong Thiết lập.';
   return shell(title, kit ? outlet.name : o.name, '/', <>
     {kept && <Kp t={`Đang giữ số bạn nhập dở lúc ${hm(new Date(kept.at).toISOString())}`} b="Nhập lại từ đầu" onClick={restart} />}
     {old && open && <section className="card" style={{ gap: 8 }}><Col><b className="small">Đang chạy kế hoạch lập {dm(old.for_date)}</b><span className="xs muted">{old.by} chốt lúc {hm(old.at)}{dayOfIso(old.at) === f.today ? '' : ` ${dm(dayOfIso(old.at))}`}. Sửa số ở dưới thì phần đã ngâm, chế biến, chia, giao được giữ lại. Muốn lập kế hoạch mới thì hoàn thành bản này trước.</span></Col>
@@ -183,8 +184,8 @@ export default function FlowPlanPage({ f, reload }: { f: Flow; reload: () => Pro
     {tabs}
     {!kit && <div className="row" style={{ gap: 8 }}><span className="small muted grow">Nấu đủ bán trong</span><Seg w={210} l={['1 ngày', '2 ngày', '3 ngày']} on={draft.days - 1} set={(i) => setDays(i + 1)} /></div>}
     {ps.length > 0 && <Card t={kit ? 'Số ly từng món' : 'Số ly cần có'} r={kit ? <LinkBtn onClick={() => setSheet('days')}>Đổi số ngày</LinkBtn> : undefined} sub={`Bán trung bình 7 ngày × ${draft.days} ngày, trừ số ly đang có`}>{ps.map((p) => <CupRow key={p.id} id={p.id} name={p.name} s={cupSub(p.id)} v={cur[p.id] || 0} set={(n) => setCup(p.id, n)} g={gLine(p.id)} />)}</Card>}
-    {kit && !ps.length && <Card t={`${o.name} đang tự nấu mọi loại`} sub={`Bếp chỉ tính số ly cho món có loại nhận từ bếp. ${canManage ? 'Chọn loại nhận từ bếp rồi Lưu, món sẽ hiện ở đây để nhập số ly.' : 'Nhờ chủ cơ sở đổi loại nhận từ bếp.'}`}>{canManage && <button type="button" className="btn block" onClick={toSrc} style={{ margin: '4px 0 8px' }}>Chọn loại nhận từ bếp</button>}</Card>}
-    {kit && ps.length > 0 && selfOnly.length > 0 && <Card t={`${selfOnly.length} món ${o.name} tự nấu`} r={canManage ? <LinkBtn onClick={toSrc}>Đổi</LinkBtn> : undefined} sub={`${selfOnly.map((p) => p.name).join(', ')}. Bếp không nấu nên không nhập số ly ở đây.`} />}
+    {kit && !ps.length && <Card t={`${o.name} đang tự nấu mọi loại`} sub={`Bếp không nấu gì cho ${o.name} nên không có số ly để nhập.${where}`} />}
+    {kit && ps.length > 0 && selfOnly.length > 0 && <span className="xs muted">{o.name} tự nấu, không nhập ở đây: {selfOnly.map((p) => p.name).join(', ')}.{where}</span>}
     {!kit && f.items.some((i) => i.src === 'kitchen') && <span className="xs muted">Nhận từ bếp: {f.items.filter((i) => i.src === 'kitchen').map((i) => i.name.toLowerCase()).join(', ')}.</span>}</>,
     <>{!err && <span className="small muted">{kit ? outs.map((x) => `${x.name} ${cupsOfOutlet(draft, x.id)} ly`).join(' · ') : `${total} ly, tự nấu ${work.items.length} loại`}</span>}<button type="button" className="btn lg block" onClick={next}>Tiếp: {kit ? 'xem cần gì' : 'xem nguyên liệu'}</button></>,
     sheet === 'days' ? <Sheet t="Gợi ý số ly theo mấy ngày bán" onClose={() => setSheet(null)}>

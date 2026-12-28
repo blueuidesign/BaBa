@@ -1,7 +1,7 @@
 import { useFlowOn } from '../components/FlowBits';
 import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { MODELS, useApp } from '../lib/app';
+import { MODELS, kitchenOf, useApp } from '../lib/app';
 import { supabase } from '../lib/supabase';
 import { readQueue } from '../lib/queue';
 import { Header, Icon, Nav } from '../components/ui';
@@ -28,7 +28,9 @@ const roleAt = (o: { role: string; model: string }) => (o.model === 'KITCHEN' ? 
 
 export default function Account() {
   const flowOn = useFlowOn();
-  const { profile, outlet, isAdmin, canManage, canViewAs, viewAs } = useApp();
+  const { profile, outlet, outlets, isAdmin, canManage, canViewAs, viewAs } = useApp();
+  // Nguồn nguyên liệu cài theo bếp: đang ở chi nhánh thì xét bếp cấp hàng cho chi nhánh đó
+  const kid = kitchenOf(outlet), kitFlow = useFlowOn(kid), managesKit = outlets.some((o) => o.id === kid && (isAdmin || o.role === 'owner' || o.role === 'admin'));
   const nav = useNavigate();
   const [admins, setAdmins] = useState<string[]>([]);
   const [members, setMembers] = useState<number>(0);
@@ -114,6 +116,7 @@ export default function Account() {
             <div className="h2" style={{ padding: '12px 0 2px' }}>Thiết lập</div>
             <Item icon="calendar" title="Lịch nhắc" sub="Việc nhắc theo thứ trong tuần" to="/lich-nhac" />
             <Item icon="bell" title="Thông báo và nhắc nhở" sub="Đặt hàng, hết hạn, chốt ngày" to="/thong-bao" />
+            {kitFlow && managesKit && <Item icon="blender" title="Tự nấu hay nhận từ bếp" sub="Từng chi nhánh nhận loại nào từ bếp, loại nào tự nấu" to="/thiet-lap/nguon" />}
             {canManage && <Item icon="scale" title="Bếp và chi nhánh" sub="Số đã chốt: ngày bán đồ nấu, ngưỡng lệch, giờ chấm công, tiền để lại két, danh sách hộp" to="/thiet-lap" />}
           </section>
         )}

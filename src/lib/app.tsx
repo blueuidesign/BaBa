@@ -6,6 +6,8 @@ import { NET_FAIL_EVENT, pingServer, readQueue, subscribeQueue, type QueuedCall 
 import { vnToday } from './format';
 import { readAsk, startVisit, writeAsk } from './outletAsk';
 
+/** Bếp của cơ sở đang chọn: chính nó nếu là bếp, không thì bếp cấp hàng cho nó. */
+export const kitchenOf = (o?: { id: string; model: string; kitchen_id?: string | null } | null) => (!o ? null : o.model === 'KITCHEN' ? o.id : o.kitchen_id || null);
 export type Outlet = { id: string; name: string; model: string; settings: any; price_list_id: string | null; org_id: string; /** bếp cấp hàng (0117) */ kitchen_id?: string | null };
 export type OutletAccess = Outlet & { role: 'owner' | 'staff' | 'admin' };
 export type Product = {

@@ -133,7 +133,7 @@ Màn KG05, VM01 vẽ theo ngưỡng 3 ngày, còn chờ Tùng chọn.
 ## 13. Bảy góp ý của Tùng 25/12 11:07 (mới nhất, thắng các mục trên nếu khác)
 Nguyên văn: "cài đặt tự nấu hay không là chủ cơ sở thiết lập ở bếp chính. Có thể thay đổi cài đặt và có hiệu lực từ ngày cài đặt mới. Kế hoạch giao không cần giao gốc, giao gốc thường giao nhiều lần, nó có ở màn hình phiếu giao là ok. Bếp giao đã nấu, không phải nấu: cái này là lượng bếp đã nấu sẵn từ trước và đã có trong kho bếp phải không? Kế hoạc giao: có 2 loại giao là giao ly đã đong sẵn và gram đã nấu, dù gram đã nấu vẫn phải xem được kiểu xem theo ly và cách quy đổi ra gram từng loại. Cacao và matcha sẽ không nằm trong kế hoạch giao tính theo lượng, chỉ cảnh báo là chi nhánh còn bao nhiêu và còn đủ cho bao nhiêu ly nữa, có cần nhập thêm hay không. Nhớ ngâm là phải ngâm 8 tiếng, nên thường ngâm từ hôm trước rồi. Nên không phải quy trình là liên tiếp đâu nhé, phần này phải tính."
 
-- **LH01:** chủ cơ sở của bếp chính đặt, ở bếp chính. Lưu theo phiên bản `valid_from`/`valid_to`, hiệu lực từ ngày lưu; kế hoạch đã chốt giữ cài đặt lúc chốt.
+- **LH01 (từ 28/12 là LH03, xem mục 24):** chủ cơ sở của bếp chính đặt, ở bếp chính. Lưu theo phiên bản `valid_from`/`valid_to`, hiệu lực từ ngày lưu; kế hoạch đã chốt giữ cài đặt lúc chốt.
 - **Bỏ giao gốc khỏi Kế hoạch giao** (KG08 vẽ lại). Gốc đi bằng Phiếu giao. Công thức gam gốc và mức 7 ngày, 2 ngày ở mục 12 không dùng nữa. Thốt nốt, hoa nhài và thanh long nguyên quả cũng là gốc nên đi Phiếu giao; mục nước đường, thanh long ở KG04 bỏ (suy ra từ quy tắc, đã báo Tùng). Thay G5, G6.
 - **Hàng bếp sẽ giao (KN02):** là số trong kế hoạch giao, có thể chưa nấu. Mỗi loại ghi rõ "Đã có sẵn trong kho bếp" hay "Bếp chưa nấu".
 - **Hai dạng giao:** ly đong sẵn, gam đã nấu. Dạng gam có hai cách xem: theo ly kèm gam từng loại (KG07), từng loại kèm phép nhân từ các món (KG09). Số nhập gốc là số ly.
@@ -272,3 +272,9 @@ Chưa kiểm: chưa có code mới nên chưa chạy test; bảng trên là đ�
 - **Chỉnh phiếu** theo số ly từng món, gam tự tính. Chỉ vật tư và bột có ô gõ số. Cacao, matcha không tự giao kèm; chi nhánh hết thì hiện nút Giao kèm.
 - **Giao độc lập** giữ cách cũ: chọn chi nhánh, gõ số tùy ý, không tính vào kế hoạch.
 - `fn_flow.sent` trả mọi hàng trên phiếu theo kế hoạch, kể cả bột giao kèm, để lần sau không đòi giao lại.
+
+## 24. Chọn loại nhận từ bếp chỉ nằm trong Thiết lập (Tùng 28/12 14:08)
+
+- Màn: `/thiet-lap/nguon` (`Sources.tsx`), mở từ Tài khoản → Thiết lập → Tự nấu hay nhận từ bếp, hoặc từ màn Bếp và chi nhánh. Đường cũ `/bep/nguon` tự chuyển sang.
+- Đứng ở bếp hay ở chi nhánh đều mở được; ở chi nhánh thì app cài cho bếp cấp hàng của chi nhánh đó. Chỉ chủ của bếp và admin thấy mục này.
+- Màn Kế hoạch nấu-giao không còn nút chọn, chỉ ghi món nào chi nhánh tự nấu và đổi ở đâu (KG29, KG30).
