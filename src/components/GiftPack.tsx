@@ -32,8 +32,8 @@ export function GiftPackReport({ from, to }: { from: string; to: string }) {
     return { given: given.count || 0, skipped: skipped.count || 0, program };
   }, [from, to]);
   const p = data?.program;
-  const running = !!p?.from && p.from < to && (!p.to || p.to >= from);
-  if (!data || (!running && !data.given && !data.skipped)) return null;
+  // Không có phần quà nào thì ẩn, không để 0 phần (Tùng 28/12 10:59)
+  if (!data?.given) return null;
   const note = [p?.from && p.from >= from && p.from < to ? `Từ ${ddmm(p.from)}` : '', data.skipped ? `${num(data.skipped)} đơn không tặng` : ''].filter(Boolean).join(' · ');
   return (
     <section className="card" style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: '10px 16px 10px 10px' }}>
@@ -44,8 +44,16 @@ export function GiftPackReport({ from, to }: { from: string; to: string }) {
   );
 }
 
-/** Dòng con dưới Giá vốn hàng đã bán: tiền quà đã nằm trong giá vốn (0228, thiết kế TQ07–TQ09). */
+/** Mục Quà tặng riêng, trừ sau Lãi gộp (0228, thiết kế TQ11–TQ13). Kỳ không có quà thì không hiện. */
 export function GiftCostLine({ qty, cost }: { qty?: number; cost?: number }) {
-  if (!cost) return null;
-  return <div className="pl-line sub"><span>Gồm quà tặng · {num(qty)} phần</span><span>{vnd(cost)}</span></div>;
+  const n = Number(qty) || 0;
+  if (!n || !cost) return null;
+  const unit = cost / n;
+  return (
+    <div className="pl-line">
+      <span className="row" style={{ gap: 6, alignItems: 'baseline' }}><span className="sw" style={{ width: 8, height: 8, borderRadius: 2, background: '#B98A3A' }} />
+        <span>Quà tặng<small>{num(n)} phần{Number.isInteger(unit) ? ` × ${vnd(unit)}` : ''}</small></span></span>
+      <span>− {vnd(cost)}</span>
+    </div>
+  );
 }
