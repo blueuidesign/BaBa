@@ -70,7 +70,7 @@ export function GramInput({ value, unit, label, onCommit, onInvalid }: { value: 
   );
 }
 
-/** "Đậu đỏ khô 30 g · Hạt điều 20 g" */
+/** "Đậu đỏ 30 g · Hạt điều 20 g" */
 export function buffetSummary(items: Record<string, number>, nameOf: (id: string) => { name: string; unit: string } | undefined) {
   return Object.entries(items)
     .filter(([, q]) => q > 0)

@@ -45,6 +45,7 @@ Dựng một database trống từ **toàn bộ** file trong `supabase/migration
 | `t_221_moc_cham_cong_het_phut.sql` | 0221: vào 07:00:30, ra 11:30:30 không chờ duyệt, vẫn trừ 30.000; vào 07:01 chờ duyệt; ra 11:31 chủ xem lại |
 | `t_218_so_khoi_dau.sql` | 0218: lần cân đầu sau khi đặt kho về 0 là số khởi đầu, thiếu vẫn tính lệch, lần sau so bình thường; ly thiếu ở báo cáo ngày, Tổng quan chuỗi, báo cáo nhân viên |
 | `t_217_khach_hang.sql` | 0217: gắn khách vào đơn, khách chung, quyền xem, số điện thoại, gộp và tách không đổi đơn, tách khách test |
+| `t_229_ten_nguyen_lieu.sql` | 0229: tên nguyên liệu Buffet và nguyên liệu qua bếp không kèm trạng thái; đậu đỏ là "Đậu đỏ", hàng đã nấu tạo sau cũng theo tên mới |
 | `t_90_lich_nhac.sql` | 0190: lịch nhắc chỉ chủ (mọi chi nhánh được nhắc) và admin đặt, sửa, ngừng; nhắc đúng thứ, đúng giờ, đúng người đã chấm công, một lần mỗi ngày; hạn chụp ảnh 08:00 |
 | `t_91_chuyen_chi_phi.sql` | 0191: chuyển khoản chi sang bếp, sang chi nhánh khác; két đã trả giữ nguyên hoặc đổi theo lựa chọn; hàng đi cùng tiền, thiếu thì tồn âm; nhân viên và chủ một nơi bị chặn; gửi lại không trùng; sửa, hủy khoản đã chuyển đúng két |
 | `t_92_tat_lnb_phieu_huy.sql` | 0192: Mầm Lành Nhẹ Bụng ngừng bán, tắt mọi menu; phiếu hủy có cột giữ số cũ |

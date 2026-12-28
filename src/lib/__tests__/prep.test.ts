@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { prepCards, reviewRows, stepCount, actualRatio, allCards, cupRows, cupsByOutlet, type PrepItem, type PrepPlan } from '../prep';
 
 const base: PrepItem = {
-  raw_id: 'x', name: 'Đậu đỏ khô', unit: 'g', prep_final: 'nau', needs_soak: true, needs_boil: false, soak_ratio: 1, cook_ratio: 1.2,
+  raw_id: 'x', name: 'Đậu đỏ', unit: 'g', prep_final: 'nau', needs_soak: true, needs_boil: false, soak_ratio: 1, cook_ratio: 1.2,
   deliver_qty: 1800, need_qty: 1800, dry_on_hand: 4000, pre_on_hand: 0, ready_on_hand: 0, sent: 0, pre: [], ready: [], products: ['Mầm Đỏ']
 };
 const b = (raw: number, out: number | null) => ({ id: String(raw), raw_qty: raw, out_qty: out, at: '2026-12-10T01:00:00Z', by: 'Hà', can_edit: true });

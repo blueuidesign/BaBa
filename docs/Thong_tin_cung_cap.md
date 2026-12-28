@@ -10,6 +10,10 @@ Sổ ghi thông tin gốc, theo quy tắc trong `CLAUDE.md` (Tùng 07/12/2026): 
 
 | Ngày | Ai | Nội dung |
 | --- | --- | --- |
+| 28/12/2026 08:32 | Tùng | Bấm thẻ "Đổi tên 'Đậu đỏ khô' ở đâu?": "Đổi tên trong danh mục" | Migration 0229, kiểm thử t_229 |
+| 28/12/2026 08:32 | Tùng | "vậy là vẫn bán bình thường kể cả kho âm, không nhập kho. Còn giá vốn thì cứ tính theo giá mua và tỷ lệ quy đổi nấu/gốc đúng không?" | Đã trả lời: đúng; giá mua là giá chuẩn cài trong app, không phải giá từng phiếu nhập |
+| 28/12/2026 08:25 | Tùng | "Nhớ ghi tất cả các lỗi này để sau phân tích tại sao lại có sự sai sót đó để bổ sung và cải thiện quy trình tést" | Đã ghi L17 và mục "Vì sao bộ test không bắt được" ở `docs/Loi_da_gap.md`. Chưa thêm case vào bộ test |
+| 28/12/2026 08:23 | Tùng | "trong màn hình buffet đang hiện đậu đỏ khô chứ không phải đậu đỏ? sai sót này do đâu? có phải đang trừ thẳng nguyên liệu đậu đỏ khô không? kiểm tra các loại khác nữa" | Đã kiểm: chỉ sai tên; từ 09/12/2026 đơn trừ đậu đã nấu. Tùng chọn đổi tên trong danh mục (08:32), sửa ở 0229 |
 | 28/12/2026 08:23 | Tùng (việc 1, 2) | Bấm thẻ "Đưa bản sửa kế hoạch nấu-giao lên app?": "Đưa lên ngay" | Đang làm: database chạy trước, bản app mới chờ Tùng chọn giờ vì đang trong ca bán |
 | 25/12/2026 18:09 | Tùng (việc 1, 2) | "gửi tôi ảnh design trước đi" | Đã gửi ảnh 11 màn chụp từ bản chạy thử |
 | 25/12/2026 18:02 | Tùng (việc 1, 2) | "câu 2 sẽ hỏi lại sau, tạm thời coi như có. 1: Sau khi giao hàng có thể bấm hoàn thành kế hoạch, hoặc vào kế hoạch đó bấm hoàn thành. Tạm thời chưa cho tạo 2 kế hoạch cùng lúc" (câu 2: ly matcha, cacao bếp đong sẵn đã có bột chưa) | Đã code, chờ Tùng nói đưa lên app (0227). Ly đong sẵn tạm coi là đã có bột, còn phải hỏi lại |
