@@ -45,6 +45,8 @@ begin
   perform t.login((f->>'owner')::uuid);
   perform t.eq((fn_profit_report(a, d, d)->>'bag_cost')::numeric, 3 * public._order_bag_cost(n)::numeric + 3000, 'báo cáo ngày: túi của 3 đơn và 1 phần quà');
   perform t.eq((fn_net_report(a, d, d)->'months'->0->>'bag_cost')::numeric, 3 * public._order_bag_cost(n)::numeric + 3000, 'báo cáo tháng cùng số');
+  perform t.eq((select (y->>'gift_pack_qty') || ':' || (y->>'gift_pack_cost') from (select fn_profit_report(a, d, d) y) q), '1:3000', 'dòng Gồm quà tặng, báo cáo ngày');
+  perform t.eq((select (y->>'gift_pack_qty') || ':' || (y->>'gift_pack_cost') from (select fn_net_report(a, d, d)->'months'->0 y) q), '1:3000', 'dòng Gồm quà tặng, báo cáo tháng');
   perform t.login((f->>'staff')::uuid);
   perform t.throws(format('select fn_post_order(%L::jsonb)', pl || jsonb_build_object('gift_packs', 2)), 'quá một phần', '0 hoặc 1');
 
@@ -53,6 +55,9 @@ begin
   perform t.eq((select gift_packs::int from orders where id = (r->>'id')::uuid), 1, 'đơn Tặng vẫn một phần quà');
   perform fn_set_order_gift(o, true);
   perform t.eq((select gift_packs::int from orders where id = o), 1, 'đánh dấu Tặng: quà giữ nguyên');
+  perform t.login((f->>'owner')::uuid);
+  perform t.eq((select (y->>'gift_pack_qty') || ':' || (y->>'gift_pack_cost') from (select fn_profit_report(a, d, d) y) q), '0:0', 'quà của đơn Tặng nằm ở Hao hụt, không nằm trong giá vốn');
+  perform t.login((f->>'staff')::uuid);
   r := fn_post_order(pl || jsonb_build_object('channel', 'aggregate', 'gift_packs', 1));
   perform t.ok((select gift_packs is null from orders where id = (r->>'id')::uuid), 'đơn bổ sung cuối ngày không có quà');
   perform t.eq(t.stock(a, 'phan_qua'), -2::numeric, 'kho −2');

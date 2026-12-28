@@ -10,8 +10,9 @@ Sổ ghi thông tin gốc, theo quy tắc trong `CLAUDE.md` (Tùng 07/12/2026): 
 
 | Ngày | Ai | Nội dung |
 | --- | --- | --- |
-| 28/12/2026 08:33 | Tùng (tặng quà) | "cho tôi xem design trước dã" | Dừng 0228, vẽ TQ07–TQ10 chờ duyệt, chưa lên app |
-| 28/12/2026 08:25 | Tùng (tặng quà) | "giá mỗi phần quà tặng dịp này là 5000 đ / phần. Tôi muốn tính phần này vào việc tính lãi của ngày, tuần, tháng" | Đã soạn 0228 (giá 5.000 đ từ 24/12), PR 323, chờ duyệt thiết kế |
+| 28/12/2026 08:42 | Tùng (tặng quà) | "tốt, code đi" (thiết kế TQ07–TQ10) | Đã code: 0228, PR 323 |
+| 28/12/2026 08:33 | Tùng (tặng quà) | "cho tôi xem design trước dã" | Đã vẽ TQ07–TQ10, duyệt 08:42 |
+| 28/12/2026 08:25 | Tùng (tặng quà) | "giá mỗi phần quà tặng dịp này là 5000 đ / phần. Tôi muốn tính phần này vào việc tính lãi của ngày, tuần, tháng" | Đã soạn 0228 (giá 5.000 đ từ 24/12), PR 323 |
 | 28/12/2026 08:23 | Tùng (việc 1, 2) | Bấm thẻ "Đưa bản sửa kế hoạch nấu-giao lên app?": "Đưa lên ngay" | Đang làm: database chạy trước, bản app mới chờ Tùng chọn giờ vì đang trong ca bán |
 | 25/12/2026 18:09 | Tùng (việc 1, 2) | "gửi tôi ảnh design trước đi" | Đã gửi ảnh 11 màn chụp từ bản chạy thử |
 | 25/12/2026 18:02 | Tùng (việc 1, 2) | "câu 2 sẽ hỏi lại sau, tạm thời coi như có. 1: Sau khi giao hàng có thể bấm hoàn thành kế hoạch, hoặc vào kế hoạch đó bấm hoàn thành. Tạm thời chưa cho tạo 2 kế hoạch cùng lúc" (câu 2: ly matcha, cacao bếp đong sẵn đã có bột chưa) | Đã code, chờ Tùng nói đưa lên app (0227). Ly đong sẵn tạm coi là đã có bột, còn phải hỏi lại |
