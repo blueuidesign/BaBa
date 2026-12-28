@@ -10,6 +10,7 @@ Sổ ghi thông tin gốc, theo quy tắc trong `CLAUDE.md` (Tùng 07/12/2026): 
 
 | Ngày | Ai | Nội dung |
 | --- | --- | --- |
+| 28/12/2026 17:10 | Tùng (việc 1, 2) | "nhớ là kế hoạch 46 ly kia, thì 5/5 nghĩa là đã đủ 5 ly trên tổng số 5 ly giao theo kế hoạch, còn đã có 5 là còn ở quầy 5 ly nhé. Mà tạm thời hãy ẩn đã có 5 đi." | Đã ẩn "đã có". Đang hỏi: quầy còn hàng thì phiếu có giao đủ số ly kế hoạch không |
 | 28/12/2026 17:03 | Tùng (việc 1, 2) | "ý là sau khi trừ nguyen liệu đi thì vẫn dư ấy, để tránh có trường hợp dư số lẻ không cần thiêt" | Claude hiểu: dư là phần bếp còn lại sau khi trừ các phiếu giao. Đã code (PG41–PG43): "Giao xong bếp còn dư N g", nút Giao luôn |
 | 28/12/2026 16:24 | Tùng (việc 1, 2) | "tốt, làm đi, thông tin chi nhánh còn bao nhiêu là thông tin phụ nhé" | Duyệt cách ghi ở phiếu giao; phần chi nhánh còn bao nhiêu để dòng chữ nhỏ dưới cùng (PG41, PG42) |
 | 28/12/2026 16:18 | Tùng (việc 1, 2) | "khi giao theo kế hoạch, nếu bếp có ít hay nhiều hơn cần giao đi thì đều highlight. Nếu nhiều hơn highlight màu vàng đậm (như 1 số chỗ khác). Tại sao trong kế hoạch giao hiện tại của bếp test, Hạ Long không giao mầm đỏ hồng hào nào mà trên bảng tổng hợp vẫn ghi là 4/4 ly" | Đã code (PG41, PG42): thiếu tô đỏ, dư tô vàng đậm. Đã trả lời: Hạ Long đang có 800 g đậu đỏ trên sổ, kế hoạch cần 390 g, nên làm được 4/4 ly mà không phải giao; bảng nay ghi rõ "đã có 4" |
