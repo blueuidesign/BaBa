@@ -45,7 +45,7 @@ Bản thiết kế gốc là artifact Design `5a78cd59-3e4a-4a15-b6be-f7d2cb82e6
 | PG03–PG11, PG17, PG18 | Phiếu giao theo ly, nhận, chốt số, phiếu trả về bếp (23/12, 0207) | `/giao-hang`, `src/pages/TransferNew.tsx`, `src/pages/Transfers.tsx`, `src/components/TransferBody.tsx` | |
 | PG12–PG16, PG19 | Tồn kho có hạn dưới tên, hàng sắp hết hạn, việc chủ nhờ (0207) | `/kho`, `/kho/het-han`, `/kho/viec-nho`, `/kho/con/:id`, `src/pages/StockDue.tsx` | |
 | PG20–PG22 | Thẻ phiếu trên cùng Trang chủ (0207) | `src/components/NoticeCard.tsx` | |
-| TQ01–TQ06 | Tặng quà mỗi đơn (23/12, 0208) | `src/components/GiftPack.tsx`, `src/components/GiftSetup.tsx`, `src/lib/giftPack.ts` | Còn thiếu số phần quà mỗi chi nhánh, giá vốn một phần (chờ Tùng) |
+| TQ01–TQ06 | Tặng quà mỗi đơn (23/12, 0208) | `src/components/GiftPack.tsx`, `src/components/GiftSetup.tsx`, `src/lib/giftPack.ts` | Còn thiếu số phần quà mỗi chi nhánh (chờ Tùng). Một phần 5.000 đ, mục Quà tặng riêng trong báo cáo lãi (0228, TQ11–TQ13) |
 | NB01–NB08 | Chọn ngày bán khi ghi đơn, khách trả lúc nào, thu tiền đơn ngày trước | `/ban`, `/hoa-don`, `/cuoi-ngay`, `/bao-cao-ngay` | `src/pages/Order.tsx`, `src/components/PaidWhen.tsx`, `src/components/OldCash.tsx`, `src/lib/backdate.ts` |
 | X06–X08 | Sửa đơn: Ngày bán, Đổi ngày | `/bao-cao/don/:id/sua` | `src/pages/OrderEdit.tsx`, `src/components/MoveDateSheet.tsx` |
 | BT01–BT02 | Báo cáo tháng: thẻ Đơn chưa thanh toán (22/12) | `/bao-cao?ky=month` | `src/components/UnpaidOrders.tsx`, `src/pages/Revenue.tsx` |
