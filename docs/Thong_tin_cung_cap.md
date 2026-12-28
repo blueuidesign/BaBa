@@ -10,6 +10,7 @@ Sổ ghi thông tin gốc, theo quy tắc trong `CLAUDE.md` (Tùng 07/12/2026): 
 
 | Ngày | Ai | Nội dung |
 | --- | --- | --- |
+| 28/12/2026 09:00 | Tùng (tặng quà) | "vậy lãi theo tháng chỉ tính theo giá vốn mốĩ chai chứ không phải chi phí thật đã mua, liệu có cách nào đối chiếu 2 thứ đó không? theo kinh nghiẹm của bạn với các công ty khác ấy" | Đã trả lời: dùng thật = tồn đầu + mua − tồn cuối, so với giá vốn + hao hụt, tách phần do giá và do lượng. Đề xuất đếm kho thật tối 31/12 ở ba nơi và thêm báo cáo tháng, chờ Tùng quyết |
 | 28/12/2026 08:46 | Tùng (tặng quà) | "vô lý, lãi cũng bị trừ chi phí mà, tại sao lại bảo không trừ?" | Claude nói sai, đã nhận: báo cáo Ngày, Tuần, Tháng trừ giá vốn hàng đã bán, không trừ tiền mua hàng; màn Lãi lỗ từng cơ sở thì trừ tiền mua hàng. 0228 chỉ đổi báo cáo Ngày, Tuần, Tháng |
 | 28/12/2026 08:45 | Tùng (tặng quà) | "đúng nhé Hà đã ghi chi phí đó rồi, vậy có nên tính thêm chi phí khi báo cáo không" (khoản Noel fahasa 244.400 đ ngày 22/12 là mua đồ làm quà) | Vẫn tính 5.000 đ mỗi phần; đề nghị đổi khoản này từ Nhận diện, in ấn (đầu tư) sang Nguyên liệu khác để không trừ hai lần, chờ Tùng đồng ý |
 | 28/12/2026 08:42 | Tùng (tặng quà) | "tốt, code đi" (thiết kế TQ07–TQ10) | Đã code: 0228, PR 323 |
