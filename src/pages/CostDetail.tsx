@@ -230,7 +230,7 @@ function BagCard({ d }: { d: CogsDetail }) {
             <span>{b.name}</span>
             {d.bags.filter((x) => x.code === b.code).length > 1 && <span className="xs muted">{span(b.first, b.last)}</span>}
           </span>
-          <span className="xs muted">{num(b.qty)} cái × {price(b.price, 'cái')}</span>
+          <span className="xs muted">{num(b.qty)} {b.code === 'phan_qua' ? 'phần' : 'cái'} × {b.code === 'phan_qua' && b.price != null ? `${num(b.price)} đ` : price(b.price, 'cái')}</span>
           <span className="num strong" style={{ minWidth: 84, textAlign: 'right' }}>{vnd(b.amount)}</span>
         </div>
       ))}

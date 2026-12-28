@@ -1,7 +1,7 @@
 import { supabase } from '../lib/supabase';
 import { fetchGiftProgram } from '../lib/giftPack';
 import { useLoad } from '../lib/data';
-import { ddmm, num } from '../lib/format';
+import { ddmm, num, vnd } from '../lib/format';
 
 /** Ảnh nhỏ túi quà của chương trình tặng quà mỗi đơn (0208). */
 export function GiftThumb({ size = 44, off }: { size?: number; off?: boolean }) {
@@ -42,4 +42,10 @@ export function GiftPackReport({ from, to }: { from: string; to: string }) {
       <span style={{ whiteSpace: 'nowrap' }}><span className="num" style={{ fontSize: 22, fontWeight: 700, color: 'var(--ink-brand)' }}>{num(data.given)}</span> <span className="small muted">phần</span></span>
     </section>
   );
+}
+
+/** Dòng con dưới Giá vốn hàng đã bán: tiền quà đã nằm trong giá vốn (0228, thiết kế TQ07–TQ09). */
+export function GiftCostLine({ qty, cost }: { qty?: number; cost?: number }) {
+  if (!cost) return null;
+  return <div className="pl-line sub"><span>Gồm quà tặng · {num(qty)} phần</span><span>{vnd(cost)}</span></div>;
 }

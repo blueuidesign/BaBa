@@ -15,6 +15,7 @@ export type ProfitReport = {
   from: string; to: string;
   revenue: number; orders: number; parts: number; cogs: number; bag_cost?: number; parts_no_cost: number;
   gift_qty: number; gift_cost: number; waste_qty: number; waste_cost: number;
+  /** quà tặng mỗi đơn (0228), đã nằm trong cogs */ gift_pack_qty?: number; gift_pack_cost?: number;
   by_day: { d: string; revenue: number; parts: number; cogs: number }[];
   by_product: { product_id: string; container: string; qty: number; revenue: number; cogs: number | null; detail: CostDetail | null }[];
 };
@@ -22,6 +23,7 @@ export type NetMonth = {
   month: string; revenue: number; orders: number; parts: number; cogs: number; bag_cost?: number; parts_no_cost: number;
   /** tiền hủy nguyên liệu trong tháng (0071), gộp vào Hao hụt */ ing_waste_cost?: number; ing_waste_count?: number;
   gift_qty: number; gift_cost: number; waste_qty: number; waste_cost: number;
+  /** quà tặng mỗi đơn (0228), đã nằm trong cogs */ gift_pack_qty?: number; gift_pack_cost?: number;
   opex: { code: string; name: string; amount: number }[]; opex_total: number; depreciation: number;
   cash: { nguyen_lieu: number; vat_tu: number; van_hanh: number; dau_tu: number };
   historical_revenue: number;
@@ -54,7 +56,7 @@ export async function fetchNet(outletId: string, from: string, to: string): Prom
 
 /** Cộng nhiều tháng thành một kỳ: lãi gộp, hao hụt, vận hành theo loại, khấu hao, lãi ròng. */
 export function sumNet(months: NetMonth[]) {
-  const s = { revenue: 0, parts: 0, cogs: 0, parts_no_cost: 0, gift_qty: 0, gift_cost: 0, waste_qty: 0, waste_cost: 0, ing_waste_cost: 0, ing_waste_count: 0, opex_total: 0, depreciation: 0, historical_revenue: 0 };
+  const s = { revenue: 0, parts: 0, cogs: 0, parts_no_cost: 0, gift_qty: 0, gift_cost: 0, waste_qty: 0, waste_cost: 0, ing_waste_cost: 0, ing_waste_count: 0, opex_total: 0, depreciation: 0, historical_revenue: 0, gift_pack_qty: 0, gift_pack_cost: 0 };
   const opex = new Map<string, number>();
   months.forEach((m) => {
     (Object.keys(s) as (keyof typeof s)[]).forEach((k) => (s[k] += Number(m[k]) || 0));

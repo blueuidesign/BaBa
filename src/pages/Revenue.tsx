@@ -7,7 +7,7 @@ import { OutletOverride, scopeName, useApp } from '../lib/app';
 import { GROUP_COLOR, monthLabel } from '../lib/reports';
 import { addDays, addMonths, rangeOf, type Range } from '../lib/period';
 import UnpaidOrders from '../components/UnpaidOrders';
-import { GiftPackReport } from '../components/GiftPack';
+import { GiftCostLine, GiftPackReport } from '../components/GiftPack';
 import TopCustomers from './TopCustomers';
 import { supabase } from '../lib/supabase';
 import { useLoad } from '../lib/data';
@@ -354,6 +354,7 @@ function RevenueInner({ chips }: { chips?: ReactNode }) {
                 </div>
                 <div className="pl-line"><span>Doanh thu</span><span>{vnd(N!.revenue)}</span></div>
                 <Link className="pl-line pl-link" to={`/bao-cao/gia-von?${new URLSearchParams({ tu: from, den: lastDay, nhan: range === 'all' && !custOn ? 'Toàn bộ' : rangeLabel }).toString()}`}><span>Giá vốn hàng đã bán <Icon name="chev" size={14} sw={2.4} /></span><span>− {vnd(N!.cogs)}</span></Link>
+                <GiftCostLine qty={N!.gift_pack_qty} cost={N!.gift_pack_cost} />
                 <div className="pl-line"><span>Lãi gộp<small>{pct(N!.gross, N!.revenue)}% doanh thu</small></span><span>{money(N!.gross)}</span></div>
                 <div className="pl-line"><span>Hao hụt</span><span>− {vnd(N!.loss)}</span></div>
                 <div className="pl-line sub"><span>Chai tặng, dùng thử · {N!.gift_qty} chai</span><span>{vnd(N!.gift_cost)}</span></div>
@@ -399,6 +400,7 @@ function RevenueInner({ chips }: { chips?: ReactNode }) {
                 <span className="h2">Lãi gộp {periodLabel}</span>
                 <div className="pl-line"><span>Doanh thu</span><span>{vnd(prof.g.revenue)}</span></div>
                 <Link className="pl-line pl-link" to={`/bao-cao/gia-von?${new URLSearchParams({ tu: from, den: lastDay, nhan: range === 'all' && !custOn ? 'Toàn bộ' : rangeLabel }).toString()}`}><span>Giá vốn hàng đã bán <Icon name="chev" size={14} sw={2.4} /></span><span>− {vnd(prof.g.cogs)}</span></Link>
+                <GiftCostLine qty={prof.g.gift_pack_qty} cost={prof.g.gift_pack_cost} />
                 <div className="pl-total">
                   <span>Lãi gộp<small>{pct(prof.g.revenue - prof.g.cogs, prof.g.revenue)}% doanh thu</small></span>
                   <span style={{ color: neg(prof.g.revenue - prof.g.cogs) }}>{money(prof.g.revenue - prof.g.cogs)}</span>
