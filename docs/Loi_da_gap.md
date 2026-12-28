@@ -22,11 +22,13 @@ Tùng 25/12/2026 15:59: "ghi mọi lỗi của bạn vào một file nào đó n
 9. **Người dùng rời màn giữa chừng rồi quay lại thì số đang nhập còn không?** (L16)
 10. **Cơ sở chưa cài gì bật tính năng lên thì có biết phải làm gì tiếp không?** (L15)
 11. **Nhắc nhở, giới hạn này Tùng có yêu cầu không, hay tôi tự suy ra?** (L14)
+12. **Đổi cách trừ kho hay đơn vị cân thì chữ trên màn còn đúng nghĩa không?** Mở từng màn có tên mặt hàng đó, đọc tên và số gam như nhân viên đang đọc. (L17)
 
 ## Các lỗi
 
 | Mã | Ngày | Chuyện gì xảy ra | Vì sao | Cách tránh | Tình trạng |
 | --- | --- | --- | --- | --- | --- |
+| L17 | 28/12/2026 | Màn Buffet, chi tiết đơn và danh sách đơn ghi "Đậu đỏ khô", trong khi nhân viên cân đậu đã hấp và kho trừ đậu đã nấu (Tùng báo 08:23) | Màn Buffet lấy thẳng tên mặt hàng gốc. Lúc làm màn này, đơn còn trừ hàng gốc nên tên đúng. Từ 0097 (Gò Dầu có hiệu lực từ 09/12, Phan Văn Hớn từ chiều 09/12) đơn chuyển sang trừ hàng đã nấu, nhưng tên trên màn không đổi theo. Ô báo hết hàng và bước Hủy hàng đã bỏ chữ "khô" ở từng chỗ, không sửa từ gốc nên sót Buffet | Đổi mặt hàng bị trừ thì tìm mọi màn hiện tên mặt hàng đó và sửa tên ở một chỗ dùng chung. Có kiểm thử: tên nguyên liệu ở màn bán không chứa "khô" | Đã sửa ở 0229: đổi tên trong danh mục thành "Đậu đỏ", kiểm thử `t_229`. Số kho và giá vốn không sai |
 | L16 | 25/12/2026 | Ở Kế hoạch nấu-giao, bấm Nhập hàng rồi quay lại thì mất hết số đã gõ (Tùng báo 16:06) | Số chỉ nằm trong màn đang mở. Màn có nút sang màn khác nhưng không ai thử quay lại | Màn nhập liệu có nút sang màn khác thì phải giữ số trên máy và quay về đúng chỗ; thử đi rồi về, và thử tải lại trang | Đã sửa (`src/lib/planDraft.ts`) |
 | L15 | 25/12/2026 | Bật công tắc xong mà kế hoạch vẫn trống, vì còn phải chọn loại nhận từ bếp ở chỗ khác. Tôi chỉ dẫn cũng chưa rõ hai chỗ khác nhau (Tùng báo 16:05) | Bật tính năng cần hai bước mà màn không nói bước còn lại | Bật tính năng xong phải báo việc tiếp theo. Thử từ đầu với cơ sở chưa cài gì, không dùng dữ liệu đã cài sẵn | Đã sửa |
 | L14 | 25/12/2026 | App cảnh báo giờ ngâm muộn nhất theo mốc 8 tiếng, Tùng không cần (16:06) | Tùng nói hạt thường ngâm 8 tiếng để giải thích quy trình; tôi biến thành quy tắc nhắc nhở | Kinh nghiệm làm việc không tự thành quy tắc trong app. Muốn nhắc hay chặn thì hỏi trước | Đã bỏ, chỉ ghi đã ngâm bao lâu |
@@ -45,3 +47,11 @@ Tùng 25/12/2026 15:59: "ghi mọi lỗi của bạn vào một file nào đó n
 | L11 | 09/12/2026 | Tồn kho Phan Văn Hớn không tải được vì chạy quá 8 giây | View tính lại phần tổng hợp cho từng dòng | View có phần tổng hợp trên sổ kho thì đánh dấu `materialized`; thử với lượng dữ liệu như cơ sở thật | Đã sửa, 0114 |
 
 Các lỗi trước 25/12 lấy từ `CLAUDE.md`, sổ `Thong_tin_cung_cap.md` và ghi chú dự án, nên có thể còn thiếu. Gặp lại thì bổ sung.
+
+## Vì sao bộ test không bắt được
+
+Tùng 28/12/2026 08:25: "Nhớ ghi tất cả các lỗi này để sau phân tích tại sao lại có sự sai sót đó để bổ sung và cải thiện quy trình tést". Từ L17, mỗi lỗi ghi thêm một dòng ở đây. Lỗi trước đó chưa được phân tích theo cách này.
+
+| Mã | Test đã có gì | Vì sao vẫn lọt | Bổ sung vào quy trình test |
+| --- | --- | --- | --- |
+| L17 | Bộ test số liệu có nhiều đơn Buffet dùng đậu đỏ, so tiền, kho, doanh thu, và đều đạt. Có cả kiểm thử thứ tự nguyên liệu Buffet | Test chỉ so số, mà số thì đúng. Không case nào đọc chữ trên màn. Kiểm thử thứ tự (`buffetOrder.test.ts`) còn lấy sẵn "Đậu đỏ khô" làm kết quả đúng, vì chép tên từ dữ liệu mà không hỏi tên đó có hợp lý không | Đã có `t_229`: tên nguyên liệu Buffet, nguyên liệu qua bếp không kèm trạng thái (khô, đã nấu…). Còn thiếu: nhóm case "chữ trên màn": với mỗi màn bán, hủy, cân, so tên và đơn vị đang hiện với mặt hàng thật sự bị trừ trong sổ kho. Kết quả đúng phải lấy từ nghiệp vụ, không chép từ màn đang chạy |

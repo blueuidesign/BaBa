@@ -20,6 +20,12 @@ begin
   perform t.login(ad);
   perform fn_set_cook_flow(jsonb_build_object('kitchen_id', k, 'on', true));
   perform t.ok(fn_flow_on(a), 'chi nhánh theo cờ của bếp');
+  -- 0230: tắt riêng một chi nhánh thì bếp và chi nhánh khác vẫn như cũ
+  update outlets set cook_flow_off = true where id = a;
+  perform t.eq(fn_flow_on(a), false, 'chi nhánh tắt riêng');
+  perform t.eq((fn_flow(a)->>'on')::boolean, false, 'chi nhánh tắt riêng: app không hiện Kế hoạch nấu');
+  perform t.ok(fn_flow_on(b) and fn_flow_on(k), 'bếp và chi nhánh khác vẫn bật');
+  update outlets set cook_flow_off = false where id = a;
 
   -- chưa cài gì thì chi nhánh tự nấu; đặt nhận từ bếp có hiệu lực ngay hôm nay
   src := jsonb_build_object(dd::text, 'kitchen', bi::text, 'kitchen');
