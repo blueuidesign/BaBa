@@ -10,6 +10,8 @@ Sổ ghi thông tin gốc, theo quy tắc trong `CLAUDE.md` (Tùng 07/12/2026): 
 
 | Ngày | Ai | Nội dung |
 | --- | --- | --- |
+| 28/12/2026 11:33 | Tùng | "lên app luôn" (dòng phụ Nấu nước đường, không chờ 12:00) | PR 324 |
+| 28/12/2026 11:27 | Tùng | "Trong menu nấu nước đường ở trên trang chủ, dòng phụ đề ghi luông còn bao nhiêu ml nước đường còn lại nhé. Khỏi cần ghi "Dùng khi cần nấu nước đường"" | Đã code: `optionalSteps`; sổ bằng 0 hoặc âm thì ghi "Chưa rõ còn bao nhiêu ml, nấu xong nhớ ghi". PR 324 |
 | 28/12/2026 10:59 | Tùng (tặng quà) | "trong màn hình báo cáo tháng, khỏi cần hiển thị ô to quà đã tặng 31 phần nữa, gộp nó vào trong mục lãi ròng thôi cho đơn giản."; rồi "mà thôi cứ hiện cả 2 đi, cũng chỉ đợt ngắn thôi mà"; "không có quà tặng thì khỏi hiển thị ra nhé, không cần để là 0 phần. Áp dụng cả 2 mục" | Giữ thẻ Quà đã tặng và mục Quà tặng; kỳ không có phần quà nào thì ẩn cả hai (0228) |
 | 28/12/2026 10:58 | Tùng (tặng quà) | "ổn đấy, làm nhé" (duyệt TQ11–TQ13) | Đã code (0228), PR 323 |
 | 28/12/2026 09:55 | Tùng (tặng quà) | "tôi lại không nghĩ như vậy vì quà tặng này nó chỉ là tạm thời trong vài ngày, nên để trong mục riêng là quà tặng thì hay hơn. Tính theo chi phí bao nhiêu tiền 1 phần quà. design đi" | Đã vẽ TQ11–TQ13 thay TQ07–TQ10, đã duyệt 10:58. Bản gộp vào giá vốn (PR 323) không đưa lên |

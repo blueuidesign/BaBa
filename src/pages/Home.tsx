@@ -277,7 +277,7 @@ export default function Home() {
                 </div>
               ))}
               <div className="h2" style={{ textTransform: 'none', padding: '14px 0 2px', borderTop: '1px solid var(--border)' }}>Không bắt buộc</div>
-              {optionalSteps({ syrupPlan: data.syrupPlan }).map((x) => (
+              {optionalSteps({ syrupPlan: data.syrupPlan, syrupMl: data.stock.find((s) => s.code === 'syrup')?.qty_on_hand ?? null }).map((x) => (
                 <div key={x.key} className="list-row">
                   <span className="ico-box"><Icon name={x.icon} size={20} /></span>
                   <span className="grow" style={{ display: 'flex', flexDirection: 'column' }}>
