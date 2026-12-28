@@ -404,7 +404,7 @@ function RevenueInner({ chips }: { chips?: ReactNode }) {
                   <span style={{ color: neg(prof.g.revenue - prof.g.cogs) }}>{money(prof.g.revenue - prof.g.cogs)}</span>
                 </div>
                 {prof.g.parts_no_cost > 0 && <p className="xs" style={{ color: 'var(--warn)', margin: 0 }}>{prof.g.parts_no_cost} chai chưa có giá vốn (món chưa có công thức) nên lãi gộp đang cao hơn thật.</p>}
-                <p className="xs muted">Giá vốn là nguyên liệu, syrup, bao bì của {prof.g.parts} chai đã bán và túi đựng theo đơn, tính theo giá chuẩn. Bấm vào dòng giá vốn để xem chi tiết. Chưa trừ vận hành và khấu hao; xem báo cáo tháng.</p>
+                <p className="xs muted">Giá vốn là nguyên liệu, syrup, bao bì của {prof.g.parts} chai đã bán, túi đựng và quà tặng theo đơn, tính theo giá chuẩn. Bấm vào dòng giá vốn để xem chi tiết. Chưa trừ vận hành và khấu hao; xem báo cáo tháng.</p>
                 {range === 'day' && prof.g.parts > 0 && <Link to={`/bao-cao/lai-gop?d=${from}`} className="text-link">Xem lãi gộp từng món →</Link>}
                 {data!.knoteOrders > 0 && <p className="xs muted">Gồm {data!.knoteOrders} đơn chép từ Knote (trước khi dùng app).</p>}
               </section>

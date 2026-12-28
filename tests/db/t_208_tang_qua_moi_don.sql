@@ -21,6 +21,11 @@ begin
   perform t.throws(format('select fn_set_org_setting(%L::jsonb)', jsonb_build_object('outlet_id', a, 'key', 'cash.gift_range', 'value', '')), 'thiếu ngày bắt đầu', 'ngày bắt đầu');
   perform fn_set_org_setting(jsonb_build_object('outlet_id', a, 'key', 'cash.gift_range', 'value', d || '..'));
   perform t.eq(fn_org_settings(a)->'cash'->>'gift_from', d::text, 'Thiết lập đọc lại ngày bắt đầu');
+  -- 0228: giá thật 5.000 đ từ 24/12/2026, trước đó chưa có giá
+  perform t.eq(public._std_unit_cost(qua, date '2026-12-24'), 5000::numeric, 'một phần quà 5.000 đ từ 24/12');
+  perform t.ok(public._std_unit_cost(qua, date '2026-12-23') is null, 'trước 24/12 chưa có giá');
+  -- phần dưới dùng giá thử để không phụ thuộc ngày chạy kiểm thử
+  delete from ingredient_std_costs where ingredient_id = qua;
   insert into ingredient_std_costs (org_id, ingredient_id, cost_per_unit, valid_from, note) select org_id, qua, 3000, d - 5, 'thử' from ingredients where id = qua;
 
   -- Trong khoảng ngày: app cũ không gửi vẫn tính 1; gửi lại cùng client_id không trừ hai lần
@@ -36,6 +41,11 @@ begin
   perform t.eq((select gift_packs::int from orders where id = n), 0, 'gạt tắt: 0');
   perform t.eq(t.stock(a, 'phan_qua'), -1::numeric, 'gạt tắt: kho không đổi');
   perform t.eq(c0 - public._order_bag_cost(n), 3000::numeric, 'giá vốn đơn có quà cao hơn đúng 3.000');
+  -- 0228: lãi theo ngày và lãi ròng theo tháng cùng trừ tiền quà (hai đơn có túi giống nhau, chênh đúng một phần quà)
+  perform t.login((f->>'owner')::uuid);
+  perform t.eq((fn_profit_report(a, d, d)->>'bag_cost')::numeric, 3 * public._order_bag_cost(n)::numeric + 3000, 'báo cáo ngày: túi của 3 đơn và 1 phần quà');
+  perform t.eq((fn_net_report(a, d, d)->'months'->0->>'bag_cost')::numeric, 3 * public._order_bag_cost(n)::numeric + 3000, 'báo cáo tháng cùng số');
+  perform t.login((f->>'staff')::uuid);
   perform t.throws(format('select fn_post_order(%L::jsonb)', pl || jsonb_build_object('gift_packs', 2)), 'quá một phần', '0 hoặc 1');
 
   -- Đơn Tặng có quà, đánh dấu Tặng sau khi lưu giữ quà; đơn bổ sung cuối ngày không có

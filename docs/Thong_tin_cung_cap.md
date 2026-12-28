@@ -10,6 +10,7 @@ Sổ ghi thông tin gốc, theo quy tắc trong `CLAUDE.md` (Tùng 07/12/2026): 
 
 | Ngày | Ai | Nội dung |
 | --- | --- | --- |
+| 28/12/2026 08:25 | Tùng (tặng quà) | "giá mỗi phần quà tặng dịp này là 5000 đ / phần. Tôi muốn tính phần này vào việc tính lãi của ngày, tuần, tháng" | Đã làm: 0228, giá 5.000 đ từ 24/12, mọi đơn có quà từ ngày đó tính lại giá vốn |
 | 25/12/2026 15:59 | Tùng | "ghi. mọi lỗi của bạn vào một file nào đó nhé, như vấn đề này, để lần sau phòng tránh" | Đã lập `docs/Loi_da_gap.md`, thêm quy tắc vào CLAUDE.md |
 | 25/12/2026 15:58 | Tùng (việc 1, 2) | "sao kế hoạch giao không có nhập liệu theo chi nhánh" | Màn chỉ hiện chi nhánh có ít nhất một loại Từ bếp (Hồng Gai đang tự nấu hết), và khi còn một chi nhánh thì ẩn luôn tên. Đã sửa: luôn hiện tên chi nhánh, báo chi nhánh nào chưa nhập được và nút Đổi. Nằm trong PR 318 |
 | 25/12/2026 14:37 | Tùng (việc 1, 2) | "đưa lên bếp test, và chạy test luôn nhé" | Đã lên production, cờ chỉ bật ở Bếp test. Chạy chuỗi 19 bước trên database thật rồi hoàn lại: số kho đúng; tìm ra lỗi hạn bán của ly khi kho còn sót hàng đã nấu quá hạn, chờ Tùng chọn cách tính |
