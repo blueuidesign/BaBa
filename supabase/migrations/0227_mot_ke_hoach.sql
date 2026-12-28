@@ -6,9 +6,9 @@ alter table public.delivery_plans drop constraint if exists delivery_plans_statu
 alter table public.delivery_plans add constraint delivery_plans_status_check check (status in ('active', 'replaced', 'deleted', 'open', 'done'));
 comment on column public.delivery_plans.for_date is 'Ngày lập kế hoạch (từ 0227); trước đó là ngày giao';
 
--- Kế hoạch cũ: ngày giao đã qua thì coi như xong; còn nhiều bản cùng mở thì giữ bản chốt sau cùng
+-- Kế hoạch đang mở thì giữ, kể cả khi ngày giao đã qua: chỉ người dùng bấm Hoàn thành mới kết thúc. Còn nhiều bản cùng mở thì giữ bản chốt sau cùng
 update public.delivery_plans p set status = 'done', done_at = now()
- where p.status = 'open' and (p.for_date < public.vn_today() or exists (select 1 from public.delivery_plans q where q.kitchen_id = p.kitchen_id and q.status = 'open' and q.for_date >= public.vn_today() and (q.created_at, q.id) > (p.created_at, p.id)));
+ where p.status = 'open' and exists (select 1 from public.delivery_plans q where q.kitchen_id = p.kitchen_id and q.status = 'open' and (q.created_at, q.id) > (p.created_at, p.id));
 update public.delivery_plans set for_date = (created_at at time zone 'Asia/Ho_Chi_Minh')::date where status = 'open';
 create unique index if not exists delivery_plans_one_open on public.delivery_plans (kitchen_id) where status = 'open';
 
