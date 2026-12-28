@@ -10,6 +10,9 @@ Sổ ghi thông tin gốc, theo quy tắc trong `CLAUDE.md` (Tùng 07/12/2026): 
 
 | Ngày | Ai | Nội dung |
 | --- | --- | --- |
+| 28/12/2026 16:24 | Tùng (việc 1, 2) | "tốt, làm đi, thông tin chi nhánh còn bao nhiêu là thông tin phụ nhé" | Duyệt cách ghi ở phiếu giao; phần chi nhánh còn bao nhiêu để dòng chữ nhỏ dưới cùng (PG41, PG42) |
+| 28/12/2026 16:18 | Tùng (việc 1, 2) | "khi giao theo kế hoạch, nếu bếp có ít hay nhiều hơn cần giao đi thì đều highlight. Nếu nhiều hơn highlight màu vàng đậm (như 1 số chỗ khác). Tại sao trong kế hoạch giao hiện tại của bếp test, Hạ Long không giao mầm đỏ hồng hào nào mà trên bảng tổng hợp vẫn ghi là 4/4 ly" | Đã code (PG41, PG42): thiếu tô đỏ, dư tô vàng đậm. Đã trả lời: Hạ Long đang có 800 g đậu đỏ trên sổ, kế hoạch cần 390 g, nên làm được 4/4 ly mà không phải giao; bảng nay ghi rõ "đã có 4" |
+| 28/12/2026 16:14 | Tùng (việc 1, 2) | "một số điểm vẫn sai. Khi lập kế hoạch nấu - giao, đó là đếm số ly để tính nguyên liệu. còn khi chia ly sau chế biến thì đó là đong sẵn ly vào lọ nhỏ, 2 caí này không liên quan, nên việc đong sẵn ly vào lọ nhỏ để mặc định là 0 nhé." | Lỗi L25, đã code (KG35, KG36, CT42–CT44): Chia ly mặc định 0, không so với kế hoạch, không bắt buộc |
 | 28/12/2026 14:58 | Tùng (việc 1, 2) | "bao gồm cả sửa phần đã mang đi ngâm nhé" · "nhớ là không thể nấu quá lượng đã mang đi ngâm đâu nhé" · "mang đi ngâm cũng không được vượt quá lượng trong kho" · "chia theo ly cũng không được vượt quá lượng đã ngâm được" | 0233: chặn ngâm quá kho gốc (trước đây chỉ báo đỏ); nấu quá phần đã ngâm, chia ly quá phần sẵn dùng đã chặn từ trước |
 | 28/12/2026 14:57 | Tùng (việc 1, 2) | "ok đưa lên luôn" | Duyệt phần sửa lượng đã mang đi ngâm, nấu (CT31–CT35), 0233 |
 | 28/12/2026 14:52 | Tùng (việc 1, 2) | "code đi nhé, tôi nghĩ ổn hơn rồi đấy" | Duyệt đợt sửa PR 327; 0232 chạy production, sổ kho không đổi |

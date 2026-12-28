@@ -1262,6 +1262,55 @@
    "w": 390,
    "h": 1355,
    "title": "CT41 · Mang đi quá kho gốc: khóa nút, chỉ chỗ làm tiếp"
+  },
+  "KG35.dc.html": {
+   "x": 0,
+   "y": 32800,
+   "w": 390,
+   "h": 895,
+   "title": "KG35 · Phiếu từng chi nhánh theo ly: chỉ số ly để tính nguyên liệu"
+  },
+  "KG36.dc.html": {
+   "x": 470,
+   "y": 32800,
+   "w": 390,
+   "h": 1446,
+   "title": "KG36 · Phiếu từng chi nhánh theo nguyên liệu: mỗi loại một dòng"
+  },
+  "CT42.dc.html": {
+   "x": 940,
+   "y": 32800,
+   "w": 390,
+   "h": 1112,
+   "title": "CT42 · Chia ly: đong sẵn vào lọ nhỏ, mọi món bắt đầu từ 0"
+  },
+  "CT43.dc.html": {
+   "x": 1410,
+   "y": 32800,
+   "w": 390,
+   "h": 1112,
+   "title": "CT43 · Chia ly: gõ số ly thật sự đong cho từng chi nhánh"
+  },
+  "CT44.dc.html": {
+   "x": 1880,
+   "y": 32800,
+   "w": 390,
+   "h": 1090,
+   "title": "CT44 · Tổng hợp: ly đong sẵn chỉ ghi số lượng, đủ thiếu tính theo nguyên liệu"
+  },
+  "PG41.dc.html": {
+   "x": 2350,
+   "y": 32800,
+   "w": 390,
+   "h": 1526,
+   "title": "PG41 · Phiếu theo kế hoạch: bếp dư tô vàng đậm, thiếu tô đỏ"
+  },
+  "PG42.dc.html": {
+   "x": 2820,
+   "y": 32800,
+   "w": 390,
+   "h": 1519,
+   "title": "PG42 · Chi nhánh đang có đủ nguyên liệu: ghi rõ đã có, không giao thêm"
   }
  },
  "order": [
@@ -1434,7 +1483,14 @@
   "PG37.dc.html",
   "PG38.dc.html",
   "PG39.dc.html",
-  "PG40.dc.html"
+  "PG40.dc.html",
+  "KG35.dc.html",
+  "KG36.dc.html",
+  "CT42.dc.html",
+  "CT43.dc.html",
+  "CT44.dc.html",
+  "PG41.dc.html",
+  "PG42.dc.html"
  ],
  "notes": {
   "row_chua_nhan_hang": {
@@ -1588,6 +1644,13 @@
    "x": 0,
    "y": 30600,
    "text": "CT39–CT40, PG36–PG40 · ĐÃ LÊN APP 28/12: phiếu theo kế hoạch giao ly đã đong và nguyên liệu, đổi được từng lượng; phiếu tạo ở Giao hàng luôn độc lập; các lần cân mở màn riêng (Tùng 28/12 14:36, 14:37). Số trên hình là số mẫu",
+   "kind": "title1",
+   "maxW": 3210
+  },
+  "row_dong_ly_0": {
+   "x": 0,
+   "y": 32500,
+   "text": "KG35–KG36, CT42–CT44, PG41–PG42 · ĐÃ LÊN APP 28/12: đong ly vào lọ nhỏ mặc định 0, không so với số ly kế hoạch; phiếu giao tô vàng đậm loại bếp dư, đỏ loại bếp thiếu (Tùng 28/12 16:14, 16:18; thay KG33, KG34, CT28–CT30, PG36, PG37). Số trên hình là số mẫu",
    "kind": "title1",
    "maxW": 3210
   }

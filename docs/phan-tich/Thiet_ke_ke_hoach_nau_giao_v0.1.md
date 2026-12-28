@@ -305,3 +305,14 @@ Chưa kiểm: chưa có code mới nên chưa chạy test; bảng trên là đ�
 - **Số cân được, ly đã chia, phiếu giao không đổi.** Cân nhầm thì hoàn tác lần cân rồi cân lại.
 - **Giới hạn:** lần ngâm không xuống dưới phần đã mang đi nấu; không lần nào vượt phần đang có ở kho nguồn; đã kiểm kho sau lần ghi thì không sửa; máy khác vừa sửa thì phải xem số mới (`seen`). Người sửa: người ghi và chủ cơ sở.
 - **Không quá lượng đang có** (thay mục 5 và mục 22): mang đi ngâm, luộc, hoặc nấu thẳng từ gốc không quá kho gốc (hint `OVER_RAW`); nấu không quá phần đã sơ chế; chia ly không quá phần sẵn dùng. Hàng về mà chưa ghi thì Nhập hàng trước, sổ sai thì Kiểm kho; màn có sẵn hai nút này và nút lấy đúng số đang có. Nấu thẳng từ gốc (bí đỏ, mè đen) là phần Claude áp dụng thêm theo cùng ý.
+
+## 28. Đong ly tách khỏi số ly kế hoạch; tô màu bếp dư, thiếu ở phiếu (Tùng 28/12 16:14, 16:18; thay phần Chia ly của mục 21, 22; KG35–KG36, CT42–CT44, PG41–PG42)
+
+- **Hai việc khác nhau:** số ly trong kế hoạch chỉ để tính nguyên liệu phải chế biến. Chia ly là đong sẵn vào lọ nhỏ, đong bao nhiêu tùy bếp.
+- **Chia ly** mặc định 0 cho mọi món, mọi chi nhánh. Dưới tên món ghi phần sẵn dùng đủ đong mấy ly. Không so với kế hoạch, không bắt buộc, không giữ kế hoạch lại lúc bấm Hoàn thành. Quá phần sẵn dùng thì vẫn chặn.
+- **Tổng hợp chế biến:** đủ hay thiếu so với kế hoạch chỉ tính theo gam từng nguyên liệu; ly đong sẵn chỉ ghi số ly.
+- **Ly đong sẵn ngoài số ly kế hoạch** lấy bớt nguyên liệu nhưng app không đòi chế biến bù (`allocate`).
+- **Phiếu từng chi nhánh trong kế hoạch** bỏ chữ và nút chọn "ly đong sẵn" hay "từng nguyên liệu". Cột `form` trong DB giữ nguyên, app gửi như cũ.
+- **Phiếu giao theo kế hoạch** (`kitchenGap`, `atBranch`): mỗi dòng ly và nguyên liệu so kho bếp với số cần giao cho mọi chi nhánh của kế hoạch. Bếp thiếu tô đỏ, bếp dư tô vàng đậm. Vật tư, bột không so vì kho luôn để dùng lâu dài.
+- **Bảng số ly:** số trước dấu / là số ly chi nhánh bán được sau phiếu này; "đã có N" là phần pha được từ hàng chi nhánh đang có hoặc đã giao. Loại không phải giao vì chi nhánh đang có đủ vẫn hiện trong phiếu, kèm số đang có và số cần.
+- **Chưa chốt:** kế hoạch tính đủ nguyên liệu cho mọi ly, chưa trừ hàng chi nhánh đang có, còn phiếu giao thì trừ. Vì vậy bếp dư đúng phần chi nhánh có sẵn. Chờ Tùng chọn.

@@ -26,11 +26,15 @@ Tùng 25/12/2026 15:59: "ghi mọi lỗi của bạn vào một file nào đó n
 13. **Một việc có mấy lối vào? Mỗi lối có ra cùng một màn không?** (L20)
 14. **Một màn có hai câu nói cùng một chuyện không?** Giữ một câu. (Tùng 28/12 11:17)
 15. **App đã đủ số để tự tính chưa mà vẫn bắt người dùng gõ?** Đếm số lần chạm, số ô phải gõ của đường đi thường gặp. (L22)
+16. **Con số trên màn gộp từ mấy nguồn? Người xem có thấy từng nguồn không?** Dòng bị ẩn thì có chỗ nào nói vì sao không? (L26)
+17. **Hai bước dùng cùng một đơn vị có thật là cùng một việc không?** (L25)
 
 ## Các lỗi
 
 | Mã | Ngày | Chuyện gì xảy ra | Vì sao | Cách tránh | Tình trạng |
 | --- | --- | --- | --- | --- | --- |
+| L26 | 28/12/2026 | Bảng ở phiếu giao ghi Hạ Long 4/4 ly Mầm Đỏ Hồng Hào trong khi phiếu không giao đậu đỏ, Tùng tưởng số sai (16:18) | Bảng cộng cả ly pha được từ hàng chi nhánh đang có, nhưng màn không nói phần nào có sẵn; loại không phải giao thì ẩn hẳn khỏi phiếu, không ghi lý do | Con số gộp từ nhiều nguồn phải ghi tách từng nguồn ngay cạnh nó; dòng không phải giao vẫn hiện, kèm lý do | Đã sửa (PG41, PG42) |
+| L25 | 28/12/2026 | Bước Chia ly điền sẵn số ly của kế hoạch, báo "thiếu N ly" và đòi chia đủ (Tùng báo 16:14) | Tôi hiểu số ly kế hoạch là số ly phải đong, trong khi kế hoạch chỉ đếm ly để tính nguyên liệu, còn chia ly là đong sẵn vào lọ nhỏ, muốn đong bao nhiêu cũng được. Hai việc cùng dùng chữ "ly" nên tôi gộp làm một mà không hỏi | Hai bước dùng chung một đơn vị thì viết ra mỗi bước đo cái gì, rồi hỏi Tùng hai số có phải là một không | Đã sửa (KG35, KG36, CT42–CT44) |
 | L23 | 28/12/2026 | Chia ly bắt giảm số ly vì thiếu thanh long, đậu phộng, bột, dù các loại này không nằm trong phần chế biến; màn Chế biến được cũng báo đỏ chúng (Tùng báo 14:29, 14:31). Nút lập phiếu giao bột và cài đặt nguồn nằm lẫn trong màn kế hoạch (14:08, 14:16) | Áp một luật chặn cho mọi loại trong công thức, không hỏi người ở bước đó có làm gì được với loại đó không | Mỗi bước chỉ báo và chặn loại người dùng xử lý được ngay ở bước đó; loại khác đưa sang bước quyết định nó | Đã sửa trên nhánh, chờ duyệt (CT37, CT38, PG32) |
 | L24 | 28/12/2026 | Phiếu theo kế hoạch gần như chỉ có ly đong sẵn, phần ly chưa đong không ra nguyên liệu, và không gõ được số lượng (Tùng báo 14:36). Nút Tạo phiếu giao mới ở màn Giao hàng lại mở phiếu theo kế hoạch | Claude tự đặt luật "đủ mọi loại cho cả ly mới giao nguyên liệu", nên thiếu một loại (kể cả thanh long, bột) là cả ly biến mất khỏi phiếu mà màn không nói; gộp hai việc khác nhau vào một nút | Luật tự đặt làm mất dòng khỏi phiếu thì phải hỏi trước; dòng cần mà không giao được vẫn phải hiện, kèm lý do. Tên nút nói gì thì màn mở ra đúng việc đó |
 | L22 | 28/12/2026 | Phiếu giao Theo kế hoạch vẫn bắt người dùng xem và gõ gam từng loại, chọn chi nhánh trước rồi mới chọn cách giao (Tùng báo 11:49) | Tôi ghép phần đối chiếu kế hoạch vào màn giao tự do có sẵn, nên người dùng phải tự làm phép tính app đã biết đáp số | Màn nào app đã đủ số để tính thì hiện kết quả trước, chỉ cho chỉnh theo đơn vị người dùng nghĩ (số ly); ô gõ tay chỉ dành cho số app không biết | Đã sửa: phiếu theo kế hoạch tự chia, chỉnh theo ly (PG27–PG29) |
@@ -64,6 +68,8 @@ Tùng 28/12/2026 08:25: "Nhớ ghi tất cả các lỗi này để sau phân t�
 
 | Mã | Test đã có gì | Vì sao vẫn lọt | Bổ sung vào quy trình test |
 | --- | --- | --- | --- |
+| L26 | Có test số ly làm được, và số đúng | Test chỉ xét con số, không đọc màn xem người dùng có biết số đó từ đâu ra; dữ liệu thử lúc bấm màn không có chi nhánh nào còn sẵn hàng | Thêm ca chi nhánh đang có đủ hàng vào `flow.test.ts` và script bấm màn |
+| L25 | Có case điền sẵn số ly theo kế hoạch, và đạt | Kết quả mong đợi viết theo đúng cách hiểu sai, nên test chỉ xác nhận lại cái sai | Bỏ ca đó, thay bằng ca đong sẵn không liên quan số ly kế hoạch. Quy tắc trong case phải dẫn về lời Tùng hoặc Hà; không dẫn được thì đưa duyệt |
 | L23 | Có case thiếu kho khi chia ly, và đạt vì app chặn đúng luật | Dữ liệu thử luôn có đủ bột, thanh long ở bếp nên màn chưa từng hiện cảnh này; case chỉ hỏi "có chặn không", không hỏi "có nên chặn không" | Thêm ca kho bếp hết từng nhóm hàng (đã có trong `t_224` và `flow.test.ts`) |
 | L24 | Có case ly chưa đong thì giao bằng nguyên liệu, và đạt | Case luôn có đủ mọi loại ở kho; ca thiếu một loại thì kết quả mong đợi chép theo luật tự đặt (phiếu rỗng), nên test xác nhận luôn cái sai | `flow.test.ts`: thiếu một loại vẫn giao loại kia, ly đong một phần, ly đong cho nơi định giao nguyên liệu. Ca nào kết quả là "không có gì" thì phải hỏi người dùng có thấy hợp lý không |
 | L22 | Có bấm thử trọn luồng lập phiếu theo kế hoạch, số kho đúng | Script chỉ xét số đúng hay sai, không đếm người dùng phải chạm và gõ bao nhiêu lần | Mỗi màn chính ghi số lần chạm, số ô phải gõ của đường đi thường gặp; có ô app tự tính được mà bắt gõ thì là lỗi |

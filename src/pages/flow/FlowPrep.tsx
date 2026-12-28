@@ -7,7 +7,7 @@ import { errorText, supabase } from '../../lib/supabase';
 import { Header, Icon, Loading, confirmDialog, useToast } from '../../components/ui';
 import { Bar, Card, Choice, Col, CupRow, Kp, LinkBtn, Num, Sheet, dayOfIso, dm, g1, green, hm, line, numOf, nw, plain, rawText, red, warnC, type Part } from '../../components/FlowBits';
 import EditTaken, { type Taken } from '../../components/EditTaken';
-import { agoText, allOf, allocate, cookBtn, cookVerb, withHow, cupTodos, fitCups, flowErrorText, hasPre, hintOf, offBy, openPlan, pieceG, pos, preVerb, prepSplit, readyFrom, rpcFlow, soakTimes, soakedFor, splitUse, toGram, toUnit, wrapRows, type Flow, type FlowFn, type FlowItem, type WrapRow } from '../../lib/flow';
+import { agoText, allOf, allocate, cookBtn, cookVerb, withHow, fitCups, flowErrorText, hasPre, hintOf, offBy, openPlan, pieceG, pos, preVerb, prepSplit, readyFrom, rpcFlow, soakTimes, soakedFor, splitUse, toGram, toUnit, wrapRows, type Flow, type FlowFn, type FlowItem, type WrapRow } from '../../lib/flow';
 
 /**
  * Chế biến (Tùng 25/12 09:21, 10:18, 11:07, 11:13; thiết kế CT01–CT05, CT08, CT11, CT13): Ngâm · Nấu · Chia ly, dùng chung cho bếp và chi nhánh tự nấu.
@@ -34,7 +34,7 @@ export default function FlowPrep({ f, reload }: { f: Flow; reload: () => Promise
   const [vals, setVals] = useState<Record<string, string>>({});
   const [cups, setCups] = useState<Record<string, number>>({});
   // Không phải lúc nào cũng chia ly (Tùng 25/12 16:26): kế hoạch toàn giao gam thì bước này để tùy chọn
-  const [anyway, setAnyway] = useState(false);
+
   const [toOutlet, setToOutlet] = useState<string | null>(null);
   const [more, setMore] = useState<Record<number, boolean>>({});
   const [busy, setBusy] = useState('');
@@ -81,10 +81,9 @@ export default function FlowPrep({ f, reload }: { f: Flow; reload: () => Promise
 
   // ===== Chia ly =====
   // Bếp chia cho từng chi nhánh (Tùng 25/12 16:21); '' là chi nhánh tự chia cho mình. Đã chia là để mang đi nên không có phần để ở bếp (Tùng 28/12 11:18). Khóa: chi nhánh|món
-  const want = !w ? [] : f.kitchen ? cupTodos(plan!, w).filter((c) => c.todo > 0) : w.cups.filter((c) => c.todo > 0).map((c) => ({ outlet_id: '', product_id: c.product_id, plan: c.plan, todo: c.todo }));
   const key = (o: string, pid: string) => `${o}|${pid}`;
-  // Điền sẵn đúng số ly còn lại của kế hoạch, không tự bớt; quá hàng đang có thì báo đỏ và phải bớt (Tùng 25/12 17:58)
-  const picked: Record<string, number> = { ...Object.fromEntries(want.map((x) => [key(x.outlet_id, x.product_id), x.todo])), ...cups }, cupOf = (o: string, pid: string) => picked[key(o, pid)] || 0;
+  // Đong sẵn vào lọ nhỏ không liên quan số ly của kế hoạch: mọi món bắt đầu từ 0, người dùng tự gõ (Tùng 28/12 16:14)
+  const picked = cups, cupOf = (o: string, pid: string) => picked[key(o, pid)] || 0;
   const lines = Object.entries(picked).filter(([, n]) => n > 0).map(([k, n]) => { const [o, pid] = k.split('|'); return { o, id: pid, n }; });
   const nCups = lines.reduce((a, x) => a + x.n, 0), nFor = (o: string) => lines.filter((x) => x.o === o).reduce((a, x) => a + x.n, 0);
   const byItem: Record<string, number> = {}; for (const x of lines) byItem[x.id] = (byItem[x.id] || 0) + x.n;
@@ -101,8 +100,6 @@ export default function FlowPrep({ f, reload }: { f: Flow; reload: () => Promise
 
   const planItems = (w?.items || []).filter((x) => item(x.id)), pre = planItems.filter((x) => hasPre(item(x.id))), preDone = pre.filter((x) => x.raw === 0).length;
   const toCook = planItems.filter((x) => !item(x.id)!.soak_only), cookDone = toCook.filter((x) => x.soaked + x.more < 0.5).length, gotDone = planItems.filter((x) => x.cooking + x.soaked + x.more < 0.5).length;
-  const cupTotal = (w?.cups || []).reduce((a, c) => a + c.plan, 0), cupLeft = (w?.cups || []).reduce((a, c) => a + c.todo, 0);
-  const noCups = !!plan && !cupTotal;
   const planName = f.kitchen ? 'Kế hoạch nấu-giao' : 'Kế hoạch nấu';
 
   /** Một loại mang đi: thanh hoặc ghi chú, ô số, nút, và một dòng nói kho gốc còn bao nhiêu. */
@@ -192,46 +189,39 @@ export default function FlowPrep({ f, reload }: { f: Flow; reload: () => Promise
       <GotCard rows={rows} plan={!!plan} />
       {inc.length > 0 && <Card t="Nhận từ bếp" r={f.pending ? <LinkBtn onClick={() => nav('/giao-hang')}>Đang giao</LinkBtn> : <b className="small" style={warnC}>Bếp chưa giao</b>} sub={`${inc.map((x) => `${item(x.raw_id)?.name} ${g1(x.qty)} g`).join(', ')}. Nhận hàng xong mới chia ly được món có loại này.`} />}
       {pastLink('can')}
-      {plan && <button type="button" className={`btn lg block ${n ? 'secondary' : ''}`} onClick={() => go(3)}>{noCups && f.kitchen ? 'Tiếp: tổng hợp' : 'Tiếp: chia ly'}</button>}
+      {plan && <button type="button" className={`btn lg block ${n ? 'secondary' : ''}`} onClick={() => go(3)}>Tiếp: chia ly</button>}
     </>;
   } else {
-    const targets = f.kitchen ? f.outlets.map((x) => x.id) : [''], oid = toOutlet != null && targets.includes(toOutlet) ? toOutlet : want[0]?.outlet_id ?? targets[0] ?? '';
+    const targets = f.kitchen ? f.outlets.map((x) => x.id) : [''], oid = toOutlet != null && targets.includes(toOutlet) ? toOutlet : targets[0] ?? '';
     // Quá hàng sẵn dùng thì báo ngay dưới món đang chọn; hàng dùng chung nên tính tổng mọi chi nhánh
     const row = (id: string, s: ReactNode) => { const p = f.products.find((x) => x.id === id)!, n = cupOf(oid, id), bad = n > 0 ? lack.filter((u) => p.recipe.some((r) => r.id === u.id)) : [];
       return <CupRow key={id} id={id} name={p.name} s={s} v={n} set={(v) => { setErr(null); setCups({ ...cups, [key(oid, id)]: v }); }} g={bad.length > 0 && <b role="alert" style={red}>{bad.map((u) => `${u.name} cần ${g1(u.q)} g, chỉ có ${g1(u.have)} g sẵn dùng`).join('; ')}</b>} />; };
-    const here = want.filter((x) => x.outlet_id === oid);
-    const sub = (x: { plan: number; todo: number }) => `Kế hoạch ${x.plan} ly${x.todo < x.plan ? `, còn ${x.todo}` : ''}`;
-    const planned = (plan && f.kitchen ? plan.cups.filter((c) => c.outlet_id === oid && c.form === 'cup' && c.cups > 0).map((c) => ({ id: c.product_id, n: c.cups })) : (w?.cups || []).map((c) => ({ id: c.product_id, n: c.plan }))), enough = planned.filter((c) => !here.some((x) => x.product_id === c.id));
-    const others = f.products.filter((p) => !planned.some((c) => c.id === p.id));
-    const gramOnly = (o: string) => !!plan && !!o && !plan.cups.some((c) => c.outlet_id === o && c.form === 'cup' && c.cups > 0) && plan.lines.some((l) => l.outlet_id === o && l.raw_id);
+    /** Hàng sẵn dùng còn lại đong thêm được mấy ly món này, sau khi trừ các ly đang chọn. */
+    const room = (p: Flow['products'][number]) => { const r = p.recipe.filter((x) => item(x.id)); return r.length ? Math.max(0, Math.floor(Math.min(...r.map((x) => (pos(item(x.id)!.ready) - (use.find((u) => u.id === x.id)?.q || 0)) / x.g)) + 1e-6)) : null; };
+    const list = f.products.map((p) => { const n = room(p); return { p, n }; });
     const splits = pastLink('chia');
-    body = f.kitchen && plan && noCups && !anyway ? <>
-      <Card t="Kế hoạch này không cần chia ly" sub="Các chi nhánh nhận từng nguyên liệu. Xem tổng hợp để kết thúc chế biến, rồi lập phiếu giao."><button type="button" className="btn lg block" onClick={() => { setPage('xem'); window.scrollTo(0, 0); }} style={{ margin: '4px 0 8px' }}>Xem tổng hợp</button></Card>
-      <LinkBtn onClick={() => setAnyway(true)} style={{ alignSelf: 'flex-start' }}>Vẫn muốn chia ly</LinkBtn>{splits}</> : <>
-      <span className="small muted">{f.kitchen ? 'Không bắt buộc. Nơi nào không chia ly thì giao từng nguyên liệu.' : 'Không bắt buộc. Không chia thì lúc bán app trừ thẳng gam sẵn dùng.'}</span>
-      {f.kitchen && <div role="group" aria-label="Chia cho chi nhánh" style={{ display: 'flex', borderBottom: line }}>{targets.map((x) => <button key={x || 'bep'} type="button" aria-pressed={x === oid} onClick={() => setToOutlet(x)} style={{ ...plain, flex: 1, minWidth: 0, textAlign: 'center', padding: '4px 2px 9px', marginBottom: -1, borderBottom: x === oid ? '2.5px solid var(--brand)' : '2.5px solid transparent', display: 'flex', flexDirection: 'column' }}><span className={`small ${x === oid ? 'strong' : 'muted'}`} style={{ ...(x === oid ? green : {}), overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{outName(x)}</span><span className="xs muted">{!nFor(x) && gramOnly(x) ? 'giao gam' : `${nFor(x)} ly`}</span></button>)}</div>}
-      {here.length > 0 && <Card t="Theo kế hoạch" sub="Đã điền sẵn. Đong được bao nhiêu thì sửa lại đúng bấy nhiêu.">{here.map((x) => row(x.product_id, sub(x)))}</Card>}
-      {f.kitchen && !f.outlets.length ? <Card t="Chưa có chi nhánh nào nhận hàng của bếp" sub="Admin gắn chi nhánh vào bếp ở Thiết lập." /> : <>
-        {plan && !here.length && <Card t={planned.length ? 'Đã chia đủ ly của kế hoạch' : f.kitchen ? `Kế hoạch không giao ly cho ${outName(oid)}` : 'Kế hoạch này không giao theo ly'} sub={planned.length ? undefined : f.kitchen ? 'Nơi này nhận gam đã nấu hoặc tự nấu. Vẫn chọn món bên dưới để chia thêm được.' : 'Hàng giao theo gam đã nấu, không cần chia ở bếp.'} />}
-        {addMore([...enough.map((c) => row(c.id, `Đã đủ ${c.n} ly kế hoạch`)), ...others.map((p) => row(p.id, p.fresh > 0 ? `Kho còn ${g1(p.fresh)} ly` : undefined))], plan ? 'Món ngoài kế hoạch' : 'Chọn món để chia')}</>}
+    body = <>
+      <span className="small muted">Đong sẵn từng ly vào lọ nhỏ, không bắt buộc. {f.kitchen ? 'Phần không đong thì giao từng nguyên liệu.' : 'Không đong thì lúc bán app trừ thẳng gam sẵn dùng.'}</span>
+      {f.kitchen && <div role="group" aria-label="Chia cho chi nhánh" style={{ display: 'flex', borderBottom: line }}>{targets.map((x) => <button key={x || 'bep'} type="button" aria-pressed={x === oid} onClick={() => setToOutlet(x)} style={{ ...plain, flex: 1, minWidth: 0, textAlign: 'center', padding: '4px 2px 9px', marginBottom: -1, borderBottom: x === oid ? '2.5px solid var(--brand)' : '2.5px solid transparent', display: 'flex', flexDirection: 'column' }}><span className={`small ${x === oid ? 'strong' : 'muted'}`} style={{ ...(x === oid ? green : {}), overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{outName(x)}</span><span className="xs muted">{nFor(x)} ly</span></button>)}</div>}
+      {f.kitchen && !f.outlets.length ? <Card t="Chưa có chi nhánh nào nhận hàng của bếp" sub="Admin gắn chi nhánh vào bếp ở Thiết lập." /> : <Card t="Số ly đong sẵn" sub={f.kitchen ? `Cho ${outName(oid)}` : undefined}>{list.map(({ p, n }) => row(p.id, n == null ? undefined : n > 0 ? `Sẵn dùng đủ đong${cupOf(oid, p.id) ? ' thêm' : ''} ${n} ly` : cupOf(oid, p.id) ? 'Đã hết phần sẵn dùng' : 'Sẵn dùng chưa đủ một ly'))}</Card>}
       {splits}
     </>;
   }
 
   if (page) return <Wrap {...{ f, page, busy: !!busy, err, cutCups }} name={plan ? `${planName} ${dm(plan.for_date)}` : outlet.name} rows={rows}
-    cups={f.products.map((p) => { const c = w?.cups.find((x) => x.product_id === p.id), n = byItem[p.id] || 0; return { id: p.id, name: p.name, plan: c?.plan || 0, was: c ? c.plan - c.todo : 0, now: page === 'xem' ? n : 0 }; }).filter((x) => x.plan || x.now)}
+    cups={f.products.map((p) => ({ id: p.id, name: p.name, was: f.done.splits.filter((x) => x.product_id === p.id && (!plan || x.plan_id === plan.id)).reduce((a, x) => a + x.cups, 0), now: page === 'xem' ? byItem[p.id] || 0 : 0 })).filter((x) => x.was || x.now)}
     to={f.kitchen ? f.outlets.filter((x) => nFor(x.id) > 0).map((x) => `${x.name} ${nFor(x.id)} ly`).join(', ') : ''} back={() => { setErr(null); setPage(''); }} toWeigh={() => { setPage(''); go(2); }} ok={doSplit} n={nCups} toast={toast.node} />;
   return (
     <div className="screen">
       <Header title="Chế biến" sub={outlet.name} back="/" right={<LinkBtn onClick={() => nav('/bep/che-bien/kho')} style={{ padding: '0 8px' }}>Lịch sử</LinkBtn>} />
       <main className={`main no-nav ${tab === 3 ? 'with-bar' : ''}`}>
-        {plan ? <Kp t={`${planName} ${dm(plan.for_date)}${f.kitchen || cupTotal ? ` · ${plan.cups.reduce((a, c) => a + c.cups, 0)} ly` : ''}`} s={f.kitchen ? f.outlets.map((o) => { const c = plan.cups.filter((x) => x.outlet_id === o.id), n = c.reduce((a, x) => a + x.cups, 0); return n ? `${o.name} ${n} ly${c.every((x) => x.form === 'gram') ? ' (giao gam)' : c.some((x) => x.form === 'gram') ? ' (một phần giao gam)' : ''}` : ''; }).filter(Boolean).join(', ') : `Đủ bán ${plan.days || f.set.plan_days} ngày`} b="Mở" onClick={() => nav('/bep/ke-hoach')} />
+        {plan ? <Kp t={`${planName} ${dm(plan.for_date)} · ${plan.cups.reduce((a, c) => a + c.cups, 0)} ly`} s={f.kitchen ? f.outlets.map((o) => { const c = plan.cups.filter((x) => x.outlet_id === o.id), n = c.reduce((a, x) => a + x.cups, 0); return n ? `${o.name} ${n} ly` : ''; }).filter(Boolean).join(', ') : `Đủ bán ${plan.days || f.set.plan_days} ngày`} b="Mở" onClick={() => nav('/bep/ke-hoach')} />
           : <Kp t={f.kitchen ? 'Chưa có kế hoạch nấu-giao' : 'Chưa có kế hoạch nấu'} s="Vẫn ghi ngâm, chế biến, chia ly được" b="Lập kế hoạch" onClick={() => nav('/bep/ke-hoach')} />}
-        <Steps on={tab} set={go} l={[['Ngâm/Sơ chế', pre.length ? `${preDone}/${pre.length}` : ''], ['Chế biến', toCook.length ? `${cookDone}/${toCook.length}` : ''], ['Chế biến được', planItems.length ? `${gotDone}/${planItems.length}` : ''], ['Chia ly', cupTotal ? `${cupTotal - cupLeft}/${cupTotal}` : '']]} />
+        <Steps on={tab} set={go} l={[['Ngâm/Sơ chế', pre.length ? `${preDone}/${pre.length}` : ''], ['Chế biến', toCook.length ? `${cookDone}/${toCook.length}` : ''], ['Chế biến được', planItems.length ? `${gotDone}/${planItems.length}` : ''], ['Chia ly', '']]} />
         {err && <div className="alert error small" role="alert">{err}</div>}
         {body}
       </main>
-      {tab === 3 && !(f.kitchen && noCups && !anyway) && <div className="bar no-nav">{lack.length > 0 && <div role="alert" style={{ display: 'flex', flexDirection: 'column', gap: 4 }}><b className="small" style={red}>Không đủ hàng sẵn dùng: {lack.map((x) => `${x.name} thiếu ${g1(x.q - x.have)} g`).join(', ')}</b><LinkBtn onClick={() => go(f.cooking.some((c) => lack.some((x) => x.id === c.raw_id)) ? 2 : 1)}>{f.cooking.some((c) => lack.some((x) => x.id === c.raw_id)) ? 'Có nồi chưa cân, đi cân' : 'Đã làm mà chưa ghi? Mở Chế biến'}</LinkBtn></div>}{f.kitchen && nCups > 0 && <span className="small muted">{f.outlets.map((x) => x.id).filter((x) => nFor(x) > 0).map((x) => `${outName(x)} ${nFor(x)} ly`).join(' · ')}</span>}{lack.length > 0 ? <button type="button" className="btn lg block" disabled={!!busy} onClick={fit}>Giảm cho vừa hàng đang có</button> : <button type="button" className="btn lg block" disabled={!!busy} onClick={() => { setErr(null); setPage('xem'); window.scrollTo(0, 0); }}>{nCups ? `Xem tổng hợp, chia ${nCups} ly` : 'Xem tổng hợp'}</button>}</div>}
+      {tab === 3 && <div className="bar no-nav">{lack.length > 0 && <div role="alert" style={{ display: 'flex', flexDirection: 'column', gap: 4 }}><b className="small" style={red}>Không đủ hàng sẵn dùng: {lack.map((x) => `${x.name} thiếu ${g1(x.q - x.have)} g`).join(', ')}</b><LinkBtn onClick={() => go(f.cooking.some((c) => lack.some((x) => x.id === c.raw_id)) ? 2 : 1)}>{f.cooking.some((c) => lack.some((x) => x.id === c.raw_id)) ? 'Có nồi chưa cân, đi cân' : 'Đã làm mà chưa ghi? Mở Chế biến'}</LinkBtn></div>}{f.kitchen && nCups > 0 && <span className="small muted">{f.outlets.map((x) => x.id).filter((x) => nFor(x) > 0).map((x) => `${outName(x)} ${nFor(x)} ly`).join(' · ')}</span>}{lack.length > 0 ? <button type="button" className="btn lg block" disabled={!!busy} onClick={fit}>Giảm cho vừa hàng đang có</button> : <button type="button" className="btn lg block" disabled={!!busy} onClick={() => { setErr(null); setPage('xem'); window.scrollTo(0, 0); }}>{nCups ? `Xem tổng hợp, chia ${nCups} ly` : 'Xem tổng hợp'}</button>}</div>}
       {fixSheet}
       {ask?.kind === 'off' && <Sheet t={`${ask.name} cân được ${g1(ask.q)} g?`} onClose={() => setAsk(null)}><span className="small">{g1(ask.raw)} g gốc thường ra khoảng {g1(ask.est)} g. {ask.q > ask.est * 5 ? `Số vừa nhập gấp hơn ${Math.floor(ask.q / ask.est)} lần, có thể gõ dư một số 0.` : ask.q * 5 < ask.est ? 'Số vừa nhập ít hơn nhiều, có thể gõ thiếu một số 0.' : `Số vừa nhập lệch ${Math.round((Math.abs(ask.q - ask.est) / ask.est) * 100)}%.`}</span>
         <button type="button" className="btn lg block" onClick={() => setAsk(null)}>Sửa lại số cân</button><button type="button" className="btn secondary lg block" disabled={!!busy} onClick={ask.go}>Đúng, lưu {g1(ask.q)} g</button></Sheet>}
@@ -291,20 +281,19 @@ function GotCard({ rows, plan }: { rows: WrapRow[]; plan: boolean }) {
 }
 
 /** Tổng hợp để kết thúc chế biến: từng loại mang đi bao nhiêu, được bao nhiêu, chia ly bao nhiêu, thừa hay thiếu so với kế hoạch. */
-type CupSum = { id: string; name: string; plan: number; was: number; now: number };
+type CupSum = { id: string; name: string; was: number; now: number };
 function Wrap({ f, page, name, rows, cups, to, n, cutCups, busy, err, back, toWeigh, ok, toast }: { f: Flow; page: 'xem' | 'xong'; name: string; rows: WrapRow[]; cups: CupSum[]; to: string; n: number; cutCups: number; busy: boolean; err: string | null; back: () => void; toWeigh: () => void; ok: () => void; toast: ReactNode }) {
   const nav = useNavigate(), end = page === 'xong';
-  const used = rows.filter((r) => r.need || r.cut > 0.5 || r.got > 0.5), short = used.filter((r) => r.diff < -0.5), cupShort = cups.reduce((a, c) => a + Math.max(0, c.plan - c.was - c.now), 0);
+  const used = rows.filter((r) => r.need || r.cut > 0.5 || r.got > 0.5), short = used.filter((r) => r.diff < -0.5);
   const wet = [...new Set([...f.cooking.map((c) => c.raw_id), ...f.items.filter((i) => i.soak_only && i.soaked > 0.5 && i.src === 'self').map((i) => i.id)])].map((id) => f.items.find((i) => i.id === id)?.name).filter(Boolean);
   const grid = { display: 'grid', gridTemplateColumns: 'minmax(0,1fr) 54px 54px 54px', columnGap: 6, alignItems: 'baseline' } as const, num = (x: number) => <span className="num small" style={{ textAlign: 'right' }}>{g1(x)}</span>, hd = (t: string) => <span style={{ textAlign: 'right' }}>{t}</span>;
-  const cupVs = (c: CupSum): [string, object] => { const d = c.was + c.now - c.plan; return !c.plan ? ['ngoài kế hoạch', {}] : d < 0 ? [`thiếu ${-d}`, red] : d > 0 ? [`dư ${d}`, green] : ['đủ', green]; };
   return <div className="screen"><Header title={end ? 'Xong chế biến' : 'Tổng hợp chế biến'} sub={name} back={end ? '/' : back} />
     <main className={`main no-nav ${end ? '' : 'with-bar'}`}>
       {end && <div role="status" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center', gap: 4, padding: '8px 0 4px' }}><span aria-hidden style={{ width: 48, height: 48, borderRadius: 24, background: 'var(--brand)', color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', marginBottom: 4 }}><Icon name="check" size={26} /></span><h2 style={{ fontSize: 19 }}>{cutCups ? `Đã chia ${cutCups} ly` : 'Đã kết thúc chế biến'}</h2></div>}
       {err && <div className="alert error small" role="alert">{err}</div>}
       {wet.length > 0 && <section className="card" role="note" style={{ border: '1.5px solid var(--warn)', gap: 4 }}><div className="row between" style={{ gap: 8 }}><b style={warnC}>Còn {wet.length} loại chưa cân</b><LinkBtn onClick={toWeigh}>Đi cân</LinkBtn></div><span className="small">{wet.join(', ')} chưa tính vào số dưới đây.</span></section>}
-      <Card t="So với kế hoạch" r={<b className="small" style={short.length || cupShort ? red : green}>{short.length || cupShort ? [short.length ? `thiếu ${short.length} loại` : '', cupShort ? `thiếu ${cupShort} ly` : ''].filter(Boolean).join(', ') : 'Đủ'}</b>} sub={short.length ? short.map((r) => `${r.name} thiếu ${g1(-r.diff)} g`).join(', ') : undefined} />
-      {cups.length > 0 && <Card t="Ly đã chia" sub={!end && to ? `Lần này: ${to}` : undefined}>{cups.map((c) => { const [t, s] = cupVs(c); return <div key={c.id} className="row between" style={{ borderTop: line, padding: '8px 0', gap: 8 }}><span className="small strong">{c.name}</span><span className="small num" style={nw}>{c.was + c.now}{c.plan ? `/${c.plan}` : ''} ly <b style={s}>{t}</b></span></div>; })}</Card>}
+      <Card t="So với kế hoạch" r={<b className="small" style={short.length ? red : green}>{short.length ? `thiếu ${short.length} loại` : 'Đủ nguyên liệu'}</b>} sub={short.length ? short.map((r) => `${r.name} thiếu ${g1(-r.diff)} g`).join(', ') : undefined} />
+      {cups.length > 0 && <Card t="Ly đong sẵn" sub={!end && to ? `Lần này: ${to}` : undefined}>{cups.map((c) => <div key={c.id} className="row between" style={{ borderTop: line, padding: '8px 0', gap: 8 }}><span className="small strong">{c.name}</span><b className="small num" style={nw}>{c.was + c.now} ly</b></div>)}</Card>}
       <Card t="Từng nguyên liệu" sub="Gam sẵn dùng">
         <div className="xs muted" style={{ ...grid, paddingBottom: 6 }}><span />{hd('Có')}{hd('Chia ly')}{hd('Còn lại')}</div>
         {used.map((r) => { const [t, c] = vs(r); return <div key={r.id} style={{ borderTop: line, padding: '9px 0', display: 'flex', flexDirection: 'column', gap: 2 }}><div style={grid}><span className="strong small">{r.name}</span>{num(r.out + r.stock)}{num(r.cut)}{num(r.left)}</div><div className="row between xs" style={{ gap: 8, alignItems: 'baseline' }}><span className="muted">{fromTxt(f, r)}</span><b className="num" style={{ ...nw, ...c }}>{t}</b></div></div>; })}
