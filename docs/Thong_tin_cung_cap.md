@@ -10,6 +10,7 @@ Sổ ghi thông tin gốc, theo quy tắc trong `CLAUDE.md` (Tùng 07/12/2026): 
 
 | Ngày | Ai | Nội dung |
 | --- | --- | --- |
+| 28/12/2026 08:45 | Tùng (tặng quà) | "đúng nhé Hà đã ghi chi phí đó rồi, vậy có nên tính thêm chi phí khi báo cáo không" (khoản Noel fahasa 244.400 đ ngày 22/12 là mua đồ làm quà) | Vẫn tính 5.000 đ mỗi phần; đề nghị đổi khoản này từ Nhận diện, in ấn (đầu tư) sang Nguyên liệu khác để không trừ hai lần, chờ Tùng đồng ý |
 | 28/12/2026 08:42 | Tùng (tặng quà) | "tốt, code đi" (thiết kế TQ07–TQ10) | Đã code: 0228, PR 323 |
 | 28/12/2026 08:33 | Tùng (tặng quà) | "cho tôi xem design trước dã" | Đã vẽ TQ07–TQ10, duyệt 08:42 |
 | 28/12/2026 08:25 | Tùng (tặng quà) | "giá mỗi phần quà tặng dịp này là 5000 đ / phần. Tôi muốn tính phần này vào việc tính lãi của ngày, tuần, tháng" | Đã soạn 0228 (giá 5.000 đ từ 24/12), PR 323 |
