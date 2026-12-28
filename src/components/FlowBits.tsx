@@ -26,10 +26,6 @@ export const Kp = ({ t, s, b, onClick }: { t: ReactNode; s?: ReactNode; b?: stri
   <div className="row between" style={{ background: 'var(--bg-200)', borderRadius: 12, padding: '10px 14px', gap: 8 }}><Col><b className="small">{t}</b>{s && <span className="xs muted">{s}</span>}</Col>{b && <LinkBtn onClick={onClick!}>{b}</LinkBtn>}</div>);
 export const Seg = ({ l, on, set, w }: { l: ReactNode[]; on: number; set: (i: number) => void; w?: number }) => (
   <div className="seg" style={{ width: w, flexShrink: 0 }}>{l.map((t, i) => <button key={i} type="button" className={i === on ? 'on' : ''} aria-pressed={i === on} onClick={() => set(i)} style={{ fontSize: 13.5, padding: '0 4px', ...nw }}>{t}</button>)}</div>);
-export const Clock = ({ t, s, late }: { t: string; s: string; late?: boolean }) => (
-  <div className="row" style={{ background: late ? 'var(--warn-bg)' : '#FFF3D0', borderRadius: 12, padding: '10px 14px', gap: 10 }}>
-    <svg width="20" height="20" viewBox="0 0 20 20" style={{ flexShrink: 0 }} aria-hidden><circle cx="10" cy="10" r="8" fill="none" stroke="#8a6414" strokeWidth="1.8" /><path d="M10 5.5V10l3 2" fill="none" stroke="#8a6414" strokeWidth="1.8" strokeLinecap="round" /></svg>
-    <Col><b className="small">{t}</b><span className="xs muted">{s}</span></Col></div>);
 export function Sheet({ t, children, onClose }: { t: string; children: ReactNode; onClose: () => void }) {
   return <><div className="sheet-back" onClick={onClose} /><div className="sheet" role="dialog" aria-modal="true" aria-label={t} style={{ maxHeight: '88dvh', overflowY: 'auto' }}><div className="row between" style={{ gap: 8 }}><h2 style={{ fontSize: 18 }}>{t}</h2><button type="button" className="icon-btn" aria-label="Đóng" onClick={onClose}><Icon name="x" size={20} /></button></div>{children}</div></>;
 }

@@ -17,6 +17,7 @@ import { fetchStockTasks, taskTitle } from '../lib/dueStock';
 import FlowTasks from '../components/FlowTasks';
 import { fetchFlow } from '../lib/flow';
 import NoticeCard from '../components/NoticeCard';
+import ReceivedPopup from '../components/ReceivedPopup';
 import { fetchCookBatches, kitchenSteps } from '../lib/cookBatch';
 import { fetchKitchenStock, freshGrams, frozenGrams } from '../lib/kitchenStock';
 import { fetchStockOverview, overviewTotals } from '../lib/stockOverview';
@@ -140,17 +141,19 @@ export default function Home() {
     );
   if (!data) return null;
 
-
+  // Phiếu nơi nhận đã nhận đủ chỉ báo một lần bằng popup, không nằm lại trên Trang chủ (Tùng 25/12 16:28)
+  const soft = data.notices.soft.filter((x) => !x.done);
   return (
     <div className="screen">
       {header}
       <main className="main">
         {/* Phiếu giao, phiếu trả đứng trên cùng (Tùng 23/12 16:39, thay quyết định 11/12 15:47; PG20–PG22) */}
+        <ReceivedPopup rows={data.notices.soft.filter((x) => x.done)} />
         <NoticeCard rows={data.notices.urgent} />
         <NoticeCard soft rows={[
           ...(data.tasks.length ? [{ key: 'viec', icon: 'box', title: canManage ? `Đã nhờ nhân viên ${data.tasks.length} việc` : `Chủ nhờ làm ${data.tasks.length} việc`, sub: data.tasks.slice(0, 2).map((t, i) => (i ? taskTitle(t).replace(/^./, (c) => c.toLowerCase()) : taskTitle(t))).join(', ') + (data.tasks.length > 2 ? ` và ${data.tasks.length - 2} việc nữa` : ''), to: '/kho/viec-nho' }] : []),
-          ...data.notices.soft.slice(0, 3),
-          ...(data.notices.soft.length > 3 ? [{ key: 'them', title: `Còn ${data.notices.soft.length - 3} phiếu khác`, sub: 'Xem ở Giao hàng', to: '/giao-hang' }] : [])
+          ...soft.slice(0, 3),
+          ...(soft.length > 3 ? [{ key: 'them', title: `Còn ${soft.length - 3} phiếu khác`, sub: 'Xem ở Giao hàng', to: '/giao-hang' }] : [])
         ]} />
         {/* Chủ giao tiền mặt chờ nhân viên xác nhận (GT02, 0148) */}
         <CashGiveInbox />
