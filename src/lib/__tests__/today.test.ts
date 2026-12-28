@@ -56,10 +56,10 @@ describe('thẻ Hôm nay', () => {
     const s = todaySteps({ me: me({}), st, pending: null, cashOpen: 200000, ended: false, nowHM: '08:00', photosDone: true });
     expect(s.some((x) => x.key === 'syrup' || x.to === '/nuoc-duong')).toBe(false);
   });
-  it('Nấu nước đường: sổ bằng 0, âm hoặc chưa có thì không hiện số ml (Tùng 28/12 11:27)', () => {
-    for (const syrupMl of [0, 0.3, -1882.4, null]) {
-      expect(optionalSteps({ syrupPlan: null, syrupMl })[0].sub).toBe('Chưa rõ còn bao nhiêu ml, nấu xong nhớ ghi');
-      expect(optionalSteps({ syrupPlan: { ml: 2500 }, syrupMl })[0].sub).toBe('Đang nấu, dự tính 2.500 ml');
+  it('Nấu nước đường: sổ bằng 0 hoặc âm vẫn hiện đúng số trên sổ (Tùng 28/12 20:33)', () => {
+    for (const [syrupMl, t] of [[0, '0'], [-0.3, '0'], [null, '0'], [-1882.4, '-1.882']] as const) {
+      expect(optionalSteps({ syrupPlan: null, syrupMl })[0].sub).toBe(`Còn ${t} ml`);
+      expect(optionalSteps({ syrupPlan: { ml: 2500 }, syrupMl })[0].sub).toBe(`Đang nấu, dự tính 2.500 ml · còn ${t} ml`);
     }
   });
   it('Ghi cuối ngày không chờ Chụp ảnh (Tùng 11/12 16:39)', () => {
