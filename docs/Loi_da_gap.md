@@ -19,11 +19,13 @@ Tùng 25/12/2026 15:59: "ghi mọi lỗi của bạn vào một file nào đó n
 6. **Câu báo lỗi có đúng chuyện vừa xảy ra không?** Phải tạo lỗi thật rồi đọc lại câu báo trên màn. (L05)
 7. **Đã chạy đủ trên production chưa?** So danh sách migration trong repo với production sau mỗi lần đưa lên. (L09)
 8. **Điều sắp khuyên hay mô tả đã được chốt khác đi, hoặc đã bỏ khỏi app chưa?** Tìm trong quyết định cũ và code trước khi nói. (L12, L13)
+12. **Đổi cách trừ kho hay đơn vị cân thì chữ trên màn còn đúng nghĩa không?** Mở từng màn có tên mặt hàng đó, đọc tên và số gam như nhân viên đang đọc. (L17)
 
 ## Các lỗi
 
 | Mã | Ngày | Chuyện gì xảy ra | Vì sao | Cách tránh | Tình trạng |
 | --- | --- | --- | --- | --- | --- |
+| L17 | 28/12/2026 | Màn Buffet, chi tiết đơn và danh sách đơn ghi "Đậu đỏ khô", trong khi nhân viên cân đậu đã hấp và kho trừ đậu đã nấu (Tùng báo 08:23) | Màn Buffet lấy thẳng tên mặt hàng gốc. Lúc làm màn này, đơn còn trừ hàng gốc nên tên đúng. Từ 0097 (Gò Dầu có hiệu lực từ 09/12, Phan Văn Hớn từ chiều 09/12) đơn chuyển sang trừ hàng đã nấu, nhưng tên trên màn không đổi theo. Ô báo hết hàng và bước Hủy hàng đã bỏ chữ "khô" ở từng chỗ, không sửa từ gốc nên sót Buffet | Đổi mặt hàng bị trừ thì tìm mọi màn hiện tên mặt hàng đó và sửa tên ở một chỗ dùng chung. Có kiểm thử: tên nguyên liệu ở màn bán không chứa "khô" | Chưa sửa, chờ Tùng chọn cách đổi tên. Số kho và giá vốn không sai |
 | L13 | 25/12/2026 | Đề xuất video hướng dẫn có bước dán tem, trong khi app đã bỏ bước này từ 21/12 (PR 261) | Dựa vào ghi chú quy trình ca đã cũ | Trước khi mô tả app, đối chiếu với code hoặc các việc vừa xong gần đây | Khung chat dự án tự báo |
 | L12 | 25/12/2026 | Khuyên cân lại bắp, trong khi Tùng và Hà đã chốt ngày 14/12 (1 trái = 150 g hạt, tỷ lệ 1) | Không xem quyết định cũ trước khi khuyên | Trước khi nói về định lượng, đọc `Quyet_dinh.md` và ghi chú tỷ lệ sơ chế | Khung chat dự án tự báo |
 | L01 | 25/12/2026 | Kế hoạch nấu-giao trông như không nhập được theo chi nhánh (Tùng báo 15:58) | Màn ẩn tab tên khi chỉ có một chi nhánh, và bỏ chi nhánh tự nấu hết ra ngoài mà không nói. Lúc thử, dữ liệu luôn có hai chi nhánh nên không thấy | Không ẩn tên nơi đang nhập. Danh sách bị lọc thì ghi rõ nơi nào bị bỏ ra, vì sao, kèm nút đổi. Thử với 0, 1, nhiều | Đã sửa, PR 318 |
@@ -39,3 +41,11 @@ Tùng 25/12/2026 15:59: "ghi mọi lỗi của bạn vào một file nào đó n
 | L11 | 09/12/2026 | Tồn kho Phan Văn Hớn không tải được vì chạy quá 8 giây | View tính lại phần tổng hợp cho từng dòng | View có phần tổng hợp trên sổ kho thì đánh dấu `materialized`; thử với lượng dữ liệu như cơ sở thật | Đã sửa, 0114 |
 
 Các lỗi trước 25/12 lấy từ `CLAUDE.md`, sổ `Thong_tin_cung_cap.md` và ghi chú dự án, nên có thể còn thiếu. Gặp lại thì bổ sung.
+
+## Vì sao bộ test không bắt được
+
+Tùng 28/12/2026 08:25: "Nhớ ghi tất cả các lỗi này để sau phân tích tại sao lại có sự sai sót đó để bổ sung và cải thiện quy trình tést". Từ L17, mỗi lỗi ghi thêm một dòng ở đây. Lỗi trước đó chưa được phân tích theo cách này.
+
+| Mã | Test đã có gì | Vì sao vẫn lọt | Bổ sung vào quy trình test |
+| --- | --- | --- | --- |
+| L17 | Bộ test số liệu có nhiều đơn Buffet dùng đậu đỏ, so tiền, kho, doanh thu, và đều đạt. Có cả kiểm thử thứ tự nguyên liệu Buffet | Test chỉ so số, mà số thì đúng. Không case nào đọc chữ trên màn. Kiểm thử thứ tự (`buffetOrder.test.ts`) còn lấy sẵn "Đậu đỏ khô" làm kết quả đúng, vì chép tên từ dữ liệu mà không hỏi tên đó có hợp lý không | Thêm nhóm case "chữ trên màn": với mỗi màn bán, hủy, cân, so tên và đơn vị đang hiện với mặt hàng thật sự bị trừ trong sổ kho. Kết quả đúng phải lấy từ nghiệp vụ, không chép từ màn đang chạy |
