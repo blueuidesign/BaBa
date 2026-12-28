@@ -18,7 +18,7 @@ Tùng 25/12/2026 15:59: "ghi mọi lỗi của bạn vào một file nào đó n
 5. **Sửa, hủy hay ghi bù thì giờ xảy ra có còn đúng không?** Đơn và phiếu cũ có lấy nhầm số liệu của ngày sau không? (L04, L08)
 6. **Câu báo lỗi có đúng chuyện vừa xảy ra không?** Phải tạo lỗi thật rồi đọc lại câu báo trên màn. (L05)
 7. **Đã chạy đủ trên production chưa?** So danh sách migration trong repo với production sau mỗi lần đưa lên. (L09)
-8. **Điều sắp khuyên hay mô tả đã được chốt khác đi, hoặc đã bỏ khỏi app chưa?** Tìm trong quyết định cũ và code trước khi nói. (L12, L13)
+8. **Điều sắp khuyên hay mô tả đã được chốt khác đi, hoặc đã bỏ khỏi app chưa?** Tìm trong quyết định cũ và code trước khi nói. Nói về một con số thì kiểm mọi màn hiện số đó. (L12, L13, L19)
 9. **Người dùng rời màn giữa chừng rồi quay lại thì số đang nhập còn không?** (L16)
 10. **Cơ sở chưa cài gì bật tính năng lên thì có biết phải làm gì tiếp không?** (L15)
 11. **Nhắc nhở, giới hạn này Tùng có yêu cầu không, hay tôi tự suy ra?** (L14)
@@ -28,6 +28,8 @@ Tùng 25/12/2026 15:59: "ghi mọi lỗi của bạn vào một file nào đó n
 
 | Mã | Ngày | Chuyện gì xảy ra | Vì sao | Cách tránh | Tình trạng |
 | --- | --- | --- | --- | --- | --- |
+| L19 | 28/12/2026 | Trả lời Tùng rằng tiền mua đồ làm quà "không bị trừ vào lãi ở đâu cả", trong khi màn Lãi lỗ từng cơ sở có trừ (Tùng phản bác 08:46) | Chỉ kiểm báo cáo Ngày, Tuần, Tháng rồi nói cho cả app. Hai nhóm màn tính lãi khác nhau: theo giá vốn hàng đã bán và theo tiền đã chi | Nói về cách tính một con số thì tìm hết các màn hiện số đó (`grep` hàm, view) rồi ghi rõ đang nói màn nào | Đã đính chính với Tùng |
+| L18 | 28/12/2026 | Nhận việc tính tiền quà vào lãi thì viết code ngay, chưa gửi thiết kế (Tùng nhắc 08:33) | Coi là chỉ đổi số nên bỏ bước thiết kế, dù báo cáo có thêm dòng mới | Thay đổi nào thêm hoặc đổi dòng người dùng nhìn thấy thì gửi ảnh màn trước, kể cả khi phần chính là cách tính | Đã dừng code, vẽ TQ07–TQ10, code sau khi duyệt |
 | L17 | 28/12/2026 | Màn Buffet, chi tiết đơn và danh sách đơn ghi "Đậu đỏ khô", trong khi nhân viên cân đậu đã hấp và kho trừ đậu đã nấu (Tùng báo 08:23) | Màn Buffet lấy thẳng tên mặt hàng gốc. Lúc làm màn này, đơn còn trừ hàng gốc nên tên đúng. Từ 0097 (Gò Dầu có hiệu lực từ 09/12, Phan Văn Hớn từ chiều 09/12) đơn chuyển sang trừ hàng đã nấu, nhưng tên trên màn không đổi theo. Ô báo hết hàng và bước Hủy hàng đã bỏ chữ "khô" ở từng chỗ, không sửa từ gốc nên sót Buffet | Đổi mặt hàng bị trừ thì tìm mọi màn hiện tên mặt hàng đó và sửa tên ở một chỗ dùng chung. Có kiểm thử: tên nguyên liệu ở màn bán không chứa "khô" | Đã sửa ở 0229: đổi tên trong danh mục thành "Đậu đỏ", kiểm thử `t_229`. Số kho và giá vốn không sai |
 | L16 | 25/12/2026 | Ở Kế hoạch nấu-giao, bấm Nhập hàng rồi quay lại thì mất hết số đã gõ (Tùng báo 16:06) | Số chỉ nằm trong màn đang mở. Màn có nút sang màn khác nhưng không ai thử quay lại | Màn nhập liệu có nút sang màn khác thì phải giữ số trên máy và quay về đúng chỗ; thử đi rồi về, và thử tải lại trang | Đã sửa (`src/lib/planDraft.ts`) |
 | L15 | 25/12/2026 | Bật công tắc xong mà kế hoạch vẫn trống, vì còn phải chọn loại nhận từ bếp ở chỗ khác. Tôi chỉ dẫn cũng chưa rõ hai chỗ khác nhau (Tùng báo 16:05) | Bật tính năng cần hai bước mà màn không nói bước còn lại | Bật tính năng xong phải báo việc tiếp theo. Thử từ đầu với cơ sở chưa cài gì, không dùng dữ liệu đã cài sẵn | Đã sửa |
@@ -55,3 +57,5 @@ Tùng 28/12/2026 08:25: "Nhớ ghi tất cả các lỗi này để sau phân t�
 | Mã | Test đã có gì | Vì sao vẫn lọt | Bổ sung vào quy trình test |
 | --- | --- | --- | --- |
 | L17 | Bộ test số liệu có nhiều đơn Buffet dùng đậu đỏ, so tiền, kho, doanh thu, và đều đạt. Có cả kiểm thử thứ tự nguyên liệu Buffet | Test chỉ so số, mà số thì đúng. Không case nào đọc chữ trên màn. Kiểm thử thứ tự (`buffetOrder.test.ts`) còn lấy sẵn "Đậu đỏ khô" làm kết quả đúng, vì chép tên từ dữ liệu mà không hỏi tên đó có hợp lý không | Đã có `t_229`: tên nguyên liệu Buffet, nguyên liệu qua bếp không kèm trạng thái (khô, đã nấu…). Còn thiếu: nhóm case "chữ trên màn": với mỗi màn bán, hủy, cân, so tên và đơn vị đang hiện với mặt hàng thật sự bị trừ trong sổ kho. Kết quả đúng phải lấy từ nghiệp vụ, không chép từ màn đang chạy |
+| L18 | Không áp dụng, lỗi bước làm việc | Không có bước kiểm "đã có ảnh thiết kế được duyệt chưa" trước khi viết code | Không cần test, làm theo cột Cách tránh |
+| L19 | Không áp dụng, lỗi trả lời | Câu trả lời chỉ dựa trên hai hàm báo cáo đang sửa | Khi test tiền chi, so cả báo cáo Tháng lẫn Lãi lỗ từng cơ sở và ghi rõ vì sao hai số khác nhau |
