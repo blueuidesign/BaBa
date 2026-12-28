@@ -63,7 +63,6 @@ export default function FlowPlanPage({ f, reload }: { f: Flow; reload: () => Pro
   /** Sang màn khác rồi quay lại đúng chỗ, số đang nhập còn nguyên. */
   const here = `/bep/ke-hoach?muc=${view}`;
   const leave = (to: string) => { touch(); savePlanDraft(key, { draft, added, sur, seen, outlet: o?.id || null, at: Date.now() }); nav(here, { replace: true }); nav(`${to}${to.includes('?') ? '&' : '?'}ve=${encodeURIComponent(here)}`); };
-  const setForm = (id: string, v: Form) => { touch(); setErr(null); const d = { ...draft, form: { ...draft.form, [id]: v }, extra: { ...draft.extra, [id]: {} } }, raw = (x: Draft) => JSON.stringify(draftWork(f, x).items.map((w) => [w.id, w.raw])); if (raw(d) !== raw(draft)) setSeen({ ...seen, hat: false }); setDraft(d); };
   const setDays = (n: number) => { const c: Draft['cups'] = { ...draft.cups }; for (const x of outs) c[x.id] = Object.fromEntries(planProducts(f, x).map((p) => { const z = x.products.find((q) => q.id === p.id)!; return [p.id, suggestCups(z.avg, n, z.cups)]; })); edit({ ...draft, days: n, cups: c }); };
   const top = () => window.scrollTo(0, 0);
   // Mục đang xem nằm trên đường dẫn, nên tải lại trang hay bấm quay lại từ màn khác vẫn đúng chỗ
@@ -86,7 +85,6 @@ export default function FlowPlanPage({ f, reload }: { f: Flow; reload: () => Pro
     try { await deletePlan(old.id, r); dirty.current = false; clearPlanDraft(key); bump(); await reload(); nav('/', { replace: true }); } catch (e) { setErr(`Chưa xóa được: ${errorText(e)}`); }
   }
 
-  const sum = (x: FlowOutlet) => { const n = f.products.reduce((a, p) => a + (formOf(x) === 'cup' && canCup(f, x, p) ? draft.cups[x.id]?.[p.id] || 0 : 0), 0), k = gramRows(f, draft, x).filter((r) => r.give > 0).length; return [n ? `${n} ly` : '', k ? `${k} loại nguyên liệu` : ''].filter(Boolean).join(', ') || '0 ly'; };
   // Luôn hiện tên chi nhánh, kể cả khi chỉ có một, để biết đang nhập cho nơi nào
   const tabs = kit && <div style={{ display: 'flex', borderBottom: line, margin: '-4px 0 0' }}>{f.outlets.map((x) => <button key={x.id} type="button" aria-pressed={x.id === o.id} onClick={() => setOid(x.id)} style={{ ...plain, flex: 1, minWidth: 0, textAlign: 'center', padding: '4px 2px 9px', marginBottom: -1, borderBottom: x.id === o.id ? '2.5px solid var(--brand)' : '2.5px solid transparent', display: 'flex', flexDirection: 'column' }}><span className={`small ${x.id === o.id ? 'strong' : 'muted'}`} style={{ ...(x.id === o.id ? green : {}), overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{x.name}</span><span className="xs muted">{outs.includes(x) ? `${cupsOfOutlet(draft, x.id)} ly` : 'tự nấu'}</span></button>)}</div>;
   /** Vật tư và bột giao kèm: đi chung một chỗ trong kế hoạch. */
@@ -151,18 +149,18 @@ export default function FlowPlanPage({ f, reload }: { f: Flow; reload: () => Pro
       <Seg l={['Xem theo ly', 'Xem theo nguyên liệu']} on={byIng ? 1 : 0} set={(i) => setByIng(i === 1)} />
       <span className="small muted">{byIng ? 'Tổng gam từng nguyên liệu bếp phải có cho mỗi nơi.' : 'Mỗi nơi bán được bao nhiêu ly từng món.'} Đổi cách xem không đổi số giao.</span>
       {f.outlets.filter((x) => cupsOfOutlet(draft, x.id) > 0 || kem.some((p) => draft.pack[x.id]?.[p.id] > 0)).map((x) => {
-        const n = (p: { id: string }) => draft.cups[x.id]?.[p.id] || 0, ps = f.products.filter((p) => n(p) > 0), isCup = (p: (typeof ps)[number]) => formOf(x) === 'cup' && canCup(f, x, p), cup = ps.filter(isCup), loose = ps.filter((p) => !isCup(p)), can = ps.some((p) => canCup(f, x, p));
+        const n = (p: { id: string }) => draft.cups[x.id]?.[p.id] || 0, ps = f.products.filter((p) => n(p) > 0), isCup = (p: (typeof ps)[number]) => formOf(x) === 'cup' && canCup(f, x, p), cup = ps.filter(isCup);
         const gr = gramRows(f, draft, x).filter((r) => r.give > 0), pk = kem.filter((p) => draft.pack[x.id]?.[p.id] > 0), held = heldRows(f, draft, x), selfOf = (p: (typeof ps)[number]) => p.recipe.filter((r) => f.items.some((i) => i.id === r.id) && x.src[r.id] !== 'kitchen').map((r) => item(r.id).name.toLowerCase());
-        const inCup: Record<string, { q: number; how: string[] }> = {}; for (const p of cup) for (const r of p.recipe) { const z = (inCup[r.id] ||= { q: 0, how: [] }); z.q += r.g * n(p); z.how.push(`${p.short} ${n(p)} ly × ${g1(r.g)} g`); }
+// Một loại một dòng, không phân ra phần nằm trong ly đong sẵn hay giao rời: đong hay không là việc của bước Chia ly (Tùng 28/12 16:14)
+        const all: Record<string, { q: number; how: string[]; end: string[] }> = {}, at = (id: string) => (all[id] ||= { q: 0, how: [], end: [] });
+        for (const p of cup) for (const r of p.recipe) { const z = at(r.id); z.q += r.g * n(p); z.how.push(`${p.short} ${n(p)} ly × ${g1(r.g)} g`); }
+        for (const r of gr) { const z = at(r.raw_id); z.q += r.give; z.how.push(...r.how.map((h) => `${h.product} ${h.cups} ly × ${g1(h.g)} g`)); if (r.have > 0) z.end.push(`, trừ ${g1(r.have)} g đang có`); if (r.extra > 0) z.end.push(`, thêm ${g1(r.extra)} g còn lẻ`); }
         return <Card key={x.id} t={x.name} r={ps.length > 0 && <LinkBtn onClick={() => { setOid(x.id); go('ly'); }}>Sửa số ly</LinkBtn>} sub={ps.length ? `${cupsOfOutlet(draft, x.id)} ly theo kế hoạch` : 'Chỉ giao kèm, không có ly nào trong kế hoạch'}>
-          {ps.length > 0 && <div className="row between small" style={{ borderTop: line, padding: '8px 0', gap: 8 }}><Col><span>Bếp giao: <b>{formOf(x) === 'cup' && cup.length ? 'ly đong sẵn' : 'từng nguyên liệu'}</b></span><span className="xs muted">{formOf(x) === 'cup' && cup.length ? 'Bếp chia sẵn vào từng ly' : can ? 'Giao gam sẵn dùng, chi nhánh tự đong' : `Món nào cũng có loại ${x.name} tự nấu nên không đong sẵn được`}</span></Col>{can && <LinkBtn onClick={() => setForm(x.id, formOf(x) === 'cup' ? 'gram' : 'cup')}>{formOf(x) === 'cup' ? 'Đổi sang nguyên liệu' : 'Đổi sang ly đong sẵn'}</LinkBtn>}</div>}
-          {!byIng ? <>{cup.length > 0 && part('Ly đong sẵn')}{cup.map((p) => row(p.name, `${n(p)} ly`))}
-            {loose.length > 0 && part('Chi nhánh tự đong từ nguyên liệu bếp giao')}{loose.map((p) => row(p.name, `${n(p)} ly`, selfOf(p).length ? `${x.name} tự nấu ${selfOf(p).join(', ')}` : undefined))}</>
-            : <>{cup.length > 0 && part('Nằm trong ly đong sẵn')}{Object.entries(inCup).map(([id, z]) => row(nameOf(id), `${g1(z.q)} g`, z.how.join(' + ')))}
-              {gr.length > 0 && part('Giao rời từng nguyên liệu')}{gr.map((r) => row(`${item(r.raw_id).name} ${item(r.raw_id).ready_label || 'sẵn dùng'}`, `${g1(r.give)} g`, `${r.how.map((h) => `${h.product} ${h.cups} ly × ${g1(h.g)} g`).join(' + ')}${r.have > 0 ? `, trừ ${g1(r.have)} g đang có` : ''}${r.extra > 0 ? `, thêm ${g1(r.extra)} g còn lẻ` : ''}`))}
+          {!byIng ? ps.map((p) => row(p.name, `${n(p)} ly`, !isCup(p) && selfOf(p).length ? `${x.name} tự nấu ${selfOf(p).join(', ')}` : undefined))
+            : <>{Object.entries(all).map(([id, z]) => row(nameOf(id), `${g1(z.q)} g`, `${z.how.join(' + ')}${z.end.join('')}`))}
               {held.map((r) => <span key={r.raw_id} className="xs" style={{ ...warnC, padding: '6px 0' }}>Không giao {item(r.raw_id).name}: {r.how.map((h) => `${h.cups} ly ${h.product}`).join(', ')} cần {g1(r.need)} g, chi nhánh còn {g1(pos(x.ready[r.raw_id]))} g</span>)}</>}
           {pk.length > 0 && part('Giao kèm')}{pk.map((p) => row(p.name, `${g1(draft.pack[x.id][p.id])} ${p.unit === 'cai' ? 'cái' : p.unit}`))}</Card>; })}
-      <span className="xs muted">Phiếu giao lập sau khi chế biến xong, app điền sẵn theo số này. Lúc đó vẫn giao thêm hàng khác được.</span></>, seenBar('phieu'));
+      <span className="xs muted">Phiếu giao lập sau khi chế biến xong: ly nào đã đong sẵn thì giao ly, còn lại giao nguyên liệu. Lúc đó vẫn giao thêm hàng khác được.</span></>, seenBar('phieu'));
   }
   // ===== KG05: vật tư =====
   if (view === 'vattu') {
@@ -187,7 +185,7 @@ export default function FlowPlanPage({ f, reload }: { f: Flow; reload: () => Pro
       {grp('hat', 'Hạt cần nấu', make ? `Làm thêm ${make} loại` : 'Đồ đang có đủ cho kế hoạch', lack.length ? <b style={red}>{lack.map((w) => `${item(w.id).name} thiếu ${g1(w.short)} g`).join(', ')}</b> : 'Kho gốc đủ')}
       {grp('bot', 'Cacao và matcha', botN.length ? `Giao kèm ${botN.map((z) => `${z.x.name} ${z.l.map((p) => `${g1(draft.pack[z.x.id][p.id])} g ${p.name.toLowerCase().replace('bột ', '')}`).join(', ')}`).join('; ')}` : 'Chọn có giao kèm hay không', pw.length ? <b style={warnC}>{pw.slice(0, 2).map((z) => `${z.x.name} còn ${z.r.cups} ly ${z.p.name.toLowerCase().replace('bột ', '')}`).join(', ')}{pw.length > 2 ? '…' : ''}</b> : 'Chưa chỗ nào sắp hết')}
       {grp('vattu', 'Vật tư', nPack ? `Giao kèm ${nPack} loại` : 'Giao kèm lần này nếu muốn', lowN.length ? lowN.map((z) => `${z.x.name} sắp hết ${z.n} loại`).join(', ') : 'Chưa loại nào sắp hết', true)}
-      {grp('phieu', 'Phiếu từng chi nhánh', outs.map((x) => `${x.name} ${sum(x)}`).join(', '), 'Xem theo ly hoặc theo nguyên liệu')}</>,
+      {grp('phieu', 'Phiếu từng chi nhánh', outs.map((x) => `${x.name} ${cupsOfOutlet(draft, x.id)} ly`).join(', '), 'Xem theo ly hoặc theo nguyên liệu')}</>,
       <>{left > 0 && <span className="small" style={warnC}>Còn {left} mục chưa xem</span>}<button type="button" className="btn lg block" disabled={left > 0 || busy} onClick={lock}>{busy ? 'Đang chốt…' : old ? 'Chốt bản sửa' : 'Chốt kế hoạch'}</button></>);
   }
 

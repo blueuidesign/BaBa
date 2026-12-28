@@ -232,14 +232,21 @@ export function allocate(f: Flow, plans: PlanLike[]): Record<string, PlanWork> {
   const out: Record<string, PlanWork> = {};
   for (const p of [...plans].sort((a, b) => a.for_date.localeCompare(b.for_date))) {
     const need: Record<string, number> = {}, total: Record<string, number> = {}, cups: CupLeft[] = [];
+    // Ly đong sẵn không theo số ly kế hoạch (Tùng 28/12 16:14): đong món khác, đong nhiều hơn hay đong cho nơi khác thì gam nằm trong đó vẫn là phần đã chế biến cho kế hoạch, không đòi làm lại
+    const poured: Record<string, number> = {};
+    const spare = (pr: FlowProduct, sent: number, have: number) => {
+      const all = p.sent.filter((s) => s.product_id === pr.id).reduce((a, s) => a + s.qty, 0) + have + cupLots[pr.id].reduce((a, l) => a + (l.exp && l.exp < f.today ? 0 : l.qty), 0), n = pos(Math.min(p.split[pr.id] || 0, all) - sent - have);
+      if (n > 0) for (const r of pr.recipe) if (itemOf(f, r.id)) addTo(poured, r.id, n * r.g);
+    };
     for (const pr of f.products) {
       const rows = p.cups.filter((c) => c.product_id === pr.id && c.form === 'cup');
-      if (!rows.length) continue;
+      if (!rows.length) { if (f.kitchen) spare(pr, 0, 0); continue; }
       const plan = rows.reduce((a, c) => a + c.cups, 0);
       if (!f.kitchen) { const n = p.split[pr.id] || 0; cups.push({ product_id: pr.id, plan, sent: 0, left: plan, have: Math.min(plan, n), todo: Math.max(0, plan - n) }); continue; }
       const sent = rows.reduce((a, c) => a + Math.min(c.cups, sentCups(p, c.outlet_id, pr.id)), 0), left = plan - sent;
       const have = Math.floor(take(cupLots[pr.id], left, f.today) + 1e-9), todo = left - have;
       cups.push({ product_id: pr.id, plan, sent, left, have, todo });
+      spare(pr, rows.reduce((a, c) => a + Math.min(c.cups, sentCups({ sent: p.sent }, c.outlet_id, pr.id)), 0), have);
       for (const r of pr.recipe) if (itemOf(f, r.id)) { addTo(total, r.id, plan * r.g); addTo(need, r.id, todo * r.g); }
     }
     if (f.kitchen) for (const l of p.lines) if (l.raw_id && itemOf(f, l.raw_id)) {
@@ -250,7 +257,7 @@ export function allocate(f: Flow, plans: PlanLike[]): Record<string, PlanWork> {
     const items: Work[] = [];
     for (const i of f.items) {
       if (total[i.id] == null) continue;
-      const t = need[i.id] || 0;
+      const t = pos((need[i.id] || 0) - (poured[i.id] || 0));
       // Chi nhánh: phần sẵn dùng đã trừ lúc chốt kế hoạch, không trừ lần nữa vì hạt để chung bị bán dần
       const a = f.kitchen ? take(ready[i.id], t, f.today) : 0;
       const b = Math.min(t - a, cooking[i.id]); cooking[i.id] -= b;
@@ -298,7 +305,7 @@ export function sumRows(f: Flow, plan: PlanLike | null, w: PlanWork | null): Sum
   const a: SumRow[] = f.items.filter((i) => i.src === 'self').map((i) => {
     const x = w?.items.find((z) => z.id === i.id), rest = x ? x.ready + x.cooking + x.soaked + x.more : 0;
     // Chi nhánh tự nấu: phần đã nấu nằm trong kho, chỉ phần đã chia ly mới là đã lấy ra
-    const cut = f.kitchen || !w ? 0 : w.cups.reduce((s, c) => s + (c.plan - c.todo) * (productOf(f, c.product_id)?.recipe.find((r) => r.id === i.id)?.g || 0), 0);
+    const cut = f.kitchen || !plan ? 0 : Object.entries(plan.split).reduce((s, [id, n]) => s + n * (productOf(f, id)?.recipe.find((r) => r.id === i.id)?.g || 0), 0);
     return { id: i.id, name: i.name, cook: true, ratio: i.ratio, need: x?.total || 0, out: !x ? 0 : f.kitchen ? pos(x.total - rest) : cut, ready: x?.ready || 0, doing: x ? x.cooking + x.soaked : 0, lack: x?.more || 0, stock: pos(i.ready) };
   });
   const b: SumRow[] = f.others.filter((o) => total[o.id] > 0).map((o) => { const have = pos(o.qty) * o.ratio, r = Math.min(left[o.id], have); return { id: o.id, name: o.name, cook: false, ratio: o.ratio, need: total[o.id], out: pos(total[o.id] - left[o.id]), ready: r, doing: 0, lack: pos(left[o.id] - r), stock: have }; });
@@ -344,16 +351,6 @@ export function byRatio(n: number, w: number[]): number[] {
 /** CT06: ly trong kho chia cho chi nhánh. Thiếu thì chia bớt theo tỷ lệ kế hoạch, dư thì phần dư cũng theo tỷ lệ. */
 /** Ly đã chia để dành cho một chi nhánh mà chưa giao. */
 export const keptFor = (p: PlanLike, o: string, pid: string) => pos((p.split_out || []).filter((s) => s.outlet_id === o && s.product_id === pid).reduce((a, s) => a + s.cups, 0) - p.sent.filter((s) => s.outlet_id === o && s.product_id === pid).reduce((a, s) => a + s.qty, 0));
-export type CupTodo = { outlet_id: string; product_id: string; plan: number; todo: number };
-/** Còn phải chia bao nhiêu ly cho từng chi nhánh (Tùng 25/12 16:21): ly đã có tính cho nơi được để dành trước, phần chung chia theo số còn thiếu. */
-export function cupTodos(p: PlanLike, w: PlanWork): CupTodo[] {
-  return w.cups.flatMap((c) => {
-    const rows = p.cups.filter((x) => x.product_id === c.product_id && x.form === 'cup' && x.cups > 0).map((x) => { const left = pos(x.cups - sentCups(p, x.outlet_id, c.product_id)); return { ...x, left, keep: Math.min(left, keptFor(p, x.outlet_id, c.product_id)) }; });
-    const sum = rows.reduce((a, r) => a + r.keep, 0), keep = sum > c.have ? byRatio(c.have, rows.map((r) => r.keep)) : rows.map((r) => r.keep), rest = byRatio(Math.max(0, c.have - sum), rows.map((r, i) => r.left - keep[i]));
-    return rows.map((r, i) => ({ outlet_id: r.outlet_id, product_id: c.product_id, plan: r.cups, todo: r.left - keep[i] - rest[i] }));
-  });
-}
-
 /**
  * KG14: bếp còn đồ đã nấu nhiều hơn kế hoạch cần thì thêm ly để giao hết (Tùng 25/12 11:18), chỉ tới mức chi nhánh bán kịp trước hạn.
  * Chỉ thêm ly của món mà loại này là phần nhiều nhất trong món, để không phải nấu thêm nhiều loại khác. Phần lẻ dưới một ly giao thêm theo gam.

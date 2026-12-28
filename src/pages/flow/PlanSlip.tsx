@@ -4,7 +4,7 @@ import { useApp } from '../../lib/app';
 import { useLoad } from '../../lib/data';
 import { uuid } from '../../lib/format';
 import { flowErrorText, hintOf, keptFor, openPlan, rpcFlow, type Flow, type FlowPlan } from '../../lib/flow';
-import { asDrafts, cupCheck, dryNeeds, fetchRows, heldBy, noEdit, overStock, packLack, planOutlets, planSlips, toLines, unitOf, type Row, type SlipEdit } from '../../lib/flowTransfer';
+import { asDrafts, atBranch, cupCheck, dryNeeds, fetchRows, heldBy, kitchenGap, noEdit, overStock, packLack, planOutlets, planSlips, toLines, unitOf, type Row, type SlipEdit } from '../../lib/flowTransfer';
 import { Header, Icon, Loading, confirmDialog } from '../../components/ui';
 import { MiniStep } from '../../components/WeighParts';
 import { Card, Kp, LinkBtn, Num, Seg, Sheet, dm, g1, green, line, numOf, nw, plain, red, warnC } from '../../components/FlowBits';
@@ -42,8 +42,10 @@ function PlanSlip({ f, plan, rows, reload }: { f: Flow; plan: FlowPlan; rows: Ro
   useEffect(() => { try { localStorage.setItem(key, JSON.stringify({ day: f.today, plan: plan.id, e, ids } satisfies Saved)); } catch { /* máy không cho lưu */ } }, [e, ids]);
   const setE = (fn: (x: SlipEdit) => SlipEdit) => { setErr(null); setS((s) => ({ ...s, e: fn(s.e) })); };
 
-  const { d, need, base } = useMemo(() => { const z = planSlips(f, plan, rows, e); return { d: asDrafts(plan, z.d, ids), need: z.need, base: planSlips(f, plan, rows, { ...e, qty: {} }).d }; }, [f, plan, rows, e, ids]);
+  const { d, need, base, gap } = useMemo(() => { const z = planSlips(f, plan, rows, e); return { d: asDrafts(plan, z.d, ids), need: z.need, base: planSlips(f, plan, rows, { ...e, qty: {} }).d, gap: kitchenGap(rows, planSlips(f, plan, rows, { ...e, skip: {} }).need) }; }, [f, plan, rows, e, ids]);
   const info = useMemo(() => Object.fromEntries(os.map((o) => [o.id, { c: cupCheck(f, plan, o.id, rows, d), packs: packLack(f, plan, o.id, rows, d) }])), [d]);
+  // Số ly mỗi nơi làm được khi chưa có phiếu này: hàng chi nhánh đang có và hàng đã giao trước
+  const before = useMemo(() => Object.fromEntries(os.map((o) => [o.id, cupCheck(f, plan, o.id, rows, {}).rows])), [f, plan, rows]);
   const live = os.filter((o) => Object.values(d[o.id]?.qty || {}).some((q) => q > 0)), over = overStock(rows, d);
   const lackOf = (o: string) => info[o].c.rows.reduce((a, x) => a + Math.max(0, -x.diff), 0), lack = os.reduce((a, o) => a + lackOf(o.id), 0), all = plan.cups.reduce((a, c) => a + c.cups, 0);
   const u = (r: Row) => unitOf(r.unit), short = (n: string) => n.replace(/^Quầy /, '').replace(/^Test - /, '');
@@ -54,11 +56,12 @@ function PlanSlip({ f, plan, rows, reload }: { f: Flow; plan: FlowPlan; rows: Ro
   const o = os.find((x) => x.id === at) || os[0], off = !!o && e.skip[o.id], qty = (o && d[o.id]?.qty) || {}, mine = (o && e.qty[o.id]) || {}, want = (o && need[o.id]) || {};
   const setQ = (k: string, q: number | null) => setE((x) => ({ ...x, qty: { ...x.qty, [o.id]: q == null ? drop(x.qty[o.id] || {}, k) : { ...x.qty[o.id], [k]: q } } }));
   const dry = o && !off ? dryNeeds(f, plan, rows, d, o.id) : [];
-  const other = (r: Row) => f.others.some((x) => r.key === `i|${x.id}`), inPlan = (r: Row) => want[r.key] > 0 || dry.some((x) => x.key === r.key);
+  const site = o && !off ? atBranch(f, plan, o.id) : {};
+  const other = (r: Row) => f.others.some((x) => r.key === `i|${x.id}`), inPlan = (r: Row) => want[r.key] > 0 || !!site[r.key] || dry.some((x) => x.key === r.key);
   const shown = rows.filter((r) => qty[r.key] > 0 || mine[r.key] != null || inPlan(r));
   const groups: [string, string, Row[]][] = [
     ['Ly đong sẵn', 'Ly đã chia ở Chế biến', shown.filter((r) => r.g === 'cups')],
-    ['Nguyên liệu', 'Phần chưa đong thành ly', shown.filter((r) => r.g === 'done')],
+    ['Nguyên liệu', 'Phần chưa đong thành ly, giao để chi nhánh tự pha', shown.filter((r) => r.g === 'done')],
     ['Bột, thanh long, đậu phộng', 'Không cần nấu, chọn có giao không', shown.filter((r) => r.g === 'raw')],
     ['Vật tư', '', shown.filter((r) => r.g === 'pack')]];
 
@@ -67,12 +70,12 @@ function PlanSlip({ f, plan, rows, reload }: { f: Flow; plan: FlowPlan; rows: Ro
     const v = qty[r.key] || 0, k = `${o.id}~${r.key}`, n = want[r.key] || 0, q = dry.find((x) => x.key === r.key), held = heldBy(d, r.key, o.id), bad = over.some((x) => x.row.key === r.key), miss = Math.max(0, n - v);
     const sug = q ? q.q : base[o.id]?.[r.key] || 0, plus = !inPlan(r), clear = () => setTxt((m) => drop(m, k));
     const set = (z: string) => { setTxt((m) => ({ ...m, [k]: z })); const x = numOf(z); if (!Number.isNaN(x)) setQ(r.key, x || 0); };
-    const kept = r.product_id && !r.sub ? keptFor(plan, o.id, r.product_id) : 0, goal = plan.cups.find((c) => c.outlet_id === o.id && c.product_id === r.product_id)?.cups || 0;
-    const why = q ? (q.lack ? `Chi nhánh thiếu ${g1(q.lack)} ${u(r)}` : 'Đã chọn giao kèm trong kế hoạch') : plus ? 'Thêm ngoài kế hoạch' : kept ? `Đã đong ${kept} ly, ${goal ? `kế hoạch ${goal}` : 'ngoài kế hoạch'}` : `Cần ${g1(n)} ${u(r)}`;
+    const kept = r.product_id && !r.sub ? keptFor(plan, o.id, r.product_id) : 0, z = gap[r.key], many = os.length > 1 && !!z && z.need > n + 0.5, goal = plan.cups.find((c) => c.outlet_id === o.id && c.product_id === r.product_id)?.cups || 0;
+    const why = q ? (q.lack ? `Chi nhánh thiếu ${g1(q.lack)} ${u(r)}` : 'Đã chọn giao kèm trong kế hoạch') : plus ? 'Thêm ngoài kế hoạch' : kept ? `Đã đong ${kept} ly, ${goal ? `kế hoạch ${goal}` : 'ngoài kế hoạch'}` : site[r.key] && !n ? `Chi nhánh đang có ${g1(site[r.key].have)} ${u(r)}, đủ ${g1(site[r.key].need)} ${u(r)} cần` : `Cần ${g1(n)} ${u(r)}${many ? `, cả kế hoạch ${g1(z.need)}` : ''}`;
     return <div key={r.key} style={{ borderTop: line, padding: '9px 0' }}><div className="row between" style={{ gap: 8 }}><span style={{ display: 'flex', flexDirection: 'column', minWidth: 0, flex: 1 }}><span className="strong small">{r.name}{r.note === 'cấp đông' || r.sub ? <span className="muted" style={{ fontWeight: 400 }}> {r.note}</span> : ''}</span><span className="xs muted">{why} · {r.have ? `bếp có ${g1(r.have)}${r.unit === 'g' ? ' g' : ''}` : 'kho bếp hết'}</span></span>
       {r.unit === 'ly' ? <MiniStep v={v} set={(x) => setQ(r.key, Math.max(0, x))} /> : <Num w={104} whole={r.unit === 'cai'} u={r.unit} label={`Số lượng ${r.name}`} ph="0" v={txt[k] ?? (v ? String(v).replace('.', ',') : '')} set={set} />}
       {plus && <button type="button" className="icon-btn" aria-label={`Bỏ ${r.name}`} onClick={() => { clear(); setQ(r.key, null); }}><Icon name="x" size={18} /></button>}</div>
-      {bad ? <b className="xs" style={red} role="alert">Bếp chỉ có {g1(r.have)} {u(r)}{held ? `, nơi khác đang nhận ${g1(held)}` : ''}</b> : !plus && !q && miss > 0.5 && mine[r.key] == null ? <b className="xs" style={red}>Kho bếp thiếu {g1(miss)} {u(r)}{doing(r.raw_id) ? ', đang làm chưa cân' : ''}</b> : null}
+      {bad ? <b className="xs" style={red} role="alert">Bếp chỉ có {g1(r.have)} {u(r)}{held ? `, nơi khác đang nhận ${g1(held)}` : ''}</b> : z && !q && z.gap < -0.5 && miss > 0.5 ? <b className="xs" style={red}>Bếp thiếu {g1(-z.gap)} {u(r)}{many ? ' cho cả kế hoạch' : ''}{doing(r.raw_id) ? ', đang làm chưa cân' : ''}</b> : z && !q && z.gap > 0.5 ? <b className="xs" style={warnC}>Bếp dư {g1(z.gap)} {u(r)} so với cần giao</b> : null}
       {!plus && sug > 0 && v !== sug && (q || mine[r.key] != null) && <div><LinkBtn label={`Điền ${r.name} ${g1(sug)}`} onClick={() => { clear(); setQ(r.key, q ? sug : null); }}>{q ? `Giao ${g1(sug)} ${u(r)}` : `Về số app điền: ${g1(sug)} ${u(r)}`}</LinkBtn></div>}</div>;
   };
 
@@ -95,9 +98,9 @@ function PlanSlip({ f, plan, rows, reload }: { f: Flow; plan: FlowPlan; rows: Ro
   const pool = add == null ? [] : rows.filter((r) => !shown.includes(r) && [r.g === 'pack', r.g === 'raw' && other(r), r.g === 'done' || (r.g === 'raw' && !other(r)), r.g === 'cups'][add] && (r.have > 0 || other(r)));
   return <div className="screen"><Header title="Giao theo kế hoạch" sub={`${outlet!.name} · Kế hoạch ${dm(plan.for_date)}`} back="/" /><main className="main no-nav with-bar">
     {done && <Kp t={`Đã giao đủ kế hoạch ${dm(plan.for_date)}`} s="Bấm Hoàn thành để kết thúc kế hoạch này" b="Hoàn thành" onClick={() => nav('/bep/ke-hoach/hoan-thanh')} />}
-    <Card t={`Kế hoạch ${all} ly`} r={<b className="small" style={{ ...(lack ? red : green), ...nw }}>{lack ? `thiếu ${lack} ly` : 'đủ kế hoạch'}</b>} sub="Số ly mỗi nơi có được sau phiếu này, gồm ly đong sẵn và ly pha từ nguyên liệu"><div style={{ overflowX: 'auto' }}>
+    <Card t={`Kế hoạch ${all} ly`} r={<b className="small" style={{ ...(lack ? red : green), ...nw }}>{lack ? `thiếu ${lack} ly` : 'đủ kế hoạch'}</b>} sub={`Số ly mỗi nơi bán được sau phiếu này.${os.some((x) => before[x.id].some((z) => z.cup + z.made > 0)) ? ' "Đã có" là ly pha được từ hàng chi nhánh đang có hoặc đã giao, bếp không giao thêm.' : ''}`}><div style={{ overflowX: 'auto' }}>
       <div className="xs muted" style={{ ...cols, alignItems: 'end', paddingBottom: 6 }}><span />{os.map((x) => <span key={x.id} style={{ textAlign: 'right', lineHeight: 1.2, overflowWrap: 'anywhere' }}>{short(x.name)}</span>)}</div>
-      {cups.map((p) => <div key={p.id} style={{ ...cols, borderTop: line, padding: '7px 0' }}><span className="small strong" style={{ lineHeight: 1.25 }}>{p.short}</span>{os.map((x) => { const c = info[x.id].c.rows.find((z) => z.id === p.id); return <span key={x.id} className="small num" style={{ textAlign: 'right', ...nw }}>{c ? <><b style={c.diff < 0 ? red : green}>{c.cup + c.made}</b>/{c.plan}</> : '–'}</span>; })}</div>)}</div></Card>
+      {cups.map((p) => <div key={p.id} style={{ ...cols, borderTop: line, padding: '7px 0' }}><span className="small strong" style={{ lineHeight: 1.25 }}>{p.short}</span>{os.map((x) => { const c = info[x.id].c.rows.find((z) => z.id === p.id), w = before[x.id].find((z) => z.id === p.id), had = c && w ? Math.min(c.cup + c.made, w.cup + w.made) : 0; return <span key={x.id} className="small num" style={{ textAlign: 'right', ...nw }}>{c ? <><b style={c.diff < 0 ? red : c.diff > 0 ? warnC : green}>{c.cup + c.made}</b>/{c.plan}</> : '–'}{had > 0 && <span className="xs muted" style={{ display: 'block' }}>đã có {had}</span>}</span>; })}</div>)}</div></Card>
     {os.length > 1 && <div role="group" aria-label="Phiếu của chi nhánh" style={{ display: 'flex', borderBottom: line }}>{os.map((x) => { const on = x.id === o.id, n = lackOf(x.id), bad = over.some((z) => d[x.id]?.qty[z.row.key] > 0); return <button key={x.id} type="button" aria-pressed={on} onClick={() => setAt(x.id)} style={{ ...plain, flex: 1, minWidth: 0, textAlign: 'center', padding: '4px 2px 9px', marginBottom: -1, borderBottom: `2.5px solid ${on ? 'var(--brand)' : 'transparent'}`, display: 'flex', flexDirection: 'column' }}><span className={`small ${on ? 'strong' : 'muted'}`} style={{ ...(on ? green : {}), overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{x.name}</span><span className="xs" style={e.skip[x.id] ? { color: 'var(--ink-muted)' } : bad || n ? red : green}>{e.skip[x.id] ? 'chưa giao' : bad ? 'quá kho' : n ? `thiếu ${n} ly` : 'đủ'}</span></button>; })}</div>}
     {o && off && <Card t={`Lần này chưa giao cho ${o.name}`} sub="Kế hoạch vẫn mở, giao sau được."><button type="button" className="btn secondary lg block" onClick={() => setE((z) => ({ ...z, skip: drop(z.skip, o.id) }))} style={{ margin: '4px 0 8px' }}>Giao lần này</button></Card>}
     {o && !off && <>
