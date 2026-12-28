@@ -1206,6 +1206,55 @@
    "w": 390,
    "h": 1420,
    "title": "PG35 · Bật công tắc thì bột vào phiếu"
+  },
+  "CT39.dc.html": {
+   "x": 0,
+   "y": 30900,
+   "w": 390,
+   "h": 1497,
+   "title": "CT39 · Chế biến được: các lần cân gom thành một dòng"
+  },
+  "CT40.dc.html": {
+   "x": 470,
+   "y": 30900,
+   "w": 390,
+   "h": 844,
+   "title": "CT40 · Danh sách các lần cân, mở từ Chế biến được"
+  },
+  "PG36.dc.html": {
+   "x": 940,
+   "y": 30900,
+   "w": 390,
+   "h": 1389,
+   "title": "PG36 · Giao theo kế hoạch: ly đã đong giao ly, còn lại giao nguyên liệu"
+  },
+  "PG37.dc.html": {
+   "x": 1410,
+   "y": 30900,
+   "w": 390,
+   "h": 1451,
+   "title": "PG37 · Chi nhánh chưa đong ly nào: giao toàn nguyên liệu"
+  },
+  "PG38.dc.html": {
+   "x": 1880,
+   "y": 30900,
+   "w": 390,
+   "h": 1655,
+   "title": "PG38 · Đổi lượng từng dòng, thêm thanh long, vật tư"
+  },
+  "PG39.dc.html": {
+   "x": 2350,
+   "y": 30900,
+   "w": 390,
+   "h": 844,
+   "title": "PG39 · Thêm hàng vào phiếu: vật tư, bột, hàng tươi, nguyên liệu, ly"
+  },
+  "PG40.dc.html": {
+   "x": 2820,
+   "y": 30900,
+   "w": 390,
+   "h": 844,
+   "title": "PG40 · Tạo phiếu giao mới: luôn là giao độc lập"
   }
  },
  "order": [
@@ -1370,7 +1419,14 @@
   "CT34.dc.html",
   "CT35.dc.html",
   "CT38.dc.html",
-  "PG35.dc.html"
+  "PG35.dc.html",
+  "CT39.dc.html",
+  "CT40.dc.html",
+  "PG36.dc.html",
+  "PG37.dc.html",
+  "PG38.dc.html",
+  "PG39.dc.html",
+  "PG40.dc.html"
  ],
  "notes": {
   "row_chua_nhan_hang": {
@@ -1509,7 +1565,7 @@
   "row_giao_kem": {
    "x": 0,
    "y": 26000,
-   "text": "KG31–KG34, CT36–CT38, PG32–PG35 · CHỜ DUYỆT 28/12: giao kèm bột trong kế hoạch, phiếu từng chi nhánh xem theo ly hoặc nguyên liệu, giao thêm ngoài kế hoạch, chữ ở Chế biến (Tùng 28/12 14:16–14:31)",
+   "text": "KG31–KG34, CT36–CT38 · CHỜ DUYỆT 28/12 (PG32–PG35 là bản cũ, thay bằng PG36–PG39 ở dưới): giao kèm bột trong kế hoạch, phiếu từng chi nhánh xem theo ly hoặc nguyên liệu, giao thêm ngoài kế hoạch, chữ ở Chế biến (Tùng 28/12 14:16–14:31)",
    "kind": "title1",
    "maxW": 5090
   },
@@ -1519,6 +1575,13 @@
    "text": "CT31–CT35 · CHỜ DUYỆT 28/12: sửa lượng đã mang đi ngâm, nấu (Tùng 28/12 14:10)",
    "kind": "title1",
    "maxW": 2270
+  },
+  "row_phieu_ke_hoach": {
+   "x": 0,
+   "y": 30600,
+   "text": "CT39–CT40, PG36–PG40 · CHỜ DUYỆT 28/12: phiếu theo kế hoạch giao ly đã đong và nguyên liệu, đổi được từng lượng; phiếu tạo ở Giao hàng luôn độc lập; các lần cân mở màn riêng (Tùng 28/12 14:36, 14:37). Số trên hình là số mẫu",
+   "kind": "title1",
+   "maxW": 3210
   }
  },
  "designSystems": []

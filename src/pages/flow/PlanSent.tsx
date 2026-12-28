@@ -21,7 +21,7 @@ export default function PlanSent({ f, reload }: { f: Flow; reload: () => Promise
       {os.map(({ o, l }) => <div key={o.id} style={{ borderTop: line, padding: '9px 0' }}><div className="row between" style={{ gap: 8 }}><span className="strong">{o.name}</span><b className="small" style={l.length ? warnC : green}>{l.length ? 'chưa đủ' : 'đủ'}</b></div>
         {l.map((x) => <div key={x.key} className="row between small" style={{ padding: '3px 0', gap: 8 }}><span className="muted">{x.name}</span><span className="num" style={nw}>{x.t}</span></div>)}</div>)}</Card>}
     <button type="button" className={`btn lg block ${left.length ? 'secondary' : ''}`} onClick={() => finish(plan)}>Hoàn thành kế hoạch</button>
-    {left.length > 0 && <button type="button" className="btn lg block" onClick={() => nav('/giao-hang/moi')}>Giao tiếp phần còn thiếu</button>}
+    {left.length > 0 && <button type="button" className="btn lg block" onClick={() => nav('/bep/chia-hang')}>Giao tiếp phần còn thiếu</button>}
     <span className="small muted">Hoàn thành rồi mới lập được kế hoạch mới. Còn định giao thêm thì cứ để kế hoạch chạy.</span>
     <LinkBtn onClick={() => nav('/', { replace: true })} style={{ alignSelf: 'center' }}>Về Trang chủ</LinkBtn></main></div>;
 }

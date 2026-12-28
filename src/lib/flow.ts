@@ -338,7 +338,7 @@ export function byRatio(n: number, w: number[]): number[] {
 }
 /** CT06: ly trong kho chia cho chi nhánh. Thiếu thì chia bớt theo tỷ lệ kế hoạch, dư thì phần dư cũng theo tỷ lệ. */
 /** Ly đã chia để dành cho một chi nhánh mà chưa giao. */
-const keptFor = (p: PlanLike, o: string, pid: string) => pos((p.split_out || []).filter((s) => s.outlet_id === o && s.product_id === pid).reduce((a, s) => a + s.cups, 0) - p.sent.filter((s) => s.outlet_id === o && s.product_id === pid).reduce((a, s) => a + s.qty, 0));
+export const keptFor = (p: PlanLike, o: string, pid: string) => pos((p.split_out || []).filter((s) => s.outlet_id === o && s.product_id === pid).reduce((a, s) => a + s.cups, 0) - p.sent.filter((s) => s.outlet_id === o && s.product_id === pid).reduce((a, s) => a + s.qty, 0));
 export type CupTodo = { outlet_id: string; product_id: string; plan: number; todo: number };
 /** Còn phải chia bao nhiêu ly cho từng chi nhánh (Tùng 25/12 16:21): ly đã có tính cho nơi được để dành trước, phần chung chia theo số còn thiếu. */
 export function cupTodos(p: PlanLike, w: PlanWork): CupTodo[] {
@@ -347,18 +347,6 @@ export function cupTodos(p: PlanLike, w: PlanWork): CupTodo[] {
     const sum = rows.reduce((a, r) => a + r.keep, 0), keep = sum > c.have ? byRatio(c.have, rows.map((r) => r.keep)) : rows.map((r) => r.keep), rest = byRatio(Math.max(0, c.have - sum), rows.map((r, i) => r.left - keep[i]));
     return rows.map((r, i) => ({ outlet_id: r.outlet_id, product_id: c.product_id, plan: r.cups, todo: r.left - keep[i] - rest[i] }));
   });
-}
-export function shareCups(f: Flow, plan: PlanLike) {
-  return f.products.map((p) => {
-    const rows = plan.cups.filter((c) => c.product_id === p.id && c.form === 'cup').map((c) => ({ outlet_id: c.outlet_id, plan: c.cups, left: Math.max(0, c.cups - sentCups(plan, c.outlet_id, p.id)) }));
-    const left = rows.reduce((a, r) => a + r.left, 0), have = Math.floor(pos(p.fresh) + 1e-9);
-    // Ly đã để dành cho nơi nào thì về nơi đó trước, phần còn lại chia như cũ
-    const mark = rows.map((r) => keptFor(plan, r.outlet_id, p.id)), marks = mark.reduce((a, x) => a + x, 0), first = marks > have ? byRatio(have, mark) : mark, rest = have - first.reduce((a, x) => a + x, 0);
-    const need = rows.map((r, i) => pos(r.left - first[i])), lack = need.reduce((a, x) => a + x, 0);
-    const give = (rest <= lack ? byRatio(rest, need) : byRatio(rest - lack, rows.map((r) => r.plan)).map((x, i) => x + need[i])).map((x, i) => x + first[i]);
-    // Đã giao đủ kế hoạch thì phần còn trong kho không tự chia thêm lần nữa
-    return { product_id: p.id, have, left, over: left > 0 ? Math.max(0, have - left) : 0, rows: rows.map((r, i) => ({ ...r, give: left > 0 ? give[i] : first[i] })) };
-  }).filter((x) => x.rows.length > 0);
 }
 
 /**

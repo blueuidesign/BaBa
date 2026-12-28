@@ -10,6 +10,8 @@ Sổ ghi thông tin gốc, theo quy tắc trong `CLAUDE.md` (Tùng 07/12/2026): 
 
 | Ngày | Ai | Nội dung |
 | --- | --- | --- |
+| 28/12/2026 14:37 | Tùng (việc 1, 2) | "các lần cân thì để ghi là 4 lần cân -> bấm vào mở ra màn hình hiển thị danh sách nhé, đừng hiển thị luông ở trên màn hình chế bién." | Đã code (CT39, CT40), làm giống vậy cho các lần ngâm, chia ly; chờ duyệt cả đợt (PR 327) |
+| 28/12/2026 14:36 | Tùng (việc 1, 2) | "tạo phiếu giao mới trong màn hình giao hàng thì không liên quan đến kế hoạch nấu - giao nhé, nó luôn là giao độc lập. Ngàoi ra phiếu giao hàng theo kế hoạch nấu -giao, tại sao lại chỉ giao ly đong sẵn như kia. Nhớ là ly nào đã đong sẵn ở màn hình chế biến mới cần giao theo ly đong sẵn. Còn lại thì giao theo nguyên liệu nhé, và ở đây hoàn toàn có thể cho phép người dùng theo đổi lượng giao. Và có thể giao thêm các mặt hàng khác như vật tư, nguyên liệu cacao macha hay thanh long..." | Đã code (PG36–PG40, đặc tả mục 26), lỗi L24; thay ý 11:49 "theo kế hoạch không gõ tay"; chờ duyệt cả đợt (PR 327) |
 | 28/12/2026 14:31 | Tùng (việc 1, 2) | "thanh long đỏ, cacao và matcha không nằm trong mục hàng cần chế biến và giao thì sao lại bảo giảm cho đủ" | Lỗi L23, đã code (CT38, 0232): chỉ loại phải chế biến mới bắt giảm số ly; chờ duyệt cả đợt. Đang hỏi ly đong sẵn đã có các loại này chưa |
 | 28/12/2026 14:30 | Tùng (việc 1, 2) | "chỗ này tôi cũng chưa hiểu tại sao lại du 140g trong khi theo kế hoạch là 400g" | Đã trả lời: 200 g nằm trong 2 ly Mầm Vàng chia 11:13 chưa giao, cần thêm 200, cân được 340. Đổi chữ "Có sẵn" thành "Trong ly đã chia, giao" |
 | 28/12/2026 14:29 | Tùng (việc 1, 2) | "Không giao nhé, giữ như hiện nay. (trả lời thẻ đưa thanh long vào Chế biến)" | Giữ: thanh long không qua Chế biến, bếp không giao phần đã gọt |

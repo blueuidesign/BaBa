@@ -288,3 +288,13 @@ Chưa kiểm: chưa có code mới nên chưa chạy test; bảng trên là đ�
 - **Loại không phải chế biến** (đậu phộng, cacao, matcha, thanh long; `f.others`): không hiện ở Chế biến được và Tổng hợp (`wrapRows`). Phiếu theo kế hoạch hỏi có giao không bằng công tắc ở từng chi nhánh (`dryNeeds`), không tự thêm.
 - **Chia ly** chỉ bắt giảm khi thiếu loại phải chế biến (`splitUse`, `fitCups`, `fn_flow_split` 0232). Kho bếp vẫn trừ đủ mọi loại theo công thức, sổ được phép âm.
 - **Chế biến được**: ly đã chia, đã giao là một phần riêng của thanh màu, tách khỏi "Có sẵn" (bếp có ly chia từ trước thì được tính vào kế hoạch).
+
+## 26. Phiếu theo kế hoạch giao cả ly và nguyên liệu, đổi được lượng (Tùng 28/12 14:36, 14:37; thay phần Phiếu giao của mục 22, 23, 25; PG36–PG40, CT39–CT40)
+
+- **Hai lối vào tách hẳn:** Tạo phiếu giao mới ở màn Giao hàng (`/giao-hang/moi`, `FlowTransfer.tsx`) luôn là giao độc lập. Phiếu theo kế hoạch (`/bep/chia-hang`, `PlanSlip.tsx`) mở từ việc Soạn hàng, giao, từ màn Xong chế biến và màn Hoàn thành kế hoạch. Bỏ hai tab Theo kế hoạch, Giao độc lập.
+- **App điền sẵn** (`planSlips`): ly đã đong ở Chế biến cho nơi nào thì giao ly cho nơi đó, kể cả nơi kế hoạch định giao nguyên liệu (gam bớt đi tương ứng). Ly đong không ghi nơi nhận thì bù cho nơi nhận theo ly còn thiếu, không giao quá kế hoạch. Phần ly chưa đong giao bằng nguyên liệu, trừ phần chi nhánh đang có.
+- **Từng nguyên liệu tính riêng:** kho thiếu một loại thì vẫn giao các loại kia. Kho thiếu thì chia theo tỷ lệ giữa các chi nhánh.
+- **Dòng nào cũng đổi được** (`SlipEdit.qty`): số người dùng gõ giữ khỏi kho trước, phần còn lại mới chia cho dòng app tự điền. Bớt ly thì gam nguyên liệu tự tăng tương ứng. Giao quá kho thì báo đỏ và không gửi được.
+- **Thêm hàng:** vật tư, bột và hàng tươi (cacao, matcha, thanh long, đậu phộng), nguyên liệu, ly. Kho hết thì vẫn hiện tên, ghi "kho hết".
+- **Số ly chi nhánh có được** chỉ tính theo loại phải chế biến. Thanh long, bột thiếu thì kể ở dòng riêng, kèm nút giao đúng số thiếu.
+- **Các lần ngâm, cân, chia ly** nằm ở màn riêng (`?ds=ngam|can|chia`); màn Chế biến chỉ còn dòng "4 lần cân".
