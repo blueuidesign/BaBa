@@ -161,11 +161,15 @@ export function planSlips(f: Flow, plan: FlowPlan, rows: Row[], e: SlipEdit): { 
   return { d, need };
 }
 /**
- * Kho bếp so với số cần giao cho mọi chi nhánh của kế hoạch, cho ly đong sẵn và nguyên liệu bếp chế biến (Tùng 28/12 16:18): dương là bếp dư, âm là bếp thiếu.
- * need là số cần của mọi chi nhánh, kể cả nơi để giao sau.
+ * Kho bếp so với các phiếu của kế hoạch, cho ly đong sẵn và nguyên liệu bếp chế biến (Tùng 28/12 16:18, 17:03).
+ * need: số cần của mọi chi nhánh, kể cả nơi để giao sau. lack: bếp thiếu so với số cần.
+ * left: bếp còn lại sau khi trừ số trên mọi phiếu và phần để dành cho nơi giao sau, để người giao đưa luôn, khỏi dư số lẻ.
  */
-export function kitchenGap(rows: Row[], need: Record<string, DraftQty>): Record<string, { need: number; gap: number }> {
-  return Object.fromEntries(rows.filter((r) => (r.g === 'cups' || r.g === 'done') && !r.sub).map((r) => { const n = Object.values(need).reduce((a, x) => a + (x[r.key] || 0), 0); return [r.key, { need: n, gap: Math.floor(r.have + 1e-6) - n }]; }));
+export function kitchenGap(rows: Row[], need: Record<string, DraftQty>, d: Drafts): Record<string, { need: number; lack: number; left: number }> {
+  return Object.fromEntries(rows.filter((r) => (r.g === 'cups' || r.g === 'done') && !r.sub).map((r) => {
+    const n = Object.values(need).reduce((a, x) => a + (x[r.key] || 0), 0), later = Object.entries(need).reduce((a, [o, x]) => a + (d[o] ? 0 : x[r.key] || 0), 0);
+    return [r.key, { need: n, lack: Math.max(0, n - Math.floor(r.have + 1e-6)), left: Math.max(0, Math.floor((r.have - heldBy(d, r.key) - later) * 10 + 1e-6) / 10) }];
+  }));
 }
 /** Nguyên liệu lấy từ bếp mà phiếu không phải giao vì chi nhánh đang có đủ (Tùng 28/12 16:18): cần bao nhiêu cho số ly kế hoạch, đang có bao nhiêu. */
 export function atBranch(f: Flow, plan: FlowPlan, o: string): Record<string, { need: number; have: number }> {

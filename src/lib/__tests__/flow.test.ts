@@ -212,8 +212,16 @@ describe('phiếu giao đối chiếu kho', () => {
     expect(z.d).toEqual({ A: { 'l|md': 1, 'san|do': 180 }, B: {} });
     // Ly đong cho A không thành phần B đòi
     expect(z.need).toEqual({ A: { 'l|md': 1, 'san|do': 180 }, B: {} });
-    expect(kitchenGap(rs(540), z.need)).toEqual({ 'l|md': { need: 1, gap: 0 }, 'san|do': { need: 180, gap: 360 } });
-    expect(kitchenGap(rs(100), planSlips(f, p, rs(100), noEdit()).need)['san|do'].gap).toBe(-80);
+    const gap = (g: number, e = noEdit()) => kitchenGap(rs(g), planSlips(f, p, rs(g), { ...e, skip: {} }).need, asDrafts(p, planSlips(f, p, rs(g), e).d));
+    expect(gap(540)).toEqual({ 'l|md': { need: 1, lack: 0, left: 0 }, 'san|do': { need: 180, lack: 0, left: 360 } });
+    // Dư số lẻ: giao luôn phần dư thì hết dư, kể cả giao cho nơi không cần thêm (Tùng 28/12 17:03)
+    expect(gap(181.4)['san|do'].left).toBe(1.4);
+    expect(gap(181.4, { ...noEdit(), qty: { A: { 'san|do': 181.4 } } })['san|do']).toMatchObject({ lack: 0, left: 0 });
+    expect(gap(181, { ...noEdit(), qty: { B: { 'san|do': 1 } } })['san|do'].left).toBe(0);
+    // Tự bớt lượng giao thì phần bớt hiện thành dư; nơi để giao sau thì phần của nơi đó không tính là dư
+    expect(gap(180, { ...noEdit(), qty: { A: { 'san|do': 150 } } })['san|do'].left).toBe(30);
+    expect(gap(180, { ...noEdit(), skip: { A: true } })['san|do']).toEqual({ need: 180, lack: 0, left: 0 });
+    expect(gap(100)['san|do']).toEqual({ need: 180, lack: 80, left: 0 });
     expect(atBranch(f, p, 'B')).toEqual({ 'san|do': { need: 240, have: 800 } });
     expect(atBranch(f, p, 'A')).toEqual({});
     expect(cupCheck(f, p, 'B', rs(540), {}).rows).toMatchObject([{ cup: 0, made: 4, plan: 4 }]);
