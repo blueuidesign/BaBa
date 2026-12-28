@@ -103,5 +103,20 @@ begin
   perform t.eq((select jsonb_object_agg(ingredient_id, q) from (select ingredient_id, sum(qty_delta) q from stock_movements where outlet_id = k group by 1) z), w, 'hoàn thành không đụng kho');
   perform t.eq(jsonb_array_length(fn_flow(k)->'plans'), 0, 'không còn kế hoạch đang chạy');
   perform t.ok((fn_flow_lock_plan(jsonb_build_object('outlet_id', k, 'client_id', gen_random_uuid(), 'cups', jsonb_build_array(jsonb_build_object('outlet_id', a, 'product_id', md, 'cups', 4))))->>'id') is not null, 'lập được kế hoạch mới');
+
+  -- 0232: cacao, matcha giao kèm trong kế hoạch, kể cả nơi không có ly nào; hàng gốc khác vẫn không vào kế hoạch
+  select id into bi from ingredients where code = 'matcha' and org_id = (f->>'org')::uuid;
+  perform fn_finish_flow_plan(jsonb_build_object('plan_id', (fn_flow(k)#>>'{plans,0,id}')::uuid));
+  pid := (fn_flow_lock_plan(jsonb_build_object('outlet_id', k, 'client_id', gen_random_uuid(), 'cups', jsonb_build_array(jsonb_build_object('outlet_id', a, 'product_id', md, 'cups', 4)),
+    'pack', jsonb_build_array(jsonb_build_object('outlet_id', a, 'ingredient_id', bi, 'qty', 60), jsonb_build_object('outlet_id', b, 'ingredient_id', bi, 'qty', 40))))->>'id')::uuid;
+  perform t.eq((select sum(qty) from delivery_plan_lines where plan_id = pid and ingredient_id = bi), 100::numeric, 'bột giao kèm có trong kế hoạch của cả hai nơi');
+  -- 0232: thiếu bột trên sổ vẫn chia ly được và vẫn trừ đủ bột; thiếu loại phải chế biến thì chặn
+  select id into md from products where code = 'tp_matcha' and org_id = (f->>'org')::uuid;
+  perform t.throws(format('select fn_flow_split(%L)', jsonb_build_object('outlet_id', k, 'client_id', gen_random_uuid(), 'lines', jsonb_build_array(jsonb_build_object('product_id', md, 'cups', 2)))), 'thiếu hạt điều thì không chia được');
+  insert into stock_movements (outlet_id, ingredient_id, qty_delta, reason, ref_table, ref_id, business_date)
+    select k, public._cooked_item(n.raw_id), 500, 'batch_in', 'test', gen_random_uuid(), d0 from public._cup_need(md, d0) n join ingredients i on i.id = n.raw_id where i.cooked_at_kitchen;
+  perform t.eq(public._item_bal(k, bi), 0::numeric, 'bếp không có bột');
+  perform fn_flow_split(jsonb_build_object('outlet_id', k, 'client_id', gen_random_uuid(), 'lines', jsonb_build_array(jsonb_build_object('product_id', md, 'cups', 2))));
+  perform t.eq(public._item_bal(k, bi), -6::numeric, 'chia 2 ly vẫn trừ 6 g bột');
 end $$;
 rollback;

@@ -50,7 +50,7 @@ export default function FlowTransfer({ f, reload }: { f: Flow; reload: () => Pro
   if (!rows || !d) return <div className="screen"><Header title="Phiếu giao mới" sub={outlet.name} back="/giao-hang" /><main className="main no-nav">{loading ? <Loading /> : <div className="alert error small">Chưa tải được kho: {error}</div>}</main></div>;
 
   const tabs = open && <Seg l={['Theo kế hoạch', 'Giao độc lập']} on={mode === 'plan' ? 0 : 1} set={(i) => { setMode(i ? 'free' : 'plan'); setErr(null); }} />;
-  if (open && mode === 'plan') return <PlanSlip {...{ f, rows, reload, tabs }} plan={open} toFree={() => { setMode('free'); window.scrollTo(0, 0); }} />;
+  if (open && mode === 'plan') return <PlanSlip {...{ f, rows, reload, tabs }} plan={open} />;
 
   const mine = d[to]?.qty || {};
   const setQ = (o: string, key: string, q: number) => { setErr(null); setD((m) => { const cur = m![o] || { qty: {}, plan_id: null, client_id: uuid() }, qty = { ...cur.qty, [key]: q }; if (!(q > 0)) delete qty[key]; return { ...m!, [o]: { ...cur, qty } }; }); };

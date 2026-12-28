@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 vi.mock('../supabase', () => ({ supabase: { rpc: vi.fn() }, errorText: (e: { message?: string }) => e.message || '' }));
-import { agoText, allocate, byRatio, canCup, cupTodos, draftWork, flowErrorText, gramRows, heldRows, openPlan, lockPayload, newDraft, offBy, planLike, planProducts, rawFor, shareCups, soakTimes, fitCups, gramCups, hasPre, inOrder, prepSplit, splitUse, toGram, toUnit, wrapRows, sumRows, suggestCups, supplySuggest, surplusDraft, type Flow, type FlowItem, type FlowPlan } from '../flow';
-import { branchCheck, cupCheck, noEdit, notSent, overStock, planCheck, planSlips, prepNext, slipAdds, withAdds, toLines, type Drafts, type Row } from '../flowTransfer';
+import { agoText, allocate, byRatio, canCup, cupTodos, draftWork, flowErrorText, gramRows, heldRows, openPlan, lockPayload, newDraft, offBy, planLike, planProducts, rawFor, shareCups, soakTimes, fitCups, gramCups, hasPre, inOrder, prepSplit, splitUse, toGram, toUnit, wrapRows, sumRows, cookBtn, withHow, powderSuggest, suggestCups, supplySuggest, surplusDraft, type Flow, type FlowItem, type FlowPlan } from '../flow';
+import { branchCheck, cupCheck, noEdit, notSent, overStock, planCheck, planOutlets, planSlips, prepNext, dryNeeds, withAdds, toLines, type Drafts, type Row } from '../flowTransfer';
 import { planState } from '../kitchenStock';
 
 const it_ = (id: string, ratio: number, x: Partial<FlowItem> = {}): FlowItem => ({ id, name: id, unit: 'g', ratio, needs_soak: false, soak_only: false, needs_boil: false, final: 'nau', piece_g: null, ready_label: 'đã hấp', ready_id: `${id}.s`, src: 'self', raw: 10000, soaked: 0, ready: 0, frozen: 0, lots: [], soaks: [], ...x });
@@ -167,10 +167,40 @@ describe('phiếu giao đối chiếu kho', () => {
     const f = { ...f0, products: f0.products.map((p) => (p.id === 'stt' ? { ...p, recipe: [...p.recipe, { id: 'mc', g: 3 }] } : p)) }, d = newDraft(f); d.form = { A: 'cup', B: 'gram' }; d.cups = { A: { stt: 2 }, B: { stt: 4 } };
     const p = asPlan(f, d), rs = (bi: number): Row[] => [['san|bi', bi], ['san|dieu', 500], ['i|mc', 500]].map(([key, have]) => ({ key: `${key}`, g: 'done', sub: 0, name: `${key}`, short: `${key}`, unit: 'g', have: have as number }));
     expect(planSlips(f, p, rs(1000), noEdit()).d).toEqual({ A: {}, B: { 'san|bi': 240 } });
-    const a = slipAdds(f, p, rs(1000), noEdit(), 'A');
-    expect(a).toMatchObject([{ key: 'i|mc', q: 6 }]);
-    expect(planSlips(f, p, rs(1000), withAdds(noEdit(), 'A', a)).d.A).toEqual({ 'san|bi': 120, 'san|dieu': 40, 'i|mc': 6 });
-    expect(slipAdds(f, p, rs(0), noEdit(), 'A')).toEqual([]);
+    const a = dryNeeds(f, p, rs(1000), noEdit(), 'A');
+    expect(a).toMatchObject([{ key: 'i|mc', lack: 6, q: 6, now: 0, planned: false }]);
+    const e = withAdds(noEdit(), 'A', a);
+    expect(planSlips(f, p, rs(1000), e).d.A).toEqual({ 'san|bi': 120, 'san|dieu': 40, 'i|mc': 6 });
+    // Bật rồi vẫn còn dòng để tắt lại
+    expect(dryNeeds(f, p, rs(1000), e, 'A')).toMatchObject([{ key: 'i|mc', lack: 6, now: 6 }]);
+    // Kho bếp hết: vẫn báo thiếu, không bật được
+    expect(dryNeeds(f, p, rs(1000).filter((r) => r.key !== 'i|mc'), noEdit(), 'A')).toMatchObject([{ lack: 6, have: 0, q: 0 }]);
+  });
+  it('giao thêm ngoài kế hoạch cộng riêng, ly của kế hoạch không ăn mất; phần giao thêm giữ khỏi kho trước', () => {
+    const f = flow(), d = newDraft(f); d.form = { A: 'cup', B: 'gram' }; d.cups = { A: { stt: 2 }, B: { stt: 4 } };
+    const p = asPlan(f, d), rs = (bi: number): Row[] => [['bi', bi], ['dieu', 1000]].map(([id, have]) => ({ key: `san|${id}`, g: 'done', sub: 0, name: `${id}`, short: `${id}`, unit: 'g', have: have as number, raw_id: `${id}` }));
+    const e = { ...noEdit(), extra: { A: { 'san|bi': 250 }, B: { 'san|bi': 30 } } };
+    expect(planSlips(f, p, rs(1000), e).d).toEqual({ A: { 'san|bi': 370, 'san|dieu': 40 }, B: { 'san|bi': 270 } });
+    // 580 g: B theo kế hoạch 240, giao thêm 280, còn 60 là đúng 1 ly cho A
+    const q = planSlips(f, p, rs(580), e).d;
+    expect(q).toEqual({ A: { 'san|bi': 310, 'san|dieu': 20 }, B: { 'san|bi': 270 } });
+  });
+  it('bột giao kèm: có trong phiếu theo kế hoạch, cả nơi không có ly nào; số điền sẵn không quá kho bếp', () => {
+    const f = flow({ powders: [{ id: 'mc', name: 'Matcha', g: 3, products: ['stt'] }], others: [{ id: 'mc', name: 'Matcha', unit: 'g', grp: 'additive', ratio: 1, qty: 500 }] }), d = newDraft(f);
+    d.form = { A: 'gram', B: 'gram' }; d.cups = { A: { stt: 20 }, B: {} }; d.pack = { A: { mc: 60 }, B: { mc: 40 } };
+    const p = asPlan(f, d, { lines: [...planLike(f, d).lines, ...(['A', 'B'] as const).filter((o) => !planLike(f, d).lines.some((l) => l.outlet_id === o && l.item_id === 'mc')).map((o) => ({ outlet_id: o, item_id: 'mc', raw_id: null, qty: d.pack[o].mc }))] });
+    const rs: Row[] = [{ key: 'i|mc', g: 'raw', sub: 0, name: 'mc', short: 'mc', unit: 'g', have: 500 }];
+    expect(planOutlets(p).sort()).toEqual(['A', 'B']);
+    expect(planSlips(f, p, rs, noEdit()).d).toMatchObject({ A: { 'i|mc': 60 }, B: { 'i|mc': 40 } });
+    expect(planCheck(f, p, 'B', rs, {})).toMatchObject([{ key: 'i|mc', name: 'Matcha', plan: 40, lack: 40 }]);
+    expect(notSent(f, p)).toContain('B');
+    // Kế hoạch 20 ly × 3 g = 60; 7 ngày bán 3 ly × 3 g = 63: lấy số lớn, làm tròn lên hàng chục
+    expect(powderSuggest(f, d, f.outlets[0], f.powders[0])).toBe(70);
+    expect(powderSuggest({ ...f, others: [{ ...f.others[0], qty: 25 }] }, d, f.outlets[0], f.powders[0])).toBe(25);
+  });
+  it('bước Chế biến ghi rõ cách làm từng loại', () => {
+    const l = [it_('Mè đen', 0.95, { final: 'rang', ready_label: 'đã rang' }), it_('Đậu đỏ', 1.6, { needs_soak: true }), it_('Bắp', 1, { needs_boil: true, final: 'tach' })];
+    expect(l.map((i) => `${withHow(i)} [${cookBtn(i)}]`)).toEqual(['Mè đen (rang) [Rang]', 'Đậu đỏ (hấp) [Nấu]', 'Bắp (tách hạt) [Tách hạt]']);
   });
   it('giao bằng nguyên liệu thay cho ly: điền đủ gam, không quá kho; giao xong thì kế hoạch không đòi làm lại', () => {
     const f0 = flow(), d = newDraft(f0); d.form = { A: 'cup', B: 'cup' }; d.cups = { A: { md: 5 }, B: {} };
@@ -199,6 +229,12 @@ describe('phiếu giao đối chiếu kho', () => {
     const d = newDraft(f); d.form = { A: 'cup', B: 'cup' }; d.cups = { A: { md: 6 }, B: {} };
     const p = asPlan(f, d), r = wrapRows(f, p, allocate(f, [p]).P, { md: 5 }).find((x) => x.id === 'do')!;
     expect([r.brought, r.got, r.pre, r.cut, r.left, r.diff]).toEqual([200, 310, 40, 300, 50, -10]);
+    // Đậu phộng, bột thiếu cũng không hiện ở Chế biến
+    // … và không bắt giảm số ly (Tùng 28/12 14:31)
+    const g = { ...f, others: [{ id: 'dp', name: 'Đậu phộng', unit: 'g', grp: 'main', ratio: 1, qty: 0 }], products: f.products.map((x) => ({ ...x, recipe: [...x.recipe, { id: 'dp', g: 20 }] })) };
+    expect(wrapRows(g, p, allocate(g, [p]).P, { md: 5 }).map((x) => x.id)).not.toContain('dp');
+    expect(splitUse(g, { md: 5 }).map((x) => x.id)).toEqual(['do']);
+    expect(fitCups(g, [{ product_id: 'md', n: 5 }])[0].n).toBe(5);
   });
   it('lịch sử: kế hoạch kiểu nào sửa bằng màn kiểu đó', () => {
     expect(planState({ id: 'x', status: 'open', for_date: D }, true)).toEqual({ label: 'Đang chạy', on: true, edit: '/bep/ke-hoach' });

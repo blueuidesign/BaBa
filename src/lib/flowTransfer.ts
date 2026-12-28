@@ -43,14 +43,16 @@ export function prepNext(f: Flow, p: FlowPlan): { soak: Work[]; cook: Work[] } {
   return { soak: l.filter((w) => wet(w) && w.raw > 0), cook: l.filter((w) => w.cooking > 0.5 || w.soaked > 0.5 || (!wet(w) && w.raw > 0)) };
 }
 export const prepLink = (step: 'ngam' | 'nau' | 'duoc' | 'chia') => `/bep/che-bien?buoc=${step}`;
+/** Mọi chi nhánh có hàng trong kế hoạch, kể cả nơi chỉ nhận vật tư, bột. */
+export const planOutlets = (p: FlowPlan) => [...new Set([...p.cups.filter((c) => c.cups > 0).map((c) => c.outlet_id), ...p.lines.filter((l) => l.qty > 0).map((l) => l.outlet_id)])];
 /** Chi nhánh nào của kế hoạch chưa giao đủ. Giao bằng nguyên liệu thay cho ly đong sẵn mà đủ làm số ly kế hoạch thì cũng là đã giao đủ (Tùng 28/12 11:23). */
 export function notSent(f: Flow, p: FlowPlan): string[] {
-  return [...new Set(p.cups.map((c) => c.outlet_id))].filter((o) => {
+  return planOutlets(p).filter((o) => {
     if (!planCheck(f, p, o, [], {}).some((x) => x.lack > 0.5)) return false;
     return packLack(f, p, o).length > 0 || cupCheck(f, p, o, [], {}).short.some((x) => x.from_kitchen);
   });
 }
-export const packLack = (f: Flow, p: FlowPlan, o: string, rows: Row[] = [], d: Drafts = {}) => planCheck(f, p, o, rows, d).filter((x) => x.lack > 0.5 && f.packs.some((k) => `i|${k.id}` === x.key));
+export const packLack = (f: Flow, p: FlowPlan, o: string, rows: Row[] = [], d: Drafts = {}) => planCheck(f, p, o, rows, d).filter((x) => x.lack > 0.5 && [...f.packs, ...f.powders].some((k) => `i|${k.id}` === x.key));
 
 // ===== Đối chiếu kế hoạch lúc giao (Tùng 25/12 17:58) =====
 /** Một dòng kế hoạch của một chi nhánh: đã giao, phiếu này, còn thiếu. have: kho bếp còn cho phiếu này. */
@@ -58,7 +60,7 @@ export type PlanCheck = { key: string; name: string; unit: string; plan: number;
 export function planCheck(f: Flow, plan: FlowPlan, o: string, rows: Row[], d: Drafts): PlanCheck[] {
   const mk = (key: string, name: string, unit: string, q: number, sent: number): PlanCheck => { const slip = d[o]?.qty[key] || 0, have = pos((rows.find((r) => r.key === key)?.have || 0) - heldBy(d, key, o)); return { key, name, unit, plan: q, sent, slip, lack: Math.max(0, Math.round((q - sent - slip) * 10) / 10), have }; };
   const cups = plan.cups.filter((c) => c.outlet_id === o && c.form === 'cup' && c.cups > 0).map((c) => mk(`l|${c.product_id}`, f.products.find((p) => p.id === c.product_id)?.name || 'Món', 'ly', c.cups, plan.sent.filter((s) => s.outlet_id === o && s.product_id === c.product_id).reduce((a, s) => a + s.qty, 0)));
-  const lines = plan.lines.filter((l) => l.outlet_id === o && l.qty > 0).map((l) => { const i = l.raw_id ? f.items.find((x) => x.id === l.raw_id) : null, p = l.raw_id ? null : f.packs.find((x) => x.id === l.item_id); return mk(l.raw_id ? `san|${l.raw_id}` : `i|${l.item_id}`, i?.name || p?.name || 'Hàng khác', i?.unit || p?.unit || '', l.qty, plan.sent.filter((s) => s.outlet_id === o && s.item_id === l.item_id).reduce((a, s) => a + s.qty, 0)); });
+  const lines = plan.lines.filter((l) => l.outlet_id === o && l.qty > 0).map((l) => { const i = l.raw_id ? f.items.find((x) => x.id === l.raw_id) : null, p = l.raw_id ? null : f.packs.find((x) => x.id === l.item_id) || f.others.find((x) => x.id === l.item_id); return mk(l.raw_id ? `san|${l.raw_id}` : `i|${l.item_id}`, i?.name || p?.name || 'Hàng khác', i?.unit || p?.unit || '', l.qty, plan.sent.filter((s) => s.outlet_id === o && s.item_id === l.item_id).reduce((a, s) => a + s.qty, 0)); });
   return [...cups, ...lines];
 }
 /**
@@ -122,7 +124,7 @@ export function cupCheck(f: Flow, plan: FlowPlan, o: string, rows: Row[], d: Dra
 }
 
 // ===== Phiếu theo kế hoạch: app tự tính, người dùng chỉ chỉnh số ly (Tùng 28/12 11:49) =====
-/** cups: tổng số ly muốn giao cho chi nhánh (tính cả đã giao) khi chỉnh khác kế hoạch; extra: vật tư, bột giao kèm; skip: chưa giao lần này. */
+/** cups: tổng số ly muốn giao cho chi nhánh (tính cả đã giao) khi chỉnh khác kế hoạch; extra: vật tư, bột giao kèm, hàng giao thêm ngoài kế hoạch (Tùng 28/12 14:16); skip: chưa giao lần này. */
 export type SlipEdit = { cups: Record<string, Record<string, number>>; extra: Record<string, Record<string, number>>; skip: Record<string, boolean> };
 export const noEdit = (): SlipEdit => ({ cups: {}, extra: {}, skip: {} });
 /**
@@ -130,7 +132,7 @@ export const noEdit = (): SlipEdit => ({ cups: {}, extra: {}, skip: {} });
  * phần ly chưa đong thì giao bằng nguyên liệu, chỉ lấy khi đủ mọi loại cho cả ly để không giao lẻ loại không làm được gì. Kho thiếu thì chia bớt theo tỷ lệ, không bao giờ quá kho (trừ vật tư, bột do người dùng gõ).
  */
 export function planSlips(f: Flow, plan: FlowPlan, rows: Row[], e: SlipEdit): { d: Record<string, DraftQty>; goal: Record<string, Record<string, number>> } {
-  const os = f.outlets.map((o) => o.id).filter((o) => !e.skip[o] && plan.cups.some((c) => c.outlet_id === o)), d: Record<string, DraftQty> = Object.fromEntries(os.map((o) => [o, {}])), goal: Record<string, Record<string, number>> = Object.fromEntries(os.map((o) => [o, {}]));
+  const os = f.outlets.map((o) => o.id).filter((o) => !e.skip[o] && planOutlets(plan).includes(o)), d: Record<string, DraftQty> = Object.fromEntries(os.map((o) => [o, {}])), goal: Record<string, Record<string, number>> = Object.fromEntries(os.map((o) => [o, {}]));
   const pool: Record<string, number> = Object.fromEntries(rows.map((r) => [r.key, Math.floor(r.have + 1e-6)])), src = (o: string, id: string) => f.outlets.find((x) => x.id === o)!.src[id] === 'kitchen';
   const put = (o: string, k: string, q: number) => { if (q > 0) d[o][k] = (d[o][k] || 0) + q; };
   const share = (k: string, l: { o: string; q: number }[]) => { const h = pos(pool[k]), t = l.reduce((a, x) => a + x.q, 0), g = t <= h ? l.map((x) => x.q) : byRatio(h, l.map((x) => x.q)); l.forEach((x, i) => put(x.o, k, g[i])); pool[k] = h - g.reduce((a, x) => a + x, 0); };
@@ -143,27 +145,32 @@ export function planSlips(f: Flow, plan: FlowPlan, rows: Row[], e: SlipEdit): { 
   }
   for (const [id, m] of Object.entries(need)) share(`san|${id}`, Object.entries(m).map(([o, q]) => ({ o, q: Math.ceil(pos(q) - 1e-6) })));
   for (const l of plan.lines) if (!l.raw_id && os.includes(l.outlet_id) && e.extra[l.outlet_id]?.[`i|${l.item_id}`] == null) share(`i|${l.item_id}`, [{ o: l.outlet_id, q: pos(l.qty - plan.sent.filter((s) => s.outlet_id === l.outlet_id && s.item_id === l.item_id).reduce((a, s) => a + s.qty, 0)) }]);
-  for (const o of os) for (const [k, q] of Object.entries(e.extra[o] || {})) { put(o, k, q); pool[k] = pos((pool[k] || 0) - q); }
+  // Nguyên liệu sẵn dùng giao thêm ngoài kế hoạch: giữ phần đó khỏi kho trước, cộng vào phiếu sau cùng, để ly của kế hoạch không ăn mất phần giao thêm
+  const beyond = (k: string) => k.startsWith('san|');
+  for (const o of os) for (const [k, q] of Object.entries(e.extra[o] || {})) { if (!beyond(k)) put(o, k, q); pool[k] = pos((pool[k] || 0) - q); }
   // Ly chưa đong: thêm dần từng ly cho món đang thiệt nhất, mỗi ly phải đủ mọi loại
   const now: Drafts = Object.fromEntries(os.map((o) => [o, { qty: d[o], plan_id: plan.id, client_id: '' }])), left: Record<string, Record<string, number>> = {}, more: Record<string, Record<string, number>> = {};
   const open = os.flatMap((o) => { const c = cupCheck(f, plan, o, rows, now, goal[o]); left[o] = c.left; more[o] = {}; return c.rows.filter((x) => x.form === 'cup' && goal[o][x.id] > x.cup + x.made).map((x) => ({ o, n: x.cup + x.made, want: goal[o][x.id], rec: (f.products.find((p) => p.id === x.id)?.recipe || []).filter((r) => !f.items.some((i) => i.id === r.id) || src(o, r.id)) })); });
   while (open.length) {
     open.sort((a, b) => a.n / a.want - b.n / b.want);
-    const x = open[0], take = x.rec.map((r) => { const own = Math.min(r.g, pos(left[x.o][r.id])), it = f.items.some((i) => i.id === r.id), ratio = it ? 1 : f.others.find((z) => z.id === r.id)?.ratio || 1; return { id: r.id, own, k: it ? `san|${r.id}` : `i|${r.id}`, q: (r.g - own) / ratio, powder: f.powders.some((p) => p.id === r.id) }; });
-    // Cacao, matcha không tự giao kèm: chi nhánh hết thì chỉ báo (Tùng 25/12 11:07)
-    if (x.n >= x.want || take.some((t) => t.q > 0.01 && (t.powder || t.q > pos(pool[t.k]) + 0.01))) { open.shift(); continue; }
+    const x = open[0], take = x.rec.map((r) => { const own = Math.min(r.g, pos(left[x.o][r.id])), it = f.items.some((i) => i.id === r.id), ratio = it ? 1 : f.others.find((z) => z.id === r.id)?.ratio || 1; return { id: r.id, own, k: it ? `san|${r.id}` : `i|${r.id}`, q: (r.g - own) / ratio, dry: !it }; });
+    // Loại không phải chế biến không tự giao kèm: người giao tự chọn (Tùng 25/12 11:07, 28/12 14:29)
+    if (x.n >= x.want || take.some((t) => t.q > 0.01 && (t.dry || t.q > pos(pool[t.k]) + 0.01))) { open.shift(); continue; }
     for (const t of take) { left[x.o][t.id] = pos(left[x.o][t.id]) - t.own; if (t.q > 0.01) { pool[t.k] -= t.q; more[x.o][t.k] = (more[x.o][t.k] || 0) + t.q; } }
     x.n++;
   }
   // Làm tròn lên cả gam ở từng nơi, nhưng tổng không quá kho
-  for (const o of os) for (const [k, q] of Object.entries(more[o])) put(o, k, Math.max(0, Math.min(Math.ceil(q - 1e-6), Math.floor((rows.find((r) => r.key === k)?.have || 0) + 1e-6) - os.reduce((a, x) => a + (d[x][k] || 0), 0))));
+  for (const o of os) for (const [k, q] of Object.entries(more[o])) put(o, k, Math.max(0, Math.min(Math.ceil(q - 1e-6), Math.floor((rows.find((r) => r.key === k)?.have || 0) + 1e-6) - os.reduce((a, x) => a + (d[x][k] || 0) + (beyond(k) ? e.extra[x]?.[k] || 0 : 0), 0))));
+  for (const o of os) for (const [k, q] of Object.entries(e.extra[o] || {})) if (beyond(k)) put(o, k, q);
   return { d, goal };
 }
-/** Bột, hàng dùng ngay mà chi nhánh thiếu và bếp đang có: giao kèm thì làm thêm được ly. Trả về số cần thêm, trống nếu thêm cũng không ra ly nào. */
-export function slipAdds(f: Flow, plan: FlowPlan, rows: Row[], e: SlipEdit, o: string): { key: string; name: string; q: number; unit: string }[] {
-  const lack = (x: SlipEdit) => { const { d, goal } = planSlips(f, plan, rows, x), c = cupCheck(f, plan, o, rows, asDrafts(plan, d), goal[o]); return { n: c.rows.reduce((a, r) => a + pos((goal[o]?.[r.id] ?? r.plan) - r.cup - r.made), 0), c, d }; };
-  const now = lack(e), l = now.c.short.filter((x) => x.key.startsWith('i|') && Math.floor(x.kitchen + 1e-6) > 0).map((x) => ({ key: x.key, name: x.name, q: Math.min(x.g, Math.floor(x.kitchen + 1e-6)), unit: rows.find((r) => r.key === x.key)?.unit || 'g' }));
-  return l.length && lack(withAdds(e, o, l, now.d[o])).n < now.n ? l : [];
+/** Hàng không phải chế biến (đậu phộng, cacao, matcha, thanh long) mà kế hoạch cần và chi nhánh không đủ, cộng loại đã chọn giao kèm lúc lập kế hoạch: người giao chọn có giao không (Tùng 28/12 14:29).
+ * lack: chi nhánh thiếu bao nhiêu nếu phiếu này không giao; q: số điền sẵn khi bật, không quá kho bếp; now: đang có trên phiếu. */
+export type DryNeed = { key: string; name: string; unit: string; lack: number; have: number; q: number; now: number; planned: boolean };
+export function dryNeeds(f: Flow, plan: FlowPlan, rows: Row[], e: SlipEdit, o: string): DryNeed[] {
+  const dry = f.others.map((x) => ({ key: `i|${x.id}`, name: x.name, unit: x.unit, left: pos(plan.lines.filter((l) => l.outlet_id === o && !l.raw_id && l.item_id === x.id).reduce((a, l) => a + l.qty, 0) - plan.sent.filter((s) => s.outlet_id === o && s.item_id === x.id).reduce((a, s) => a + s.qty, 0)) }));
+  const off: SlipEdit = { ...e, extra: { ...e.extra, [o]: { ...e.extra[o], ...Object.fromEntries(dry.map((x) => [x.key, 0])) } } }, z = planSlips(f, plan, rows, off), short = cupCheck(f, plan, o, rows, asDrafts(plan, z.d), z.goal[o]).short, now = planSlips(f, plan, rows, e).d[o] || {};
+  return dry.map((x) => { const lack = short.find((s) => s.key === x.key)?.g || 0, have = Math.floor(pos(rows.find((r) => r.key === x.key)?.have) + 1e-6); return { key: x.key, name: x.name, unit: x.unit, lack, have, q: Math.min(Math.max(x.left, lack), have), now: now[x.key] || 0, planned: x.left > 0.5 }; }).filter((x) => x.lack > 0 || x.planned);
 }
 export const withAdds = (e: SlipEdit, o: string, l: { key: string; q: number }[], now: DraftQty = {}): SlipEdit => ({ ...e, extra: { ...e.extra, [o]: { ...e.extra[o], ...Object.fromEntries(l.map((x) => [x.key, (now[x.key] || 0) + x.q])) } } });
 export const asDrafts = (plan: FlowPlan, d: Record<string, DraftQty>, ids: Record<string, string> = {}): Drafts => Object.fromEntries(Object.entries(d).map(([o, qty]) => [o, { qty, plan_id: plan.id, client_id: ids[o] || '' }]));
