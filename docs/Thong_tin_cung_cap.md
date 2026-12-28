@@ -10,6 +10,7 @@ Sổ ghi thông tin gốc, theo quy tắc trong `CLAUDE.md` (Tùng 07/12/2026): 
 
 | Ngày | Ai | Nội dung |
 | --- | --- | --- |
+| 28/12/2026 11:44, 11:50 | Tùng (tặng quà) | "đồng ý để nguyên liệu khác nhé, đầu tư là loại gì đó?"; "vậy thì sai rồi, đổi đi" (khoản "Noel fahasa" 244.400 đ ngày 22/12, Bếp chính 01, là hàng làm quà tặng) | Đã đổi loại trên production bằng `fn_edit_expense` 28/12: từ Nhận diện, in ấn (đầu tư) sang Nguyên liệu khác. Khấu hao tháng 12 của bếp giảm từ 27.367 đ còn 7.000 đ, không trừ trùng với 5.000 đ mỗi phần quà |
 | 28/12/2026 11:33 | Tùng | "lên app luôn" (dòng phụ Nấu nước đường, không chờ 12:00) | PR 324 |
 | 28/12/2026 11:27 | Tùng | "Trong menu nấu nước đường ở trên trang chủ, dòng phụ đề ghi luông còn bao nhiêu ml nước đường còn lại nhé. Khỏi cần ghi "Dùng khi cần nấu nước đường"" | Đã code: `optionalSteps`; sổ bằng 0 hoặc âm thì ghi "Chưa rõ còn bao nhiêu ml, nấu xong nhớ ghi". PR 324 |
 | 28/12/2026 10:59 | Tùng (tặng quà) | "trong màn hình báo cáo tháng, khỏi cần hiển thị ô to quà đã tặng 31 phần nữa, gộp nó vào trong mục lãi ròng thôi cho đơn giản."; rồi "mà thôi cứ hiện cả 2 đi, cũng chỉ đợt ngắn thôi mà"; "không có quà tặng thì khỏi hiển thị ra nhé, không cần để là 0 phần. Áp dụng cả 2 mục" | Giữ thẻ Quà đã tặng và mục Quà tặng; kỳ không có phần quà nào thì ẩn cả hai (0228) |
