@@ -262,3 +262,13 @@ Chưa kiểm: chưa có code mới nên chưa chạy test; bảng trên là đ�
 - **Chia ly** không còn Để ở bếp. Bấm tiếp ra màn **Tổng hợp chế biến** (`wrapRows`): ly từng món và từng nguyên liệu (có, chia ly, còn lại, thừa thiếu so kế hoạch). Xác nhận xong mới ghi. Xác nhận không khóa, vẫn quay lại làm thêm được.
 - **Phiếu giao chỉ một màn** (`/giao-hang/moi`; `/bep/chia-hang` chuyển về đây). Thẻ "<chi nhánh> làm được" (`cupCheck`): ly đong sẵn cộng số ly làm được từ nguyên liệu chi nhánh đang có, đang trên đường và trên phiếu. Nguyên liệu dùng chung thì chia dần từng ly cho món đang thiệt nhất. Nút Thêm hết đưa nguyên liệu còn thiếu vào phiếu (`gramFill`).
 - **Giao nguyên liệu thay cho ly** thì đổi ra số ly đã giao (`gramCups`), kế hoạch không đòi chế biến, chia, giao lại phần đó.
+
+## 23. Phiếu theo kế hoạch tự chia, thứ tự Ngâm/Sơ chế (Tùng 28/12 11:49–11:50, thay phần Phiếu giao của mục 22; PG27–PG31, CT25)
+
+- **Thứ tự** (`prepRank`, xếp một lần lúc đọc dữ liệu nên mọi màn giống nhau): ngâm rồi hấp, ngâm rồi rang, ngâm vớt ra là cân, luộc, rồi loại không sơ chế. Lý do: ngâm lâu nhất nên làm trước, luộc xong ngay nên làm sau.
+- **Tab Theo kế hoạch / Giao độc lập** nằm trên cùng, trước phần chọn chi nhánh.
+- **Theo kế hoạch** (`PlanSlip.tsx`): bảng số ly mỗi chi nhánh có được so với kế hoạch, thẻ từng chi nhánh (giao gì, kho thiếu loại nào), bảng hàng lấy từ kho bếp. Một nút gửi mọi phiếu. Chi nhánh nào chưa giao thì bấm Để giao sau.
+- **App chia kho** (`planSlips`): ly đã đong trước, rồi gam của nơi nhận theo gam, rồi vật tư. Ly kế hoạch chưa đong thì giao bằng nguyên liệu, chỉ khi đủ mọi loại cho cả ly. Kho thiếu thì chia bớt theo tỷ lệ, không quá kho.
+- **Chỉnh phiếu** theo số ly từng món, gam tự tính. Chỉ vật tư và bột có ô gõ số. Cacao, matcha không tự giao kèm; chi nhánh hết thì hiện nút Giao kèm.
+- **Giao độc lập** giữ cách cũ: chọn chi nhánh, gõ số tùy ý, không tính vào kế hoạch.
+- `fn_flow.sent` trả mọi hàng trên phiếu theo kế hoạch, kể cả bột giao kèm, để lần sau không đòi giao lại.
