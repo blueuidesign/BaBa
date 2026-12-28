@@ -253,3 +253,12 @@ Chưa kiểm: chưa có code mới nên chưa chạy test; bảng trên là đ�
 - **Chia ly** điền sẵn đúng số ly kế hoạch, luôn vào Sẵn dùng. Quá gam sẵn dùng thì báo đỏ và không cho ghi; giảm tay hoặc bấm Giảm cho vừa hàng đang có (chia đều theo tỷ lệ). Bỏ ghi bù "làm từ trước mà quên ghi" trên màn; máy chủ vẫn nhận.
 - **Phiếu giao có hai cách.** Theo kế hoạch: đối chiếu phiếu với kế hoạch, và xem nguyên liệu kế hoạch không giao (matcha, cacao, hàng dùng ngay) chi nhánh còn đủ không. Chỉ nhắc, không chặn. Giao độc lập (`solo`): không đối chiếu, phiếu không gắn kế hoạch nên không tính là đã giao.
 - **Tạm giả định, chờ Tùng, Hà:** ly matcha, cacao đong sẵn ở bếp đã có bột. Nếu bột cho lúc bán thì phải sửa chỗ trừ kho.
+
+## 22. Bốn bước Chế biến, một màn Phiếu giao (Tùng 28/12 11:17–11:23, mới nhất, thay các mục trên; migration 0231; CT25–CT30, PG27–PG31)
+
+- **Ngâm/Sơ chế** gồm ngâm hạt và luộc bắp (`soak_batches.method = 'luoc'`). Bắp gõ theo trái (`piece_g` 150 g), kho vẫn giữ gam. Dưới ô số chỉ một câu "Kho còn … gốc, thiếu …". Thiếu vẫn ghi được, sổ âm.
+- **Chế biến** chỉ ghi lúc mang đi. Hàng đã sơ chế điền sẵn mang hết; thanh màu tách phần có sẵn từ trước, vừa sơ chế, chưa sơ chế (`prepSplit`). Loại không cần sơ chế (mè, bí đỏ) lấy thẳng kho gốc theo kế hoạch.
+- **Chế biến được** là chỗ cân và tổng quan mọi loại: có sẵn, vừa được, đang làm, còn thiếu. Điều, óc chó, hạnh nhân chỉ ngâm nên vớt ra cân ở đây.
+- **Chia ly** không còn Để ở bếp. Bấm tiếp ra màn **Tổng hợp chế biến** (`wrapRows`): ly từng món và từng nguyên liệu (có, chia ly, còn lại, thừa thiếu so kế hoạch). Xác nhận xong mới ghi. Xác nhận không khóa, vẫn quay lại làm thêm được.
+- **Phiếu giao chỉ một màn** (`/giao-hang/moi`; `/bep/chia-hang` chuyển về đây). Thẻ "<chi nhánh> làm được" (`cupCheck`): ly đong sẵn cộng số ly làm được từ nguyên liệu chi nhánh đang có, đang trên đường và trên phiếu. Nguyên liệu dùng chung thì chia dần từng ly cho món đang thiệt nhất. Nút Thêm hết đưa nguyên liệu còn thiếu vào phiếu (`gramFill`).
+- **Giao nguyên liệu thay cho ly** thì đổi ra số ly đã giao (`gramCups`), kế hoạch không đòi chế biến, chia, giao lại phần đó.

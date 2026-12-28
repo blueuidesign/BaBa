@@ -23,11 +23,15 @@ Tùng 25/12/2026 15:59: "ghi mọi lỗi của bạn vào một file nào đó n
 10. **Cơ sở chưa cài gì bật tính năng lên thì có biết phải làm gì tiếp không?** (L15)
 11. **Nhắc nhở, giới hạn này Tùng có yêu cầu không, hay tôi tự suy ra?** (L14)
 12. **Đổi cách trừ kho hay đơn vị cân thì chữ trên màn còn đúng nghĩa không?** Mở từng màn có tên mặt hàng đó, đọc tên và số gam như nhân viên đang đọc. (L17)
+13. **Một việc có mấy lối vào? Mỗi lối có ra cùng một màn không?** (L18)
+14. **Một màn có hai câu nói cùng một chuyện không?** Giữ một câu. (Tùng 28/12 11:17)
 
 ## Các lỗi
 
 | Mã | Ngày | Chuyện gì xảy ra | Vì sao | Cách tránh | Tình trạng |
 | --- | --- | --- | --- | --- | --- |
+| L19 | 28/12/2026 | Bảng Tổng hợp nguyên liệu ở chi nhánh tự nấu cộng phần đã nấu hai lần (tôi tự thấy khi đọc lại; chỉ Hồng Gai, Hạ Long đang mở màn này) | Coi hàng đã nấu là đã lấy ra khỏi kho, trong khi nó vẫn nằm trong kho | Số "có" phải so với sổ kho thật ở cả bếp và chi nhánh | Sửa ở PR 322, chưa lên app |
+| L18 | 28/12/2026 | Bấm Soạn hàng, giao ra màn khác hẳn Tạo phiếu giao mới và chỉ chia được theo ly (Tùng báo 11:21, 11:23) | Tôi giữ màn Chia cho chi nhánh từ bản đầu, khi đã có màn phiếu đầy đủ | Một việc chỉ có một màn. Thêm lối vào thì đi thử từng lối xem có ra cùng một chỗ | Sửa ở PR 322, chưa lên app |
 | L17 | 28/12/2026 | Màn Buffet, chi tiết đơn và danh sách đơn ghi "Đậu đỏ khô", trong khi nhân viên cân đậu đã hấp và kho trừ đậu đã nấu (Tùng báo 08:23) | Màn Buffet lấy thẳng tên mặt hàng gốc. Lúc làm màn này, đơn còn trừ hàng gốc nên tên đúng. Từ 0097 (Gò Dầu có hiệu lực từ 09/12, Phan Văn Hớn từ chiều 09/12) đơn chuyển sang trừ hàng đã nấu, nhưng tên trên màn không đổi theo. Ô báo hết hàng và bước Hủy hàng đã bỏ chữ "khô" ở từng chỗ, không sửa từ gốc nên sót Buffet | Đổi mặt hàng bị trừ thì tìm mọi màn hiện tên mặt hàng đó và sửa tên ở một chỗ dùng chung. Có kiểm thử: tên nguyên liệu ở màn bán không chứa "khô" | Đã sửa ở 0229: đổi tên trong danh mục thành "Đậu đỏ", kiểm thử `t_229`. Số kho và giá vốn không sai |
 | L16 | 25/12/2026 | Ở Kế hoạch nấu-giao, bấm Nhập hàng rồi quay lại thì mất hết số đã gõ (Tùng báo 16:06) | Số chỉ nằm trong màn đang mở. Màn có nút sang màn khác nhưng không ai thử quay lại | Màn nhập liệu có nút sang màn khác thì phải giữ số trên máy và quay về đúng chỗ; thử đi rồi về, và thử tải lại trang | Đã sửa (`src/lib/planDraft.ts`) |
 | L15 | 25/12/2026 | Bật công tắc xong mà kế hoạch vẫn trống, vì còn phải chọn loại nhận từ bếp ở chỗ khác. Tôi chỉ dẫn cũng chưa rõ hai chỗ khác nhau (Tùng báo 16:05) | Bật tính năng cần hai bước mà màn không nói bước còn lại | Bật tính năng xong phải báo việc tiếp theo. Thử từ đầu với cơ sở chưa cài gì, không dùng dữ liệu đã cài sẵn | Đã sửa |
@@ -54,4 +58,6 @@ Tùng 28/12/2026 08:25: "Nhớ ghi tất cả các lỗi này để sau phân t�
 
 | Mã | Test đã có gì | Vì sao vẫn lọt | Bổ sung vào quy trình test |
 | --- | --- | --- | --- |
+| L18 | Có bấm thử cả hai màn, mỗi màn đều gửi phiếu và số kho đúng | Test từng màn riêng, không case nào so hai lối vào của cùng một việc | Với mỗi việc trên Trang chủ, mở từ mọi lối vào và so màn hiện ra |
+| L19 | Có test bảng tổng hợp ở bếp | Chi nhánh dùng chung hàm nhưng không có test riêng; lúc bấm thử ở chi nhánh chưa cân mẻ nào nên số vẫn là 0 | Hàm dùng cho cả bếp và chi nhánh thì test cả hai, với kho đã có mẻ cân xong |
 | L17 | Bộ test số liệu có nhiều đơn Buffet dùng đậu đỏ, so tiền, kho, doanh thu, và đều đạt. Có cả kiểm thử thứ tự nguyên liệu Buffet | Test chỉ so số, mà số thì đúng. Không case nào đọc chữ trên màn. Kiểm thử thứ tự (`buffetOrder.test.ts`) còn lấy sẵn "Đậu đỏ khô" làm kết quả đúng, vì chép tên từ dữ liệu mà không hỏi tên đó có hợp lý không | Đã có `t_229`: tên nguyên liệu Buffet, nguyên liệu qua bếp không kèm trạng thái (khô, đã nấu…). Còn thiếu: nhóm case "chữ trên màn": với mỗi màn bán, hủy, cân, so tên và đơn vị đang hiện với mặt hàng thật sự bị trừ trong sổ kho. Kết quả đúng phải lấy từ nghiệp vụ, không chép từ màn đang chạy |

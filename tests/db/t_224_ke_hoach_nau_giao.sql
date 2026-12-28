@@ -3,7 +3,7 @@ begin;
 do $$
 declare
   f jsonb := t.fixture(); k uuid; a uuid := (f->>'a')::uuid; b uuid := (f->>'b')::uuid; ad uuid := (f->>'admin')::uuid; ow uuid := (f->>'owner')::uuid; d0 date := vn_today();
-  dd uuid; bi uuid; md uuid := t.product('tp_md'); s1 uuid; c1 uuid; w jsonb; tr jsonb; pid uuid; cl uuid := gen_random_uuid(); src jsonb;
+  dd uuid; bi uuid; bap uuid; md uuid := t.product('tp_md'); s1 uuid; c1 uuid; w jsonb; tr jsonb; pid uuid; cl uuid := gen_random_uuid(); src jsonb;
 begin
   select id into dd from ingredients where code = 'dau_do' and org_id = (f->>'org')::uuid; select id into bi from ingredients where code = 'bi_do' and org_id = (f->>'org')::uuid;
   perform t.login(ad);
@@ -43,6 +43,19 @@ begin
   perform fn_flow_weigh(jsonb_build_object('batch_id', c1, 'cooked_qty', 611, 'client_id', gen_random_uuid()));
   perform t.eq(public._item_bal(k, public._cooked_item(dd)), 611::numeric, 'sẵn dùng đúng số cân');
 
+  -- 0231: luộc bắp là sơ chế: gốc trừ lúc luộc, tách hạt lấy từ phần đã luộc, cân xong cộng đúng số cân
+  select id into bap from ingredients where code = 'bap' and org_id = (f->>'org')::uuid;
+  update ingredients set cooked_at_kitchen = true where id = bap;
+  insert into stock_movements (outlet_id, ingredient_id, qty_delta, reason, ref_table, ref_id, business_date) values (k, bap, 900, 'purchase', 'test', gen_random_uuid(), d0);
+  s1 := (fn_flow_soak(jsonb_build_object('outlet_id', k, 'ingredient_id', bap, 'qty', 600, 'client_id', gen_random_uuid()))->>'id')::uuid;
+  perform t.eq((select method from soak_batches where id = s1), 'luoc', 'bắp ghi là luộc');
+  perform t.eq(public._item_bal(k, bap), 300::numeric, 'luộc 4 trái trừ kho gốc 600 g');
+  c1 := (fn_flow_cook(jsonb_build_object('outlet_id', k, 'ingredient_id', bap, 'qty', 600, 'from', 'soaked', 'client_id', gen_random_uuid()))->>'id')::uuid;
+  perform t.eq(public._item_bal(k, bap), 300::numeric, 'mang đi tách hạt không trừ gốc lần nữa');
+  perform fn_flow_weigh(jsonb_build_object('batch_id', c1, 'cooked_qty', 560, 'client_id', gen_random_uuid()));
+  perform t.eq(public._item_bal(k, public._cooked_item(bap)), 560::numeric, 'tách hạt xong cộng đúng số cân');
+  perform t.throws(format('select fn_flow_soak(%L)', jsonb_build_object('outlet_id', k, 'ingredient_id', bi, 'qty', 10, 'client_id', gen_random_uuid())), 'bí đỏ không có bước sơ chế');
+
   -- 0227: mỗi lúc một kế hoạch, không gắn ngày
   pid := (fn_flow_lock_plan(jsonb_build_object('outlet_id', k, 'days', 2, 'client_id', gen_random_uuid(), 'expected_plan', null, 'extra', '[]'::jsonb, 'pack', '[]'::jsonb, 'cups', jsonb_build_array(jsonb_build_object('outlet_id', a, 'product_id', md, 'cups', 10, 'form', 'cup'))))->>'id')::uuid;
   perform t.ok(pid is not null, 'chốt kế hoạch');
@@ -79,6 +92,8 @@ begin
   perform t.ok((select plan_id is null from stock_transfers where id = (tr#>>'{transfers,0,id}')::uuid), 'giao độc lập thì không gắn kế hoạch');
   update delivery_plans set for_date = d0 - 5 where id = pid;
   perform t.eq(fn_flow(k)#>>'{plans,0,id}', pid::text, 'qua ngày kế hoạch vẫn còn');
+  update cup_batches set created_at = created_at - interval '4 days' where outlet_id = k;
+  perform t.ok(jsonb_array_length(fn_flow(k)#>'{done,splits}') > 0, '0231: lần chia ly của kế hoạch đang chạy vẫn hiện dù đã qua mấy ngày');
   w := (select jsonb_object_agg(ingredient_id, q) from (select ingredient_id, sum(qty_delta) q from stock_movements where outlet_id = k group by 1) z);
   perform fn_finish_flow_plan(jsonb_build_object('plan_id', pid));
   perform t.ok((fn_finish_flow_plan(jsonb_build_object('plan_id', pid))->>'duplicate')::boolean, 'bấm hai lần không sao');

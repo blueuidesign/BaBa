@@ -1,7 +1,7 @@
 import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
 import { useApp } from '../lib/app';
 import { useLoad } from '../lib/data';
-import { fetchFlow, fetchFlowOn, flowOnCached, type Flow, type Work } from '../lib/flow';
+import { fetchFlow, fetchFlowOn, flowOnCached, pieceG, toUnit, type Flow, type FlowItem, type Work } from '../lib/flow';
 import { Bottle, Header, Icon, Loading } from './ui';
 import { MiniStep } from './WeighParts';
 
@@ -10,6 +10,8 @@ export const line = '1px solid var(--border)', nw: CSSProperties = { whiteSpace:
 export const warnC: CSSProperties = { color: 'var(--warn)' }, green: CSSProperties = { color: 'var(--ink-brand)' }, red: CSSProperties = { color: 'var(--danger)' };
 export const plain: CSSProperties = { border: 0, background: 'none', padding: 0, font: 'inherit', color: 'inherit', cursor: 'pointer', textAlign: 'left' };
 export const g1 = (n: number) => `${n < 0 ? '−' : ''}${(Math.round(Math.abs(n) * 10) / 10).toLocaleString('vi-VN')}`;
+/** Số lượng gốc: bắp ghi theo trái, loại khác theo gam. up: phần phải lấy, làm tròn lên cả trái. */
+export const rawText = (i: FlowItem, g: number, up = false) => `${g1(toUnit(i, g, up))} ${pieceG(i) ? 'trái' : 'g'}`;
 /** Đọc số người dùng gõ: trống là null, sai hoặc âm là NaN. */
 export const numOf = (v: string | undefined): number | null => { const t = (v || '').trim(); if (!t) return null; const n = Number(t.replace(',', '.')); return Number.isFinite(n) && n >= 0 ? n : NaN; };
 export const hm = (iso: string) => new Date(Date.parse(iso) + 7 * 3600_000).toISOString().slice(11, 16);
@@ -43,6 +45,14 @@ export function Num({ l, v, set, ph, u = 'g', w, whole, label }: { l?: string; v
           style={{ border: 0, outline: 0, background: 'none', width: '100%', minWidth: 0, fontSize: 16, fontWeight: 700, fontFamily: 'inherit', color: 'var(--ink)', padding: 0 }} />
         <span className="xs muted">{u === 'cai' ? 'cái' : u}</span></span></span>
   );
+}
+/** Thanh màu theo tỷ lệ và chú thích có số. */
+export type Part = { t: string; g: number; c: string; txt?: string };
+export function Bar({ l, legend = true }: { l: Part[]; legend?: boolean }) {
+  const on = l.filter((x) => x.g > 0.05), t = on.reduce((a, x) => a + x.g, 0);
+  if (!t) return null;
+  return <span style={{ display: 'flex', flexDirection: 'column', gap: 6 }}><span aria-hidden style={{ display: 'flex', height: 12, borderRadius: 6, overflow: 'hidden', gap: 2 }}>{on.map((x) => <span key={x.t} style={{ flex: `${x.g} 0 6px`, background: x.c }} />)}</span>
+    {legend && <span className="row xs" style={{ gap: '2px 12px', flexWrap: 'wrap' }}>{on.map((x) => <span key={x.t} className="row" style={{ gap: 5, ...nw }}><span style={{ width: 9, height: 9, borderRadius: 3, background: x.c }} />{x.t} <b className="num">{x.txt ?? `${g1(x.g)} g`}</b></span>)}</span>}</span>;
 }
 /** Cần bao nhiêu, đã có sẵn, đang ngâm hoặc đang nấu, phải làm thêm. */
 export function Need({ w }: { w: Work }) {

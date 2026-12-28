@@ -1,4 +1,4 @@
-import { allocate, byRatio, pos, shareCups, type Flow, type FlowPlan, type Work } from './flow';
+import { hasPre, allocate, byRatio, pos, shareCups, type Flow, type FlowPlan, type Work } from './flow';
 import { fetchStock } from './data';
 import { fetchStockOverview, supplyRows } from './stockOverview';
 import type { GroupKey, SendLine } from './transfers';
@@ -46,21 +46,21 @@ export function overStock(rows: Row[], d: Drafts): Over[] {
 }
 export const sizeOf = (rows: Row[], q: DraftQty) => { const on = rows.filter((r) => q[r.key] > 0), n = on.filter((r) => r.unit === 'ly').reduce((a, r) => a + q[r.key], 0), k = on.filter((r) => r.unit !== 'ly').length; return [n ? `${n.toLocaleString('vi-VN')} ly` : '', k ? `${k} loại` : ''].filter(Boolean).join(' · '); };
 /** Việc còn lại của kế hoạch cho thẻ Việc của bếp. */
-export const planTodo = (f: Flow, p: FlowPlan) => { const w = allocate(f, [p])[p.id]; return { w, cook: w.items.filter((x) => x.cooking + x.soaked + x.more > 0.5).length, all: w.items.length, soak: w.items.filter((x) => f.items.find((i) => i.id === x.id)!.needs_soak && x.raw > 0), cups: w.cups.reduce((a, c) => a + c.todo, 0), cupAll: w.cups.reduce((a, c) => a + c.plan, 0) }; };
-/** Việc chế biến còn lại của một kế hoạch: loại còn phải ngâm, và loại làm tiếp được ngay (không cần ngâm, đã ngâm sẵn, hoặc nồi chờ cân). Một loại ngâm dở có ở cả hai. */
+export const planTodo = (f: Flow, p: FlowPlan) => { const w = allocate(f, [p])[p.id]; return { w, cook: w.items.filter((x) => x.cooking + x.soaked + x.more > 0.5).length, all: w.items.length, soak: w.items.filter((x) => hasPre(f.items.find((i) => i.id === x.id)) && x.raw > 0), cups: w.cups.reduce((a, c) => a + c.todo, 0), cupAll: w.cups.reduce((a, c) => a + c.plan, 0) }; };
+/** Việc chế biến còn lại của một kế hoạch: loại còn phải ngâm, luộc, và loại làm tiếp được ngay (không cần sơ chế, đã sơ chế sẵn, hoặc nồi chờ cân). Một loại ngâm dở có ở cả hai. */
 export function prepNext(f: Flow, p: FlowPlan): { soak: Work[]; cook: Work[] } {
-  const l = allocate(f, [p])[p.id].items, wet = (w: Work) => !!f.items.find((i) => i.id === w.id)?.needs_soak;
+  const l = allocate(f, [p])[p.id].items, wet = (w: Work) => hasPre(f.items.find((i) => i.id === w.id));
   return { soak: l.filter((w) => wet(w) && w.raw > 0), cook: l.filter((w) => w.cooking > 0.5 || w.soaked > 0.5 || (!wet(w) && w.raw > 0)) };
 }
-export const prepLink = (step: 'ngam' | 'nau' | 'chia') => `/bep/che-bien?buoc=${step}`;
-/** Chi nhánh nào của kế hoạch chưa giao đủ. */
+export const prepLink = (step: 'ngam' | 'nau' | 'duoc' | 'chia') => `/bep/che-bien?buoc=${step}`;
+/** Chi nhánh nào của kế hoạch chưa giao đủ. Giao bằng nguyên liệu thay cho ly đong sẵn mà đủ làm số ly kế hoạch thì cũng là đã giao đủ (Tùng 28/12 11:23). */
 export function notSent(f: Flow, p: FlowPlan): string[] {
-  const ids = [...new Set([...p.cups.map((c) => c.outlet_id)])];
-  return ids.filter((o) => {
-    const cup = p.cups.some((c) => c.outlet_id === o && c.form === 'cup' && c.cups > p.sent.filter((s) => s.outlet_id === o && s.product_id === c.product_id).reduce((a, s) => a + s.qty, 0));
-    return cup || p.lines.some((l) => l.outlet_id === o && l.qty > p.sent.filter((s) => s.outlet_id === o && s.item_id === l.item_id).reduce((a, s) => a + s.qty, 0) + 0.5);
+  return [...new Set(p.cups.map((c) => c.outlet_id))].filter((o) => {
+    if (!planCheck(f, p, o, [], {}).some((x) => x.lack > 0.5)) return false;
+    return packLack(f, p, o).length > 0 || cupCheck(f, p, o, [], {}).short.some((x) => x.from_kitchen);
   });
 }
+export const packLack = (f: Flow, p: FlowPlan, o: string, rows: Row[] = [], d: Drafts = {}) => planCheck(f, p, o, rows, d).filter((x) => x.lack > 0.5 && f.packs.some((k) => `i|${k.id}` === x.key));
 
 // ===== Đối chiếu kế hoạch lúc giao (Tùng 25/12 17:58) =====
 /** Một dòng kế hoạch của một chi nhánh: đã giao, phiếu này, còn thiếu. have: kho bếp còn cho phiếu này. */
@@ -90,4 +90,48 @@ export function branchCheck(f: Flow, plan: FlowPlan, o: string, rows: Row[], d: 
     const n = Math.max(0, Math.ceil(g / ratio - 1e-6)), have = i ? pos((out.ready[id] || 0) - got) : pos(out.supplies[id]?.qty), coming = sent + (d[o]?.qty[key] || 0);
     return { id, name: i?.name || t?.name || f.powders.find((x) => x.id === id)?.name || '', key, need: n, have, coming, lack: Math.max(0, Math.round((n - have - coming) * 10) / 10), cups: Math.floor(((have + coming) * ratio) / per[id] + 1e-6), kitchen: pos((rows.find((r) => r.key === key)?.have || 0) - heldBy(d, key)), powder: f.powders.some((x) => x.id === id) };
   }).sort((a, b) => b.lack - a.lack);
+}
+
+/**
+ * Chi nhánh nhận phiếu này xong làm được bao nhiêu ly từng món, so với kế hoạch (Tùng 28/12 11:21): ly đong sẵn (đã giao và trên phiếu) cộng số ly làm được từ nguyên liệu
+ * (chi nhánh đang có, đang trên đường, trên phiếu). Một nguyên liệu dùng cho nhiều món thì chia dần từng ly cho món đang thiệt nhất.
+ * Loại chi nhánh tự nấu coi như đủ và ghi tên ra để người giao biết.
+ */
+export type CupLine = { id: string; name: string; plan: number; /** ly đong sẵn */ cup: number; /** ly làm được từ nguyên liệu */ made: number; /** dương là dư, âm là thiếu */ diff: number; miss: string[]; self: string[] };
+export type CupShort = { id: string; name: string; key: string; /** theo đơn vị kho: thanh long tính nguyên quả */ g: number; kitchen: number; from_kitchen: boolean };
+export function cupCheck(f: Flow, plan: FlowPlan, o: string, rows: Row[], d: Drafts): { rows: CupLine[]; short: CupShort[]; rest: { id: string; name: string; g: number }[] } {
+  const out = f.outlets.find((x) => x.id === o); if (!out) return { rows: [], short: [], rest: [] };
+  const slip = d[o]?.qty || {}, other = (id: string) => f.others.find((x) => x.id === id), item = (id: string) => f.items.find((x) => x.id === id);
+  const ratio = (id: string) => other(id)?.ratio || 1, self = (id: string) => !!item(id) && out.src[id] !== 'kitchen', keyOf = (id: string) => (item(id) ? `san|${id}` : `i|${id}`);
+  const nameOf = (id: string) => item(id)?.name || other(id)?.name || f.powders.find((x) => x.id === id)?.name || '';
+  const have: Record<string, number> = {};
+  const stock = (id: string) => {
+    const s = plan.sent.filter((x) => x.outlet_id === o && (item(id) ? x.raw_id === id : x.item_id === id)), way = s.reduce((a, x) => a + x.qty - x.got, 0);
+    return (item(id) ? pos(out.ready[id]) + way + (slip[`san|${id}`] || 0) + (slip[`dong|${id}`] || 0) : pos(out.supplies[id]?.qty) + way + (slip[`i|${id}`] || 0)) * ratio(id);
+  };
+  const base = plan.cups.filter((c) => c.outlet_id === o && c.cups > 0).map((c) => {
+    const p = f.products.find((x) => x.id === c.product_id)!, cup = plan.sent.filter((s) => s.outlet_id === o && s.product_id === c.product_id).reduce((a, s) => a + s.qty, 0) + (slip[`l|${c.product_id}`] || 0) + (slip[`ld|${c.product_id}`] || 0);
+    return { c, p, cup, want: Math.max(0, c.cups - cup), made: 0 };
+  }).filter((x) => x.p);
+  for (const x of base) for (const r of x.p.recipe) if (!self(r.id)) have[r.id] ??= stock(r.id);
+  const open = new Set(base.filter((x) => x.want > 0));
+  while (open.size) {
+    const x = [...open].sort((a, b) => a.made / a.want - b.made / b.want)[0], rec = x.p.recipe.filter((r) => !self(r.id));
+    if (x.made >= x.want || rec.some((r) => have[r.id] < r.g - 0.01)) { open.delete(x); continue; }
+    for (const r of rec) have[r.id] -= r.g;
+    x.made++;
+  }
+  const lackG: Record<string, number> = {};
+  for (const x of base) for (const r of x.p.recipe) if (!self(r.id)) lackG[r.id] = (lackG[r.id] || 0) + (x.want - x.made) * r.g;
+  const short = Object.entries(lackG).filter(([id, g]) => g - have[id] > 0.5).map(([id, g]) => ({ id, name: nameOf(id), key: keyOf(id), g: Math.ceil((g - have[id]) / ratio(id) - 1e-6), kitchen: pos((rows.find((r) => r.key === keyOf(id))?.have || 0) - heldBy(d, keyOf(id))), from_kitchen: !!item(id) || !!other(id) }));
+  return {
+    rows: base.map((x) => { const lack = x.want - x.made; return { id: x.p.id, name: x.p.name, plan: x.c.cups, cup: x.cup, made: x.made, diff: x.cup + x.made - x.c.cups, miss: lack > 0 ? x.p.recipe.filter((r) => short.some((s) => s.id === r.id)).map((r) => nameOf(r.id)) : [], self: x.made > 0 ? x.p.recipe.filter((r) => self(r.id)).map((r) => nameOf(r.id)) : [] }; }),
+    short, rest: Object.entries(have).filter(([id, g]) => item(id) && g - (lackG[id] || 0) > 0.5).map(([id, g]) => ({ id, name: nameOf(id), g: Math.round((g - (lackG[id] || 0)) * 10) / 10 })),
+  };
+}
+/** Phần chưa có ly đong sẵn thì giao bằng nguyên liệu sẵn dùng: lấy đủ gam còn thiếu cho số ly kế hoạch, không quá kho bếp. Ly đã đong giữ nguyên vì nguyên liệu của ly đó đã trừ. */
+export function gramFill(f: Flow, plan: FlowPlan, o: string, rows: Row[], d: Drafts): DraftQty {
+  const qty = { ...(d[o]?.qty || {}) };
+  for (const x of cupCheck(f, plan, o, rows, d).short) { const n = Math.min(x.g, Math.floor(x.kitchen + 1e-6)); if (n > 0) qty[x.key] = (qty[x.key] || 0) + n; }
+  return qty;
 }

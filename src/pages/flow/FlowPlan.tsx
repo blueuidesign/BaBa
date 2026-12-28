@@ -5,8 +5,8 @@ import { uuid } from '../../lib/format';
 import { errorText } from '../../lib/supabase';
 import { deletePlan } from '../../lib/deliveryPlan';
 import { Header, Icon, reasonDialog } from '../../components/ui';
-import { Card, Col, CupRow, Kp, LinkBtn, Need, Num, Seg, Sheet, Tick, dayOfIso, dm, g1, green, hm, line, numOf, nw, plain, red, warnC } from '../../components/FlowBits';
-import { canCup, cupsOfOutlet, draftWork, flowErrorText, gramRows, heldRows, hintOf, lockPayload, newDraft, openPlan, pieces, planProducts, pos, powderRow, rpcFlow, suggestCups, supplyLow, supplySuggest, surplusDraft, type Draft, type Flow, type FlowOutlet, type Form, type Surplus, type SurplusMode, type Work } from '../../lib/flow';
+import { Card, Col, CupRow, Kp, LinkBtn, Need, Num, Seg, Sheet, Tick, dayOfIso, dm, g1, green, hm, line, numOf, nw, plain, red, warnC, rawText } from '../../components/FlowBits';
+import { canCup, cupsOfOutlet, draftWork, flowErrorText, gramRows, heldRows, hintOf, lockPayload, newDraft, openPlan, hasPre, planProducts, pos, powderRow, rpcFlow, suggestCups, supplyLow, supplySuggest, surplusDraft, type Draft, type Flow, type FlowOutlet, type Form, type Surplus, type SurplusMode, type Work } from '../../lib/flow';
 import { useFinishPlan } from '../../components/FinishPlan';
 import { clearPlanDraft, loadPlanDraft, planKey, savePlanDraft } from '../../lib/planDraft';
 
@@ -111,17 +111,17 @@ export default function FlowPlanPage({ f, reload }: { f: Flow; reload: () => Pro
   }
 
   // ===== KG03, KN02: hạt cần nấu =====
-  const nd = (w: Work) => { const i = item(w.id); return <div key={w.id} style={{ borderTop: line, padding: '9px 0' }}><div className="row between" style={{ gap: 8 }}><span className="strong">{i.name}</span><span className="small num" style={nw}>{w.raw ? <>lấy <b>{g1(w.raw)} g</b>{pieces(i, w.raw) && `, ${pieces(i, w.raw)}`}</> : <b style={green}>đã đủ</b>}</span></div>
-    {w.short > 0 && <div className="row between"><b className="xs" style={red}>Kho gốc còn {g1(pos(i.raw))} g, thiếu {g1(w.short)} g</b><LinkBtn style={{ fontSize: 12 }} onClick={() => leave(`/kho/nhap?vt=${w.id}`)}>Nhập hàng</LinkBtn></div>}<Col><Need w={w} /></Col></div>; };
+  const nd = (w: Work) => { const i = item(w.id); return <div key={w.id} style={{ borderTop: line, padding: '9px 0' }}><div className="row between" style={{ gap: 8 }}><span className="strong">{i.name}</span><span className="small num" style={nw}>{w.raw ? <>lấy <b>{rawText(i, w.raw, true)}</b></> : <b style={green}>đã đủ</b>}</span></div>
+    {w.short > 0 && <div className="row between"><b className="xs" style={red}>Kho còn {rawText(i, pos(i.raw))} gốc, thiếu {rawText(i, w.short, true)}</b><LinkBtn style={{ fontSize: 12 }} onClick={() => leave(`/kho/nhap?vt=${w.id}`)}>Nhập hàng</LinkBtn></div>}<Col><Need w={w} /></Col></div>; };
   const lack = work.items.filter((w) => w.short > 0);
   if (view === 'hat') {
-    const a = work.items.filter((w) => item(w.id).needs_soak), b = work.items.filter((w) => !item(w.id).needs_soak);
+    const a = work.items.filter((w) => hasPre(item(w.id))), b = work.items.filter((w) => !hasPre(item(w.id)));
     const inc: Record<string, number> = {};
     if (!kit) for (const p of f.products) for (const r of p.recipe) if (f.items.find((i) => i.id === r.id)?.src === 'kitchen') inc[r.id] = (inc[r.id] || 0) + r.g * (draft.cups[o.id]?.[p.id] || 0);
     const incRows = Object.entries(inc).filter(([, q]) => q > 0);
     return shell(kit ? 'Hạt cần nấu' : 'Nguyên liệu cần', `${named} · ${total} ly`, () => go(kit ? 'xem' : 'ly'), <>
       <div className="row xs muted" style={{ gap: 12, flexWrap: 'wrap' }}>{[['var(--brand)', 'Sẵn dùng'], ['#9CC3AC', 'Đang ngâm, nấu'], ['#EBD3A8', 'Phải làm thêm']].map(([c, t]) => <span key={t} className="row" style={{ gap: 5 }}><span style={{ width: 14, height: 6, borderRadius: 3, background: c }} />{t}</span>)}</div>
-      {a.length > 0 && <Card t="Loại phải ngâm" r={<span className="xs muted">{a.length} loại</span>}>{a.map(nd)}</Card>}
+      {a.length > 0 && <Card t="Loại phải ngâm, luộc trước" r={<span className="xs muted">{a.length} loại</span>}>{a.map(nd)}</Card>}
       {b.length > 0 && <Card t="Nấu thẳng" r={<span className="xs muted">{b.length} loại</span>}>{b.map(nd)}</Card>}
       {!work.items.length && <Card t={kit ? 'Không có loại nào phải nấu' : 'Không có loại nào tự nấu'} />}
       {incRows.length > 0 && <Card t="Nhận từ bếp, không phải nấu" sub="Theo cài đặt của chủ cơ sở">{incRows.map(([id, q]) => { const x = f.incoming.find((z) => z.raw_id === id), have = pos(f.outlets.find((z) => z.id === o.id)?.ready[id]); return <div key={id} className="row between" style={{ borderTop: line, padding: '8px 0', gap: 8 }}><Col><span className="strong small">{item(id).name}</span><span className="xs strong" style={x || have >= q ? green : warnC}>{x ? `Kế hoạch của bếp giao ${g1(x.qty)} g${x.ready ? ', bếp đã có sẵn' : ', bếp chưa nấu xong'}` : have >= q ? `Chi nhánh đang có ${g1(have)} g` : 'Bếp chưa có trong kế hoạch, báo bếp'}</span></Col><span className="num strong" style={nw}>{g1(q)} g</span></div>; })}</Card>}</>,

@@ -42,7 +42,7 @@ describe('phiếu theo thiết kế BC06, BC07', () => {
   });
   it('gom dòng: ly, đã chế biến, gốc và bột, vật tư (PG04)', () => {
     const gs = groupLines([line({ grp: 'packaging', state: 'goc', unit: 'cai' }), line({ grp: 'additive', state: 'goc' }), line({ state: 'dong' }), line({ state: 'ngam' }), line({ product_id: 'p', state: 'san' })]);
-    expect(gs.map((x) => [x.title, x.lines.length])).toEqual([['Đã chia theo ly', 1], ['Đã chế biến', 1], ['Gốc, bột, syrup', 2], ['Vật tư', 1]]);
+    expect(gs.map((x) => [x.title, x.lines.length])).toEqual([['Đã chia theo ly', 1], ['Nguyên liệu sẵn dùng', 1], ['Gốc, bột, syrup', 2], ['Vật tư', 1]]);
   });
   it('ly sẵn dùng, cấp đông cùng món gộp một dòng, đứng trước hay sau đều được; đếm lệch thì tách', () => {
     const f = line({ id: 'f', product_id: 'p', cup_state: 'fresh' }), z = line({ id: 'z', product_id: 'p', cup_state: 'frozen' });
