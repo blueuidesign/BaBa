@@ -2,6 +2,8 @@
 
 Trạng thái: **Tùng duyệt 23/12/2026 22:36, đã code ở 0208 (PR 297).** Số phần quà mỗi chi nhánh và giá vốn một phần: Tùng chưa cho. Màn TQ01–TQ06, canvas https://claude.ai/artifact/GDzCYTyrA1Zi2VkVFJDWYa. Số trên hình là số mẫu.
 
+Từ 29/12/2026 (0234, Tùng 21:20, 21:32): mỗi đơn chọn được số phần quà từ 0 tới 99 bằng nút −, + ở Rà soát đơn và Sửa đơn, mặc định 1. Chỗ nào dưới đây ghi công tắc bật, tắt thì theo dòng này (TQ14–TQ15).
+
 ## Yêu cầu gốc (Tùng, 23/12/2026 22:24)
 
 > làm chương trình tặng quà cho mỗi đơn, mỗi đơn sẽ được một phần quà này. hiện ra ở màn review lại đơn trước khi lưu, ô nhỏ thôi, design trước, có hiện ảnh này nhưng nhỏ thôi, và trong báo cáo tháng hiện đã tặng bao nhiêu phần quà. Bắt dầu chạy chương trình từ mai, có thể thiết lập ngày kết thúc và ngày bắt đầu.

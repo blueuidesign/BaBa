@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { giftDays, giftOn, giftRangeValue, giftState } from '../giftPack';
+import { giftTotal, giftDays, giftOn, giftRangeValue, giftState } from '../giftPack';
 
 describe('tặng quà mỗi đơn (0208)', () => {
   const p = { from: '2026-12-24', to: '2027-01-03' };
@@ -19,5 +19,10 @@ describe('tặng quà mỗi đơn (0208)', () => {
     expect(giftDays(p.from, p.to)).toBe(11);
     expect(giftDays('2026-12-24', '2026-12-24')).toBe(1);
     expect(giftRangeValue('2026-12-24', '')).toBe('2026-12-24..');
+  });
+  it('tổng số phần cộng cả đơn tặng nhiều hơn một phần (0234)', () => {
+    expect(giftTotal(5, [])).toBe(5);
+    expect(giftTotal(5, [{ gift_packs: 3 }, { gift_packs: 2 }])).toBe(8);
+    expect(giftTotal(0, [])).toBe(0);
   });
 });

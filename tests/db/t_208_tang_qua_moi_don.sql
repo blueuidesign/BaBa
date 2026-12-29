@@ -52,7 +52,24 @@ begin
   perform t.eq((select (y->>'gift_pack_qty') || ':' || (y->>'gift_pack_cost') from (select fn_profit_report(a, d, d) y) q), '1:3000', 'mục Quà tặng, báo cáo ngày');
   perform t.eq((select (y->>'gift_pack_qty') || ':' || (y->>'gift_pack_cost') from (select fn_net_report(a, d, d)->'months'->0 y) q), '1:3000', 'mục Quà tặng, báo cáo tháng');
   perform t.login((f->>'staff')::uuid);
-  perform t.throws(format('select fn_post_order(%L::jsonb)', pl || jsonb_build_object('gift_packs', 2)), 'quá một phần', '0 hoặc 1');
+  perform t.throws(format('select fn_post_order(%L::jsonb)', pl || jsonb_build_object('gift_packs', 100)), 'quá 99 phần', 'từ 0 tới 99');
+  perform t.throws(format('select fn_post_order(%L::jsonb)', pl || jsonb_build_object('gift_packs', -1)), 'số âm', 'từ 0 tới 99');
+  -- 0234: chọn số phần; kho, tiền quà theo đúng số; sửa xuống thì kho cộng lại; hủy trả đủ
+  declare m uuid; begin
+    r := fn_post_order(pl || jsonb_build_object('gift_packs', 3)); m := (r->>'id')::uuid;
+    perform t.eq(t.stock(a, 'phan_qua'), -4::numeric, 'tặng 3 phần: trừ 3');
+    perform t.eq(public._order_gift_cost(m), 9000, 'tiền quà 3 × 3.000');
+    r := fn_edit_order(m, jsonb_build_object('lines', ln), null); m := (r->>'id')::uuid;
+    perform t.eq((select gift_packs::int from orders where id = m), 3, 'sửa không gửi: giữ 3');
+    r := fn_edit_order(m, jsonb_build_object('lines', ln, 'gift_packs', 2), null); m := (r->>'id')::uuid;
+    perform t.eq(t.stock(a, 'phan_qua'), -3::numeric, 'sửa 3 còn 2: cộng lại 1');
+    perform t.login((f->>'owner')::uuid);
+    perform t.eq((select (y->>'gift_pack_qty') || ':' || (y->>'gift_pack_cost') from (select fn_profit_report(a, d, d) y) q), '3:9000', 'báo cáo ngày cộng theo số phần');
+    perform t.eq((select (y->>'gift_pack_qty') || ':' || (y->>'gift_pack_cost') from (select fn_net_report(a, d, d)->'months'->0 y) q), '3:9000', 'báo cáo tháng cộng theo số phần');
+    perform fn_reverse_order(m, 'thử');
+    perform t.eq(t.stock(a, 'phan_qua'), -1::numeric, 'hủy đơn 2 phần: cộng lại 2');
+    perform t.login((f->>'staff')::uuid);
+  end;
 
   -- Đơn Tặng có quà, đánh dấu Tặng sau khi lưu giữ quà; đơn bổ sung cuối ngày không có
   r := fn_post_order(pl || jsonb_build_object('is_gift', true));

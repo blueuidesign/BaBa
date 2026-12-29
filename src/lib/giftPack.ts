@@ -4,6 +4,12 @@ import { supabase } from './supabase';
 /** Chương trình tặng mỗi đơn một phần quà (0208): khoảng ngày bán được tặng, tính cả hai đầu; to trống = chạy tới khi đặt. */
 export type GiftProgram = { from: string | null; to: string | null };
 
+/** Số phần quà nhiều nhất của một đơn, máy chủ chặn cùng số (0234). */
+export const GIFT_MAX = 99;
+
+/** Tổng số phần quà = số đơn có quà + phần dư của các đơn tặng nhiều hơn một phần. */
+export const giftTotal = (orders: number, many: { gift_packs: number }[]) => many.reduce((s, o) => s + o.gift_packs - 1, orders);
+
 /** Đơn bán ngày này có được tặng quà không. */
 export const giftOn = (p: GiftProgram | null | undefined, date: string) => !!p?.from && date >= p.from && (!p.to || date <= p.to);
 
