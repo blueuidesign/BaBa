@@ -47,7 +47,7 @@ export default function OrderEdit() {
   const [discOpen, setDiscOpen] = useState(false);
   const cardCfg = useCardOff(outlet?.id);
   const giftProgram = useGiftProgram(outlet?.id);
-  const [giftPack, setGiftPack] = useState(false); // tặng kèm một phần quà (0208)
+  const [giftPack, setGiftPack] = useState(0); // số phần quà tặng kèm (0208, 0234)
   const [moveOpen, setMoveOpen] = useState(false);
   // Bảng chọn Buffet: idx = dòng đang sửa, -1 = thêm mới
   const [bf, setBf] = useState<{ pick: BuffetPick; idx: number } | null>(null);
@@ -79,7 +79,7 @@ export default function OrderEdit() {
     setDiscWhy(o.discount_reason || '');
     setPay(o.is_gift ? 'gift' : o.payment_method || null);
     setCust({ name: o.customer_name || '', info: null });
-    setGiftPack(o.gift_packs === 1);
+    setGiftPack(o.gift_packs || 0);
   }, [o]);
   // Danh sách khách tải riêng: có rồi thì hiện hồ sơ của khách đang gắn với đơn, trừ khi người sửa đã đổi tên
   useEffect(() => {
@@ -174,7 +174,7 @@ export default function OrderEdit() {
            card_count: card.count, card_returned: cardBack(card),
            ...(askWhen ? paidPayload(when) : {}),
            ...(timing ? { before_count: before ?? timing.before } : {}),
-           ...(hasGiftPack ? { gift_packs: giftPack ? 1 : 0 } : {}),
+           ...(hasGiftPack ? { gift_packs: giftPack } : {}),
            is_gift: isGift, payment_method: isGift ? '' : pay || '', customer_name: who.customer_name || '', ...(who.customer_id ? { customer_id: who.customer_id } : {}) },
       p_reason: why.trim() || null
     });
@@ -239,7 +239,7 @@ export default function OrderEdit() {
               </div>
             </section>
 
-            {hasGiftPack && <GiftPackBox on={giftPack} onChange={setGiftPack} />}
+            {hasGiftPack && <GiftPackBox n={giftPack} onChange={setGiftPack} />}
 
             <section className="card">
               <div className="h2">Nhận tiền</div>

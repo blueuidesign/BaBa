@@ -10,7 +10,7 @@ const lineText = (ls: any[] | undefined) => (ls || []).map((l) => `${l.qty} ${l.
 /** Phần giảm của bản trước, sau khi sửa: tổng giảm, số card (0189) và số card cộng kho khi có card hỏng (0200); bản ghi cũ chưa có */
 const discOf = (o: any) => (o.discount_vnd > 0 ? ` · giảm ${vnd(o.discount_vnd)}${o.card_count ? ` (${o.card_count} card${o.card_returned != null && o.card_returned < o.card_count ? `, cộng kho ${o.card_returned}` : ''})` : ''}` : '');
 /** Số phần quà (0208) chỉ ghi khi lần sửa có đổi */
-const giftOf = (a: any, b: any) => ((a.gift_packs ?? null) !== (b.gift_packs ?? null) ? ` · ${a.gift_packs ? 'tặng 1 phần quà' : 'không tặng quà'}` : '');
+const giftOf = (a: any, b: any) => ((a.gift_packs ?? null) !== (b.gift_packs ?? null) ? ` · ${a.gift_packs ? `tặng ${a.gift_packs} phần quà` : 'không tặng quà'}` : '');
 const pay = (m: string | null | undefined) => (m === 'cash' ? 'tiền mặt' : m === 'transfer' ? 'chuyển khoản' : 'chưa ghi');
 
 /** Màn riêng cũ: giờ gộp vào Lịch sử bản ghi (bộ lọc "Sửa, hủy đơn"). Giữ đường dẫn cũ cho ai đã lưu. */

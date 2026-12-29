@@ -49,7 +49,7 @@ export default function Order() {
   const cardCfg = useCardOff(outlet?.id);
   const [reason, setReason] = useState('');
   const giftProgram = useGiftProgram(outlet?.id);
-  const [giftPack, setGiftPack] = useState(true); // tặng kèm một phần quà (0208), bật sẵn cho từng đơn
+  const [giftPack, setGiftPack] = useState(1); // số phần quà tặng kèm (0208, 0234), có sẵn 1 cho từng đơn
   const [discOpen, setDiscOpen] = useState(false);
   // Ghi đơn hai bước: 'pick' chọn món → 'review' rà soát, nhận tiền, tên khách → lưu
   const [step, setStep] = useState<'pick' | 'review'>('pick');
@@ -300,7 +300,7 @@ export default function Order() {
         ...(isGift ? { is_gift: true, note: 'Tặng' } : pay ? { payment_method: pay } : {}),
         ...(askWhen ? paidPayload(when) : {}),
         ...pickPayload(cust, data?.customers?.rows || []),
-        ...(hasGiftPack ? { gift_packs: giftPack ? 1 : 0 } : {}),
+        ...(hasGiftPack ? { gift_packs: giftPack } : {}),
         ...(disc > 0 && !isGift ? { ...discPayload(discount, bottles, reason), ...(card.count ? { card_count: card.count, card_returned: cardBack(card), discount_reason: reason.trim() || null } : {}) } : {})
       }
     };
@@ -315,7 +315,7 @@ export default function Order() {
     clearDisc();
     setPay(null);
     setWhen(null);
-    setGiftPack(true);
+    setGiftPack(1);
     setCust(NO_CUSTOMER);
     setErr(null);
     setStep('pick');
@@ -490,7 +490,7 @@ export default function Order() {
             {discErr && <span className="err">{discErr}</span>}
           </section>
 
-          {hasGiftPack && <GiftPackBox on={giftPack} onChange={setGiftPack} />}
+          {hasGiftPack && <GiftPackBox n={giftPack} onChange={setGiftPack} />}
 
           <section className="card">
             <div className="h2">Nhận tiền</div>

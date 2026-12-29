@@ -158,9 +158,9 @@ export default function OrderDetail() {
                   {o.discount_reason && <span className="xs muted" style={{ display: 'block' }}>Lý do giảm: {o.discount_reason}</span>}
                 </>
               )}
-              {o.gift_packs === 1 && (
+              {o.gift_packs > 0 && (
                 <div className="row" style={{ gap: 10, minHeight: 52, borderBottom: '1px solid var(--border)' }}>
-                  <GiftThumb size={32} /><span className="grow strong">1 phần quà</span><span className="small strong" style={{ color: 'var(--ink-brand)' }}>Tặng kèm</span>
+                  <GiftThumb size={32} /><span className="grow strong">{o.gift_packs} phần quà</span><span className="small strong" style={{ color: 'var(--ink-brand)' }}>Tặng kèm</span>
                 </div>
               )}
               {o.gift_packs === 0 && <div className="xs muted" style={{ paddingTop: 8 }}>Đơn này không tặng quà</div>}
