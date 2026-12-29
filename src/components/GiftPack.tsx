@@ -17,7 +17,7 @@ export function GiftPackBox({ n, onChange }: { n: number; onChange: (v: number) 
       <GiftThumb off={!on} />
       <span className="grow">
         <span className="strong" style={{ display: 'block', color: on ? undefined : 'var(--ink-muted)' }}>{on ? `Tặng ${num(n)} phần quà` : 'Không tặng quà'}</span>
-        <span className="xs muted">{on ? 'Nhớ đưa quà cho khách' : 'Đơn này không tính vào số quà'}</span>
+        <span className="xs muted">{on ? 'Nhớ đưa quà cho khách' : 'Không tính vào số quà'}</span>
       </span>
       <Stepper value={n} onChange={(v) => onChange(Math.min(GIFT_MAX, v))} label="phần quà" />
     </section>
