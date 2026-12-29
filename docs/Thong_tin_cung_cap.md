@@ -10,7 +10,8 @@ Sổ ghi thông tin gốc, theo quy tắc trong `CLAUDE.md` (Tùng 07/12/2026): 
 
 | Ngày | Ai | Nội dung |
 | --- | --- | --- |
-| 29/12/2026 21:20 | Tùng (tặng quà) | "Chỗ này cho cọn số nhé", kèm ảnh màn Sửa đơn khoanh công tắc bật, tắt ở thẻ "Tặng 1 phần quà" | Claude hiểu "cọn" là "chọn". Đang làm: thay công tắc bằng nút −, + để chọn số phần (TQ14, TQ15; 0234) |
+| 29/12/2026 21:32 | Tùng (tặng quà) | "đúng, và mặc định là 1 nhé"; "sau đó đưa lên app" (trả lời câu hỏi màn ghi đơn mới có chọn số giống màn Sửa đơn không) | Làm ở cả hai màn, đơn mới mặc định 1 phần, sửa đơn cũ giữ số đã lưu; 0234 chạy production 29/12, PR 333 |
+| 29/12/2026 21:20 | Tùng (tặng quà) | "Chỗ này cho cọn số nhé", kèm ảnh màn Sửa đơn khoanh công tắc bật, tắt ở thẻ "Tặng 1 phần quà" | Claude hiểu "cọn" là "chọn". Đã duyệt 21:32, đã làm (PR 333): thay công tắc bằng nút −, + để chọn số phần (TQ14, TQ15; 0234) |
 | 28/12/2026 20:33 | Tùng | "Tại sao lại chưa rõ còn bao nhiêu ml đường, kho bao nhiêu thì hiện ra thôi" | Đã code: dòng phụ Nấu nước đường luôn hiện số trên sổ kho, kể cả 0 và số âm; bỏ câu "Chưa rõ còn bao nhiêu ml" (thay phần đó của dòng 11:27) |
 | 28/12/2026 17:10 | Tùng (việc 1, 2) | "nhớ là kế hoạch 46 ly kia, thì 5/5 nghĩa là đã đủ 5 ly trên tổng số 5 ly giao theo kế hoạch, còn đã có 5 là còn ở quầy 5 ly nhé. Mà tạm thời hãy ẩn đã có 5 đi." | Đã ẩn "đã có". Đang hỏi: quầy còn hàng thì phiếu có giao đủ số ly kế hoạch không |
 | 28/12/2026 17:03 | Tùng (việc 1, 2) | "ý là sau khi trừ nguyen liệu đi thì vẫn dư ấy, để tránh có trường hợp dư số lẻ không cần thiêt" | Claude hiểu: dư là phần bếp còn lại sau khi trừ các phiếu giao. Đã code (PG41–PG43): "Giao xong bếp còn dư N g", nút Giao luôn |
