@@ -52,6 +52,9 @@ export type StockTask = {
 export async function fetchStockTasks(outletId: string): Promise<StockTask[]> {
   const { data, error } = await supabase.rpc('fn_stock_tasks', { p_outlet: outletId });
   if (error) throw error;
+  return parseStockTasks(data);
+}
+export function parseStockTasks(data: unknown): StockTask[] {
   return ((data as StockTask[]) || []).map((x) => ({ ...x, qty: Number(x.qty), on_hand: Number(x.on_hand), done_qty: x.done_qty == null ? null : Number(x.done_qty) }));
 }
 /** "Cấp đông 2 ly Mầm Lành Trí Tuệ", "Mang 120 g đậu đỏ đã hấp về bếp" */

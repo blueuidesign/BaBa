@@ -22,6 +22,7 @@ export function errorText(err: unknown): string {
   if (/Failed to fetch|NetworkError|network|Load failed/i.test(msg)) return 'Không kết nối được máy chủ. Kiểm tra mạng rồi thử lại.';
   if (/Token has expired|invalid/i.test(msg) && /otp|token/i.test(msg)) return 'Mã không đúng hoặc đã hết hạn.';
   if (/rate limit|security purposes/i.test(msg)) return 'Bạn thao tác quá nhanh. Đợi một chút rồi thử lại.';
+  if (/statement timeout/i.test(msg)) return 'Máy chủ đang quá tải nên trả lời chậm. Đợi một lát rồi thử lại.';
   if (e.code === 'VIEW_AS') return msg;
   if (e.code === '42501') return msg || 'Bạn không có quyền làm việc này.';
   // Hai người lưu cùng lúc: máy chủ chỉ giữ bản tới trước

@@ -10,6 +10,7 @@ Sổ ghi thông tin gốc, theo quy tắc trong `CLAUDE.md` (Tùng 07/12/2026): 
 
 | Ngày | Ai | Nội dung |
 | --- | --- | --- |
+| 30/12/2026 15:31 | Tùng (Trang chủ chậm) | "vẫn chậm nhé, phải mất đến 10 giây, bạn thử xem bằng trình duyệt" | Đã mở app thật bằng trình duyệt ở Bếp test: gặp lại, có lần hơn 45 giây. Máy chủ gói miễn phí bị hãm sức khi dồn nhiều lệnh; Trang chủ gửi khoảng 30 lệnh cùng lúc. Gom còn 5 lệnh (0237) |
 | 30/12/2026 15:15 | Tùng (Trang chủ chậm) | "còn tính thừa gì khác thì sửa lại" | Duyệt sửa các chỗ tính thừa đã nêu: quyền đọc kiểm một lần, phép tính kho gom một lần (0236), Trang chủ bớt lượt tải |
 | 30/12/2026 15:15 | Tùng | "phần menu trên trang chủ liên quan đến kho không cần hiển thị chi tiết cái nào đang thiếu nhé, làm manu bình thường là được" | Đã làm: Thông tin kho thành một dòng menu ở chi nhánh và bếp |
 | 30/12/2026 14:49 | Tùng | "rà soát lại cho tôi tại sao trang chủ bây giờ đang load chậm nhé" | Đã tìm: hai phép tính kho làm thừa ở database, Trang chủ chờ đủ mọi phần mới hiện. Sửa ở 0236 |

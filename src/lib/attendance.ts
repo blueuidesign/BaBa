@@ -58,6 +58,9 @@ export async function fetchAttSettings(outletId: string): Promise<AttSettings> {
   const t0 = Date.now();
   const { data, error } = await supabase.rpc('fn_attendance_settings', { p_outlet: outletId });
   if (error) throw error;
+  return parseAttSettings(data, t0);
+}
+export function parseAttSettings(data: unknown, t0: number): AttSettings {
   const st = data as AttSettings;
   if (typeof st.server_ms === 'number') serverOffsetMs = clockOffset(st.server_ms, t0, Date.now());
   return st;

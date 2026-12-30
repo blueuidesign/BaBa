@@ -52,6 +52,9 @@ export type Flow = {
 export async function fetchFlow(outletId: string): Promise<Flow | null> {
   const { data, error } = await supabase.rpc('fn_flow', { p_outlet: outletId });
   if (error) throw error;
+  return parseFlow(data);
+}
+export function parseFlow(data: any): Flow | null {
   if (!data?.on) return null;
   const f = { ...(data as Flow), items: inOrder((data as Flow).items) };
   return f.kitchen ? { ...f, plans: f.plans.map((p) => ({ ...p, gram_cups: gramCups(f, p) })) } : f;

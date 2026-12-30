@@ -51,8 +51,9 @@ export type AttentionKind = 'tien' | 'kho' | 'cong' | 'anh' | 'han' | 'van_de';
 export type AttentionItem = { kind: AttentionKind; level: number; outlet_id: string; outlet: string; title: string; sub: string; link: string; at: string;
   key?: string; seen?: boolean; seen_by?: string | null; seen_at?: string | null };
 export const KIND_LABEL: Record<AttentionKind, string> = { tien: 'Tiền', kho: 'Kho', cong: 'Công', anh: 'Ảnh', han: 'Hạn dùng', van_de: 'Vấn đề' };
-export async function fetchAttention(date?: string): Promise<{ date: string; items: AttentionItem[] }> {
-  const { data, error } = await supabase.rpc('fn_attention', { p_date: date ?? null });
+/** outletIds: chỉ tính các cơ sở màn đang xem (0237); bỏ trống là mọi cơ sở được xem. */
+export async function fetchAttention(date?: string, outletIds?: string[]): Promise<{ date: string; items: AttentionItem[] }> {
+  const { data, error } = await supabase.rpc('fn_attention_in', { p_date: date ?? null, p_outlets: outletIds ?? null });
   if (error) throw error;
   const d = data as { date: string; items: AttentionItem[] };
   return { date: d.date, items: (d.items || []).map((i) => ({ ...i, level: N(i.level), seen: !!i.seen })) };

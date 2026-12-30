@@ -217,12 +217,9 @@ export function BellLink() {
     import('../lib/supabase').then(async ({ supabase }) => {
       // Cùng mốc 30 ngày với màn Thông báo
       const since = new Date(Date.now() - 30 * 86400000).toISOString();
-      const [{ data: ns }, { data: rs }] = await Promise.all([
-        supabase.from('notifications').select('id').eq('outlet_id', outlet.id).gte('created_at', since),
-        supabase.from('notification_reads').select('notification_id').eq('user_id', profile.id)
-      ]);
-      const read = new Set((rs || []).map((r: any) => r.notification_id));
-      const count = (ns || []).filter((x: any) => !read.has(x.id)).length;
+      const { data, error } = await supabase.rpc('fn_unread', { p_outlet: outlet.id, p_since: since, p_user: profile.id });
+      if (error) return; // giữ số cũ, lần sau đếm lại
+      const count = Number(data) || 0;
       setN(count);
       // Số trên biểu tượng app ngoài màn hình chính (iPhone, Android có hỗ trợ)
       const nav = navigator as any;

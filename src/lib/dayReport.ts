@@ -120,10 +120,12 @@ const LIVE_KEYS = ['cash_open_vnd', 'cash_given_open_vnd', 'cash_given_vnd', 'sh
 export type CashSnap = { [K in (typeof LIVE_KEYS)[number]]?: number | null };
 /** Số tính lại của các bản ghi cuối ngày trong khoảng ngày; khóa `outlet|ngày`. Lỗi thì trả rỗng (màn dùng số chụp như cũ). */
 export async function fetchCashLive(outletIds: string[], from: string, to: string): Promise<Map<string, CashLive>> {
-  const m = new Map<string, CashLive>();
-  if (!outletIds.length) return m;
+  if (!outletIds.length) return new Map();
   const { data, error } = await supabase.rpc('fn_cash_live_days', { p_outlets: outletIds, p_from: from, p_to: to });
-  if (error) return m;
+  return parseCashLive(error ? [] : data);
+}
+export function parseCashLive(data: unknown): Map<string, CashLive> {
+  const m = new Map<string, CashLive>();
   for (const x of (data || []) as { outlet_id: string; business_date: string; live: CashLive }[]) m.set(`${x.outlet_id}|${x.business_date}`, x.live);
   return m;
 }

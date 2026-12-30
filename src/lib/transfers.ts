@@ -27,8 +27,9 @@ export const qtyLabel = (q: number, unit: string) => `${Number(q).toLocaleString
 export async function fetchTransfers(outletId: string, id?: string): Promise<Transfer[]> {
   const { data, error } = await supabase.rpc('fn_stock_transfers', { p_outlet: outletId, p_since: null, p_id: id ?? null });
   if (error) throw error;
-  return ((data as Transfer[]) || []).map(norm);
+  return parseTransfers(data);
 }
+export const parseTransfers = (data: unknown): Transfer[] => ((data as Transfer[]) || []).map((t) => norm(t));
 const norm = (t: Transfer): Transfer => ({ ...t, events: t.events || [], lines: (t.lines || []).map((l) => ({ ...l, qty: Number(l.qty), final_qty: Number(l.final_qty), reweighed: l.reweighed == null ? null : Number(l.reweighed),
   draws: (l.draws || []).map((d) => ({ ...d, qty: Number(d.qty), need: d.need == null ? null : Number(d.need) })) })) });
 /** Dòng gửi máy chủ: ly (product_id, state), hàng đã chế biến gọi theo hàng gốc (raw_id, state), hoặc đúng một mặt hàng. */
