@@ -1337,21 +1337,21 @@
    "x": 7520,
    "y": 0,
    "w": 390,
-   "h": 854,
+   "h": 844,
    "title": "GN01 · Đơn 1 ly: chỉ có túi 1 ly"
   },
   "GN02.dc.html": {
    "x": 8930,
    "y": 0,
    "w": 390,
-   "h": 954,
-   "title": "GN02 · Đổi tay số túi"
+   "h": 844,
+   "title": "GN02 · Đã đổi túi, có giảm giá"
   },
   "GN03.dc.html": {
    "x": 9400,
    "y": 0,
    "w": 390,
-   "h": 954,
+   "h": 844,
    "title": "GN03 · Sửa đơn: cùng ô, giữ số đã lưu"
   },
   "GN04.dc.html": {
@@ -1379,14 +1379,14 @@
    "x": 7990,
    "y": 0,
    "w": 390,
-   "h": 954,
+   "h": 844,
    "title": "GN07 · Đơn 2 ly: có sẵn 1 túi 2 ly"
   },
   "GN08.dc.html": {
    "x": 8460,
    "y": 0,
    "w": 390,
-   "h": 954,
+   "h": 844,
    "title": "GN08 · Đơn 3 ly: 1 túi 2 ly và 1 túi 1 ly"
   }
  },
@@ -1752,7 +1752,7 @@
   "row_tui_giu_nhiet": {
    "x": 7520,
    "y": -300,
-   "text": "GN01–GN08 · CHỜ DUYỆT 30/12: túi 1 ly, túi 2 ly, túi giữ nhiệt trong một ô, app chọn sẵn, đổi tay được (Tùng 30/12 11:05, 13:05). Số mẫu",
+   "text": "GN01–GN08 · CHỜ DUYỆT 30/12, bản gọn: túi 1 ly, 2 ly, giữ nhiệt trên một hàng, app chọn sẵn, đổi tay được; thu gọn Rà soát đơn (Tùng 30/12 11:05, 13:05, 13:57). Số mẫu",
    "kind": "title1",
    "maxW": 3680
   }

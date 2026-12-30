@@ -10,6 +10,7 @@ Sổ ghi thông tin gốc, theo quy tắc trong `CLAUDE.md` (Tùng 07/12/2026): 
 
 | Ngày | Ai | Nội dung |
 | --- | --- | --- |
+| 30/12/2026 13:57 | Tùng | "tôi thấy đang thiếu không gian chiều dọc, có xem phần nào thu gọn được không? Phần thêm giảm giá có thể thiết kế như nào đó để gọn hơn. các dòng túi đựng cũng thế" (Rà soát đơn) | Đã vẽ lại GN01–GN03, GN07, GN08 bản gọn, chờ duyệt, chưa code |
 | 30/12/2026 13:05 | Tùng | "sẽ thêm cả tuỳ chọn túi vào nữa nhé, hãy thiết kế cho tôi. chọn được cả túi 1 ly hay 2 ly, nếu chỉ mua 1 ly thì luôn là túi 1 ly, túi 2 ly chỉ xuất hiện khi từ 2 ly trở lên, nhưng vẫn có thể tuỳ chỉnh" | Đã vẽ lại GN01–GN08 (một ô Túi đựng cho cả ba loại túi), chờ duyệt, chưa code. |
 | 30/12/2026 11:05 | Tùng (túi giữ nhiệt) | "cần thêm vào màn hình bán hàng cho chọn có dùng túi giữ nhiệt hay không, cùng một kiểu với chọn quà tặng, chọn số lượng cho túi giữ nhiệt, mặc định là 0 túi. Tự thiết kế ra icon túi giữ nhiệt nhé. mỗi túi là 10 sẽ tính vào chi phí của đơn, không phải chi phí của món, giống như là túi 1/2 ly ấy. Sau đó hiển thị cả trong báo cáo tháng nhé." | Đã thiết kế GN01–GN06, `docs/phan-tich/Thiet_ke_tui_giu_nhiet_v0.1.md`; chờ duyệt, chưa code. Claude hiểu "10" là 10.000 đ |
 | 29/12/2026 21:32 | Tùng (tặng quà) | "đúng, và mặc định là 1 nhé"; "sau đó đưa lên app" (trả lời câu hỏi màn ghi đơn mới có chọn số giống màn Sửa đơn không) | Làm ở cả hai màn, đơn mới mặc định 1 phần, sửa đơn cũ giữ số đã lưu; 0234 chạy production 29/12, PR 333 |
