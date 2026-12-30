@@ -90,6 +90,7 @@ Dựng một database trống từ **toàn bộ** file trong `supabase/migration
 | `t_63_phieu_dat_lai_ton.sql` | Phiếu đặt lại tồn (`stock_counts.kind = reset`) vẫn chỉnh sổ nhưng không vào lệch kho, hao hụt; kiểm kho thật vẫn vào (0142) |
 | `t_64_doi_chieu_ghi_lai.sql` | Ghi lại báo cáo cuối ngày đã lưu: màn Đối chiếu không trừ chai hủy hai lần (0148) |
 | `t_81_nguon_tien_chi_phi.sql` | 0177: cờ tắt thì như cũ; chủ mặc định Không lấy từ két, nhân viên Tiền két; chỉ khoản Tiền két trừ két, không xét giờ chấm ra; khoản cũ theo cách cũ; sửa không gửi nguồn thì giữ nguồn cũ; phiếu nhập mang nguồn sang khoản chi |
+| `t_235_tui_theo_don.sql` | 0235: số túi 1 ly, 2 ly, giữ nhiệt của đơn: tự tính, tự chọn, chặn, sửa, đổi ngày, đánh dấu Tặng, hủy, giá vốn khớp ở các báo cáo, đơn trước 0235, nhân viên không thấy tiền túi |
 
 Các file phụ:
 

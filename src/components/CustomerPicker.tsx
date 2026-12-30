@@ -31,8 +31,7 @@ export default function CustomerPicker({ outletId, data, value, onChange, onSave
   const cur = value.info;
   const missing = cur && !cur.far ? missingInfo(cur).join(', ') : '';
   return (
-    <section className="card">
-      <div className="h2">Khách hàng</div>
+    <section className="card" aria-label="Khách hàng" style={{ gap: 8, padding: '10px 16px' }}>
       {cur ? (
         <>
           <div className="row" style={{ gap: 10, padding: '10px 12px', border: '1.5px solid var(--brand)', borderRadius: 14 }}>
@@ -49,17 +48,13 @@ export default function CustomerPicker({ outletId, data, value, onChange, onSave
         <>
           <label className="input-wrap">
             <Icon name="user" size={20} style={{ color: 'var(--ink-muted)' }} />
-            <input value={value.name} onChange={(e) => onChange({ name: e.target.value, info: null })} placeholder="Tên hoặc số điện thoại" aria-label="Tên hoặc số điện thoại khách" maxLength={60} autoComplete="off" enterKeyHint="done" style={{ textAlign: 'left' }} />
+            <input value={value.name} onChange={(e) => onChange({ name: e.target.value, info: null })} placeholder="Khách lẻ, hoặc gõ tên, số ĐT" aria-label="Tên hoặc số điện thoại khách" maxLength={60} autoComplete="off" enterKeyHint="done" style={{ textAlign: 'left' }} />
             {value.name && <button type="button" className="icon-btn" style={{ width: 32, height: 32 }} aria-label="Xóa tên khách" onClick={() => onChange(NO_CUSTOMER)}><Icon name="x" size={18} sw={2} /></button>}
           </label>
-          {!q && <span className="xs muted">Để trống nếu là khách lẻ.</span>}
           {!q && hits.length > 0 && (
-            <>
-              <span className="xs strong muted">Khách quen gần đây</span>
-              <div className="chips wrap">
-                {hits.map((c) => <button key={c.id} type="button" className="chip" style={{ minHeight: 36, fontSize: 14 }} onClick={() => pick(c)}>{c.name}</button>)}
-              </div>
-            </>
+            <div className="cust-recent" role="group" aria-label="Khách quen gần đây">
+              {hits.map((c) => <button key={c.id} type="button" className="chip" onClick={() => pick(c)}><span>{c.name}</span></button>)}
+            </div>
           )}
           {q && (hits.length > 0 || data?.on) && (
             <div className="suggest-list" role="listbox" aria-label="Khách có sẵn">

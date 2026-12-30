@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, Navigate } from 'react-router-dom';
 import { useApp } from '../lib/app';
 import { supabase } from '../lib/supabase';
+import { bagChange } from '../lib/bags';
 import { ddmm, timeHM, vnd, vnDay } from '../lib/format';
 import { Empty, Icon, Loading } from '../components/ui';
 
@@ -75,8 +76,8 @@ export function OrderChangesList() {
                         {r.action === 'cancel' && <span className="small">{lineText(o.lines)}{discOf(o)} · {vnd(o.total_vnd || 0)}</span>}
                         {r.action === 'edit' && (
                           <>
-                            <span className="small"><span className="muted">Trước:</span> {lineText(o.lines)}{discOf(o)}{giftOf(o, n)} · {vnd(o.total_vnd || 0)}</span>
-                            <span className="small"><span className="muted">Sau:</span> {lineText(n.lines)}{discOf(n)}{giftOf(n, o)} · {vnd(n.total_vnd || 0)}</span>
+                            <span className="small"><span className="muted">Trước:</span> {lineText(o.lines)}{discOf(o)}{giftOf(o, n)}{bagChange(o, n)} · {vnd(o.total_vnd || 0)}</span>
+                            <span className="small"><span className="muted">Sau:</span> {lineText(n.lines)}{discOf(n)}{giftOf(n, o)}{bagChange(n, o)} · {vnd(n.total_vnd || 0)}</span>
                           </>
                         )}
                         {r.action === 'card' && <span className="small">Khách đưa {n.card_count} card. Cộng vào kho: {o.card_returned} → {n.card_returned}.</span>}
