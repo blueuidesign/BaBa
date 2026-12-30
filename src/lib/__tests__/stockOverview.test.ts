@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { countItems, coverText, missingStates, overviewTotals, supplyQty, supplyRows, withLow, type OverviewItem, type StockOverview } from '../stockOverview';
+import { countItems, coverText, missingStates, supplyQty, supplyRows, withLow, type OverviewItem, type StockOverview } from '../stockOverview';
 import type { StockRow } from '../data';
 
 const item = (p: Partial<OverviewItem>): OverviewItem => ({ ingredient_id: 'dieu', name: 'Hạt điều', unit: 'g', raw_label: 'Chỉ ngâm', prep_label: null, prep_next: null, ready_label: 'đã ngâm', has_ready: true, soaked_id: null, ready_id: 'dieu2', frozen_id: null, dry: 0, soaked: 0, ready: 189, frozen: 0, ratio: 1.3, total_raw: 145, use_raw: 100, low: false, lots: [], ...p });
@@ -17,9 +17,6 @@ describe('tồn kho (0194, TK07, TK10–TK19)', () => {
   it('bếp lấy sắp thiếu theo mức tối thiểu, chi nhánh theo máy chủ', () => {
     expect(withLow(view(), stock).map((i) => i.low)).toEqual([false, true]);
     expect(withLow(view({ kitchen: true }), stock).map((i) => i.low)).toEqual([true, false]);
-  });
-  it('thẻ Trang chủ: cộng phần dương, đếm ly', () => {
-    expect(overviewTotals(view(), stock)).toEqual({ low: ['Đậu đỏ', 'Tem'], raw: 2, pack: 1, packUnknown: 1, ready: 189, frozen: 292, cups: 7 });
   });
   it('đủ mấy ngày tính trên gam sẵn dùng', () => {
     expect(coverText(item({}))).toBe('đủ khoảng 1 ngày');

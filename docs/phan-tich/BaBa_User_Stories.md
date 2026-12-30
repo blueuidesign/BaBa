@@ -285,7 +285,7 @@ Là chủ cơ sở, tôi ghi bù được đơn quên ghi vào đúng ngày đã
 - Mỗi loại ghi rõ sơ chế là làm gì, sẵn dùng là gì (vd đậu đỏ: ngâm, rồi hấp).
 - Loại sắp thiếu xếp trước, tô cam. Hạt ở chi nhánh sắp thiếu khi không đủ bán 2 ngày; vật tư theo mức tối thiểu.
 - Danh sách dài thì thu gọn, có "Hiện thêm N nguyên liệu" và "Thu gọn".
-- Trang chủ chi nhánh có thẻ Thông tin kho như bếp.
+- Trang chủ chi nhánh và bếp có dòng menu Thông tin kho mở màn này, không ghi loại nào đang thiếu (Tùng 30/12 15:15).
 
 **Ngoại lệ**
 - Chưa đủ 14 ngày dữ liệu: tính theo số ngày có, ghi "ước theo N ngày"; dưới 3 ngày thì không hiện số ngày, chỉ so với mức tối thiểu.
