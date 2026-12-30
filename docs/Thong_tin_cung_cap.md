@@ -10,6 +10,7 @@ Sổ ghi thông tin gốc, theo quy tắc trong `CLAUDE.md` (Tùng 07/12/2026): 
 
 | Ngày | Ai | Nội dung |
 | --- | --- | --- |
+| 30/12/2026 11:05 | Tùng (túi giữ nhiệt) | "cần thêm vào màn hình bán hàng cho chọn có dùng túi giữ nhiệt hay không, cùng một kiểu với chọn quà tặng, chọn số lượng cho túi giữ nhiệt, mặc định là 0 túi. Tự thiết kế ra icon túi giữ nhiệt nhé. mỗi túi là 10 sẽ tính vào chi phí của đơn, không phải chi phí của món, giống như là túi 1/2 ly ấy. Sau đó hiển thị cả trong báo cáo tháng nhé." | Đã thiết kế GN01–GN06, `docs/phan-tich/Thiet_ke_tui_giu_nhiet_v0.1.md`; chờ duyệt, chưa code. Claude hiểu "10" là 10.000 đ |
 | 29/12/2026 21:32 | Tùng (tặng quà) | "đúng, và mặc định là 1 nhé"; "sau đó đưa lên app" (trả lời câu hỏi màn ghi đơn mới có chọn số giống màn Sửa đơn không) | Làm ở cả hai màn, đơn mới mặc định 1 phần, sửa đơn cũ giữ số đã lưu; 0234 chạy production 29/12, PR 333 |
 | 29/12/2026 21:20 | Tùng (tặng quà) | "Chỗ này cho cọn số nhé", kèm ảnh màn Sửa đơn khoanh công tắc bật, tắt ở thẻ "Tặng 1 phần quà" | Claude hiểu "cọn" là "chọn". Đã duyệt 21:32, đã làm (PR 333): thay công tắc bằng nút −, + để chọn số phần (TQ14, TQ15; 0234) |
 | 28/12/2026 20:33 | Tùng | "Tại sao lại chưa rõ còn bao nhiêu ml đường, kho bao nhiêu thì hiện ra thôi" | Đã code: dòng phụ Nấu nước đường luôn hiện số trên sổ kho, kể cả 0 và số âm; bỏ câu "Chưa rõ còn bao nhiêu ml" (thay phần đó của dòng 11:27) |

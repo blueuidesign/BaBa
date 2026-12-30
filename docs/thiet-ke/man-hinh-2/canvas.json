@@ -1332,6 +1332,48 @@
    "w": 390,
    "h": 844,
    "title": "TQ15 · Sửa đơn: chọn số phần quà"
+  },
+  "GN01.dc.html": {
+   "x": 7520,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "GN01 · Rà soát đơn: có sẵn 0 túi"
+  },
+  "GN02.dc.html": {
+   "x": 7990,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "GN02 · Rà soát đơn: bấm + chọn 1 túi"
+  },
+  "GN03.dc.html": {
+   "x": 8460,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "GN03 · Sửa đơn: đổi số túi"
+  },
+  "GN04.dc.html": {
+   "x": 8930,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "GN04 · Chi tiết đơn"
+  },
+  "GN05.dc.html": {
+   "x": 9400,
+   "y": 0,
+   "w": 390,
+   "h": 1386,
+   "title": "GN05 · Báo cáo tháng: số túi và tiền túi"
+  },
+  "GN06.dc.html": {
+   "x": 9870,
+   "y": 0,
+   "w": 390,
+   "h": 1330,
+   "title": "GN06 · Chi tiết giá vốn: nằm cùng túi 1, 2 ly"
   }
  },
  "order": [
@@ -1514,7 +1556,13 @@
   "PG42.dc.html",
   "PG43.dc.html",
   "TQ14.dc.html",
-  "TQ15.dc.html"
+  "TQ15.dc.html",
+  "GN01.dc.html",
+  "GN02.dc.html",
+  "GN03.dc.html",
+  "GN04.dc.html",
+  "GN05.dc.html",
+  "GN06.dc.html"
  ],
  "notes": {
   "row_chua_nhan_hang": {
@@ -1684,6 +1732,13 @@
    "text": "TQ14–TQ15 · ĐÃ LÀM 29/12 (0234): nút −, + thay công tắc bật, tắt (Tùng 29/12 21:20). Số mẫu",
    "kind": "title1",
    "maxW": 860
+  },
+  "row_tui_giu_nhiet": {
+   "x": 7520,
+   "y": -300,
+   "text": "GN01–GN06 · CHỜ DUYỆT 30/12: chọn số túi giữ nhiệt, 10.000 đ một túi, tính vào giá vốn của đơn (Tùng 30/12 11:05). Số mẫu",
+   "kind": "title1",
+   "maxW": 2740
   }
  },
  "designSystems": []
