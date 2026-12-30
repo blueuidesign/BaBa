@@ -10,6 +10,9 @@ Sổ ghi thông tin gốc, theo quy tắc trong `CLAUDE.md` (Tùng 07/12/2026): 
 
 | Ngày | Ai | Nội dung |
 | --- | --- | --- |
+| 30/12/2026 15:15 | Tùng (Trang chủ chậm) | "còn tính thừa gì khác thì sửa lại" | Duyệt sửa các chỗ tính thừa đã nêu: quyền đọc kiểm một lần, phép tính kho gom một lần (0236), Trang chủ bớt lượt tải |
+| 30/12/2026 15:15 | Tùng | "phần menu trên trang chủ liên quan đến kho không cần hiển thị chi tiết cái nào đang thiếu nhé, làm manu bình thường là được" | Đã làm: Thông tin kho thành một dòng menu ở chi nhánh và bếp |
+| 30/12/2026 14:49 | Tùng | "rà soát lại cho tôi tại sao trang chủ bây giờ đang load chậm nhé" | Đã tìm: hai phép tính kho làm thừa ở database, Trang chủ chờ đủ mọi phần mới hiện. Sửa ở 0236 |
 | 30/12/2026 14:01 | Tùng (túi theo đơn) | "sau đó code nhé" | Duyệt thiết kế GN01–GN08 và T1–T7; code xong, migration 0235, PR 334 |
 | 30/12/2026 14:01 | Tùng (túi theo đơn) | "khách thì để tối đa 3 dòng nhé, không cho cuộn ngang. Còn vẫn để ghi chú cho phần đánh dấu nguồn tiền." | Đã làm ở Rà soát đơn và Sửa đơn, PR 334 |
 | 30/12/2026 13:57 | Tùng | "tôi thấy đang thiếu không gian chiều dọc, có xem phần nào thu gọn được không? Phần thêm giảm giá có thể thiết kế như nào đó để gọn hơn. các dòng túi đựng cũng thế" (Rà soát đơn) | Đã làm bản gọn ở Rà soát đơn, Sửa đơn (duyệt 14:01), PR 334 |
