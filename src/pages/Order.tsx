@@ -12,10 +12,12 @@ import { callOrQueue, enqueue, type QueuedCall } from '../lib/queue';
 import { errorText } from '../lib/supabase';
 import { ddmm, timeHM, uuid, vnd, vnToday, weekdayLabel } from '../lib/format';
 import { Bottle, Cup, Header, Icon, Loading, Nav, SugarLess, confirmDialog } from '../components/ui';
-import { allocate, cardBack, cardLabel, cardOff, discChip, discLabel, discPayload, discTotal, lineLabel, totalDiscError, unitsOf, type Disc } from '../lib/discount';
+import { allocate, cardBack, cardLabel, cardOff, discChip, discShort, discLabel, discPayload, discTotal, lineLabel, totalDiscError, unitsOf, type Disc } from '../lib/discount';
 import { useCardOff } from '../lib/cardOff';
 import { giftOn, useGiftProgram } from '../lib/giftPack';
 import { GiftPackBox } from '../components/GiftPack';
+import { bagsOf, type BagPick } from '../lib/bags';
+import { BagBox } from '../components/Bags';
 import DiscountPicker from '../components/DiscountPicker';
 import { PaidWhenField, SaleDaySheet, useSaleTiming } from '../components/PaidWhen';
 import { Pair, col } from '../components/FundBits';
@@ -50,6 +52,8 @@ export default function Order() {
   const [reason, setReason] = useState('');
   const giftProgram = useGiftProgram(outlet?.id);
   const [giftPack, setGiftPack] = useState(1); // số phần quà tặng kèm (0208, 0234), có sẵn 1 cho từng đơn
+  const [bagPick, setBagPick] = useState<BagPick>(null); // túi 1, 2 ly tự chọn (0235); null = theo số ly
+  const [cool, setCool] = useState(0); // túi giữ nhiệt, mặc định 0
   const [discOpen, setDiscOpen] = useState(false);
   // Ghi đơn hai bước: 'pick' chọn món → 'review' rà soát, nhận tiền, tên khách → lưu
   const [step, setStep] = useState<'pick' | 'review'>('pick');
@@ -162,6 +166,7 @@ export default function Order() {
   const otherOff = discErr ? 0 : discTotal(dLines, dSel);
   const disc = discErr ? 0 : otherOff + cardOff(card); // tổng giảm: giảm giá khác + card
   const discParts = ks.reduce((a, b) => a + b, 0);
+  const bags = bagsOf(bottles, bagPick);
   const discText = discChip(dSel, discParts, bottles, card.count);
   /** Dòng giảm dưới từng món chỉ hiện khi giảm một số phần (Tùng 22/12 10:38) */
   const someOnly = !!dSel && dSel.kind !== 'order' && discParts < bottles;
@@ -301,6 +306,7 @@ export default function Order() {
         ...(askWhen ? paidPayload(when) : {}),
         ...pickPayload(cust, data?.customers?.rows || []),
         ...(hasGiftPack ? { gift_packs: giftPack } : {}),
+        bag_1: bags.one, bag_2: bags.two, bag_cool: cool,
         ...(disc > 0 && !isGift ? { ...discPayload(discount, bottles, reason), ...(card.count ? { card_count: card.count, card_returned: cardBack(card), discount_reason: reason.trim() || null } : {}) } : {})
       }
     };
@@ -316,6 +322,8 @@ export default function Order() {
     setPay(null);
     setWhen(null);
     setGiftPack(1);
+    setBagPick(null);
+    setCool(0);
     setCust(NO_CUSTOMER);
     setErr(null);
     setStep('pick');
@@ -427,33 +435,34 @@ export default function Order() {
     const PAYS: [typeof pay, string][] = [['cash', 'Tiền mặt'], ['transfer', 'C.khoản'], ['gift', 'Tặng']];
     return (
       <div className="screen">
-        <Header title="Rà soát đơn" sub={`${outlet.name} · chưa lưu`} back={() => { setErr(null); setStep('pick'); }}
+        <Header title="Rà soát đơn" sub={saleDays?.can_pick && !past
+            ? <>{outlet.name} · bán hôm nay {ddmm(today)} <button type="button" className="sub-link" aria-label="Đổi ngày bán" onClick={() => setDayOpen(true)}>Đổi ›</button></>
+            : `${outlet.name} · chưa lưu`} back={() => { setErr(null); setStep('pick'); }}
           right={<button type="button" className="icon-btn" aria-label="Hủy đơn đang ghi" onClick={cancelOrder}><Icon name="x" size={24} sw={2} /></button>} />
-        <main className="main with-bar" style={{ paddingBottom: 110 }}>
-          {saleDays?.can_pick && (past ? (
+        <main className="main with-bar order-tight" style={{ paddingBottom: 110 }}>
+          {saleDays?.can_pick && past && (
             <section className="alert warn" style={{ alignItems: 'center', padding: '8px 14px' }}><Icon name="calendar" size={20} />
               <span style={{ flex: 1, ...col(1) }}><b>Ghi bù cho {weekdayLabel(past)}</b>{dayInfo?.counted_at && <span className="xs">Két đã kiểm {timeHM(dayInfo.counted_at)}</span>}</span>
               <button type="button" style={LINK} onClick={() => setDayOpen(true)}>Đổi ›</button>
             </section>
-          ) : (
-            <section className="card" style={{ padding: '6px 16px' }}>
-              <div className="row" style={{ gap: 10, minHeight: 40 }}><Icon name="calendar" size={20} style={{ color: 'var(--ink-muted)' }} />
-                <span className="grow">Ngày bán: <b>Hôm nay, {ddmm(today)}</b></span><button type="button" style={LINK} onClick={() => setDayOpen(true)}>Đổi ›</button></div>
-            </section>
-          ))}
+          )}
           {past && !dayPrices && (priceErr === priceKey
             ? <div className="row between" style={{ gap: 8 }}><span className="err">Chưa tải được giá ngày {ddmm(past)}.</span><button type="button" className="btn secondary sm" onClick={() => setTries((n) => n + 1)}>Thử lại</button></div>
             : <Loading />)}
-          <section className="card" style={{ gap: 8 }}>
-            <div className="row between" style={{ alignItems: 'baseline' }}>
-              <span className="strong muted">{partsLabel}</span>
-              <span className="num" style={{ fontSize: 26, fontWeight: 700 }}>{vnd(total)}</span>
+          <section className="card" style={{ gap: 6, padding: '12px 16px' }}>
+            <div className="row" style={{ minHeight: 38 }}>
+              <span className="strong muted" style={{ flexShrink: 0, maxWidth: '40%' }}>{partsLabel}</span>
+              {!isGift && (
+                <button type="button" className={`disc-chip ${discount || card.count ? 'on' : ''}`} onClick={() => { setErr(null); setDiscOpen(true); }}>
+                  <Icon name="tag" size={15} />{discShort(discText)}
+                </button>
+              )}
+              <span className="grow num" style={{ fontSize: 'clamp(21px, 6.4vw, 25px)', lineHeight: '34px', fontWeight: 700, textAlign: 'right', whiteSpace: 'nowrap', minWidth: 'max-content' }}>{vnd(total)}</span>
             </div>
             {disc > 0 && !isGift && (
               <>
-                <div className="row between xs num muted"><span>Tạm tính</span><span>{vnd(gross)}</span></div>
-                {otherOff > 0 && <div className="row between xs num strong" style={{ color: 'var(--ink-brand)' }}><span>{discLabel(dSel, discParts, bottles)}</span><span>− {vnd(otherOff)}</span></div>}
-                {card.count > 0 && <div className="row between xs num strong" style={{ color: 'var(--ink-brand)' }}><span>{cardLabel(card.count)}</span><span>− {vnd(cardOff(card))}</span></div>}
+                <div className="row between xs num"><span className="muted">Tạm tính {vnd(gross)}</span><span className="strong" style={{ color: 'var(--ink-brand)' }}>− {vnd(disc)}</span></div>
+                {otherOff > 0 && card.count > 0 && <div className="xs num" style={{ color: 'var(--ink-brand)' }}>{discLabel(dSel, discParts, bottles)} {vnd(otherOff)} · {cardLabel(card.count)} {vnd(cardOff(card))}</div>}
                 {card.count > 0 && (
                   <div className="row between xs num"><span className="muted">Cộng vào kho {cardBack(card)} card</span>
                     {cardBack(card) < card.count && <span className="strong" style={{ color: 'var(--warn)' }}>{card.count - cardBack(card)} rách, hỏng</span>}</div>
@@ -463,7 +472,7 @@ export default function Order() {
             <div style={{ height: 1, background: 'var(--border)' }} />
             {rows.map((r, i) => (
               <div key={r.key}>
-                <div className="row" style={{ gap: 10, minHeight: 32, cursor: r.custom ? 'pointer' : undefined }}
+                <div className="row" style={{ gap: 10, minHeight: 28, cursor: r.custom ? 'pointer' : undefined }}
                   role={r.custom ? 'button' : undefined} tabIndex={r.custom ? 0 : undefined}
                   onClick={r.custom ? () => setBfEdit({ pick: r.custom!, isNew: false }) : undefined}>
                   {r.container === 'coc' ? <Cup color={r.p.color} size={24} /> : <Bottle color={r.p.color} size={24} />}
@@ -482,19 +491,16 @@ export default function Order() {
                 )}
               </div>
             ))}
-            {!isGift && (
-              <button type="button" className={`chip ${discount || card.count ? 'on' : ''}`} style={{ alignSelf: 'flex-start', minHeight: 34, fontSize: 13 }} onClick={() => { setErr(null); setDiscOpen(true); }}>
-                <Icon name="tag" size={15} /> {discount || card.count ? `${discText} · sửa` : 'Thêm giảm giá'}
-              </button>
-            )}
             {discErr && <span className="err">{discErr}</span>}
           </section>
 
           {hasGiftPack && <GiftPackBox n={giftPack} onChange={setGiftPack} />}
 
-          <section className="card">
+          <BagBox parts={bottles} {...bags} cool={cool} onChange={(k, v) => (k === 'cool' ? setCool(v) : setBagPick({ ...bags, [k]: v, parts: bottles }))} />
+
+          <section className="card" style={{ gap: 8, padding: '12px 16px' }}>
             <div className="h2">Nhận tiền</div>
-            <div className="seg3" role="radiogroup" aria-label="Nhận tiền">
+            <div className="seg3 low" role="radiogroup" aria-label="Nhận tiền">
               {PAYS.map(([k, l]) => (
                 <button key={k} type="button" role="radio" aria-checked={pay === k} className={`${pay === k ? 'on' : ''} ${k === 'gift' ? 'gift' : ''}`} onClick={() => setPay(pay === k ? null : k)}>
                   {pay === k && <Icon name="check" size={16} sw={2.6} />}{l}

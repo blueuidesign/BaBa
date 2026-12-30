@@ -600,3 +600,27 @@ html, body { touch-action: pan-x pan-y; }
 
 /* Số gợi ý trong ô nhập mờ hẳn để không nhầm với số đã gõ (Tùng 28/12 14:22) */
 .ghost-ph::placeholder { color: #bdbdb7; font-weight: 400; font-size: 13px; opacity: 1; }
+
+/* Ba loại túi trên một hàng (GN01–GN08): cột chia đều, vạch ngăn, nút 40px */
+.card.bag-box { flex-direction: row; gap: 3px; padding: 10px 6px; }
+.bag-box > div { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.bag-box > div + div { border-left: 1px solid var(--border); padding-left: 3px; }
+.bag-box .bag-name { display: flex; align-items: center; gap: 5px; font-size: 13px; line-height: 18px; font-weight: 600; white-space: nowrap; }
+.bag-box .off { color: var(--ink-muted); }
+.bag-box .off .stepper button:first-child { opacity: 0.4; }
+.bag-box .stepper { gap: 0; }
+.bag-box .stepper button { width: 40px; height: 40px; }
+.bag-box .stepper .val { min-width: 24px; font-size: 18px; }
+@media (max-width: 359px) { .bag-box .stepper button { width: 36px; } .bag-box .stepper .val { min-width: 20px; } .bag-box .bag-name { font-size: 12px; gap: 3px; } }
+/* Màn Rà soát đơn, Sửa đơn thu gọn (Tùng 30/12 13:57) */
+.main.order-tight { gap: 10px; padding-top: 12px; }
+.seg3.low button { min-height: 46px; }
+.disc-chip { display: inline-flex; align-items: center; gap: 5px; min-height: 34px; padding: 4px 11px; border-radius: 17px; border: 1px solid var(--border); background: var(--bg-100); color: var(--ink); font: inherit; font-size: 13px; line-height: 18px; font-weight: 600; cursor: pointer; text-align: left; }
+@media (max-width: 359px) { .disc-chip { padding: 4px 8px; font-size: 12px; } }
+.disc-chip.on { background: var(--ok-bg); border-color: var(--brand); color: var(--ink-brand); }
+.disc-chip svg { flex-shrink: 0; }
+/* Khách quen: tối đa 3 dòng, không cuộn ngang (Tùng 30/12 14:01) */
+.cust-recent { display: flex; flex-wrap: wrap; gap: 6px; max-height: 114px; overflow: hidden; }
+.cust-recent .chip { min-height: 34px; height: 34px; max-width: 100%; border-width: 1px; }
+.cust-recent .chip > span { overflow: hidden; text-overflow: ellipsis; }
+.sub-link { border: 0; background: transparent; padding: 10px 12px 10px 4px; margin: -10px -12px -10px -2px; font: inherit; font-weight: 700; color: var(--ink-brand); cursor: pointer; }

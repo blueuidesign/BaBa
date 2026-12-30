@@ -111,6 +111,9 @@ export function discChip(d: Disc, discParts: number, totalParts: number, cards: 
   return cards ? `${l.replace(' · cả đơn', '')} · ${cards} card` : l;
 }
 
+/** Chữ trên nút Giảm giá ở thẻ đơn thu gọn (Tùng 30/12 13:57): giảm cả đơn thì khỏi ghi, dòng Tạm tính ngay dưới đã có số tiền. */
+export const discShort = (text: string) => text.replace(' · cả đơn', '');
+
 /** Phần gửi lên máy chủ. Chọn số phần bằng hoặc hơn cả đơn thì coi như giảm cả đơn. */
 export function discPayload(d: Disc, totalParts: number, reason: string) {
   if (!d) return {};

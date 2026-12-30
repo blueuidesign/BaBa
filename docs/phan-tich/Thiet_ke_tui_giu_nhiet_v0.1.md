@@ -1,6 +1,6 @@
-# Túi đựng theo đơn (túi 1 ly, túi 2 ly, túi giữ nhiệt) · thiết kế v0.3 (30/12/2026)
+# Túi đựng theo đơn (túi 1 ly, túi 2 ly, túi giữ nhiệt) · thiết kế v1.0 (30/12/2026)
 
-Trạng thái: **chờ Tùng duyệt, chưa code.** Màn GN01–GN08, canvas https://claude.ai/artifact/GDzCYTyrA1Zi2VkVFJDWYa. Số trên hình là số mẫu.
+Trạng thái: **Tùng duyệt 30/12/2026 14:01, đã code (migration 0235, PR 334).** Màn GN01–GN08, canvas https://claude.ai/artifact/GDzCYTyrA1Zi2VkVFJDWYa. Số trên hình là số mẫu.
 
 ## Yêu cầu gốc (Tùng, 30/12/2026 11:05)
 
@@ -31,8 +31,8 @@ Bổ sung (Tùng, 30/12/2026 13:05):
 - Giảm giá: nút nhỏ nằm cùng hàng với số chai và tổng tiền. Có giảm thì nút ghi "Giảm 10%", bên dưới có dòng tạm tính và số tiền giảm.
 - Túi đựng: ba loại trên một hàng, mỗi loại một cột có tên và nút −, + (40 px). Bỏ tiêu đề và nút "Chọn lại tự động".
 - Ngày bán (chỉ chủ và admin thấy): bỏ thẻ riêng, đưa lên dòng dưới tiêu đề, bấm "Đổi ›". Ghi bù ngày cũ thì vẫn hiện băng vàng như hiện nay.
-- Nhận tiền: câu ghi chú rút lại còn một dòng ngắn cạnh tiêu đề. Các câu quan trọng (đơn tặng, chuyển khoản ghi bù) vẫn hiện khi chọn.
-- Khách hàng: bỏ tiêu đề và câu "Để trống nếu là khách lẻ", đưa ý đó vào chữ gợi ý trong ô; khách quen nằm trên một hàng, vuốt ngang.
+- Nhận tiền: giữ nguyên câu ghi chú dưới các nút (Tùng 14:01), chỉ hạ chiều cao nút còn 46 px.
+- Khách hàng: bỏ tiêu đề và câu "Để trống nếu là khách lẻ", đưa ý đó vào chữ gợi ý trong ô; khách quen tự xuống dòng, tối đa 3 dòng, không cuộn ngang (Tùng 14:01).
 
 ## Đã tra trong app và dữ liệu (30/12/2026)
 
@@ -45,6 +45,15 @@ Bổ sung (Tùng, 30/12/2026 13:05):
 - **T2** Theo cách của túi 1, 2 ly: nằm trong Giá vốn hàng đã bán; đơn Tặng thì vào Hao hụt; hủy, sửa đơn thì kho theo.
 - **T3** Dùng mặt hàng "Túi giữ nhiệt lớn" có sẵn. Đơn cũ không tính lại.
 - **T4** Số có sẵn giữ như app đang tự trừ: số túi 2 ly = số ly chia 2, lẻ một ly thì thêm một túi 1 ly. Túi giữ nhiệt không tự làm giảm túi 1, 2 ly; người bán tự bớt nếu không dùng. (Thay câu hỏi T4 của bản 0.1)
-- **T5** Đơn 1 ly không có túi 2 ly. Số túi thì đơn nào cũng đổi được, kể cả đơn 1 ly, về 0 khi khách không lấy túi. (Claude hiểu từ câu của Tùng, chờ duyệt)
-- **T6** Đổi số ly của đơn thì túi 1, 2 ly tính lại theo số ly mới; số túi giữ nhiệt giữ nguyên. (chờ duyệt)
+- **T5** Đơn 1 ly không có túi 2 ly. Số túi thì đơn nào cũng đổi được, kể cả đơn 1 ly, về 0 khi khách không lấy túi. (Tùng duyệt 14:01)
+- **T6** Đổi số ly của đơn thì túi 1, 2 ly tính lại theo số ly mới; số túi giữ nhiệt giữ nguyên. (Tùng duyệt 14:01)
 - **T7** Đơn cũ không đổi: vẫn hiện số túi app đã trừ lúc bán.
+
+## Cách làm trong app (0235)
+
+- `orders.bag_1`, `bag_2`, `bag_cool`: số túi của đơn; null là đơn trước 0235 hoặc đơn bổ sung cuối ngày. `_set_order_bags` ghi số trước khi `_apply_sale_stock` trừ kho.
+- Vật tư "Túi giữ nhiệt lớn" có mã `tui_giu_nhiet`, giá chuẩn 10.000 đ có hiệu lực từ 23/12/2026 để đơn ghi bù 7 ngày cũng có giá.
+- App: `src/lib/bags.ts`, `src/components/Bags.tsx`. Chi tiết đơn đọc `fn_order_bags` (số túi đã trừ kho thật). Báo cáo đọc `cool_bag_qty`, `cool_bag_cost`, là phần nằm trong giá vốn, không trừ thêm lần nữa.
+- Thẻ "Túi giữ nhiệt đã dùng" đếm cả đơn Tặng; dòng "Gồm túi giữ nhiệt" dưới Giá vốn thì không, vì túi của đơn Tặng nằm ở Hao hụt.
+- Sửa đơn: phần Giảm giá và Ngày bán cũng thu gọn như Rà soát đơn; chọn giảm giá mở bảng từ dưới lên.
+- Kiểm thử: `tests/db/t_235_tui_theo_don.sql`, `src/lib/__tests__/bags.test.ts`.

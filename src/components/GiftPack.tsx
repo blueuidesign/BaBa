@@ -13,7 +13,7 @@ export function GiftThumb({ size = 44, off }: { size?: number; off?: boolean }) 
 export function GiftPackBox({ n, onChange }: { n: number; onChange: (v: number) => void }) {
   const on = n > 0;
   return (
-    <section className="card" style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: '8px 8px' }}>
+    <section className="card" style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: '6px 8px' }}>
       <GiftThumb off={!on} />
       <span className="grow">
         <span className="strong" style={{ display: 'block', color: on ? undefined : 'var(--ink-muted)' }}>{on ? `Tặng ${num(n)} phần quà` : 'Không tặng quà'}</span>

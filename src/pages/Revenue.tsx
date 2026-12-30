@@ -8,6 +8,7 @@ import { GROUP_COLOR, monthLabel } from '../lib/reports';
 import { addDays, addMonths, rangeOf, type Range } from '../lib/period';
 import UnpaidOrders from '../components/UnpaidOrders';
 import { GiftCostLine, GiftPackReport } from '../components/GiftPack';
+import { CoolBagLine, CoolBagReport } from '../components/Bags';
 import TopCustomers from './TopCustomers';
 import { supabase } from '../lib/supabase';
 import { useLoad } from '../lib/data';
@@ -342,6 +343,7 @@ function RevenueInner({ chips }: { chips?: ReactNode }) {
 
             {canManage && range === 'month' && !picked && outlet.model !== 'KITCHEN' && <UnpaidOrders from={from} to={to} off={off} onOpen={() => { if (viewing) selectOutlet(outlet.id); }} />}
             {(range === 'day' || range === 'month') && !picked && outlet.model !== 'KITCHEN' && <GiftPackReport from={from} to={to} />}
+            {(range === 'day' || range === 'month') && !picked && outlet.model !== 'KITCHEN' && <CoolBagReport from={from} to={to} />}
             {!picked && data!.discount > 0 && (
               <Link to={`/bao-cao/giam-gia?tu=${from}&den=${lastDay}`} className="card list-row" style={{ textDecoration: 'none', color: 'inherit' }}>
                 <span className="grow small">Giảm giá trong kỳ <span className="muted">· card, phần trăm, theo tiền</span></span>
@@ -357,6 +359,7 @@ function RevenueInner({ chips }: { chips?: ReactNode }) {
                 </div>
                 <div className="pl-line"><span>Doanh thu</span><span>{vnd(N!.revenue)}</span></div>
                 <Link className="pl-line pl-link" to={`/bao-cao/gia-von?${new URLSearchParams({ tu: from, den: lastDay, nhan: range === 'all' && !custOn ? 'Toàn bộ' : rangeLabel }).toString()}`}><span>Giá vốn hàng đã bán <Icon name="chev" size={14} sw={2.4} /></span><span>− {vnd(N!.cogs)}</span></Link>
+                <CoolBagLine qty={N!.cool_bag_qty} cost={N!.cool_bag_cost} />
                 <div className="pl-line"><span>Lãi gộp<small>{pct(N!.gross, N!.revenue)}% doanh thu</small></span><span>{money(N!.gross)}</span></div>
                 <GiftCostLine qty={N!.gift_pack_qty} cost={N!.gift_pack_cost} />
                 <div className="pl-line"><span>Hao hụt</span><span>− {vnd(N!.loss)}</span></div>
@@ -403,6 +406,7 @@ function RevenueInner({ chips }: { chips?: ReactNode }) {
                 <span className="h2">Lãi gộp {periodLabel}</span>
                 <div className="pl-line"><span>Doanh thu</span><span>{vnd(prof.g.revenue)}</span></div>
                 <Link className="pl-line pl-link" to={`/bao-cao/gia-von?${new URLSearchParams({ tu: from, den: lastDay, nhan: range === 'all' && !custOn ? 'Toàn bộ' : rangeLabel }).toString()}`}><span>Giá vốn hàng đã bán <Icon name="chev" size={14} sw={2.4} /></span><span>− {vnd(prof.g.cogs)}</span></Link>
+                <CoolBagLine qty={prof.g.cool_bag_qty} cost={prof.g.cool_bag_cost} />
                 {packCost > 0 && <div className="pl-line"><span>Lãi gộp<small>{pct(prof.g.revenue - prof.g.cogs, prof.g.revenue)}% doanh thu</small></span><span>{money(prof.g.revenue - prof.g.cogs)}</span></div>}
                 <GiftCostLine qty={prof.g.gift_pack_qty} cost={packCost} />
                 <div className="pl-total">

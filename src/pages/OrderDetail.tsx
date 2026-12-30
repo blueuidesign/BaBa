@@ -11,6 +11,8 @@ import { PaidWhenSheet } from '../components/PaidWhen';
 import { saleTime, setOrderPay, useSaleDays } from '../lib/backdate';
 import CardReturned from '../components/CardReturned';
 import { GiftThumb } from '../components/GiftPack';
+import { BagIcon } from '../components/Bags';
+import { bagKey, bagsText, bagsVnd, type OrderBag } from '../lib/bags';
 import { usePeople } from '../lib/waste';
 import { Header, Icon, Loading, Nav, confirmDialog, reasonDialog, useToast } from '../components/ui';
 
@@ -33,8 +35,12 @@ export default function OrderDetail() {
         .eq('id', id).maybeSingle();
       if (!data) return null;
       // Lịch sử bản ghi (Tùng 21/12 10:43, L4): ai ghi, đơn hủy lúc nào, lý do gì
-      const rev = await supabase.from('orders').select('id,placed_at,created_at,created_by,reversal_reason').eq('reversal_of', (data as any).id).limit(1);
-      return { ...(data as any), reversedBy: (rev.data || [])[0] || null };
+      // Túi đã trừ kho (0235): đọc từ sổ kho nên đơn cũ cũng có
+      const [rev, bags] = await Promise.all([
+        supabase.from('orders').select('id,placed_at,created_at,created_by,reversal_reason').eq('reversal_of', (data as any).id).limit(1),
+        supabase.rpc('fn_order_bags', { p_order: id })
+      ]);
+      return { ...(data as any), reversedBy: (rev.data || [])[0] || null, bags: (bags.data || []) as OrderBag[], bagsErr: !!bags.error };
     },
     [id, ver]
   );
@@ -163,6 +169,13 @@ export default function OrderDetail() {
                   <GiftThumb size={32} /><span className="grow strong">{o.gift_packs} phần quà</span><span className="small strong" style={{ color: 'var(--ink-brand)' }}>Tặng kèm</span>
                 </div>
               )}
+              {o.bags.length > 0 && (
+                <div className="row" style={{ gap: 10, minHeight: 52, borderBottom: '1px solid var(--border)' }}>
+                  <BagIcon kind={bagKey(o.bags[0].code)} size={32} />
+                  <span className="grow"><span className="strong" style={{ display: 'block' }}>Túi đựng</span><span className="xs muted">{bagsText(o.bags)}</span></span>
+                  <span className="small strong" style={{ color: 'var(--ink-brand)' }}>Không tính tiền</span>
+                </div>
+              )}
               {o.gift_packs === 0 && <div className="xs muted" style={{ paddingTop: 8 }}>Đơn này không tặng quà</div>}
               <div className="row between" style={{ padding: '10px 0 12px' }}><span className="strong">Tổng tiền</span><span className="num strong">{vnd(o.total_vnd)}</span></div>
             </section>
@@ -198,14 +211,18 @@ export default function OrderDetail() {
               // L4 (Tùng 21/12 11:05): chủ xem giá vốn, lãi gộp của đơn. Giá vốn lưu ở từng dòng lúc bán.
               const known = o.order_lines.every((l: any) => l.unit_cost_vnd != null);
               const cogs = Math.round(o.order_lines.reduce((a: number, l: any) => a + l.qty * Number(l.unit_cost_vnd || 0), 0));
+              const bag = bagsVnd(o.bags);
+              const cost = cogs + bag;
               const rev = o.is_gift ? 0 : o.total_vnd;
               return (
                 <section className="card" style={{ display: 'grid', gap: 4 }}>
                   <div className="h2">Giá vốn, lãi gộp</div>
                   <div className="row between small"><span>Doanh thu</span><span className="num">{vnd(rev)}</span></div>
-                  <div className="row between small"><span>Giá vốn{known ? '' : ' (thiếu công thức ở vài món)'}</span><span className="num">− {vnd(cogs)}</span></div>
-                  <div className="row between"><span className="strong">Lãi gộp</span><span className="num strong" style={{ color: rev - cogs < 0 ? 'var(--danger)' : 'var(--ink-brand)' }}>{vnd(rev - cogs)}</span></div>
-                  <span className="xs muted">Giá vốn theo công thức và giá nguyên liệu lúc bán{rev ? `, lãi ${Math.round(((rev - cogs) / rev) * 100)}% doanh thu` : ''}.</span>
+                  <div className="row between small"><span>Giá vốn món{known ? '' : ' (thiếu công thức ở vài món)'}</span><span className="num">− {vnd(cogs)}</span></div>
+                  {bag > 0 && <div className="row between small"><span>Túi đựng</span><span className="num">− {vnd(bag)}</span></div>}
+                  {o.bagsErr && <span className="err">Chưa đọc được tiền túi đựng nên lãi đang cao hơn thật. Mở lại đơn để thử lại.</span>}
+                  <div className="row between"><span className="strong">Lãi gộp</span><span className="num strong" style={{ color: rev - cost < 0 ? 'var(--danger)' : 'var(--ink-brand)' }}>{vnd(rev - cost)}</span></div>
+                  <span className="xs muted">Giá vốn theo công thức và giá nguyên liệu lúc bán{rev ? `, lãi ${Math.round(((rev - cost) / rev) * 100)}% doanh thu` : ''}.</span>
                 </section>
               );
             })()}
