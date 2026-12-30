@@ -28,11 +28,16 @@ Tùng 25/12/2026 15:59: "ghi mọi lỗi của bạn vào một file nào đó n
 15. **App đã đủ số để tự tính chưa mà vẫn bắt người dùng gõ?** Đếm số lần chạm, số ô phải gõ của đường đi thường gặp. (L22)
 16. **Con số trên màn gộp từ mấy nguồn? Người xem có thấy từng nguồn không?** Dòng bị ẩn thì có chỗ nào nói vì sao không? (L26)
 17. **Hai bước dùng cùng một đơn vị có thật là cùng một việc không?** (L25)
+18. **Sổ dài gấp mười lần thì màn này còn nhanh không?** Đo thời gian trên số dòng như thật, nhất là thứ chạy ở Trang chủ. (L28)
+19. **Đã mở màn đó trên app thật, vài lần liền nhau, chưa?** Màn gửi bao nhiêu lệnh cùng lúc? (L29)
 
 ## Các lỗi
 
 | Mã | Ngày | Chuyện gì xảy ra | Vì sao | Cách tránh | Tình trạng |
 | --- | --- | --- | --- | --- | --- |
+| L30 | 30/12/2026 | Rà soát đơn: đơn vừa có chai, ly giấy, ít đường, vừa có card thì số tổng tiền tràn ra mép phải, mất chữ đ (Claude thấy khi quay clip hướng dẫn) | Lúc thu gọn màn ở 0235, phần ghi số món không cho co lại, nên ba phần trên một hàng cộng lại rộng hơn màn 390 px | Hàng có nhiều phần co giãn thì thử với chữ dài nhất từng phần cùng lúc | Đã sửa ở `Order.tsx`, chờ đưa lên app |
+| L28 | 30/12/2026 | Trang chủ mở mất 3–5 giây, có lúc quá giờ và thẻ Cần xử lý biến mất không báo (Tùng 30/12 14:49) | Quyền đọc sổ kho gọi hàm kiểm quyền cho từng dòng nên sổ dài ra thì chậm dần; `fn_stock_overview` (0194) tính lại từ đầu cho từng vật tư, rồi `fn_attention` (0207) gọi lại nguyên hàm đó cho từng chi nhánh; Trang chủ chờ đủ mọi phần mới hiện | Bảng nhiều dòng thì quyền viết `outlet_id in (select my_access_outlets())`, đừng gọi `can_access_outlet` theo dòng. Hàm tính cho cả danh sách thì tính một lần, đừng gọi hàm con cho từng mặt hàng. Phần tính lâu của Trang chủ tải riêng, lỗi thì nói ra | Đã sửa, 0236 |
+| L29 | 30/12/2026 | Báo đã sửa Trang chủ chậm (0236) nhưng Tùng mở vẫn chờ 10 giây (Tùng 30/12 15:31) | Chỉ đo từng phép tính một mình trong database, không mở app thật; không thấy màn này gửi khoảng 30 lệnh cùng lúc, máy chủ bị hãm khi dồn lệnh nên lệnh nhẹ cũng chờ | Báo màn nào nhanh hơn thì phải mở màn đó trên app thật, mở vài lần liền nhau rồi mới báo. Một màn cần nhiều số liệu thì gom vào một hàm đọc, đừng gửi mỗi thứ một lệnh |
 | L27 | 30/12/2026 | Đẩy lên nhánh một bản `canvas.json` rỗng (commit 544fc2e), Tùng chưa thấy | Đoạn lệnh mở file để ghi rồi mới đọc chính file đó, và lệnh commit vẫn chạy dù bước trước báo lỗi | Đọc xong vào biến rồi mới mở để ghi; nối các bước bằng `&&`; xem `git diff --stat` trước khi đẩy | Đã khôi phục ở commit ngay sau, bản trên canvas thiết kế không bị ảnh hưởng |
 | L26 | 28/12/2026 | Bảng ở phiếu giao ghi Hạ Long 4/4 ly Mầm Đỏ Hồng Hào trong khi phiếu không giao đậu đỏ, Tùng tưởng số sai (16:18) | Bảng cộng cả ly pha được từ hàng chi nhánh đang có, nhưng màn không nói phần nào có sẵn; loại không phải giao thì ẩn hẳn khỏi phiếu, không ghi lý do | Con số gộp từ nhiều nguồn phải ghi tách từng nguồn ngay cạnh nó; dòng không phải giao vẫn hiện, kèm lý do | Đã sửa (PG41, PG42) |
 | L25 | 28/12/2026 | Bước Chia ly điền sẵn số ly của kế hoạch, báo "thiếu N ly" và đòi chia đủ (Tùng báo 16:14) | Tôi hiểu số ly kế hoạch là số ly phải đong, trong khi kế hoạch chỉ đếm ly để tính nguyên liệu, còn chia ly là đong sẵn vào lọ nhỏ, muốn đong bao nhiêu cũng được. Hai việc cùng dùng chữ "ly" nên tôi gộp làm một mà không hỏi | Hai bước dùng chung một đơn vị thì viết ra mỗi bước đo cái gì, rồi hỏi Tùng hai số có phải là một không | Đã sửa (KG35, KG36, CT42–CT44) |
@@ -69,6 +74,9 @@ Tùng 28/12/2026 08:25: "Nhớ ghi tất cả các lỗi này để sau phân t�
 
 | Mã | Test đã có gì | Vì sao vẫn lọt | Bổ sung vào quy trình test |
 | --- | --- | --- | --- |
+| L30 | Không | Bộ kiểm thử không đo chiều rộng màn; lúc bấm thử chỉ dùng đơn ngắn | Khi bấm thử Rà soát đơn, thêm một đơn có cả chai, ly giấy, ít đường và card ở màn 390 px |
+| L28 | Có, các hàm này đều có kiểm thử và ra số đúng | Kiểm thử chỉ so số, không đo thời gian; kho thử chỉ vài chục dòng nên chậm không lộ ra | `t_236` chặn chính sách đọc kiểm quyền theo từng dòng ở bốn bảng nhiều dòng. Thêm hàm chạy ở Trang chủ thì đo thời gian trên số dòng như thật |
+| L29 | Không | Kiểm thử chạy từng hàm một, không có bước mở màn thật với nhiều lệnh cùng lúc | Sau khi đưa lên app: mở màn bằng trình duyệt ở cơ sở test, đếm số lệnh và đo thời gian, lặp ít nhất 5 lần liền |
 | L26 | Có test số ly làm được, và số đúng | Test chỉ xét con số, không đọc màn xem người dùng có biết số đó từ đâu ra; dữ liệu thử lúc bấm màn không có chi nhánh nào còn sẵn hàng | Thêm ca chi nhánh đang có đủ hàng vào `flow.test.ts` và script bấm màn |
 | L25 | Có case điền sẵn số ly theo kế hoạch, và đạt | Kết quả mong đợi viết theo đúng cách hiểu sai, nên test chỉ xác nhận lại cái sai | Bỏ ca đó, thay bằng ca đong sẵn không liên quan số ly kế hoạch. Quy tắc trong case phải dẫn về lời Tùng hoặc Hà; không dẫn được thì đưa duyệt |
 | L23 | Có case thiếu kho khi chia ly, và đạt vì app chặn đúng luật | Dữ liệu thử luôn có đủ bột, thanh long ở bếp nên màn chưa từng hiện cảnh này; case chỉ hỏi "có chặn không", không hỏi "có nên chặn không" | Thêm ca kho bếp hết từng nhóm hàng (đã có trong `t_224` và `flow.test.ts`) |

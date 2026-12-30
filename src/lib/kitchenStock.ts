@@ -15,6 +15,9 @@ const nItem = (x: LotItem): LotItem => ({ ...x, qty: Number(x.qty), lots: (x.lot
 export async function fetchKitchenStock(kitchenId: string): Promise<KitchenStock> {
   const { data, error } = await supabase.rpc('fn_kitchen_stock', { p_kitchen: kitchenId });
   if (error) throw error;
+  return parseKitchenStock(data);
+}
+export function parseKitchenStock(data: unknown): KitchenStock {
   const d = data as KitchenStock;
   return { ...d, cooked: (d.cooked || []).map(nItem), frozen: (d.frozen || []).map(nItem), branches: d.branches || [],
     in_transit: (d.in_transit || []).map((t) => ({ ...t, grams: Number(t.grams), lines: Number(t.lines) })) };

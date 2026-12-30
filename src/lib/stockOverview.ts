@@ -66,18 +66,6 @@ export function coverText(i: OverviewItem): string {
   return `đủ khoảng ${Math.floor(d)} ngày`;
 }
 
-const sum = (l: number[]) => l.reduce((t, x) => t + Math.max(0, x), 0);
-/** Số tóm tắt cho thẻ Thông tin kho ở Trang chủ chi nhánh (TK07). */
-export function overviewTotals(o: StockOverview, stock: StockRow[]) {
-  const items = withLow(o, stock), other = supplyRows(stock, o, 'other'), pack = supplyRows(stock, o, 'packaging');
-  return {
-    low: [...items, ...other, ...pack].filter((x) => x.low).map((x) => x.name),
-    raw: items.filter((i) => i.dry > 0).length + other.filter((x) => x.qty > 0).length,
-    pack: pack.filter((x) => x.qty > 0).length, packUnknown: pack.filter((x) => x.unknown).length,
-    ready: sum(items.map((i) => i.ready ?? 0)), frozen: sum(items.map((i) => i.frozen)), cups: o.cups.reduce((t, c) => t + c.fresh + c.frozen, 0)
-  };
-}
-
 /** Kiểm kho lấy đúng số đã cân của cả loại: phần nào app đang ghi có mà không cân thì về 0. Trả câu nhắc, vd "Gốc 1.321 g, Sơ chế 500 g"; null khi không có. */
 export function missingStates(i: OverviewItem | undefined, w: WeighInput | undefined): string | null {
   if (!i || !w || w.empty) return null;

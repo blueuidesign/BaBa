@@ -2,7 +2,7 @@ import { supabase } from './supabase';
 import { fetchCashGives, givenSplit, type CashGive } from './cashGive';
 import { fetchCashHandovers, takenOf, type CashHandover } from './cash';
 import { cashOnSaleDay, fetchOldCash, oldCashSum, type OldCash } from './backdate';
-import { afterLabel, fetchAfterCount } from './afterCount';
+import { afterLabel, fetchAfterCount, type AfterCount } from './afterCount';
 import { tillAfter } from './till';
 import { ddmm, vnd } from './format';
 
@@ -17,13 +17,6 @@ export type Ket = { outletId: string; total: number; ended: boolean; lines: KetL
 
 const hm = (iso: string) => new Date(iso).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'Asia/Ho_Chi_Minh' });
 
-async function names(ids: (string | null | undefined)[]) {
-  const xs = [...new Set(ids.filter(Boolean))] as string[];
-  if (!xs.length) return new Map<string, string>();
-  const { data } = await supabase.from('profiles').select('id,full_name,email').in('id', xs);
-  return new Map(((data || []) as { id: string; full_name: string | null; email: string | null }[]).map((p) => [p.id, (p.full_name || '').trim() || p.email || '']));
-}
-
 export async function fetchKet(oid: string, date: string): Promise<Ket> {
   const [end, pays, open, shift, gives, hands, after, old] = await Promise.all([
     supabase.from('day_ends').select('cash_counted_vnd,cash_topup_vnd,created_at,created_by').eq('outlet_id', oid).eq('business_date', date).eq('status', 'active').maybeSingle(),
@@ -35,9 +28,21 @@ export async function fetchKet(oid: string, date: string): Promise<Ket> {
     fetchAfterCount(oid, date),
     fetchOldCash(oid, date).catch(() => [] as OldCash[])
   ]);
-  const e = end.data as { cash_counted_vnd: number | null; cash_topup_vnd: number; created_at: string; created_by: string | null } | null;
-  const o = ((open.data || [])[0] as { amount_vnd: number; created_at: string; created_by: string | null } | undefined) || null;
-  const who = await names([e?.created_by, o?.created_by]);
+  const e = end.data as KetEnd | null;
+  const o = ((open.data || [])[0] as KetOpen | undefined) || null;
+  const ids = [...new Set([e?.created_by, o?.created_by].filter(Boolean))] as string[];
+  const people = ids.length ? (await supabase.from('profiles').select('id,full_name,email').in('id', ids)).data : [];
+  return buildKet(oid, date, { e, o, pays: (pays.data || []) as KetPay[], spent: Number(shift.data) || 0, gives, hands, after, old, people: (people || []) as Person[] });
+}
+
+type Person = { id: string; full_name: string | null; email: string | null };
+type KetEnd = { cash_counted_vnd: number | null; cash_topup_vnd: number; created_at: string; created_by: string | null };
+type KetOpen = { amount_vnd: number; created_at: string; created_by: string | null };
+type KetPay = { total_vnd: number; payment_method: string | null; paid_on: string | null };
+/** Tính két từ số liệu đã có. Trang chủ lấy số liệu trong fn_home (0237), các màn khác qua fetchKet. gives phải chỉ gồm phiếu của ngày date. */
+export function buildKet(oid: string, date: string, d: { e: KetEnd | null; o: KetOpen | null; pays: KetPay[]; spent: number; gives: CashGive[]; hands: CashHandover[]; after: AfterCount | null; old: OldCash[]; people: Person[] }): Ket {
+  const { e, o, gives, hands, after, old, spent } = d;
+  const who = new Map(d.people.map((p) => [p.id, (p.full_name || '').trim() || p.email || '']));
   const mine = hands.filter((h) => h.outlet_id === oid && h.business_date === date && h.state !== 'cancelled');
 
   if (e && e.cash_counted_vnd != null) {
@@ -63,12 +68,11 @@ export async function fetchKet(oid: string, date: string): Promise<Ket> {
     return { outletId: oid, total, ended: true, opened: !!o, lines, note: 'Tính từ số đếm lúc ghi cuối ngày, các khoản tiền mặt ghi sau lúc đếm và các lần giao sau đó.' };
   }
 
-  const ps = (pays.data || []) as { total_vnd: number; payment_method: string | null; paid_on: string | null }[];
+  const ps = d.pays;
   const cash = cashOnSaleDay(ps), oldVnd = oldCashSum(old); // 0219: đơn ngày trước khách trả hôm nay cũng vào két này
   const transfer = ps.filter((x) => x.payment_method === 'transfer').reduce((a, x) => a + x.total_vnd, 0);
   const given = givenSplit(gives, oid, date, o?.created_at || null);
   const taken = takenOf(hands, oid, date, o?.created_at || null);
-  const spent = Number(shift.data) || 0;
   const lines: KetLine[] = [
     { label: 'Tiền két đầu ca', sign: '', vnd: o?.amount_vnd || 0, sub: o ? `Đếm lúc Ghi đầu ngày ${hm(o.created_at)}${o.created_by && who.get(o.created_by) ? ` · ${who.get(o.created_by)}` : ''}${given.open ? ` · gồm chủ giao ${given.open.toLocaleString('vi-VN')}` : ''}` : 'Chưa ghi đầu ngày' },
     ...(given.shift ? [{ label: 'Chủ giao tiền mặt trong ca', sign: '+' as const, vnd: given.shift }] : []),

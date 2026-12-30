@@ -20,6 +20,9 @@ export const r1 = (n: number) => Math.round(n * 10) / 10;
 export async function fetchSyrupState(outletId: string): Promise<SyrupState> {
   const { data, error } = await supabase.rpc('fn_syrup_state', { p_outlet: outletId });
   if (error) throw error;
+  return parseSyrupState(data);
+}
+export function parseSyrupState(data: unknown): SyrupState {
   const d = data as SyrupState;
   return {
     ...d, pct: N(d.pct), min: N(d.min), avg_day: N(d.avg_day), recipe_ml: d.recipe_ml == null ? null : N(d.recipe_ml),
@@ -34,7 +37,10 @@ export async function fetchSyrupState(outletId: string): Promise<SyrupState> {
 export async function fetchSyrupPlan(outletId: string): Promise<{ ml: number } | null> {
   const { data, error } = await supabase.from('syrup_cooks').select('planned_ml').eq('outlet_id', outletId).eq('status', 'planned').limit(1);
   if (error) throw error;
-  const r = (data || [])[0] as { planned_ml: number } | undefined;
+  return parseSyrupPlan(data);
+}
+export function parseSyrupPlan(data: unknown): { ml: number } | null {
+  const r = ((data || []) as { planned_ml: number }[])[0];
   return r ? { ml: Number(r.planned_ml) } : null;
 }
 export async function saveSyrupPlan(outletId: string, ml: number, clientId: string): Promise<string> {

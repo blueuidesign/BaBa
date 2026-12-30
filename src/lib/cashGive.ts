@@ -19,6 +19,9 @@ export const GIVE_STATE: Record<CashGive['state'], string> = { pending: 'Chờ n
 export async function fetchCashGives(outletId: string, from: string, to: string): Promise<CashGive[]> {
   const { data, error } = await supabase.rpc('fn_cash_gives', { p_outlet: outletId, p_from: from, p_to: to });
   if (error) throw error;
+  return parseCashGives(data);
+}
+export function parseCashGives(data: unknown): CashGive[] {
   return ((data || []) as CashGive[]).map((g) => ({ ...g, amount_vnd: Number(g.amount_vnd), effective_vnd: Number(g.effective_vnd), received_vnd: g.received_vnd == null ? null : Number(g.received_vnd) }));
 }
 
