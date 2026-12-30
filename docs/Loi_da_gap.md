@@ -35,6 +35,7 @@ Tùng 25/12/2026 15:59: "ghi mọi lỗi của bạn vào một file nào đó n
 
 | Mã | Ngày | Chuyện gì xảy ra | Vì sao | Cách tránh | Tình trạng |
 | --- | --- | --- | --- | --- | --- |
+| L30 | 30/12/2026 | Rà soát đơn: đơn vừa có chai, ly giấy, ít đường, vừa có card thì số tổng tiền tràn ra mép phải, mất chữ đ (Claude thấy khi quay clip hướng dẫn) | Lúc thu gọn màn ở 0235, phần ghi số món không cho co lại, nên ba phần trên một hàng cộng lại rộng hơn màn 390 px | Hàng có nhiều phần co giãn thì thử với chữ dài nhất từng phần cùng lúc | Đã sửa ở `Order.tsx`, chờ đưa lên app |
 | L28 | 30/12/2026 | Trang chủ mở mất 3–5 giây, có lúc quá giờ và thẻ Cần xử lý biến mất không báo (Tùng 30/12 14:49) | Quyền đọc sổ kho gọi hàm kiểm quyền cho từng dòng nên sổ dài ra thì chậm dần; `fn_stock_overview` (0194) tính lại từ đầu cho từng vật tư, rồi `fn_attention` (0207) gọi lại nguyên hàm đó cho từng chi nhánh; Trang chủ chờ đủ mọi phần mới hiện | Bảng nhiều dòng thì quyền viết `outlet_id in (select my_access_outlets())`, đừng gọi `can_access_outlet` theo dòng. Hàm tính cho cả danh sách thì tính một lần, đừng gọi hàm con cho từng mặt hàng. Phần tính lâu của Trang chủ tải riêng, lỗi thì nói ra | Đã sửa, 0236 |
 | L29 | 30/12/2026 | Báo đã sửa Trang chủ chậm (0236) nhưng Tùng mở vẫn chờ 10 giây (Tùng 30/12 15:31) | Chỉ đo từng phép tính một mình trong database, không mở app thật; không thấy màn này gửi khoảng 30 lệnh cùng lúc, máy chủ bị hãm khi dồn lệnh nên lệnh nhẹ cũng chờ | Báo màn nào nhanh hơn thì phải mở màn đó trên app thật, mở vài lần liền nhau rồi mới báo. Một màn cần nhiều số liệu thì gom vào một hàm đọc, đừng gửi mỗi thứ một lệnh |
 | L27 | 30/12/2026 | Đẩy lên nhánh một bản `canvas.json` rỗng (commit 544fc2e), Tùng chưa thấy | Đoạn lệnh mở file để ghi rồi mới đọc chính file đó, và lệnh commit vẫn chạy dù bước trước báo lỗi | Đọc xong vào biến rồi mới mở để ghi; nối các bước bằng `&&`; xem `git diff --stat` trước khi đẩy | Đã khôi phục ở commit ngay sau, bản trên canvas thiết kế không bị ảnh hưởng |
@@ -73,6 +74,7 @@ Tùng 28/12/2026 08:25: "Nhớ ghi tất cả các lỗi này để sau phân t�
 
 | Mã | Test đã có gì | Vì sao vẫn lọt | Bổ sung vào quy trình test |
 | --- | --- | --- | --- |
+| L30 | Không | Bộ kiểm thử không đo chiều rộng màn; lúc bấm thử chỉ dùng đơn ngắn | Khi bấm thử Rà soát đơn, thêm một đơn có cả chai, ly giấy, ít đường và card ở màn 390 px |
 | L28 | Có, các hàm này đều có kiểm thử và ra số đúng | Kiểm thử chỉ so số, không đo thời gian; kho thử chỉ vài chục dòng nên chậm không lộ ra | `t_236` chặn chính sách đọc kiểm quyền theo từng dòng ở bốn bảng nhiều dòng. Thêm hàm chạy ở Trang chủ thì đo thời gian trên số dòng như thật |
 | L29 | Không | Kiểm thử chạy từng hàm một, không có bước mở màn thật với nhiều lệnh cùng lúc | Sau khi đưa lên app: mở màn bằng trình duyệt ở cơ sở test, đếm số lệnh và đo thời gian, lặp ít nhất 5 lần liền |
 | L26 | Có test số ly làm được, và số đúng | Test chỉ xét con số, không đọc màn xem người dùng có biết số đó từ đâu ra; dữ liệu thử lúc bấm màn không có chi nhánh nào còn sẵn hàng | Thêm ca chi nhánh đang có đủ hàng vào `flow.test.ts` và script bấm màn |

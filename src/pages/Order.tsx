@@ -451,7 +451,7 @@ export default function Order() {
             : <Loading />)}
           <section className="card" style={{ gap: 6, padding: '12px 16px' }}>
             <div className="row" style={{ minHeight: 38 }}>
-              <span className="strong muted" style={{ flexShrink: 0, maxWidth: '40%' }}>{partsLabel}</span>
+              <span className="strong muted" style={{ minWidth: 0, maxWidth: '40%' }}>{partsLabel}</span>
               {!isGift && (
                 <button type="button" className={`disc-chip ${discount || card.count ? 'on' : ''}`} onClick={() => { setErr(null); setDiscOpen(true); }}>
                   <Icon name="tag" size={15} />{discShort(discText)}
