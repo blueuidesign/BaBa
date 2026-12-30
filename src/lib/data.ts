@@ -12,17 +12,30 @@ export type StockRow = {
   days_of_cover: number | null; nearest_expiry: string | null; needs_order: boolean; on_order: boolean; expiring: boolean;
 };
 
-/** Tải dữ liệu theo cơ sở đang chọn; tự tải lại khi có thao tác ghi (dataVersion). */
-export function useLoad<T>(fn: (outletId: string) => Promise<T>, deps: any[] = []) {
-  const { outlet, dataVersion } = useApp();
-  const [data, setData] = useState<T | null>(null);
+/** Số liệu lần tải gần nhất của vài màn hay mở lại (chỉ trong lúc app đang mở) */
+const kept = new Map<string, { data: unknown; ver: number; at: number }>();
+const KEEP_MS = 5 * 60000;
+
+/**
+ * Tải dữ liệu theo cơ sở đang chọn; tự tải lại khi có thao tác ghi (dataVersion).
+ * keep: tên để mở lại màn thì hiện ngay số liệu lần trước trong lúc tải bản mới (0237). Chỉ dùng lại khi máy này chưa ghi gì từ lần tải đó.
+ */
+export function useLoad<T>(fn: (outletId: string) => Promise<T>, deps: any[] = [], keep?: string) {
+  const { outlet, dataVersion, profile } = useApp();
+  const key = keep && outlet ? [keep, profile?.id, outlet.id, vnToday(), ...deps].join('|') : null;
+  const [data, setData] = useState<T | null>(() => {
+    const k = key ? kept.get(key) : undefined;
+    return k && k.ver === dataVersion && Date.now() - k.at < KEEP_MS ? (k.data as T) : null;
+  });
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const reload = useCallback(async () => {
     if (!outlet) return;
     setLoading(true);
     try {
-      setData(await fn(outlet.id));
+      const d = await fn(outlet.id);
+      if (key) kept.set(key, { data: d, ver: dataVersion, at: Date.now() });
+      setData(d);
       setError(null);
     } catch (e: any) {
       setError(e?.message || 'Không tải được dữ liệu');
@@ -30,10 +43,10 @@ export function useLoad<T>(fn: (outletId: string) => Promise<T>, deps: any[] = [
       setLoading(false);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [outlet?.id, ...deps]);
+  }, [outlet?.id, dataVersion, ...deps]);
   useEffect(() => {
     reload();
-  }, [reload, dataVersion]);
+  }, [reload]);
   return { data, error, loading, reload };
 }
 

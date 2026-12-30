@@ -26,6 +26,9 @@ const batch = (b: PrepBatch): PrepBatch => ({ ...b, raw_qty: N(b.raw_qty), out_q
 export async function fetchPrep(outletId: string): Promise<PrepPlan | null> {
   const { data, error } = await supabase.rpc('fn_prep', { p_outlet: outletId });
   if (error) throw error;
+  return parsePrep(data);
+}
+export function parsePrep(data: unknown): PrepPlan | null {
   const raw = (data as { plan: (Omit<PrepPlan, 'cups'> & { cups: unknown }) | null }).plan;
   if (!raw) return null;
   // fn_prep trả 'cups' là danh sách số ly từng món; tổng số ly tính lại ở đây

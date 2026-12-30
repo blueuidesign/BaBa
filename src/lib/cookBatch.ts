@@ -29,6 +29,9 @@ export function planProgress(rows: PlanRow[]) {
 export async function fetchCookBatches(outletId: string): Promise<CookData> {
   const { data, error } = await supabase.rpc('fn_cook_batches', { p_outlet: outletId, p_since: null });
   if (error) throw error;
+  return parseCookBatches(data);
+}
+export function parseCookBatches(data: unknown): CookData {
   const d = data as CookData;
   return {
     sell_days: d.sell_days,

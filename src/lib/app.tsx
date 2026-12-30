@@ -131,6 +131,14 @@ export function outletsInScope(outlets: OutletAccess[], scope: OutletAccess | nu
   return mine.filter((o) => o.id === scope.id);
 }
 
+/** Hồ sơ và danh mục giờ nằm trong một lệnh, nên hỏng một lần là trống cả màn: lỗi thì đợi 2 giây rồi thử lại một lần. */
+async function readTwice(f: () => PromiseLike<{ data: any; error: unknown }>) {
+  const a = await f();
+  if (!a.error) return a;
+  await new Promise((r) => setTimeout(r, 2000));
+  return f();
+}
+
 export function AppProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(null);
   const [loading, setLoading] = useState(true);
@@ -206,15 +214,12 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   const reloadOutlets = useCallback(async () => {
     if (!session) return;
-    const uid = session.user.id;
-    let [{ data: prof }, { data: om }, { data: mem }] = await Promise.all([
-      supabase.from('profiles').select('id,email,full_name').eq('id', uid).maybeSingle(),
-      supabase.from('org_memberships').select('role,status').eq('user_id', uid).eq('status', 'active'),
-      supabase.from('memberships').select('role,outlet_id').eq('user_id', uid).eq('status', 'active')
-    ]) as any[];
-    let admin = (om || []).some((r: any) => r.role === 'admin');
-    const { data: can } = await supabase.rpc('fn_can_view_as');
-    setCanViewAs(!!can);
+    // 0237: hồ sơ, vai trò, cơ sở trong một lượt. RLS đã lọc cơ sở: admin thấy mọi cơ sở, người khác chỉ thấy cơ sở mình thuộc về
+    const { data: boot } = await readTwice(() => supabase.rpc('fn_boot'));
+    let prof = boot?.profile, mem = boot?.memberships;
+    const can = !!boot?.can_view_as, outs = boot?.outlets;
+    let admin = (boot?.org || []).some((r: any) => r.role === 'admin');
+    setCanViewAs(can);
     // 0139 (Tùng 10/12 11:05): xem như người khác. Dựng app theo hồ sơ, vai trò, cơ sở của người đó; dữ liệu vẫn đọc bằng quyền admin.
     const va = can ? readViewAs() : null;
     let onlyOutlets: Set<string> | null = null;
@@ -229,12 +234,6 @@ export function AppProvider({ children }: { children: ReactNode }) {
     } else { if (readViewAs()) sessionStorage.removeItem(VIEW_AS_KEY); setViewAs(null); }
     setProfile(prof as any);
     setIsAdmin(admin);
-    // RLS đã lọc: admin thấy mọi cơ sở, người khác chỉ thấy cơ sở mình thuộc về
-    const { data: outs } = await supabase
-      .from('outlets')
-      .select('id,name,model,settings,price_list_id,org_id,kitchen_id')
-      .neq('status', 'closed')
-      .order('name');
     const roleOf = new Map((mem || []).map((m: any) => [m.outlet_id, m.role]));
     const list: OutletAccess[] = (outs || []).filter((o: any) => !onlyOutlets || onlyOutlets.has(o.id)).map((o: any) => ({ ...o, role: roleOf.get(o.id) || (admin ? 'admin' : 'staff') }));
     setOutlets(list);
@@ -259,53 +258,45 @@ export function AppProvider({ children }: { children: ReactNode }) {
     let cancelled = false;
     (async () => {
       const today = vnToday();
-      const [prods, menu, prices, recipes, ings, brs, pack] = await Promise.all([
-        supabase.from('products').select('*').order('sort_order'),
-        supabase.from('outlet_menu').select('product_id,enabled,sort_order').eq('outlet_id', outlet.id),
-        supabase.from('product_prices').select('product_id,price_vnd,price_list_id,valid_from,valid_to'),
-        supabase.from('recipes').select('id,product_id,version,valid_from,valid_to,status,recipe_items(ingredient_id,qty)').eq('status', 'approved'),
-        supabase.from('ingredients').select('*').or('status.eq.active,cup_of.not.is.null').order('sort_order'), // 0207: kèm ly chia sẵn để đọc tên
-        supabase.from('batch_recipes').select('*,batch_recipe_items(ingredient_id,qty)').eq('status', 'approved'),
-        supabase.from('packaging_rules').select('ingredient_id,qty_per_unit,consume_at,product_kind')
-      ]);
+      const { data: cat } = await readTwice(() => supabase.rpc('fn_catalog', { p_outlet: outlet.id })); // 0237: bảy bảng trong một lượt; ingredients kèm ly chia sẵn (0207) để đọc tên
       if (cancelled) return;
       const plId = outlet.price_list_id;
       const priceOf = (pid: string) => {
-        const rows = (prices.data || []).filter(
+        const rows = (cat?.prices || []).filter(
           (r: any) => r.product_id === pid && (!plId || r.price_list_id === plId) && r.valid_from <= today && (!r.valid_to || r.valid_to > today)
         );
         return rows[0]?.price_vnd ?? 0;
       };
       const recipeOf = (pid: string) => {
-        const rs = (recipes.data || [])
+        const rs = (cat?.recipes || [])
           .filter((r: any) => r.product_id === pid && r.valid_from <= today && (!r.valid_to || r.valid_to > today))
           .sort((a: any, b: any) => b.version - a.version);
         return (rs[0]?.recipe_items || []).map((i: any) => ({ ingredient_id: i.ingredient_id, qty: Number(i.qty) }));
       };
-      const allProducts: Product[] = (prods.data || []).map((p: any) => ({
+      const allProducts: Product[] = (cat?.products || []).map((p: any) => ({
         ...p,
         yield_per_jar: Number(p.yield_per_jar),
         price: priceOf(p.id),
         recipe: recipeOf(p.id)
       }));
-      const menuMap = new Map((menu.data || []).map((m: any) => [m.product_id, m]));
+      const menuMap = new Map<string, any>((cat?.menu || []).map((m: any) => [m.product_id, m]));
       // Món đã ngừng bán vẫn nằm trong allProducts để đơn cũ hiện đúng tên
       const products = allProducts
         .filter((p) => p.status !== 'retired' && menuMap.get(p.id)?.enabled)
         .sort((a, b) => (menuMap.get(a.id)?.sort_order ?? a.sort_order) - (menuMap.get(b.id)?.sort_order ?? b.sort_order));
-      const allIngs: Ingredient[] = (ings.data || []).map((i: any) => ({ ...i, purchase_factor: Number(i.purchase_factor) }));
+      const allIngs: Ingredient[] = (cat?.ingredients || []).map((i: any) => ({ ...i, purchase_factor: Number(i.purchase_factor) }));
       const ingredients = allIngs.filter((i) => !i.cup_of); // ly chia sẵn là mặt hàng ẩn, chỉ tra tên ở ingredientById
       setCatalog({
         products,
         allProducts,
         ingredients,
         ingredientById: Object.fromEntries(allIngs.map((i) => [i.id, i])),
-        batchRecipes: (brs.data || []).map((b: any) => ({
+        batchRecipes: (cat?.batch_recipes || []).map((b: any) => ({
           ...b,
           output_qty: Number(b.output_qty),
           items: (b.batch_recipe_items || []).map((i: any) => ({ ingredient_id: i.ingredient_id, qty: Number(i.qty) }))
         })),
-        packaging: (pack.data || []).map((r: any) => ({ ...r, qty_per_unit: Number(r.qty_per_unit) }))
+        packaging: (cat?.packaging || []).map((r: any) => ({ ...r, qty_per_unit: Number(r.qty_per_unit) }))
       });
     })();
     return () => {

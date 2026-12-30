@@ -1,31 +1,26 @@
 import { laterTopupFor, laterTopups, topupTail } from '../lib/topup';
-import { cashDiff, fetchCashLive, withLive } from '../lib/dayReport';
+import { cashDiff, withLive } from '../lib/dayReport';
 import { Link } from 'react-router-dom';
 import { useApp } from '../lib/app';
-import { errorText, supabase } from '../lib/supabase';
-import { fetchDaySales, useLoad } from '../lib/data';
-import { fetchCashHandovers, isWaiting } from '../lib/cash';
-import { fetchAttendance, fetchAttSettings, fetchPendingDay } from '../lib/attendance';
+import { errorText } from '../lib/supabase';
+import { useLoad } from '../lib/data';
+import { isWaiting } from '../lib/cash';
+import { fetchHome } from '../lib/home';
 import { draftKey, readDraft } from '../lib/dayDraft';
 import { optionalSteps, todaySteps } from '../lib/today';
-import { fetchSyrupPlan, fetchSyrupState } from '../lib/syrup';
-import { allCards, fetchPrep, STEP_LABEL, stepCount, type Step } from '../lib/prep';
-import { fetchTransfers, qtyLabel, transferNotices, waitingToReceive } from '../lib/transfers';
-import { fetchStockTasks, taskTitle } from '../lib/dueStock';
+import { allCards, STEP_LABEL, stepCount, type Step } from '../lib/prep';
+import { qtyLabel, transferNotices, waitingToReceive } from '../lib/transfers';
+import { taskTitle } from '../lib/dueStock';
 import FlowTasks from '../components/FlowTasks';
-import { fetchFlow } from '../lib/flow';
 import NoticeCard from '../components/NoticeCard';
 import ReceivedPopup from '../components/ReceivedPopup';
-import { fetchCookBatches, kitchenSteps } from '../lib/cookBatch';
-import { fetchKitchenStock } from '../lib/kitchenStock';
+import { kitchenSteps } from '../lib/cookBatch';
 import { attentionIn, fetchAttention, KIND_LABEL } from '../lib/ownerReports';
-import { fetchOutletPhotos } from '../lib/shopPhotos';
 import { ddmm, timeHM, uuid, vnd, vnToday, weekdayLabel } from '../lib/format';
 import CashGiveInbox from '../components/CashGiveInbox';
 import CashWaiting from '../components/CashWaiting';
 import ReminderCard from '../components/ReminderCard';
-import { fetchReminders, remindersOn, weekdayOf } from '../lib/reminders';
-import { fetchKet } from '../lib/ket';
+import { remindersOn, weekdayOf } from '../lib/reminders';
 import { BellLink, Icon, Loading, Nav, Header } from '../components/ui';
 
 function Task({ icon, title, sub, to, kind }: { icon: string; title: string; sub: string; to: string; kind?: string }) {
@@ -48,73 +43,34 @@ export default function Home() {
   const today = vnToday();
   const yesterday = vnToday(-1);
 
-  // Phần chính của Trang chủ. Phần nào phải tính lâu (Cần xử lý, két, ml nước đường, lệch két) tải riêng bên dưới để không giữ cả màn (Tùng 30/12 14:49, 15:15).
-  // Thêm dữ liệu mới vào đây thì chỉ thêm thứ màn này thật sự hiện.
-  const { data, loading, reload } = useLoad(async (oid) => {
-    const kitchenOutlet = outlet?.model === 'KITCHEN';
-    const flowP = fetchFlow(oid).catch(() => null);
-    // Bếp đã bật Kế hoạch nấu-giao (0224) thì thẻ Việc của bếp lấy từ flow, không cần ba lượt tải của kiểu cũ
-    const oldKitchen = <T,>(f: () => Promise<T>): Promise<T | null> => kitchenOutlet ? flowP.then((x) => x ? null : f().catch(() => null)) : Promise.resolve(null);
-    const [sales, closes, cashOpen, handovers, att, attSt, pendingDay, grants, transfers, kitchen, kstock, photos, soak, reminders, syrupPlan, tasks, flow, copied] = await Promise.all([
-      kitchenOutlet ? Promise.resolve(null) : fetchDaySales(oid, today),
-      // Bản ghi cuối ngày gần nhất (hôm nay hoặc ngày trước) để hiện báo cáo trên Trang chủ
-      supabase.from('day_ends').select('id,business_date,created_at,left_total,waste_total,cash_counted_vnd,cash_topup_vnd,transfer_counted_vnd,cash_open_vnd,expected_cash_vnd,expected_transfer_vnd,shift_expense_vnd,cash_given_vnd,cash_taken_vnd')
-        .eq('outlet_id', oid).eq('status', 'active').lte('business_date', today).order('business_date', { ascending: false }).limit(1),
-      supabase.from('cash_opens').select('amount_vnd').eq('outlet_id', oid).eq('business_date', today).order('created_at', { ascending: false }).limit(1),
-      // Bàn giao tiền mặt (0088): chủ thấy mọi cơ sở mình quản lý, nhân viên thấy cơ sở của mình. Lỗi thì coi như chưa có.
-      fetchCashHandovers(canManage ? null : oid, vnToday(-45)).catch(() => []),
-      // Chấm công (0090). Lỗi thì coi như chưa có, Trang chủ vẫn chạy.
-      fetchAttendance(oid, today, today).catch(() => null),
-      fetchAttSettings(oid).catch(() => null),
-      fetchPendingDay(oid).catch(() => null),
-      // Chủ cho ghi lại cuối ngày (0091): quyền chưa dùng
-      supabase.from('day_end_edit_grants').select('business_date,reason').eq('outlet_id', oid).is('used_at', null).order('business_date', { ascending: false }).limit(1),
-      // Phiếu chuyển kho (0095). Lỗi thì coi như chưa có.
-      fetchTransfers(oid).catch(() => []),
-      oldKitchen(() => fetchCookBatches(oid)),
-      oldKitchen(() => fetchKitchenStock(oid)),
-      !kitchenOutlet ? fetchOutletPhotos(oid).catch(() => null) : Promise.resolve(null),
-      // Bếp (0136, KH08): bước Ngâm hạt. Lỗi thì coi như chưa có.
-      oldKitchen(() => fetchPrep(oid)),
-      // Lịch nhắc theo thứ (0190). Lỗi thì coi như không có, Trang chủ vẫn chạy.
-      !kitchenOutlet ? fetchReminders().catch(() => []) : Promise.resolve([]),
-      // Kế hoạch nấu nước đường đang chạy (0193), chi nhánh và bếp. Lỗi thì coi như chưa có.
-      fetchSyrupPlan(oid).catch(() => null),
-      // Việc chủ nhờ làm với hàng sắp hết hạn (0207)
-      !kitchenOutlet ? fetchStockTasks(oid).then((l) => l.filter((t) => t.status === 'open')).catch(() => []) : Promise.resolve([]),
-      // Kế hoạch nấu-giao kiểu mới (0224): null khi cơ sở chưa bật
-      flowP,
-      // Bước Báo cáo cuối ngày xong khi đã bấm Sao chép báo cáo (0123, Tùng 09/12 16:36)
-      supabase.from('day_end_copies').select('at').eq('outlet_id', oid).eq('business_date', today).order('at').limit(1)
-    ]);
+  // Cả màn lấy số liệu trong một lượt (fn_home, 0237, Tùng 30/12 15:31). Cần thêm dữ liệu thì thêm vào fn_home, đừng gửi thêm lệnh riêng.
+  // Bàn giao tiền mặt (0088): chủ thấy mọi cơ sở mình quản lý, nhân viên thấy cơ sở của mình.
+  const { data: got, loading, error, reload } = useLoad(async (oid) => {
+    const h = await fetchHome(oid, today, canManage);
+    const { transfers, handovers, att, attSt, photos, lastEnd } = h;
     // Tiền chờ nhận chỉ tính các cơ sở trong phạm vi đang chọn (Tùng 09/12 16:26)
-    const waiting = handovers.filter((h) => isWaiting(h) && viewIds.includes(h.outlet_id));
+    const waiting = handovers.filter((x) => isWaiting(x) && viewIds.includes(x.outlet_id));
+    const ended = lastEnd?.business_date === today;
     return {
-      toReceive: waitingToReceive(transfers), receivedToday: transfers.filter((t) => t.direction === 'in' && t.kind === 'deliver' && (t.state === 'received' || t.state === 'disputed') && !!t.received_at && new Date(Date.parse(t.received_at) + 7 * 3600000).toISOString().slice(0, 10) === today), notices: transferNotices(transfers, { canManage, today }), tasks, kitchen, kstock,
-      editGrant: ((grants.data || [])[0] as { business_date: string; reason: string | null } | undefined) || null,
+      oid, flowErr: !!h.err.flow, flow: h.flow, sales: h.sales, reminders: h.reminders, syrupPlan: h.syrupPlan, syrupMl: h.syrupMl, tasks: h.tasks, kitchen: h.kitchen, kstock: h.kstock, soak: h.prep, gives: h.gives, ket: h.ket, live: h.live, handovers,
+      toReceive: waitingToReceive(transfers), receivedToday: transfers.filter((t) => t.direction === 'in' && t.kind === 'deliver' && (t.state === 'received' || t.state === 'disputed') && !!t.received_at && new Date(Date.parse(t.received_at) + 7 * 3600000).toISOString().slice(0, 10) === today), notices: transferNotices(transfers, { canManage, today }),
+      editGrant: h.grant,
       // Tùng 10/12 10:59: mỗi cơ sở mỗi ngày một người chấm công (0123); người khác (chủ, admin) xem thẻ Hôm nay theo dòng của người đã chấm
-      att: att && attSt ? { me: att.find((r) => r.user_id === profile?.id && !!r.in_id) || att.find((r) => !!r.in_id) || null, other: !att.some((r) => r.user_id === profile?.id && !!r.in_id) && att.some((r) => !!r.in_id), st: attSt, pending: pendingDay, photosDone: !!photos?.done_at, photosCount: Object.keys(photos?.photos || {}).filter((k) => k !== 'card').length } : null,
-      cashWaiting: { count: waiting.length, total: waiting.reduce((a, h) => a + h.declared_vnd, 0), rows: waiting },
-      handovers,
+      att: att && attSt ? { me: att.find((r) => r.user_id === profile?.id && !!r.in_id) || att.find((r) => !!r.in_id) || null, other: !att.some((r) => r.user_id === profile?.id && !!r.in_id) && att.some((r) => !!r.in_id), st: attSt, pending: h.pendingDay, photosDone: !!photos?.done_at, photosCount: Object.keys(photos?.photos || {}).filter((k) => k !== 'card').length } : null,
+      cashWaiting: { count: waiting.length, total: waiting.reduce((a, x) => a + x.declared_vnd, 0), rows: waiting },
       // 0154: giao nhiều lần trong ngày được
-      cashToday: handovers.filter((h) => h.outlet_id === oid && h.business_date === today && h.state !== 'cancelled' && h.declared_vnd > 0),
-      sales, soak, reminders, syrupPlan, flow,
-      ended: (closes.data || [])[0]?.business_date === today, endedAt: (closes.data || [])[0]?.business_date === today ? ((closes.data || [])[0] as any).created_at as string : null, lastEnd: ((closes.data || [])[0] as any) || null,
-      cashOpen: (cashOpen.data || [])[0]?.amount_vnd as number | undefined,
-      reportCopiedAt: ((copied.data || [])[0] as { at: string } | undefined)?.at || null
+      cashToday: handovers.filter((x) => x.outlet_id === oid && x.business_date === today && x.state !== 'cancelled' && x.declared_vnd > 0),
+      ended, endedAt: ended ? (lastEnd.created_at as string) : null, lastEnd,
+      cashOpen: h.open?.amount_vnd as number | undefined,
+      reportCopiedAt: h.copiedAt
     };
-  }, [viewIds.join(",")]);
+  }, [viewIds.join(',')], 'home');
 
-  // Cần xử lý (BK01, BK02). Quá giờ hoặc lỗi thì nói ra, không lặng lẽ ẩn thẻ.
-  const attn = useLoad(async () => attentionIn((await fetchAttention()).items, viewIds), [viewIds.join(',')]);
-  // Két còn (TM20, TM21): chỉ chi nhánh
-  const { data: ketData } = useLoad(async (oid) => outlet?.model !== 'KITCHEN' ? fetchKet(oid, today).catch(() => null) : null);
-  // Số ml nước đường trên sổ, cho nhóm Không bắt buộc của thẻ Hôm nay (Tùng 28/12: hiện đúng số trên sổ kể cả 0 và số âm)
-  const syrup = useLoad(async (oid) => ({ oid, ml: outlet?.model !== 'KITCHEN' ? (await fetchSyrupState(oid)).syrup.book : null }));
-  // 0162 (Tùng 11/12 14:28): lệch két của báo cáo gần nhất tính lại từ dữ liệu mới nhất
-  const endDate = data?.lastEnd?.business_date as string | undefined;
-  const live = useLoad(async (oid) => endDate ? fetchCashLive([oid], endDate, endDate) : null, [endDate]);
+  // Cần xử lý (BK01, BK02) tính lâu nhất nên tải riêng, không giữ cả màn. Quá giờ hoặc lỗi thì nói ra, không lặng lẽ ẩn thẻ.
+  const attn = useLoad(async () => attentionIn((await fetchAttention(undefined, viewIds)).items, viewIds), [viewIds.join(',')], 'home-attn');
 
+  // Vừa đổi cơ sở mà số liệu mới chưa về thì không hiện số của cơ sở cũ
+  const data = got && got.oid === outlet?.id ? got : null;
   if (!outlet) return null;
 
   const header = (
@@ -133,10 +89,22 @@ export default function Home() {
         <Nav />
       </div>
     );
-  if (!data) return null;
+  if (!data)
+    return (
+      <div className="screen">
+        {header}
+        <main className="main">
+          <section className="card">
+            <span className="strong">Chưa tải được Trang chủ</span>
+            <span className="small muted">{error ? errorText({ message: error }) : 'Máy chủ chưa trả lời.'} Bấm Tải lại nếu cần.</span>
+            <button className="btn" onClick={() => reload()}>Tải lại</button>
+          </section>
+        </main>
+        <Nav />
+      </div>
+    );
 
-  const ket = ketData?.outletId === outlet.id ? ketData : null;
-  const syrupMl = syrup.data?.oid === outlet.id ? syrup.data.ml : undefined;
+  const ket = data.ket?.outletId === outlet.id ? data.ket : null;
 
   // Phiếu nơi nhận đã nhận đủ chỉ báo một lần bằng popup, không nằm lại trên Trang chủ (Tùng 25/12 16:28)
   const sales = data.sales || { bottles: 0, revenue_vnd: 0, orders_count: 0, gift_orders_count: 0 };
@@ -154,7 +122,7 @@ export default function Home() {
           ...(soft.length > 3 ? [{ key: 'them', title: `Còn ${soft.length - 3} phiếu khác`, sub: 'Xem ở Giao hàng', to: '/giao-hang' }] : [])
         ]} />
         {/* Chủ giao tiền mặt chờ nhân viên xác nhận (GT02, 0148) */}
-        <CashGiveInbox />
+        <CashGiveInbox rows={data.gives} />
         {outlet.model === 'KITCHEN' ? null : (
           // Đã bán hôm nay gộp Đơn gần đây (Tùng 09/12 15:25): bấm cả thẻ mở trang Hóa đơn
           <Link to="/hoa-don" className="card" style={{ padding: 20, display: 'flex', flexDirection: 'row', alignItems: 'center', gap: 8, textDecoration: 'none', color: 'inherit' }} aria-label="Đã bán hôm nay. Mở danh sách hóa đơn">
@@ -219,6 +187,14 @@ export default function Home() {
           const pc = pp ? allCards(pp.items) : [];
           const prep = pp ? { closed: !!pp.closed, steps: ([1, 2, 3] as Step[]).map((x) => ({ label: STEP_LABEL[x], ...stepCount(pc, x) })) } : null;
           if (data.flow) return <FlowTasks f={data.flow} returns={data.toReceive} />;
+          // Tải lỗi thì nói ra, không hiện thẻ kiểu cũ như thể bếp chưa bật Kế hoạch nấu-giao (30/12)
+          if (data.flowErr) return (
+            <section className="card tight">
+              <div className="h2" style={{ padding: '12px 0 2px' }}>Việc của bếp</div>
+              <div className="row between" style={{ padding: '4px 0 8px' }}><span className="small muted">Chưa tải được kế hoạch.</span>
+                <button className="btn secondary" style={{ minHeight: 36, padding: '0 12px', fontSize: 14, whiteSpace: 'nowrap' }} onClick={() => reload()}>Tải lại</button></div>
+            </section>
+          );
           const steps = kitchenSteps({ plan: data.kitchen?.plan || null, returns: data.toReceive, returnTo: data.toReceive.length === 1 ? `/giao-hang/${data.toReceive[0].id}` : '/giao-hang', branches: data.kstock?.branches, prep });
           return (
             <>
@@ -281,7 +257,7 @@ export default function Home() {
                 </div>
               ))}
               <div className="h2" style={{ textTransform: 'none', padding: '14px 0 2px', borderTop: '1px solid var(--border)' }}>Không bắt buộc</div>
-              {optionalSteps({ syrupPlan: data.syrupPlan, syrupMl: syrupMl === undefined ? (syrup.error ? 'loi' : 'dang-tai') : syrupMl }).map((x) => (
+              {optionalSteps({ syrupPlan: data.syrupPlan, syrupMl: data.syrupMl ?? 'loi' }).map((x) => (
                 <div key={x.key} className="list-row">
                   <span className="ico-box"><Icon name={x.icon} size={20} /></span>
                   <span className="grow" style={{ display: 'flex', flexDirection: 'column' }}>
@@ -313,8 +289,8 @@ export default function Home() {
         )}
 
         {data.lastEnd && (() => {
-          const l = live.data?.get(`${outlet.id}|${data.lastEnd.business_date}`);
-          const ready = !!live.data && !live.error && (!!l || !live.loading);
+          const l = data.live?.get(`${outlet.id}|${data.lastEnd.business_date}`);
+          const ready = !!data.live;
           const e = withLive(data.lastEnd, l) as any;
           // 0145: két lệch chỉ tính tiền mặt
           const counted = e.cash_counted_vnd != null;
@@ -327,7 +303,7 @@ export default function Home() {
               </div>
               <div className="row between small"><span>Hủy</span><strong style={{ color: e.waste_total ? 'var(--danger)' : undefined }}>{e.waste_total} chai</strong></div>
               <div className="row between small"><span>Tồn sang ngày mai</span><strong>{e.left_total} chai</strong></div>
-              <div className="row between small"><span>Kiểm tiền</span><strong className="num" style={{ color: ready && counted && diff ? 'var(--danger)' : undefined }}>{!ready ? (live.error ? 'chưa tải được' : 'đang tính…') : !counted ? 'không kiểm' : diff === 0 ? 'khớp với đơn' : `lệch ${diff > 0 ? '+ ' : '− '}${vnd(Math.abs(diff))}${topupTail(diff, (e.cash_topup_vnd || 0) + laterTopupFor(diff, e.cash_topup_vnd, laterTopups(data.handovers, outlet.id, e.business_date)))}`}</strong></div>
+              <div className="row between small"><span>Kiểm tiền</span><strong className="num" style={{ color: ready && counted && diff ? 'var(--danger)' : undefined }}>{!ready ? 'chưa tải được' : !counted ? 'không kiểm' : diff === 0 ? 'khớp với đơn' : `lệch ${diff > 0 ? '+ ' : '− '}${vnd(Math.abs(diff))}${topupTail(diff, (e.cash_topup_vnd || 0) + laterTopupFor(diff, e.cash_topup_vnd, laterTopups(data.handovers, outlet.id, e.business_date)))}`}</strong></div>
               <span className="xs muted">Bấm để xem chi tiết và các ngày trước.</span>
             </Link>
           );

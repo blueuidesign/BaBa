@@ -114,10 +114,10 @@ export function todaySteps(a: { me: AttRow | null; st: AttSettings; pending: str
  * Nhóm "Không bắt buộc" cuối thẻ Hôm nay (Tùng 22/12 14:31, 20:48, 20:58; thiết kế HN08–HN09): nấu nước đường khi nào cần.
  * Dòng phụ ghi đúng số ml trên sổ kho, kể cả 0 và số âm (Tùng 28/12 11:27, 20:33).
  */
-/** syrupMl: số trên sổ; 'dang-tai', 'loi' khi chưa có số thật, đừng hiện 0 thay. */
-export function optionalSteps(a: { syrupPlan: { ml: number } | null; syrupMl: number | null | 'dang-tai' | 'loi' }): { key: string; icon: string; title: string; sub: string; to: string; action: string }[] {
+/** syrupMl: số trên sổ; 'loi' khi chưa tải được, đừng hiện 0 thay. */
+export function optionalSteps(a: { syrupPlan: { ml: number } | null; syrupMl: number | null | 'loi' }): { key: string; icon: string; title: string; sub: string; to: string; action: string }[] {
   const p = a.syrupPlan, ml = (n: number) => `${n.toLocaleString('vi-VN')} ml`;
-  const wait = a.syrupMl === 'dang-tai' ? 'đang xem kho còn bao nhiêu' : a.syrupMl === 'loi' ? 'chưa xem được kho còn bao nhiêu' : null;
+  const wait = a.syrupMl === 'loi' ? 'chưa xem được kho còn bao nhiêu' : null;
   const left = typeof a.syrupMl === 'number' ? Math.round(a.syrupMl) || 0 : 0; // || 0: bỏ -0
   return [{ key: 'syrup', icon: 'blender', title: 'Nấu nước đường', to: p ? '/nuoc-duong?buoc=2' : '/nuoc-duong', action: p ? 'Đã nấu' : 'Lên kế hoạch',
     sub: p ? `Đang nấu, dự tính ${ml(p.ml)} · ${wait ?? `còn ${ml(left)}`}` : wait ? wait[0].toUpperCase() + wait.slice(1) : `Còn ${ml(left)}` }];

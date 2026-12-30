@@ -63,6 +63,9 @@ export function mergeReminders(blocks: QtBlock[], list: Reminder[], wd: number):
 export async function fetchReminders(): Promise<Reminder[]> {
   const { data, error } = await supabase.from('outlet_reminders').select('id,outlet_ids,weekdays,at,at_label,items,note').eq('status', 'active');
   if (error) throw error;
+  return parseReminders(data);
+}
+export function parseReminders(data: unknown): Reminder[] {
   return sortReminders(((data || []) as Reminder[]).map((r) => ({ ...r, at: r.at ? r.at.slice(0, 5) : null })));
 }
 export async function saveReminder(p: Omit<Reminder, 'id'> & { id?: string; client_id: string }) {
