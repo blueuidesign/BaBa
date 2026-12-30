@@ -10,6 +10,7 @@ Sổ ghi thông tin gốc, theo quy tắc trong `CLAUDE.md` (Tùng 07/12/2026): 
 
 | Ngày | Ai | Nội dung |
 | --- | --- | --- |
+| 30/12/2026 15:16 | Tùng (clip hướng dẫn nhân viên) | "Ngoài ra tôi cần làm mội clip hướng dẫn sử dụng app này cho nhân viên. Bạn có thể lên kịch bản giúp tôi không? sau đó đề xuất hướng để bạn làm video thay tôi luôn nhé, giọng thì tôi sẽ cho bạn dùng giọng eleven lab" | Đã viết kịch bản 9 phần và đề xuất cách làm: https://claude.ai/artifact/2bLn8QwyZGoisEq5GowSya. Chờ Tùng duyệt kịch bản, chọn cách làm và giọng; chưa làm video, chưa tạo giọng |
 | 30/12/2026 14:01 | Tùng (túi theo đơn) | "sau đó code nhé" | Duyệt thiết kế GN01–GN08 và T1–T7; code xong, migration 0235, PR 334 |
 | 30/12/2026 14:01 | Tùng (túi theo đơn) | "khách thì để tối đa 3 dòng nhé, không cho cuộn ngang. Còn vẫn để ghi chú cho phần đánh dấu nguồn tiền." | Đã làm ở Rà soát đơn và Sửa đơn, PR 334 |
 | 30/12/2026 13:57 | Tùng | "tôi thấy đang thiếu không gian chiều dọc, có xem phần nào thu gọn được không? Phần thêm giảm giá có thể thiết kế như nào đó để gọn hơn. các dòng túi đựng cũng thế" (Rà soát đơn) | Đã làm bản gọn ở Rà soát đơn, Sửa đơn (duyệt 14:01), PR 334 |
