@@ -66,6 +66,7 @@ Bản thiết kế gốc là artifact Design `5a78cd59-3e4a-4a15-b6be-f7d2cb82e6
 | E01–E03 | Đối chiếu cuối ngày (3 bước trong một trang) | `/doi-chieu?ngay=` | `src/pages/DayClose.tsx` |
 | F01, F05, F06, F07 | Báo cáo Ngày · Tuần · Tháng · Toàn bộ, lãi lỗ theo nhóm, hoàn vốn | `/bao-cao` | `src/pages/Revenue.tsx` |
 | F04 | Xuất file Excel (CSV) | `/bao-cao/xuat` | `src/pages/Export.tsx` (CSV ở `src/lib/reports.ts`) |
+| DS01–DS04 | Xem khoản chi đã sửa, đã hủy (31/12) | bấm khoản gạch ngang ở `/chi-phi` | `src/components/ExpenseHistory.tsx`, `src/lib/expenseHistory.ts` |
 | H01, H05, H06 | Chi phí theo 4 nhóm, theo loại, trống (ô trên thanh dưới) | `/chi-phi` | `src/pages/Expenses.tsx` |
 | — | Chi tiết chi phí: từng nhóm, từng loại, số tiền đầy đủ (nút Chi tiết ở card biểu đồ tròn, Tùng 06/12) | `/chi-phi/chi-tiet?tu=&den=&nhan=&nhom=` | `src/pages/ExpenseDetail.tsx` |
 | GV01–GV04 | Chi tiết giá vốn: theo món, theo nguyên liệu, túi đựng, đối chiếu (bấm dòng Giá vốn hàng đã bán ở Báo cáo) | `/bao-cao/gia-von?tu=&den=&nhan=&xem=` | `src/pages/CostDetail.tsx` |

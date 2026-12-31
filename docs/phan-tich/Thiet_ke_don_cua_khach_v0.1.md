@@ -1,6 +1,6 @@
 # Xem các đơn của từng khách · thiết kế v0.1 (31/12/2026)
 
-Trạng thái: **chờ Tùng duyệt, chưa code.** Màn KQ18–KQ21 ở canvas phần 2. Tên khách, số trên hình là số mẫu.
+Trạng thái: **Tùng duyệt 31/12/2026 21:30, đã code (0238, PR 339).** Màn KQ18–KQ21 ở canvas phần 2. Tên khách, số trên hình là số mẫu.
 
 ## Yêu cầu gốc (Tùng 31/12/2026 21:07, kèm ảnh thẻ Khách mua nhiều đơn nhất)
 
@@ -29,6 +29,6 @@ Trạng thái: **chờ Tùng duyệt, chưa code.** Màn KQ18–KQ21 ở canvas 
 - Đơn của chi nhánh khác chi nhánh đang chọn chưa mở được chi tiết, vẫn thấy món và tiền (như hiện nay).
 - Phần Đã gộp từ, nút Gộp với khách khác, ngày khách đồng ý cho lưu: giữ, nằm dưới danh sách đơn.
 
-## Chờ duyệt
+## Đã chốt
 
-- Đ1. Nhân viên có thấy Tổng tiền của khách không. Nhân viên hiện đã thấy tiền từng đơn của khách ở chi nhánh mình, chưa thấy con số cộng lại. Đề xuất: có, chỉ tính chi nhánh mình.
+- Đ1. Nhân viên có thấy Tổng tiền của khách không. Nhân viên hiện đã thấy tiền từng đơn của khách ở chi nhánh mình, chưa thấy con số cộng lại. Tùng 31/12 21:30: có ("Code đi, nhân viên cũng thấy"), chỉ tính chi nhánh mình.

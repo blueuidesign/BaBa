@@ -1,4 +1,5 @@
 import { supabase } from './supabase';
+import { ddmm, vnToday } from './format';
 
 /** Hồ sơ khách (0217). ids gồm cả hồ sơ đã gộp vào khách này; orders chỉ tính đơn chưa hủy, không tặng, ở các chi nhánh đang xem. */
 export type Customer = {
@@ -9,10 +10,16 @@ export type Customer = {
   ids: string[]; merged: { id: string; name: string; /** chi nhánh tạo hồ sơ */ outlet?: string }[];
 };
 export type CustomerList = { on: boolean; outlets: { id: string; name: string }[]; not_same: [string, string][]; rows: Customer[] };
+export type CustomerOrder = {
+  id: string; outlet_id: string; outlet: string; business_date: string; placed_at: string; backdated: boolean; customer_name: string | null;
+  total_vnd: number; discount_vnd: number; is_gift: boolean; lines: { qty: number; container: string; name: string; /** tên món sau khi gộp món */ dish: string }[];
+};
 export type CustomerDetail = Pick<Customer, 'id' | 'name' | 'phone' | 'birth_day' | 'birth_month' | 'birth_year' | 'shared'> & {
   consent_at: string | null; consent_name: string | null; can_merge: boolean;
   outlets: { id: string; name: string; orders: number }[];
   merged: { id: string; name: string; orders: number; outlets: string[]; at: string | null; by: string | null }[];
+  /** Mọi đơn chưa hủy, kể cả đơn tặng, mới nhất trước (0238) */
+  orders?: CustomerOrder[];
   recent: { id: string; outlet_id: string; outlet: string; business_date: string; customer_name: string | null; total_vnd: number; is_gift: boolean; items: string | null }[];
 };
 
@@ -132,4 +139,57 @@ export function groupByCustomer(orders: { customer_id: string | null; customer_n
     m.set(key, r);
   }
   return { rows: m, walkOrders, walkParts };
+}
+
+/* Các đơn của một khách (0238, thiết kế KQ18–KQ21). Đơn tặng hiện trong danh sách nhưng không tính vào số đơn, số phần, tiền, món. */
+const box = (c: string) => (c === 'coc' ? 'ly' : 'chai');
+const sumQty = (o: CustomerOrder) => o.lines.reduce((t, l) => t + l.qty, 0);
+/** "1 chai Buffet, 2 ly Mầm Sữa Matcha": hai dòng cùng món, cùng loại thì cộng lại. */
+export function orderItems(o: CustomerOrder): string {
+  const m = new Map<string, number>();
+  for (const l of o.lines) { const k = `${box(l.container)} ${l.name}`; m.set(k, (m.get(k) || 0) + l.qty); }
+  return [...m].map(([k, n]) => `${n} ${k}`).join(', ');
+}
+/** Lọc theo kỳ (to không tính, như báo cáo) và chi nhánh. */
+export const pickOrders = (list: CustomerOrder[], p: { from: string; to: string } | null, outletId: string | null) =>
+  list.filter((o) => (!p || (o.business_date >= p.from && o.business_date < p.to)) && (!outletId || o.outlet_id === outletId));
+export function sumOrders(list: CustomerOrder[]) {
+  const paid = list.filter((o) => !o.is_gift);
+  const dishes = new Map<string, { name: string; chai: number; ly: number }>();
+  for (const o of paid) for (const l of o.lines) {
+    const d = dishes.get(l.dish) || { name: l.dish, chai: 0, ly: 0 };
+    d[box(l.container)] += l.qty;
+    dishes.set(l.dish, d);
+  }
+  return {
+    orders: paid.length, parts: paid.reduce((t, o) => t + sumQty(o), 0), vnd: paid.reduce((t, o) => t + o.total_vnd, 0),
+    dishes: [...dishes.values()].map((d) => ({ name: d.name, qty: d.chai + d.ly, note: [d.chai && `${d.chai} chai`, d.ly && `${d.ly} ly`].filter(Boolean).join(', ') }))
+      .sort((a, b) => b.qty - a.qty || a.name.localeCompare(b.name, 'vi'))
+  };
+}
+const monthName = (ym: string, today: string) => `Tháng ${+ym.slice(5, 7)}${ym.slice(0, 4) === today.slice(0, 4) ? '' : `/${ym.slice(0, 4)}`}`;
+const nextDay = (d: string, n: number) => new Date(Date.parse(`${d}T00:00:00Z`) + n * 86400_000).toISOString().slice(0, 10);
+/** Tên kỳ trên nút chọn: "Tháng 12", "Ngày 31/12", "25/12–31/12". */
+export function periodName(p: { from: string; to: string }, today = vnToday()): string {
+  const last = nextDay(p.to, -1);
+  if (p.from === last) return `Ngày ${ddmm(last)}`;
+  if (p.from.endsWith('-01') && p.to.endsWith('-01') && last.slice(0, 7) === p.from.slice(0, 7)) return monthName(p.from, today);
+  return `${ddmm(p.from)}–${ddmm(last)}`;
+}
+/** Kỳ lấy từ địa chỉ; sai hoặc thiếu thì null (từ trước tới nay). */
+export const periodOf = (from: string | null, to: string | null) => {
+  const ok = (d: string | null) => !!d && /^\d{4}-\d{2}-\d{2}$/.test(d) && !Number.isNaN(Date.parse(`${d}T00:00:00Z`));
+  return ok(from) && ok(to) && from! < to! ? { from: from!, to: to! } : null;
+};
+/** Chia theo tháng bán, đếm đủ cả tháng dù danh sách mới hiện một phần (max đơn đầu). */
+export function byMonth(list: CustomerOrder[], max: number, today = vnToday()) {
+  const m = new Map<string, { key: string; name: string; orders: number; rows: CustomerOrder[] }>();
+  list.forEach((o, i) => {
+    const key = o.business_date.slice(0, 7);
+    const g = m.get(key) || { key, name: monthName(key, today), orders: 0, rows: [] };
+    if (!o.is_gift) g.orders++;
+    if (i < max) g.rows.push(o);
+    m.set(key, g);
+  });
+  return [...m.values()].filter((g) => g.rows.length > 0);
 }

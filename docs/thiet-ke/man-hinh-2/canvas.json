@@ -1823,14 +1823,14 @@
   "row_khoan_da_sua": {
    "x": 0,
    "y": 34700,
-   "text": "DS01–DS04 · CHỜ DUYỆT 31/12: xem khoản chi đã sửa, đã hủy ở Lịch sử chi (Tùng 31/12 19:05)",
+   "text": "DS01–DS04 · ĐÃ LÀM 31/12: xem khoản chi đã sửa, đã hủy ở Lịch sử chi (Tùng 31/12 19:05)",
    "kind": "title1",
    "maxW": 1800
   },
   "row_don_cua_khach": {
    "x": 0,
    "y": 36000,
-   "text": "KQ18–KQ21 · CHỜ DUYỆT 31/12: xem các đơn của từng khách từ báo cáo (Tùng 31/12 21:07). Số mẫu",
+   "text": "KQ18–KQ21 · ĐÃ LÀM 31/12 (Tùng duyệt 21:30): xem các đơn của từng khách từ báo cáo (0238). Số mẫu",
    "kind": "title1",
    "maxW": 1800
   }

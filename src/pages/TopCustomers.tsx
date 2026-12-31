@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom';
 import { useApp } from '../lib/app';
 import { useLoad } from '../lib/data';
 import { fetchCustomerList, groupByCustomer } from '../lib/customers';
+import { Icon } from '../components/ui';
 
 /** Lấy hết đơn theo trang 1.000 dòng (giới hạn mặc định của API), tối đa 10 trang. */
 async function fetchAll(build: (from: number, to: number) => any) {
@@ -21,8 +22,9 @@ async function fetchAll(build: (from: number, to: number) => any) {
  * Không tính "Khách lẻ", đơn không tên và đơn tặng.
  * - Kỳ là một ngày: liệt kê khách mua trong ngày, xếp theo tổng số đơn từ trước đến giờ.
  * - Kỳ là tuần, tháng, khoảng ngày: xếp theo số đơn trong kỳ.
+ * Chạm một dòng thì mở các đơn của khách đúng kỳ, đúng chi nhánh đang xem (KQ18, Tùng 31/12).
  */
-export default function TopCustomers({ from, to }: { from: string; to: string }) {
+export default function TopCustomers({ from, to, whole }: { from: string; to: string; /** đang xem Toàn bộ */ whole?: boolean }) {
   const { canManage, outlet } = useApp();
   const [all, setAll] = useState(false);
   const single = new Date(from + 'T00:00:00Z').getTime() + 86400000 === new Date(to + 'T00:00:00Z').getTime();
@@ -47,7 +49,8 @@ export default function TopCustomers({ from, to }: { from: string; to: string })
 
   if (!data) return null;
   const rows = all ? data.rows : data.rows.slice(0, 10);
-  const cols = single ? '1fr 44px 44px 64px' : '1fr 56px 56px';
+  const cols = single ? '1fr 36px 40px 62px 18px' : '1fr 44px 44px 18px';
+  const q = new URLSearchParams({ ...(whole ? {} : { from, to }), ...(outlet ? { cn: outlet.id } : {}) });
   const cell = { textAlign: 'right' as const };
   return (
     <section className="card">
@@ -61,12 +64,16 @@ export default function TopCustomers({ from, to }: { from: string; to: string })
             <span role="columnheader" style={cell}>Đơn</span>
             <span role="columnheader" style={cell}>Phần</span>
             {single && <span role="columnheader" style={cell}>Tổng đơn</span>}
+            <span />
           </div>
-          {rows.map((r) => (
-            <div role="row" key={r.key} className="small" style={{ display: 'grid', gridTemplateColumns: cols, gap: 8, padding: '7px 0', borderBottom: '1px solid var(--border)' }}>
+          {rows.map((r) => {
+            const open = data.on && !!r.id;
+            const style = { display: 'grid', gridTemplateColumns: cols, gap: 8, alignItems: 'center', minHeight: 48, padding: '6px 0', borderBottom: '1px solid var(--border)', color: 'inherit', textDecoration: 'none' } as const;
+            const body = (
+              <>
               <span role="cell" style={{ display: 'flex', flexDirection: 'column', minWidth: 0 }}>
                 <span className="row" style={{ gap: 6, flexWrap: 'wrap' }}>
-                  {data.on && r.id ? <Link to={`/khach-hang/${r.id}`} className="strong" style={{ color: 'var(--ink-brand)', textDecoration: 'none' }}>{r.name}</Link> : <span className="strong">{r.name}</span>}
+                  <span className="strong" style={open ? { color: 'var(--ink-brand)' } : undefined}>{r.name}</span>
                   {r.shared && <span className="badge ok">Khách chung</span>}
                 </span>
                 {r.merged.length > 0 && <span className="xs muted">Gộp từ {r.merged.join(', ')}</span>}
@@ -74,8 +81,13 @@ export default function TopCustomers({ from, to }: { from: string; to: string })
               <strong role="cell" style={cell}>{r.orders}</strong>
               <span role="cell" style={cell}>{r.parts}</span>
               {single && <span role="cell" className="muted" style={cell}>{r.ever}</span>}
-            </div>
-          ))}
+              {open ? <Icon name="chev" size={18} style={{ color: 'var(--ink-muted)' }} /> : <span />}
+              </>
+            );
+            return open
+              ? <Link role="row" key={r.key} to={`/khach-hang/${r.id}?${q}`} className="small" style={style}>{body}</Link>
+              : <div role="row" key={r.key} className="small" style={style}>{body}</div>;
+          })}
         </div>
       )}
       {data.rows.length > 10 && (
@@ -84,7 +96,7 @@ export default function TopCustomers({ from, to }: { from: string; to: string })
         </button>
       )}
       <p className="xs muted">
-        {single ? 'Khách mua trong ngày, xếp theo tổng số đơn từ trước đến giờ (cột Tổng đơn).' : 'Xếp theo số đơn trong kỳ.'} Chỉ tính đơn ở {outlet?.name}, không tính đơn tặng.{data.rows.some((r) => r.shared) ? ' Khách chung còn mua ở chi nhánh khác, chạm tên để xem đủ.' : ''}
+        {data.on && data.rows.some((r) => r.id) ? 'Chạm một khách để xem đã mua những đơn nào. ' : ''}{single ? 'Khách mua trong ngày, xếp theo tổng số đơn từ trước đến giờ (cột Tổng đơn).' : 'Xếp theo số đơn trong kỳ.'} Chỉ tính đơn ở {outlet?.name}, không tính đơn tặng.{data.rows.some((r) => r.shared) ? ' Khách chung còn mua ở chi nhánh khác.' : ''}
         {data.walkOrders > 0 ? ` Khách lẻ, không ghi tên: ${data.walkOrders} đơn, ${data.walkParts} phần.` : ''}
       </p>
     </section>
