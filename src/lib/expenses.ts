@@ -46,6 +46,8 @@ export type ExpenseRow = {
   fund_place?: 'cash' | 'bank' | null;
   /** 0204: ghi bù khoản có trước lần kiểm quỹ, không trừ quỹ thêm */
   fund_skip?: boolean;
+  /** 0206: tiền lấy trước hay sau khi đếm két; null = khoản ghi trước khi có câu hỏi, hoặc két chưa đếm */
+  before_count?: boolean | null;
   /** Két của cơ sở nào đã trả, khi khác cơ sở ghi chi phí (0191, 0204) */
   till_outlet_id?: string | null;
   /** 0191: chuyển từ đâu, sang đâu, két cơ sở nào đã trả (cột tính sẵn expense_move); null = chưa chuyển lần nào */

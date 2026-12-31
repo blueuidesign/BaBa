@@ -9,6 +9,8 @@ import { addDays, rangeOf, type Range } from '../lib/period';
 import { ddmm, vnd, vndShort, vnToday } from '../lib/format';
 import { DateRange, Empty, Header, Icon, Loading, Nav, useToast } from '../components/ui';
 import ExpenseSheet from '../components/ExpenseSheet';
+import ExpenseHistory from '../components/ExpenseHistory';
+import { EXPENSE_SELECT, goneKind } from '../lib/expenseHistory';
 
 /** Biểu đồ tròn rỗng giữa, vẽ bằng stroke-dasharray để không cần thư viện. */
 function Donut({ parts, total, caption }: { parts: { id: string; value: number; color: string }[]; total: number; caption: string }) {
@@ -60,6 +62,8 @@ export default function Expenses({ openNew = false }: { openNew?: boolean }) {
   const [flt, setFlt] = useState<Filter>(() => ({ ...NO_FILTER, ...(saved?.flt || {}) }));
   const [fltOpen, setFltOpen] = useState(false);
   const [sheet, setSheet] = useState<{ row: ExpenseRow | null } | null>(openNew ? { row: null } : null);
+  // Bấm khoản đã sửa, đã hủy: chỉ xem đã đổi gì (Tùng 31/12, DS01–DS04). Ai thấy dòng đó thì xem được
+  const [old, setOld] = useState<ExpenseRow | null>(null);
   const [cats, setCats] = useState<ExpCat[]>([]);
   // ?sua=<id>: mở thẳng bảng sửa khoản đó, vào từ Lịch sử bản ghi, báo cáo ngày (SD34)
   const [sp, setSp] = useSearchParams();
@@ -92,15 +96,17 @@ export default function Expenses({ openNew = false }: { openNew?: boolean }) {
 
   const { data, loading } = useLoad(
     async (oid) => {
-      let q = supabase.from('expenses').select('*,in_till,move:expense_move').eq('outlet_id', oid).lt('spent_on', to);
+      let q = supabase.from('expenses').select(EXPENSE_SELECT).eq('outlet_id', oid).lt('spent_on', to);
       if (range !== 'all' || custOn) q = q.gte('spent_on', from);
-      const [rows, used] = await Promise.all([
+      const [rows, used, repl] = await Promise.all([
         q.order('spent_on', { ascending: false }).order('created_at', { ascending: false }).limit(1000),
-        supabase.from('expenses').select('item_name').eq('outlet_id', oid).eq('status', 'active').not('item_name', 'is', null).order('created_at', { ascending: false }).limit(300)
+        supabase.from('expenses').select('item_name').eq('outlet_id', oid).eq('status', 'active').not('item_name', 'is', null).order('created_at', { ascending: false }).limit(300),
+        // Bản mới có thể nằm ngoài kỳ đang xem (đổi ngày chi), nên hỏi riêng khoản nào đã có bản thay
+        supabase.from('expenses').select('replaces_id').eq('outlet_id', oid).not('replaces_id', 'is', null).order('created_at', { ascending: false }).limit(1000)
       ]);
       if (rows.error) throw rows.error;
       const names = [...new Set(((used.data || []) as any[]).map((r) => r.item_name as string))];
-      return { rows: (rows.data || []) as ExpenseRow[], names };
+      return { rows: (rows.data || []) as unknown as ExpenseRow[], names, replaced: ((repl.data || []) as { replaces_id: string }[]).map((x) => x.replaces_id) };
     },
     [range, from, to, dataVersion]
   );
@@ -112,7 +118,7 @@ export default function Expenses({ openNew = false }: { openNew?: boolean }) {
   useEffect(() => {
     if (!editId || !outlet) return;
     let live = true;
-    supabase.from('expenses').select('*,in_till,move:expense_move').eq('id', editId).eq('outlet_id', outlet.id).eq('status', 'active').maybeSingle().then(({ data: row }) => {
+    supabase.from('expenses').select(EXPENSE_SELECT).eq('id', editId).eq('outlet_id', outlet.id).eq('status', 'active').maybeSingle().then(({ data: row }) => {
       if (!live) return;
       if (row && mayEdit(row as unknown as ExpenseRow)) setSheet({ row: row as unknown as ExpenseRow });
       else toast.show('Khoản này không sửa được: đã sửa, đã hủy hoặc ghi ở cơ sở khác');
@@ -134,6 +140,7 @@ export default function Expenses({ openNew = false }: { openNew?: boolean }) {
   if (!outlet) return null;
 
   const loaded = data?.rows || [];
+  const replaced = new Set(data?.replaced || []);
   // Khoản đảo (status reversal) đi theo người ghi và nguồn của khoản gốc, để gốc và đảo luôn cùng lọt hoặc cùng bị lọc
   const origOf = new Map(loaded.map((r) => [r.id, r]));
   const pass = (r: ExpenseRow) => {
@@ -166,9 +173,16 @@ export default function Expenses({ openNew = false }: { openNew?: boolean }) {
   const today = vnToday();
 
   const tag = (r: ExpenseRow) => {
-    // 0191: khoản đã chuyển đi vẫn hiện gạch ngang, ghi rõ sang đâu
-    if (r.status === 'reversed' && r.move?.to) return <span className="badge info">Đã chuyển sang {r.move.to}</span>;
-    if (r.status === 'reversed') return <span className="badge muted">{r.reversal_reason === 'Sửa khoản chi' || all.some((x) => x.replaces_id === r.id) ? 'đã sửa' : 'đã hủy'}</span>;
+    if (r.status === 'reversed') {
+      const k = goneKind(r, replaced.has(r.id));
+      // 0191: khoản đã chuyển đi vẫn hiện gạch ngang, ghi rõ sang đâu
+      return (
+        <span className={`badge ${k === 'moved' ? 'info' : 'muted'}`} style={{ paddingRight: 5, gap: 2 }}>
+          {k === 'moved' ? (r.move?.to ? `Đã chuyển sang ${r.move.to}` : 'Đã chuyển cơ sở') : k === 'edited' ? 'đã sửa' : 'đã hủy'}
+          <Icon name="chev" size={13} sw={2.4} />
+        </span>
+      );
+    }
     if (r.source === 'import') return <span className="badge warn">Từ file cũ</span>;
     if (r.source === 'purchase') return <span className="badge ok">Từ phiếu nhập</span>;
     if (r.purchase_id) return <span className="badge ok">Đã cộng kho</span>;
@@ -301,11 +315,12 @@ export default function Expenses({ openNew = false }: { openNew?: boolean }) {
                     <span className="num">{vnd(rows.filter((r) => r.status === 'active').reduce((s, r) => s + r.amount_vnd, 0))}</span>
                   </div>
                   {rows.map((r) => {
-                    const gone = !mayEdit(r);
+                    const past = r.status === 'reversed';
+                    const gone = !past && !mayEdit(r);
                     return (
                       <button key={r.id} type="button" className="list-row" disabled={gone}
                         style={{ border: 0, borderBottom: '1px solid var(--border)', background: 'transparent', width: '100%', textAlign: 'left', cursor: gone ? 'default' : 'pointer', opacity: 1, color: 'var(--ink)' }}
-                        onClick={() => setSheet({ row: r })}>
+                        onClick={() => (past ? setOld(r) : setSheet({ row: r }))}>
                         <span className="sw" style={{ width: 10, height: 10, borderRadius: 3, background: GROUP_COLOR[groupOf(r)], flexShrink: 0 }} />
                         <span className="grow" style={{ display: 'flex', flexDirection: 'column', minWidth: 0, gap: 2 }}>
                           <span className="strong" style={r.status !== 'active' ? { textDecoration: 'line-through', color: 'var(--ink-muted)' } : undefined}>{r.item_name || catLabel(r)}</span>
@@ -327,7 +342,7 @@ export default function Expenses({ openNew = false }: { openNew?: boolean }) {
                 <button className="btn quiet block" onClick={() => setShowAll(true)}>Xem thêm {list.length - shown.length} khoản</button>
               )}
             </section>
-            <p className="xs muted">{canManage ? 'Bấm một khoản để sửa hoặc hủy.' : 'Bấm khoản bạn ghi trong 7 ngày gần đây để sửa hoặc hủy. Khoản khác thì nhờ chủ cơ sở.'} Sửa xong, khoản cũ vẫn còn với chữ "đã sửa". Khoản "Từ file cũ" chép từ file Excel và Knote trước khi dùng app.</p>
+            <p className="xs muted">{canManage ? 'Bấm một khoản để sửa hoặc hủy.' : 'Bấm khoản bạn ghi trong 7 ngày gần đây để sửa hoặc hủy. Khoản khác thì nhờ chủ cơ sở.'} Bấm khoản "đã sửa", "đã hủy" để xem đã đổi gì. Khoản "Từ file cũ" chép từ file Excel và Knote trước khi dùng app.</p>
           </>
         )}
       </main>
@@ -336,6 +351,10 @@ export default function Expenses({ openNew = false }: { openNew?: boolean }) {
         <ExpenseSheet cats={cats} usedNames={data?.names || []} existing={sheet.row}
           recorder={sheet.row && sheet.row.source !== 'import' && sheet.row.created_by ? nameOf[sheet.row.created_by] : undefined}
           onClose={() => { setSheet(null); if (openNew) nav('/chi-phi', { replace: true }); }} onDone={done} />
+      )}
+      {old && (
+        <ExpenseHistory row={old} cats={catById} nameOf={nameOf} mayEdit={(r) => r.outlet_id === outlet.id && mayEdit(r)}
+          onClose={() => setOld(null)} onEdit={(r) => { setOld(null); setSheet({ row: r }); }} />
       )}
       {fltOpen && <FilterSheet value={flt} people={people || []} onClose={() => setFltOpen(false)} onApply={(v) => { setFlt(v); setGroup(null); setFltOpen(false); setShowAll(false); }} />}
       {toast.node}
