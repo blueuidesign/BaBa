@@ -1388,6 +1388,34 @@
    "w": 390,
    "h": 844,
    "title": "GN08 · Đơn 3 ly: 1 túi 2 ly và 1 túi 1 ly"
+  },
+  "DS01.dc.html": {
+   "x": 0,
+   "y": 35000,
+   "w": 390,
+   "h": 844,
+   "title": "DS01 · Lịch sử chi: khoản đã sửa, đã hủy bấm được"
+  },
+  "DS02.dc.html": {
+   "x": 470,
+   "y": 35000,
+   "w": 390,
+   "h": 844,
+   "title": "DS02 · Bấm \"đã sửa\": thấy ngay đổi gì, giờ nằm ở ngày nào"
+  },
+  "DS03.dc.html": {
+   "x": 940,
+   "y": 35000,
+   "w": 390,
+   "h": 844,
+   "title": "DS03 · Sửa nhiều lần: xếp theo thứ tự, lần cũ ở trên"
+  },
+  "DS04.dc.html": {
+   "x": 1410,
+   "y": 35000,
+   "w": 390,
+   "h": 844,
+   "title": "DS04 · Bấm \"đã hủy\": ai hủy, lúc nào, vì sao"
   }
  },
  "order": [
@@ -1578,7 +1606,11 @@
   "GN03.dc.html",
   "GN04.dc.html",
   "GN05.dc.html",
-  "GN06.dc.html"
+  "GN06.dc.html",
+  "DS01.dc.html",
+  "DS02.dc.html",
+  "DS03.dc.html",
+  "DS04.dc.html"
  ],
  "notes": {
   "row_chua_nhan_hang": {
@@ -1755,6 +1787,13 @@
    "text": "GN01–GN08 · ĐÃ LÀM (0235) 30/12, Tùng duyệt 30/12 14:01: túi 1 ly, 2 ly, giữ nhiệt trên một hàng, app chọn sẵn, đổi tay được; thu gọn Rà soát đơn. Số mẫu",
    "kind": "title1",
    "maxW": 3680
+  },
+  "row_khoan_da_sua": {
+   "x": 0,
+   "y": 34700,
+   "text": "DS01–DS04 · CHỜ DUYỆT 31/12: xem khoản chi đã sửa, đã hủy ở Lịch sử chi (Tùng 31/12 19:05)",
+   "kind": "title1",
+   "maxW": 1800
   }
  },
  "designSystems": []
