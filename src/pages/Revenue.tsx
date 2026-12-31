@@ -552,6 +552,7 @@ function RevenueInner({ chips }: { chips?: ReactNode }) {
             <TopCustomers
               from={picked ? picked : from}
               to={picked ? (byMonth ? addMonths(picked, 1) : addDays(picked, 1)) : to}
+              whole={range === 'all' && !custOn && !picked}
             />
 
             {outlet?.model !== 'KITCHEN' && (

@@ -1416,6 +1416,34 @@
    "w": 390,
    "h": 844,
    "title": "DS04 · Bấm \"đã hủy\": ai hủy, lúc nào, vì sao"
+  },
+  "KQ18.dc.html": {
+   "x": 0,
+   "y": 36300,
+   "w": 390,
+   "h": 844,
+   "title": "KQ18 · Báo cáo: chạm cả dòng để xem khách"
+  },
+  "KQ19.dc.html": {
+   "x": 470,
+   "y": 36300,
+   "w": 390,
+   "h": 844,
+   "title": "KQ19 · Các đơn của khách trong kỳ"
+  },
+  "KQ20.dc.html": {
+   "x": 940,
+   "y": 36300,
+   "w": 390,
+   "h": 844,
+   "title": "KQ20 · Khách chung, từ trước tới nay"
+  },
+  "KQ21.dc.html": {
+   "x": 1410,
+   "y": 36300,
+   "w": 390,
+   "h": 844,
+   "title": "KQ21 · Kỳ này chưa có đơn"
   }
  },
  "order": [
@@ -1610,7 +1638,11 @@
   "DS01.dc.html",
   "DS02.dc.html",
   "DS03.dc.html",
-  "DS04.dc.html"
+  "DS04.dc.html",
+  "KQ18.dc.html",
+  "KQ19.dc.html",
+  "KQ20.dc.html",
+  "KQ21.dc.html"
  ],
  "notes": {
   "row_chua_nhan_hang": {
@@ -1792,6 +1824,13 @@
    "x": 0,
    "y": 34700,
    "text": "DS01–DS04 · ĐÃ LÀM 31/12: xem khoản chi đã sửa, đã hủy ở Lịch sử chi (Tùng 31/12 19:05)",
+   "kind": "title1",
+   "maxW": 1800
+  },
+  "row_don_cua_khach": {
+   "x": 0,
+   "y": 36000,
+   "text": "KQ18–KQ21 · ĐÃ LÀM 31/12 (Tùng duyệt 21:30): xem các đơn của từng khách từ báo cáo (0238). Số mẫu",
    "kind": "title1",
    "maxW": 1800
   }

@@ -10,6 +10,7 @@ Sổ ghi thông tin gốc, theo quy tắc trong `CLAUDE.md` (Tùng 07/12/2026): 
 
 | Ngày | Ai | Nội dung |
 | --- | --- | --- |
+| 31/12/2026 21:07 | Tùng (Xem các đơn của từng khách) | "Cho xem chi tiết từng dòng này trong app nhé xem mua những đơn gì" (ảnh thẻ Khách mua nhiều đơn nhất, Gò Dầu) | Đã vẽ KQ18–KQ21, đặc tả docs/phan-tich/Thiet_ke_don_cua_khach_v0.1.md, Duyệt 21:30: "Code đi, nhân viên cũng thấy" (nhân viên thấy Tổng tiền, chỉ tính chi nhánh mình). Đã code, migration 0238, PR 339 |
 | 31/12/2026 21:08–21:09 | Tùng | Hỏi "dòng sửa được tạo ra một dòng mới còn dòng cũ bị gạch đi phải k"; duyệt DS01–DS04: "Vậy cho xem thông tin như bạn đã làm nhé". Đã code, PR 338 |
 | 31/12/2026 19:05 | Tùng | "Cho phép xem chi phí đã sửa" (ảnh Lịch sử chi của Bếp chính 01, khoanh nhãn "đã sửa" ở khoản Bút long). Đã thiết kế DS01–DS04 trên canvas phần 2; duyệt 21:09, PR 338 |
 | 30/12/2026 15:31 | Tùng (Trang chủ chậm) | "vẫn chậm nhé, phải mất đến 10 giây, bạn thử xem bằng trình duyệt" | Đã mở app thật bằng trình duyệt ở Bếp test: gặp lại, có lần hơn 45 giây. Máy chủ gói miễn phí bị hãm sức khi dồn nhiều lệnh; Trang chủ gửi khoảng 30 lệnh cùng lúc. Gom còn 5 lệnh (0237) |

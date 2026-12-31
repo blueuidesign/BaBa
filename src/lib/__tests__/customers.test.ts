@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { birthDigits, birthMask, birthText, formError, groupByCustomer, missingInfo, pairReason, phoneOf, phoneText, sameName, searchCustomers, suggestPairs, type Customer } from '../customers';
+import { birthDigits, birthMask, birthText, byMonth, orderItems, periodName, periodOf, pickOrders, sumOrders, type CustomerOrder, formError, groupByCustomer, missingInfo, pairReason, phoneOf, phoneText, sameName, searchCustomers, suggestPairs, type Customer } from '../customers';
 import { isWriteFn } from '../supabase';
 
 const c = (id: string, name: string, o: Partial<Customer> = {}): Customer => ({ id, name, phone: null, birth_day: null, birth_month: null, birth_year: null, shared: false, orders: 1, last: null, outlets: [], ids: [id], merged: [], ...o });
@@ -72,5 +72,38 @@ describe('khách hàng (0217)', () => {
   it('xem như người khác: chặn hàm ghi khách, không chặn hàm đọc', () => {
     for (const f of ['fn_save_customer', 'fn_save_customer_merge', 'fn_save_customer_split', 'fn_mark_customers_not_same']) expect(isWriteFn(f)).toBe(true);
     for (const f of ['fn_customers', 'fn_customer', 'fn_customer_by_phone']) expect(isWriteFn(f)).toBe(false);
+  });
+});
+
+describe('các đơn của một khách (0238, KQ18–KQ21)', () => {
+  const o = (id: string, d: string, x: Partial<CustomerOrder> = {}): CustomerOrder => ({ id, outlet_id: 'a', outlet: 'A', business_date: d, placed_at: `${d}T01:00:00Z`, backdated: false, customer_name: 'Lan', total_vnd: 20000, discount_vnd: 0, is_gift: false, lines: [{ qty: 1, container: 'chai', name: 'Đỏ', dish: 'Đỏ' }], ...x });
+  const list = [
+    o('1', '2026-12-31', { lines: [{ qty: 2, container: 'chai', name: 'Buffet', dish: 'Buffet' }, { qty: 1, container: 'coc', name: 'Buffet', dish: 'Buffet' }, { qty: 1, container: 'chai', name: 'Buffet', dish: 'Buffet' }], total_vnd: 78000 }),
+    o('2', '2026-12-01', { is_gift: true, total_vnd: 0 }),
+    o('3', '2026-11-30', { outlet_id: 'b', outlet: 'B', lines: [{ qty: 1, container: 'chai', name: 'Trí Tuệ cũ', dish: 'Trí Tuệ' }] }),
+    o('4', '2026-11-20', { lines: [{ qty: 1, container: 'chai', name: 'Trí Tuệ', dish: 'Trí Tuệ' }] })
+  ];
+  const dec = { from: '2026-12-01', to: '2027-01-01' };
+  it('lọc kỳ (ngày cuối không tính), chi nhánh', () => {
+    expect(pickOrders(list, dec, null).map((x) => x.id)).toEqual(['1', '2']);
+    expect(pickOrders(list, { from: '2026-11-30', to: '2026-12-01' }, null).map((x) => x.id)).toEqual(['3']);
+    expect(pickOrders(list, null, 'b').map((x) => x.id)).toEqual(['3']);
+  });
+  it('đơn tặng không tính; món đã gộp cộng chung', () => {
+    expect(sumOrders(pickOrders(list, dec, null))).toEqual({ orders: 1, parts: 4, vnd: 78000, dishes: [{ name: 'Buffet', qty: 4, note: '3 chai, 1 ly' }] });
+    expect(sumOrders(list).dishes[1]).toEqual({ name: 'Trí Tuệ', qty: 2, note: '2 chai' });
+  });
+  it('món trong đơn', () => expect(orderItems(list[0])).toBe('3 chai Buffet, 1 ly Buffet'));
+  it('tên kỳ, kỳ trên địa chỉ sai thì bỏ', () => {
+    expect(periodName(dec, '2026-12-31')).toBe('Tháng 12');
+    expect(periodName(dec, '2027-01-02')).toBe('Tháng 12/2026');
+    expect(periodName({ from: '2026-12-31', to: '2027-01-01' })).toBe('Ngày 31/12');
+    expect(periodName({ from: '2026-12-28', to: '2027-01-04' })).toBe('28/12–03/01');
+    expect(periodName({ from: '2026-11-01', to: '2027-01-01' })).toBe('01/11–31/12');
+    expect(periodOf('2026-12-01', '2027-01-01')).toEqual(dec);
+    for (const [f, t] of [[null, null], ['x', '2027-01-01'], ['2026-13-01', '2027-01-01'], ['2027-01-01', '2026-12-01']]) expect(periodOf(f, t)).toBeNull();
+  });
+  it('chia tháng: đếm đủ cả tháng dù mới hiện một phần', () => {
+    expect(byMonth(list, 3, '2026-12-31').map((g) => [g.name, g.orders, g.rows.length])).toEqual([['Tháng 12', 1, 2], ['Tháng 11', 2, 1]]);
   });
 });

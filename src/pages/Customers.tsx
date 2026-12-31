@@ -3,7 +3,8 @@ import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { useApp } from '../lib/app';
 import { errorText, supabase } from '../lib/supabase';
 import { useLoad } from '../lib/data';
-import { birthText, fetchCustomerList, phoneText, searchCustomers, suggestPairs, type Customer, type CustomerDetail, type CustomerList, type Pair } from '../lib/customers';
+import { birthText, fetchCustomerList, missingInfo, phoneText, searchCustomers, suggestPairs, type Customer, type CustomerDetail, type CustomerList, type Pair } from '../lib/customers';
+import CustomerOrders from '../components/CustomerOrders';
 import { ddmm, timeHM, vnd, vnDay } from '../lib/format';
 import CustomerSheet from '../components/CustomerSheet';
 import { Empty, Header, Icon, Loading, Nav, confirmDialog, useToast } from '../components/ui';
@@ -90,7 +91,7 @@ export function CustomersPage() {
   );
 }
 
-/** Chi tiết một khách (KQ07, KQ08, KQ11). */
+/** Chi tiết một khách (KQ07, KQ08, KQ11; các đơn đã mua KQ19–KQ21). */
 export function CustomerDetailPage() {
   const { id } = useParams();
   const { outlet, canManage, bump } = useApp();
@@ -103,7 +104,6 @@ export function CustomerDetailPage() {
     return data as CustomerDetail;
   }, [id, canManage]);
   if (!outlet) return null;
-  const total = (c?.outlets || []).reduce((s, o) => s + o.orders, 0);
   async function split(m: CustomerDetail['merged'][number]) {
     if (!(await confirmDialog({ title: `Tách ${m.name} ra?`, text: `${m.orders} đơn cũ về lại ${m.name}. Đơn ghi sau lúc gộp vẫn ở ${c!.name}.`, ok: 'Tách ra', cancel: 'Thôi' }))) return;
     const { error: e } = await supabase.rpc('fn_save_customer_split', { p: { id: m.id } });
@@ -111,7 +111,6 @@ export function CustomerDetailPage() {
     toast.show(`Đã tách ${m.name}`);
     bump();
   }
-  const Info = ({ l, v, last }: { l: string; v: string; last?: boolean }) => <div className="row between small" style={{ minHeight: 44, borderBottom: last ? undefined : '1px solid var(--border)' }}><span className="muted">{l}</span><strong>{v}</strong></div>;
   return (
     <div className="screen">
       <Header title={c?.name || 'Khách hàng'} sub={c ? `${c.shared ? 'Khách chung · ' : ''}${c.outlets.map((o) => o.name).join(', ')}` : outlet.name} back={true}
@@ -120,16 +119,11 @@ export function CustomerDetailPage() {
       <main className="main">
         {!c ? (error ? <Fail text={error} retry={reload} /> : <Loading />) : (
           <>
-            <section className="card tight">
-              <Info l="Số điện thoại" v={phoneText(c.phone) || 'Chưa có'} />
-              <Info l="Ngày sinh" v={birthText(c) || 'Chưa có'} last={!c.consent_at} />
-              {c.consent_at && <Info l="Khách đồng ý cho lưu" v={`${c.consent_name || ''} ghi ${ddmm(vnDay(c.consent_at))}`} last />}
-            </section>
-            <section className="card">
-              <div className="row between"><span className="h2">Đã mua</span><strong className="num" style={{ fontSize: 20 }}>{total} đơn</strong></div>
-              {c.outlets.length > 1 && <div className="grid2">{c.outlets.map((o) => <div key={o.id} className="kpi"><span className="l">{o.name}</span><span className="v">{o.orders} đơn</span></div>)}</div>}
-              {!canManage && c.shared && <span className="xs muted">Khách này còn mua ở chi nhánh khác. Ở đây chỉ đếm đơn của {outlet.name}.</span>}
-            </section>
+            <span className="small muted" style={{ padding: '0 4px' }}>
+              {[phoneText(c.phone), birthText(c) && `sinh ${birthText(c)}`, missingInfo(c).length > 0 && `${c.phone || c.birth_day ? 'chưa' : 'Chưa'} có ${missingInfo(c).join(', ')}`].filter(Boolean).join(' · ')}
+            </span>
+            <CustomerOrders name={c.name} orders={c.orders || []} here={outlet.id} />
+            {!canManage && c.shared && <p className="xs muted">Khách này còn mua ở chi nhánh khác. Ở đây chỉ tính đơn của {outlet.name}.</p>}
             {c.merged.length > 0 && (
               <section className="card"><div className="h2">Đã gộp từ</div>
                 {c.merged.map((m) => (
@@ -141,23 +135,7 @@ export function CustomerDetailPage() {
                 <span className="xs muted">Tách ra thì các đơn cũ về lại khách đó. Đơn ghi sau lúc gộp vẫn ở {c.name}.</span>
               </section>
             )}
-            <section className="card tight">
-              <div className="h2" style={{ padding: '12px 0 2px' }}>Đơn gần đây</div>
-              {c.recent.length === 0 && <p className="small muted" style={{ padding: '8px 0' }}>Khách chưa có đơn nào.</p>}
-              {c.recent.map((o) => {
-                const body = (
-                  <>
-                    <Col><span className="small strong">{ddmm(o.business_date)} · {o.outlet}</span>
-                      <span className="xs muted">{o.customer_name && o.customer_name !== c.name ? `Ghi tên “${o.customer_name}” · ` : ''}{o.items || ''}{o.is_gift ? ' · đơn tặng' : ''}</span></Col>
-                    <span className="num small strong">{vnd(o.total_vnd)}</span>
-                  </>
-                );
-                // Đơn của chi nhánh khác: phải chuyển sang chi nhánh đó mới mở được đơn
-                return o.outlet_id === outlet.id
-                  ? <Link key={o.id} to={`/bao-cao/don/${o.id}`} className="list-row" style={{ gap: 8 }}>{body}<Icon name="chev" size={18} style={muted} /></Link>
-                  : <div key={o.id} className="list-row" style={{ gap: 8 }}>{body}</div>;
-              })}
-            </section>
+            {c.consent_at && <p className="xs muted">Khách đồng ý cho lưu số điện thoại, ngày sinh: {c.consent_name || ''} ghi {ddmm(vnDay(c.consent_at))}.</p>}
             {c.can_merge && <Link to={`/khach-hang/gop?a=${c.id}`} className="btn secondary block">Gộp với khách khác</Link>}
           </>
         )}
